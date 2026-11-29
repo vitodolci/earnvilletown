@@ -1567,6 +1567,8 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 .ev-msg.ok{background:#e2f4e9;color:#0d6a40}
 .ev-msg[hidden]{display:none}
 .ev-note{font-size:13px!important;color:#53677b!important;margin:14px 0 0!important}
+.ev-or{display:flex;align-items:center;gap:10px;color:#8696a6;font-weight:800;font-size:13px}.ev-or::before,.ev-or::after{content:'';flex:1;height:1.5px;background:#d4e2ec}
+.ev-alt{border:1.5px solid #c3cfdb;border-radius:14px;padding:12px;background:#fff;color:#17283a;font-family:Fredoka,sans-serif;font-weight:600;font-size:18px;cursor:pointer;min-height:48px}.ev-alt:disabled{opacity:.6;cursor:default}.ev-alt:focus-visible{outline:3px solid #1d6fd6;outline-offset:2px}
 .ev-loading{font-family:Fredoka,sans-serif;font-weight:600;font-size:22px;color:#fff}
 .ev-go:focus-visible,.ev-link:focus-visible,.ev-tabs button:focus-visible{outline:3px solid #1d6fd6;outline-offset:2px}
 </style>
@@ -1591,6 +1593,9 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <p id="evInMsg" class="ev-msg err" role="alert" hidden></p>
         <button class="ev-go" type="submit">Sign in and play</button>
         <button class="ev-link" type="button" id="evForgot">Forgot your password?</button>
+        <div class="ev-or"><span>or</span></div>
+        <button class="ev-alt" type="button" id="evSendLink">Email me a sign-in link</button>
+        <p class="ev-note" style="margin:0!important;text-align:center">No password needed: we email a link that signs you in. For parents and guardians 18 or older.</p>
       </form>
       <form id="evUpForm" class="ev-form" novalidate hidden>
         <h1>Create a family account</h1>
@@ -1616,6 +1621,16 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <p class="ev-note">Can't find it? Check your spam or junk folder.</p>
     </section>
 
+    <section id="evLinkCard" class="ev-card" hidden>
+      <form id="evLinkForm" class="ev-form" novalidate>
+        <h1>Finish signing in</h1>
+        <p>Type the email address you asked for the sign-in link with.</p>
+        <label>Email<input id="evLinkEmail" type="email" autocomplete="email" required></label>
+        <p id="evLinkMsg" class="ev-msg err" role="alert" hidden></p>
+        <button class="ev-go" type="submit">Sign in and play</button>
+      </form>
+    </section>
+
     <section id="evError" class="ev-card" hidden>
       <h1>EarnVille can't start</h1>
       <p id="evErrorText"></p>
@@ -1634,7 +1649,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const show = id => { for (const s of ['evLoading', 'evSign', 'evVerify', 'evError']) $(s).hidden = s !== id; $('evAuth').hidden = false; };
+  const show = id => { for (const s of ['evLoading', 'evSign', 'evVerify', 'evLinkCard', 'evError']) $(s).hidden = s !== id; $('evAuth').hidden = false; };
   const fail = text => { $('evErrorText').textContent = text; show('evError'); };
   const cfg = window.EV_FIREBASE_CONFIG;
   if (!window.firebase || !cfg) { fail('The sign-in service could not load. Check your internet connection and refresh the page.'); return; }
@@ -1653,7 +1668,10 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     'auth/weak-password': 'Pick a longer password, at least 8 characters.',
     'auth/too-many-requests': 'Too many tries. Wait a few minutes, then try again.',
     'auth/network-request-failed': 'No internet connection. Check it and try again.',
-    'auth/user-disabled': 'This account has been turned off.'
+    'auth/user-disabled': 'This account has been turned off.',
+    'auth/invalid-action-code': 'That sign-in link has expired or was already used. Ask for a new one.',
+    'auth/expired-action-code': 'That sign-in link has expired. Ask for a new one.',
+    'auth/operation-not-allowed': 'Sign-in links are not turned on for EarnVille yet.'
   };
   const nice = e => NICE[e && e.code] || 'Something went wrong. Please try again.';
   const say = (id, text, ok) => { const el = $(id); el.textContent = text; el.className = 'ev-msg ' + (ok ? 'ok' : 'err'); el.hidden = !text; };
@@ -1698,6 +1716,44 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     try { await auth.sendPasswordResetEmail(email); } catch (err) { if (err.code === 'auth/invalid-email') { say('evInMsg', nice(err)); return; } }
     say('evInMsg', 'If there\'s an account for that email, a link to reset the password is on its way.', true);
   };
+
+  // Passwordless: email a one-time sign-in link
+  const LINK_EMAIL = 'ev-link-email';
+  $('evSendLink').onclick = async () => {
+    const email = $('evInEmail').value.trim();
+    if (!email) { say('evInMsg', 'Type your email above, then tap "Email me a sign-in link".'); $('evInEmail').focus(); return; }
+    const b = $('evSendLink'); b.disabled = true; say('evInMsg', '');
+    try {
+      await auth.sendSignInLinkToEmail(email, {url: location.origin + '/play.html', handleCodeInApp: true});
+      try { localStorage.setItem(LINK_EMAIL, email); } catch (e) {}
+      say('evInMsg', 'Check your email! Open the link we sent to ' + email + ' on this device to sign in.', true);
+    } catch (err) { say('evInMsg', nice(err)); }
+    b.disabled = false;
+  };
+  let linkPending = false;
+  async function finishLink(email){
+    try {
+      await auth.signInWithEmailLink(email, location.href);
+      try { localStorage.removeItem(LINK_EMAIL); } catch (e) {}
+      history.replaceState(null, '', location.pathname);
+      linkPending = false;
+      if (auth.currentUser) start(auth.currentUser);
+    } catch (err) {
+      if (err.code === 'auth/invalid-email') { show('evLinkCard'); say('evLinkMsg', 'That email doesn\'t match the link. Use the same email you typed before.'); return; }
+      history.replaceState(null, '', location.pathname);
+      linkPending = false; show('evSign'); say('evInMsg', nice(err));
+    }
+  }
+  if (auth.isSignInWithEmailLink(location.href)) {
+    linkPending = true;
+    let saved = ''; try { saved = localStorage.getItem(LINK_EMAIL) || ''; } catch (e) {}
+    if (saved) finishLink(saved); else show('evLinkCard');
+  }
+  $('evLinkForm').addEventListener('submit', e => {
+    e.preventDefault(); const email = $('evLinkEmail').value.trim();
+    if (!email) { say('evLinkMsg', 'Type your email address.'); return; }
+    show('evLoading'); finishLink(email);
+  });
 
   // Confirming the email
   $('evVerified').onclick = async () => {
@@ -1749,6 +1805,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
   auth.onAuthStateChanged(user => {
     if (started) { if (!user) location.href = '/'; return; }
+    if (linkPending) return;
     if (!user) { show('evSign'); return; }
     if (!user.emailVerified) { $('evVerifyEmail').textContent = user.email; say('evVerifyMsg', ''); show('evVerify'); return; }
     start(user);
