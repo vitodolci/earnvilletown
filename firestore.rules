@@ -1,12 +1,29 @@
 rules_version = '2';
-// EarnVille: each signed-in parent can read and change only their own towns,
-// and only after confirming their email address. Everything else is closed.
+// EarnVille: each signed-in parent can read and change only their own towns and account record,
+// after confirming their email. The site owner can read everything for the admin page.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null
+          && request.auth.token.email == 'vito@dolcigroup.com'
+          && request.auth.token.email_verified == true;
+    }
+    function isMe(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
     match /data/users/{uid}/{rest=**} {
-      allow read, write: if request.auth != null
-                         && request.auth.uid == uid
-                         && request.auth.token.email_verified == true;
+      allow read: if (isMe(uid) && request.auth.token.email_verified == true) || isOwner();
+      allow write: if isMe(uid) && request.auth.token.email_verified == true;
+    }
+
+    match /accounts/{uid} {
+      allow read: if isMe(uid) || isOwner();
+      allow create, update: if isMe(uid);
+      match /days/{day} {
+        allow read: if isMe(uid) || isOwner();
+        allow create, update: if isMe(uid) && request.auth.token.email_verified == true;
+      }
     }
   }
 }
