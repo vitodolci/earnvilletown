@@ -1784,6 +1784,34 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     } catch (e) {}
   }
 
+  /* For the owner's admin page: each account's sign-up date, last visit and time spent playing.
+     Play time counts only while the game is on screen and someone has touched it in the last 2 minutes. */
+  const FV = firebase.firestore.FieldValue;
+  const acctRef = uid => db.collection('accounts').doc(uid);
+  function touchAccount(user){
+    const m = user.metadata || {};
+    acctRef(user.uid).set({
+      email: user.email || '', verified: !!user.emailVerified,
+      created: m.creationTime ? new Date(m.creationTime) : FV.serverTimestamp(),
+      lastSeen: FV.serverTimestamp()
+    }, {merge: true}).catch(() => {});
+  }
+  function trackPlay(uid){
+    let lastInput = Date.now(), pending = 0;
+    for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { lastInput = Date.now(); }, {capture: true, passive: true});
+    setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - lastInput < 120000) pending += 15; }, 15000);
+    const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    const flush = () => {
+      if (!pending) return;
+      const secs = pending; pending = 0;
+      acctRef(uid).set({playSeconds: FV.increment(secs), lastSeen: FV.serverTimestamp()}, {merge: true}).catch(() => {});
+      acctRef(uid).collection('days').doc(day()).set({seconds: FV.increment(secs)}, {merge: true}).catch(() => {});
+    };
+    setInterval(flush, 60000);
+    addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  }
+
   let started = false;
   function start(user){
     if (started) return;
@@ -1801,13 +1829,15 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     document.body.classList.add('ev-in');
     window.__evReady = true;
     if (typeof window.__evBoot === 'function') window.__evBoot();
+    touchAccount(user);
+    trackPlay(user.uid);
   }
 
   auth.onAuthStateChanged(user => {
     if (started) { if (!user) location.href = '/'; return; }
     if (linkPending) return;
     if (!user) { show('evSign'); return; }
-    if (!user.emailVerified) { $('evVerifyEmail').textContent = user.email; say('evVerifyMsg', ''); show('evVerify'); return; }
+    if (!user.emailVerified) { touchAccount(user); $('evVerifyEmail').textContent = user.email; say('evVerifyMsg', ''); show('evVerify'); return; }
     start(user);
   });
 
