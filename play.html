@@ -1,5 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
-/* ---- Town Jobs, Go inside, Hide & Seek ---- */.prthrow{position:absolute;right:14px;bottom:14px;z-index:2;font:800 20px Fredoka,Trebuchet MS,sans-serif;border:0;border-radius:18px;padding:16px 22px;background:#f4b400;color:#3a2a00;box-shadow:0 4px 0 #b88700,0 8px 18px #0004;cursor:pointer;touch-action:manipulation}.prthrow:active{transform:translateY(3px);box-shadow:0 1px 0 #b88700}
+/* ---- Town Jobs, Go inside, Hide & Seek ---- */.evhsbar button.go{background:#1f9a5a;color:#fff}
+.prthrow{position:absolute;right:14px;bottom:14px;z-index:2;font:800 20px Fredoka,Trebuchet MS,sans-serif;border:0;border-radius:18px;padding:16px 22px;background:#f4b400;color:#3a2a00;box-shadow:0 4px 0 #b88700,0 8px 18px #0004;cursor:pointer;touch-action:manipulation}.prthrow:active{transform:translateY(3px);box-shadow:0 1px 0 #b88700}
 @media (max-width:620px){.prthrow{font-size:14px;padding:10px 12px;right:8px;bottom:8px}}
 
 .cnrows{display:grid;gap:4px;margin-bottom:8px}.cnrows div{display:flex;justify-content:space-between;background:#f3f6f9;border-radius:10px;padding:6px 10px;font-weight:700}
@@ -9684,7 +9685,8 @@ function prObs(c, o, x, y){
 /* ---------- Shared game window for Clean the Park, Count the Coins and the Money Quiz ---------- */
 let gm = null, gmRaf = 0;
 window.__evGm = () => gm;
-window.__evPeek = () => { const r = cv.getBoundingClientRect(); return hidesHere().map(h => { const [x, y] = toScreen(peekPos(h)); return [r.left + x, r.top + y]; }); };   // lets automated tests read the game
+window.__evHider = () => { if (!hsVisit || !hsVisit.pos) return null; const r = cv.getBoundingClientRect(), [x, y] = toScreen(P(hsVisit.pos.x, hsVisit.pos.y)); return [r.left + x, r.top + y - 8 * SC]; };
+window.__evPeek = () => { const r = cv.getBoundingClientRect(); return hidesHere().map(h => { const [x, y] = h.bld === 'drag' ? toScreen(P(h.x, h.y, 8)) : toScreen(peekPos(h)); return [r.left + x, r.top + y]; }); };   // lets automated tests read the game
 function gmOpen(o){
   gm = Object.assign({t: 0, last: 0, over: false, pops: []}, o);
   job.gm = gm;
@@ -10079,9 +10081,12 @@ function startVisit(town, info){
   try { recalcBounds(); } catch (e) {}
   document.body.classList.add('evvisit');
   if (!isFull()) setFull(true, false);
+  const mh = (S.map.bld && S.map.bld.myhouse) || [6, 6];
+  hsVisit.pos = {x: mh[0] + 2.4, y: mh[1] + .5};
   $('evHsBar').hidden = false;
-  $('evHsBar').innerHTML = `<span>🙈 You're in <b>${esc(info.townName)}</b>. Tap a good hiding spot: a building, a tree, anywhere!</span><button type="button" id="evHsCancel">Cancel</button>`;
+  $('evHsBar').innerHTML = `<span>🙈 You're in <b>${esc(info.townName)}</b>. Drag your little person to a sneaky spot.</span><button type="button" id="evHsDone" class="go">✅ Done hiding</button><button type="button" id="evHsCancel">Cancel</button>`;
   $('evHsCancel').onclick = () => endVisit();
+  $('evHsDone').onclick = () => { const p = hsVisit && hsVisit.pos; if (p) saveHide({x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100, bld: 'drag'}); };
 }
 function endVisit(msg){
   if (!hsVisit) return;
@@ -10104,6 +10109,39 @@ function spotAt(x, y){
   if (S.map.trees && S.map.trees[K(t[0], t[1])]) return {x: t[0], y: t[1], bld: 'tree'};
   return null;
 }
+function screenToWorldTile(sx, sy){ const wx = (sx - OX) / SC / (TW / 2), wy = (sy - OY) / SC / (TH / 2); return {x: (wx + wy) / 2, y: (wy - wx) / 2}; }
+const onLand = p => !!(S.map.land && S.map.land[K(Math.floor(p.x), Math.floor(p.y))]);
+const coveredAt = p => { buildOcc(); const o = occ[K(Math.floor(p.x), Math.floor(p.y))]; return !!(o && (o.type === 'bld' || o.type === 'home' || o.type === 'biz')) || !!(S.map.trees && S.map.trees[K(Math.floor(p.x), Math.floor(p.y))]); };
+/* a tiny person; behind a building or tree only the head shows */
+function drawTiny(p, now, mode){
+  const [x, y] = P(p.x, p.y), covered = coveredAt(p), skin = '#e3a982';
+  ctx.save(); ctx.translate(x, y);
+  if (mode === 'drag') { const r = 13 + Math.sin(now / 200) * 2; ctx.strokeStyle = '#f4b400'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(0, -6, r, r * .7, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+  if (mode === 'found') ctx.translate(0, -Math.abs(Math.sin(now / 150)) * 6);
+  const show = mode === 'seek' && covered ? 'head' : 'all';
+  if (show === 'all') {
+    ctx.fillStyle = '#0000002a'; ctx.beginPath(); ctx.ellipse(0, 0, 4, 1.6, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#3a4a6a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-1.2, -4); ctx.lineTo(-1.6, 0); ctx.moveTo(1.2, -4); ctx.lineTo(1.6, 0); ctx.stroke();
+    ctx.fillStyle = '#e5487f'; ctx.fillRect(-2.4, -8.5, 4.8, 5);
+  }
+  ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(0, -10.5, 2.4, 0, 7); ctx.fill();
+  ctx.fillStyle = '#3a2614'; ctx.beginPath(); ctx.arc(0, -11.2, 2.5, Math.PI, 0); ctx.fill();
+  if (mode === 'found') { ctx.font = 'bold 9px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText('You found me!', 0, -18); ctx.fillStyle = '#1f3550'; ctx.fillText('You found me!', 0, -18); }
+  ctx.restore();
+}
+let hsDrag = false;
+cv.addEventListener('pointerdown', e => {
+  if (!hsVisit || !hsVisit.pos) return;
+  const [x, y] = localXY(e), [hx, hy] = toScreen(P(hsVisit.pos.x, hsVisit.pos.y));
+  if (Math.hypot(hx - x, hy - 8 * SC - y) < Math.max(30, 18 * SC)) { hsDrag = true; try { cv.setPointerCapture(e.pointerId); } catch (err) {} e.stopImmediatePropagation(); e.preventDefault(); }
+}, true);
+cv.addEventListener('pointermove', e => {
+  if (!hsDrag || !hsVisit) return;
+  const [x, y] = localXY(e), w = screenToWorldTile(x, y + 6 * SC);
+  if (onLand(w)) hsVisit.pos = w;
+  e.stopImmediatePropagation(); e.preventDefault();
+}, true);
+cv.addEventListener('pointerup', e => { if (!hsDrag) return; hsDrag = false; down = null; e.stopImmediatePropagation(); }, true);
 const peekSide = h => { let n = 0; for (const ch of String(h.id || h.at || '')) n = (n * 31 + ch.charCodeAt(0)) | 0; return n & 1 ? 1 : -1; };
 function peekPos(h){   // world point of the peeking head, at the edge of what they hide behind
   const side = peekSide(h);
@@ -10115,15 +10153,10 @@ function peekPos(h){   // world point of the peeking head, at the edge of what t
   const c = P(h.x + .5, h.y + .5); return [c[0] + side * 15, c[1] - 30];
 }
 function hsTap(x, y){
-  if (hsVisit) {
-    const sp = spotAt(x, y);
-    if (!sp) { toast('Hide behind a tree, a house or a building. Tap one!', 'warn'); return true; }
-    saveHide(sp);
-    return true;
-  }
+  if (hsVisit) { const w = screenToWorldTile(x, y); if (onLand(w)) hsVisit.pos = w; return true; }
   for (const h of hidesHere()) {
-    const [sx, sy] = toScreen(peekPos(h));
-    if (Math.hypot(sx - x, sy - y) < Math.max(28, 22 * SC)) { foundHider(h); return true; }
+    const [sx, sy] = h.bld === 'drag' ? toScreen(P(h.x, h.y, 8)) : toScreen(peekPos(h));
+    if (Math.hypot(sx - x, sy - y) < (h.bld === 'drag' ? Math.max(18, 12 * SC) : Math.max(28, 22 * SC))) { foundHider(h); return true; }
   }
   return false;
 }
@@ -10131,7 +10164,7 @@ function startSeek(h){
   closeHS(); if (!h) return;
   if (buildOpen) setBuild(false);
   showPhone('town');
-  toast(`👀 ${h.fromName} is hiding somewhere in your town. Look for someone peeking out from behind a tree, a house or a building, then tap them!`, 'good');
+  toast(`👀 ${h.fromName} is hiding somewhere in your town. Look closely for a tiny person (zoom in with + if you need to), then tap them!`, 'good');
 }
 function stopSeek(){ hsSeek = null; $('evHsBar').hidden = true; }
 function foundHider(h){
@@ -10169,9 +10202,9 @@ function drawPeeker(h, now, full){
   ctx.restore();
 }
 function drawHs(now){
-  if (hsVisit) { if (hsShow && now < hsShow.until) drawPeeker(hsShow.h, now, false); return; }
-  for (const h of hidesHere()) drawPeeker(h, now, false);
-  if (hsShow && hsShow.found) { if (now > hsShow.until) hsShow = null; else drawPeeker(hsShow.h, now, true); }
+  if (hsVisit) { if (hsVisit.pos) drawTiny(hsVisit.pos, now, 'drag'); return; }
+  for (const h of hidesHere()) { if (h.bld === 'drag') drawTiny(h, now, 'seek'); else drawPeeker(h, now, false); }
+  if (hsShow && hsShow.found) { if (now > hsShow.until) hsShow = null; else if (hsShow.h.bld === 'drag') drawTiny(hsShow.h, now, 'found'); else drawPeeker(hsShow.h, now, true); }
 }
 async function saveHide(sp){
   const v = hsVisit, u = meUser(); if (!v || !u) return;
