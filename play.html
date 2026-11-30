@@ -1422,7 +1422,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   <div class="prroute"><span>Papers go to:</span><span id="prRoute"></span></div>
   <div class="lgstage"><button type="button" id="prThrowBtn" class="prthrow">📰 Throw</button><canvas id="prCanvas" aria-label="Paper route. Tap a house to throw a paper. Tap the sidewalk or road to move."></canvas></div>
   <p class="lgrot">📱↻ Turn your phone sideways for a bigger street.</p>
-  <p class="lghelp">Line up with the house and tap 📰 Throw. From the sidewalk you reach the mailboxes; from the road you reach the porches. Tap the sidewalk or road to steer around things. Keyboard: ↑ ↓ to steer, space to throw.</p></div>
+  <p class="lghelp">Line up with the house and tap 📰 Throw. Close to the house (sidewalk) your paper hits high and breaks windows. The middle lane reaches the porch and the far lane the mailbox. Tap the sidewalk or road to steer around things. Keyboard: ↑ ↓ to steer, space to throw.</p></div>
 </div>
 <div id="gmGame" class="lgwrap" hidden role="dialog" aria-modal="true" aria-labelledby="gmTitle">
   <div class="lgbox"><div class="lghead"><b class="lgtitle" id="gmTitle"></b><span id="gmStats"></span><button type="button" id="gmQuit">✕ Stop</button></div>
@@ -9537,9 +9537,9 @@ function prTap(ev){
   let best = 0; PR.LANES.forEach((ly, i) => { if (Math.abs(ly - y) < Math.abs(PR.LANES[best] - y)) best = i; });
   if (y >= 352) pr.lane = best;
 }
-/* Throws go straight toward the houses. From the sidewalk a paper reaches the mailboxes; from the near road lane,
-   the porch mats; from the far lane it flies all the way to the windows. It keeps a little of your forward speed. */
-const PR_REACH = [318, 282, 178];
+/* Throws go straight toward the houses. The closer you ride to a house, the higher the paper hits it: from the sidewalk it
+   flies into the windows, from the near road lane it lands on the porch mat, from the far lane it drops in the mailbox. It keeps a little of your forward speed. */
+const PR_REACH = [178, 282, 318];
 function prThrow(){
   if (!pr || pr.over || pr.stun > 0) return;
   if (pr.papers <= 0) { prSay('Out of papers! Grab a bundle 📦'); return; }
