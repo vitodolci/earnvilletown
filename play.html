@@ -1,5 +1,15 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
-/* ---- Town Jobs, Go inside, Hide & Seek ---- */.evhsbar button.go{background:#1f9a5a;color:#fff}
+/* ---- Town Jobs, Go inside, Hide & Seek ---- */
+@media (orientation:landscape){
+  html.evtouch .lgwrap{padding:0}
+  html.evtouch .lgbox{width:100vw;height:100vh;height:100dvh;max-width:none;border-radius:0;padding:4px 8px;gap:4px}
+  html.evtouch .lghelp,html.evtouch .lgrot{display:none!important}
+  html.evtouch .lgstage{flex:1;min-height:0;display:flex;justify-content:center;align-items:center}
+  html.evtouch .lgstage canvas{height:100%;width:auto;max-width:100%}
+  html.evtouch #gmHtml{flex:1;overflow:auto}
+}
+.lgwrap:fullscreen,.lgwrap:-webkit-full-screen{padding:0;width:100vw;height:100vh}
+.evhsbar button.go{background:#1f9a5a;color:#fff}
 .prthrow{position:absolute;right:14px;bottom:14px;z-index:2;font:800 20px Fredoka,Trebuchet MS,sans-serif;border:0;border-radius:18px;padding:16px 22px;background:#f4b400;color:#3a2a00;box-shadow:0 4px 0 #b88700,0 8px 18px #0004;cursor:pointer;touch-action:manipulation}.prthrow:active{transform:translateY(3px);box-shadow:0 1px 0 #b88700}
 @media (max-width:620px){.prthrow{font-size:14px;padding:10px 12px;right:8px;bottom:8px}}
 
@@ -10396,6 +10406,22 @@ function evPrep(){
 }
 
 /* Buttons */
+
+/* Turned sideways on a tablet or phone: the job games fill the screen, and the first tap makes it true full screen */
+if (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) document.documentElement.classList.add('evtouch');
+const evTouchLand = () => document.documentElement.classList.contains('evtouch') && matchMedia('(orientation: landscape)').matches;
+function evGoFull(el){
+  if (!evTouchLand() || document.fullscreenElement || document.webkitFullscreenElement) return;
+  try { const f = el.requestFullscreen || el.webkitRequestFullscreen; if (f) { const r = f.call(el); if (r && r.catch) r.catch(() => {}); } } catch (e) {}
+}
+function evExitFull(){
+  try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (document.webkitFullscreenElement) document.webkitExitFullscreen(); } catch (e) {}
+}
+for (const id of ['lemGame', 'prGame', 'gmGame']) {
+  const el = $(id);
+  el.addEventListener('pointerdown', () => evGoFull(el), true);
+  new MutationObserver(() => { if (el.hidden) evExitFull(); }).observe(el, {attributes: true, attributeFilter: ['hidden']});
+}
 $('jobsBtn').onclick = openJobs;
 $('lgCanvas').addEventListener('pointerdown', e => { e.preventDefault(); lgTap(e); });
 $('lgQuit').onclick = lgQuit;
