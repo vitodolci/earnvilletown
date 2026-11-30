@@ -1,29 +1,87 @@
 rules_version = '2';
-// EarnVille: each signed-in parent can read and change only their own towns and account record,
-// after confirming their email. The site owner can read everything for the admin page.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isOwner() {
-      return request.auth != null
-          && request.auth.token.email == 'vito@dolcigroup.com'
-          && request.auth.token.email_verified == true;
-    }
-    function isMe(uid) {
-      return request.auth != null && request.auth.uid == uid;
+    function signedIn() { return request.auth != null; }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function isOwner() { return verified() && request.auth.token.email == 'vito@dolcigroup.com'; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    // uid's family said yes to a friend invite with the signed-in family
+    function isFriendOf(uid) { return verified() && exists(/databases/$(database)/documents/friends/$(uid)/with/$(request.auth.uid)); }
+    // a friend line is only allowed when an accepted invite links the two families
+    function linked(d, a, b) {
+      let inv = get(/databases/$(database)/documents/invites/$(d.invite)).data;
+      return inv.status == 'accepted'
+        && ((inv.fromUid == a && inv.toUid == b && d.email == inv.toEmail)
+         || (inv.fromUid == b && inv.toUid == a && d.email == inv.fromEmail));
     }
 
+    // Each family's own towns and backups
     match /data/users/{uid}/{rest=**} {
-      allow read: if (isMe(uid) && request.auth.token.email_verified == true) || isOwner();
-      allow write: if isMe(uid) && request.auth.token.email_verified == true;
+      allow read: if (isMe(uid) && verified()) || isOwner();
+      allow write: if isMe(uid) && verified();
+    }
+    // Friends may look at each other's towns (only to hide in them), never backups
+    match /data/users/{uid}/sync/towns/{rest=**} {
+      allow read: if isFriendOf(uid);
     }
 
+    // Sign-ups and play time, for the admin page
     match /accounts/{uid} {
       allow read: if isMe(uid) || isOwner();
       allow create, update: if isMe(uid);
       match /days/{day} {
         allow read: if isMe(uid) || isOwner();
-        allow create, update: if isMe(uid) && request.auth.token.email_verified == true;
+        allow create, update: if isMe(uid) && verified();
       }
+    }
+
+    // Friend invites: only the sender and the person with that email can see one.
+    // Nothing here tells the sender whether the email has an account.
+    match /invites/{id} {
+      allow read: if verified() && (resource.data.fromUid == request.auth.uid || resource.data.toEmail == myEmail());
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['fromUid', 'fromEmail', 'toEmail', 'status', 'at'])
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.fromEmail == myEmail()
+        && request.resource.data.toEmail is string
+        && request.resource.data.toEmail.size() < 200
+        && request.resource.data.toEmail == request.resource.data.toEmail.lower()
+        && request.resource.data.toEmail != myEmail()
+        && request.resource.data.status == 'pending';
+      allow update: if verified()
+        && resource.data.toEmail == myEmail()
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'toUid', 'answeredAt'])
+        && request.resource.data.status in ['accepted', 'declined']
+        && request.resource.data.toUid == request.auth.uid;
+      allow delete: if verified() && resource.data.fromUid == request.auth.uid;
+    }
+
+    // Friend lists: friends/{family}/with/{friend}
+    match /friends/{a}/with/{b} {
+      allow read: if verified() && request.auth.uid == a;
+      allow create: if verified()
+        && (request.auth.uid == a || request.auth.uid == b)
+        && request.resource.data.keys().hasOnly(['invite', 'email', 'at'])
+        && request.resource.data.invite is string
+        && linked(request.resource.data, a, b);
+      allow delete: if verified() && (request.auth.uid == a || request.auth.uid == b);
+    }
+
+    // Hide & Seek: hides/{family whose town it is}/items/{hide}
+    match /hides/{target}/items/{id} {
+      allow read: if verified() && (request.auth.uid == target || resource.data.fromUid == request.auth.uid);
+      allow create: if verified()
+        && (request.auth.uid == target || isFriendOf(target))
+        && request.resource.data.keys().hasOnly(['fromUid', 'fromName', 'townUid', 'townName', 'x', 'y', 'bld', 'at', 'found'])
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.found == false
+        && request.resource.data.fromName is string && request.resource.data.fromName.size() <= 40
+        && request.resource.data.townName is string && request.resource.data.townName.size() <= 40;
+      allow update: if verified() && request.auth.uid == target
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['found', 'foundAt', 'tries']);
+      allow delete: if verified() && (request.auth.uid == target || resource.data.fromUid == request.auth.uid);
     }
   }
 }

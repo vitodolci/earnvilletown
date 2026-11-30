@@ -1,4 +1,84 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+/* ---- Town Jobs, Go inside, Hide & Seek ---- */
+#pgTop,#pwAgain,#nudgeTip,.c-aside,#pcWelcome,#pcLast,#pcStep1,#pcStep2,#pcStep3,#restartWeekBtn,#savSub{display:none!important}
+.playbar{position:absolute;left:12px;top:12px;display:flex;gap:8px;z-index:3}
+.playbar button{position:relative;font:700 15px Fredoka,"Trebuchet MS",sans-serif;border:0;border-radius:14px;padding:10px 14px;background:#fff;color:var(--ink);box-shadow:0 3px 0 #0002,0 6px 16px #0002;cursor:pointer}
+.playbar #jobsBtn{background:#f4b400;color:#3a2a00}
+.playbar button.glow{animation:evglow 1.2s ease-in-out infinite}
+@keyframes evglow{50%{box-shadow:0 0 0 6px #ffd84d88,0 6px 16px #0002}}
+.evbadge{position:absolute;top:-6px;right:-6px;background:#e5487f;color:#fff;border-radius:99px;font-size:12px;min-width:20px;height:20px;line-height:20px;text-align:center}
+body.evvisit .playbar,body.evvisit .zoom #zoomFull,body.evvisit #buildBtn{display:none!important}
+.evhsbar{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:4;display:flex;gap:10px;align-items:center;background:#1f3550;color:#fff;border-radius:14px;padding:10px 12px 10px 16px;font-weight:700;max-width:calc(100% - 24px);box-shadow:0 6px 18px #0004}
+.evhsbar button{border:0;border-radius:10px;padding:8px 12px;font-weight:800;background:#fff;color:#1f3550;cursor:pointer;white-space:nowrap}
+body:not(.evvisit) .evhsbar{top:64px}
+.evinvtip{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fff4d6;border:2px solid #f4b400;font-weight:700;color:#5a4300}
+.evinvtip button{margin-left:6px;border:0;border-radius:9px;padding:6px 10px;font-weight:800;background:#f4b400;color:#3a2a00;cursor:pointer}
+.evjobs2{background:#f4b400!important;color:#3a2a00!important;margin-bottom:8px}
+.evsheet{max-width:560px;width:calc(100% - 24px)}
+.evsheet .evbody{padding:4px 2px 6px}
+.evnote{color:var(--muted);font-weight:600;margin:6px 0 10px;font-size:14px}
+.evnote.warn{color:#8a4a00;background:#fff4d6;border-radius:10px;padding:8px 10px}
+.evtoday{display:flex;justify-content:space-between;align-items:baseline;font-weight:800}
+.evtoday b{font-size:22px}.evtoday small{font-size:13px;color:var(--muted)}
+.evbar{margin:6px 0 4px}
+.evjobs{display:grid;gap:8px}
+.evjob{display:flex;gap:12px;align-items:center;text-align:left;border:2px solid #e3eaf1;background:#fff;border-radius:16px;padding:10px 12px;cursor:pointer;font:inherit;color:inherit}
+.evjob:hover{border-color:#f4b400}
+.evjob .e{font-size:34px}.evjob .t{display:flex;flex-direction:column}.evjob b{font-size:16px}.evjob small{color:var(--muted);font-weight:600}.evjob i{font-style:normal;font-weight:800;color:#1f7a55;font-size:13px}
+.evstep{display:flex;justify-content:space-between;font-weight:800;color:var(--muted);margin-bottom:6px}
+.evq{font-size:18px;font-weight:800;margin:6px 0 12px}
+.evchoices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.evchoices button{font-weight:700;font-size:16px;font-family:inherit;border:2px solid #dbe4ec;background:#fff;border-radius:14px;padding:14px 10px;cursor:pointer;color:var(--ink)}
+.evchoices button.ok{background:#dff5e6;border-color:#3f9a52}.evchoices button.no{background:#fde3e0;border-color:#d9381e}
+.evstreet{grid-template-columns:repeat(3,1fr)}
+.evhouse{display:flex;flex-direction:column;align-items:center;font-size:30px}.evhouse b{font-size:16px}
+.evfeed{min-height:22px;font-weight:800;margin:10px 0 0}
+.evpile{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;background:#f3f6f9;border-radius:14px;padding:10px;margin-bottom:12px}
+.evpile.sm{background:none;padding:0;margin:0;justify-content:flex-start}.evpile.sm svg{width:30px;height:30px}
+.evlemon{display:flex;gap:12px;align-items:center}.evcust{font-size:46px}
+.evcoinrow{display:flex;gap:8px;justify-content:center;margin:8px 0}
+.evcoinbtn{border:2px solid #dbe4ec;background:#fff;border-radius:14px;padding:6px;cursor:pointer}
+.evgiven{display:flex;flex-direction:column;gap:4px;background:#f3f6f9;border-radius:12px;padding:8px 10px;font-weight:700;margin-bottom:8px}
+.evbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.evgo,.evsec{font-weight:800;font-size:15px;font-family:inherit;border:0;border-radius:12px;padding:11px 14px;cursor:pointer}
+.evgo{background:#1f7a55;color:#fff}.evgo:disabled{opacity:.5}
+.evsec{background:#eef3f7;color:var(--ink)}
+.evlink{border:0;background:none;color:#1f6fb0;font-weight:800;padding:8px 0;cursor:pointer;text-decoration:underline}
+.evpark{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#bfe3a8;border-radius:16px;padding:8px}
+.evpark button{aspect-ratio:1;border:0;border-radius:12px;background:#9fd486;font-size:32px;cursor:pointer}
+.evpark button.on{background:#e8f6dd}
+.evdone{text-align:center}.evdone .big{font-size:54px}.evdone h3{margin:4px 0;font-size:24px}.evdone .evbtns{justify-content:center}
+.evin{position:fixed;inset:0;z-index:60;background:#0b1a2acc;display:flex;align-items:center;justify-content:center}
+.evinbox{background:#fff;border-radius:20px;width:min(980px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;display:flex;flex-direction:column}
+.evinhead{display:flex;justify-content:space-between;align-items:center;padding:10px 14px}
+.evinhead h2{margin:0;font-size:20px}
+.evinscene{height:min(42vh,360px);overflow:hidden;background:#e9eef4}
+.evinscene svg{width:100%;height:100%;display:block}
+.evinbody{padding:10px 14px 16px}
+.evbal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.evbal div{background:#f3f6f9;border-radius:12px;padding:8px;display:flex;flex-direction:column}.evbal span{font-size:12px;font-weight:700;color:var(--muted)}.evbal b{font-size:17px}
+.evmove{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:end}
+.evmove label{display:flex;flex-direction:column;font-weight:700;font-size:13px;gap:4px}
+.evmove select,.evmove input{font:inherit;padding:8px;border:2px solid #dbe4ec;border-radius:10px;width:100%;box-sizing:border-box}
+.evshop{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.evitem{display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid #e3eaf1;background:#fff;border-radius:14px;padding:10px 6px;cursor:pointer;font:inherit;color:inherit}
+.evitem .e{font-size:34px}.evitem i{font-style:normal;font-weight:800;color:#b23f78}.evitem.poor{opacity:.55}
+.evnw{display:flex;justify-content:space-between;font-weight:800;background:#eef7f1;border-radius:12px;padding:8px 10px}
+.evh{margin:12px 0 6px}
+.evshelf{display:flex;flex-wrap:wrap;gap:6px;font-size:34px;background:#f6efe6;border-radius:12px;padding:8px;min-height:44px}.evshelf i{font-size:14px;color:var(--muted)}
+.evgoals{margin:0;padding-left:20px;font-weight:700}
+.evinbtn{margin-top:10px;width:100%;border:0;border-radius:12px;padding:10px;font-weight:800;font-size:15px;font-family:inherit;background:#1f7a55;color:#fff;cursor:pointer}
+.evsec2{border-top:2px solid #eef3f7;padding-top:8px;margin-top:8px}.evsec2 h4{margin:4px 0 8px}
+.evsec2.seek{background:#fff4d6;border:2px solid #f4b400;border-radius:14px;padding:8px 10px}
+.evrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;font-weight:700}
+.evrow i{font-weight:700;color:var(--muted)}.evrb{display:flex;gap:6px}
+.evsub{background:#f3f6f9;border-radius:12px;padding:4px 10px;margin:6px 0}
+.evinv{display:flex;gap:8px}.evinv input{flex:1;font:inherit;padding:10px;border:2px solid #dbe4ec;border-radius:10px;min-width:0}
+.evcap{display:flex;align-items:center;gap:8px;padding:10px 12px;font-weight:700}
+.evcap input{width:70px;font:inherit;padding:6px;border:2px solid #dbe4ec;border-radius:8px}
+.evcap button{border:0;border-radius:9px;padding:7px 12px;font-weight:800;background:#1f7a55;color:#fff;cursor:pointer}
+@media (max-width:620px){.evmove{grid-template-columns:1fr 1fr}.evchoices{grid-template-columns:1fr}.evstreet{grid-template-columns:repeat(3,1fr)}.playbar{top:58px}.playbar button{font-size:13px;padding:8px 10px}body:not(.evvisit) .evhsbar{top:104px}.evinscene{height:30vh}}
+</style></head><body>
 <title>Play EarnVille</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1055,6 +1135,8 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
         <button id="zoomFit" type="button" aria-label="Show whole town" style="font-size:14px">⤢</button>
       </div>
+      <div class="playbar"><button id="jobsBtn" type="button">💼 Town Jobs</button><button id="hsBtn" type="button">🙈 Hide &amp; Seek<span class="evbadge" hidden>0</span></button></div>
+      <div id="evHsBar" class="evhsbar" hidden></div>
       <div id="kidTag" class="kidtag" hidden>Kids Mode</div>
       <div id="sellBar" class="placebar sellbar" hidden>
         <span>Tap a business on the map to sell it</span>
@@ -1112,13 +1194,13 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
           <button id="vpReturn" class="solid" type="button">Back to this week ▸</button>
         </div>
         <div class="nudgetip" id="nudgeTip" hidden>👇 Next: tap <b>Payday - Parents</b> to add your child's earnings for this week</div>
-        <button id="grownBtn" class="grownbtn" type="button"><span class="gl" aria-hidden="true">🔒</span><span>Payday - Parents<small>Adjust Payday, Stars, and settings</small></span></button>
+        <div class="evinvtip" id="evInvTip" hidden></div><button id="jobsBtn2" class="grownbtn evjobs2" type="button"><span class="gl" aria-hidden="true">💼</span><span>Town Jobs<small>Play a job to earn money</small></span></button><button id="grownBtn" class="grownbtn" type="button"><span class="gl" aria-hidden="true">🔒</span><span>Parents<small>Percents, daily job limit, friends and settings</small></span></button>
       </div>
 
       <div class="card c-budget">
-        <div class="card-head"><h2><span class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M11 4a8.5 8.5 0 1 0 8.5 8.5H11z"/><path d="M14.5 2.5a7 7 0 0 1 7 7h-7z" fill="currentColor"/></svg></span>Payday Budget</h2><span class="pill" id="wkPill">Week 1</span></div>
-        <div class="earnrow earnshowrow"><span class="lbl2">Earned this payday</span><b class="earnshow" id="earnShow">$0.00</b></div>
-        <div class="nudgetip paytip" id="payTip" hidden>👇 Tap each <b>Pay out</b> button to give every dollar a job!</div>
+        <div class="card-head"><h2><span class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M11 4a8.5 8.5 0 1 0 8.5 8.5H11z"/><path d="M14.5 2.5a7 7 0 0 1 7 7h-7z" fill="currentColor"/></svg></span>Job Money Budget</h2><span class="pill" id="wkPill">Week 1</span></div>
+        <div class="earnrow earnshowrow"><span class="lbl2">Earned from jobs today</span><b class="earnshow" id="earnShow">$0.00</b></div>
+        <div class="nudgetip paytip" id="payTip" hidden>👇 Tap each <b>Pay out</b> button to give your job money a job!</div>
         <div class="budget" id="budget"><div><span class="bl">Left to budget</span><small id="budgetNote"></small></div><b id="leftBudget">$0</b></div>
         <div class="split" id="split">
           <div class="srow"><i class="dot tk-church"></i><span class="nm">Church giving<small id="churchNote">10%, whole dollars only</small></span><span class="pc"><span class="amt"><input id="pChurch" type="number" min="0" max="100" step="1" inputmode="numeric"><span>%</span></span></span><span class="v" id="sChurch">$1</span><span class="act" id="a-church"></span></div>
@@ -1251,9 +1333,26 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   <button type="button" id="ptMoney" aria-pressed="false"><span aria-hidden="true">💰</span>Money</button>
 </nav>
 
+
+<div id="evJobDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="evJobTitle">
+  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evJobTitle">💼 Town Jobs</h2><button id="evJobClose" class="x" type="button" aria-label="Close">×</button></div>
+  <div class="evbody" id="evJobBody"></div></div>
+</div>
+<div id="evInDlg" class="evin" hidden role="dialog" aria-modal="true" aria-labelledby="evInTitle">
+  <div class="evinbox"><div class="evinhead"><h2 id="evInTitle">Inside</h2><button id="evInClose" class="x" type="button" aria-label="Go back outside">×</button></div>
+  <div class="evinscene" id="evInScene"></div><div class="evinbody" id="evInBody"></div></div>
+</div>
+<div id="evHsDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="evHsTitle">
+  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evHsTitle">🙈 Hide &amp; Seek</h2><button id="evHsClose" class="x" type="button" aria-label="Close">×</button></div>
+  <div class="evbody" id="evHsBody"></div></div>
+</div>
+<div id="evFrDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="evFrTitle">
+  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evFrTitle">👪 Friends (parents)</h2><button id="evFrClose" class="x" type="button" aria-label="Close">×</button></div>
+  <div class="evbody" id="evFrBody"></div></div>
+</div>
 <div id="grownDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="grTitle">
   <div class="sheet gsheet">
-    <div class="sheet-head"><h2 id="grTitle">Payday - Parents</h2><button id="grClose" class="x" type="button" aria-label="Close">×</button></div>
+    <div class="sheet-head"><h2 id="grTitle">Parents</h2><button id="grClose" class="x" type="button" aria-label="Close">×</button></div>
     <div class="pwelcome" id="pcWelcome" hidden><b>👋 Welcome to Parents!</b>Each Payday you put in the paycheck and your child pays it out. The next time you pay, type the new paycheck and save it: that starts a new Payday. The calendar follows today's date by itself.</div>
     <div class="pwk"><span>Today</span><b id="gWeek">Today</b></div>
     <p class="note pwksub" id="gWeekSub"></p>
@@ -1300,6 +1399,8 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <button type="button" id="restartWeekBtn">↺<span>Restart this payday<small>Undo everything paid and bought since payday</small></span></button>
         <div class="pmrow" hidden><button id="backBtn" type="button">◀<span>Back a week<small>Moves the calendar only</small></span></button>
           <label class="jumprow"><span>Jump to week</span><select id="jumpSel" aria-label="Jump to a specific week"></select></label></div>
+        <div class="evcap">💼 Daily job limit $<input id="evCapIn" type="number" min="1" max="100" step="1" inputmode="numeric"><button id="evCapSave" type="button">Save</button></div>
+        <button type="button" id="evFriends2">👪<span>Friends for Hide &amp; Seek<small>Invite a family by email, or answer an invite</small></span></button>
         <button type="button" id="pctBtn">％<span>Change the percents<small id="pcPctNow">Savings, Checking and Investing</small></span></button>
         <button type="button" id="grTowns">🏘️<span>Towns and backups<small>Switch or add towns, or delete one</small></span></button>
         <button type="button" id="grCode">🔒<span>Change parent code</span></button>
@@ -1475,7 +1576,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 <div id="codeDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="cdTitle">
   <form class="sheet codesheet" id="codeForm" autocomplete="off">
     <div class="sheet-head"><h2 id="cdTitle">Pick your parent code</h2><button id="cdClose" class="x" type="button" aria-label="Close">×</button></div>
-    <p class="hint" style="margin:0" id="cdText">This 4-digit code is for grown-ups. It's needed to put in a paycheck, start a new Payday, turn stars into money and change settings.</p>
+    <p class="hint" style="margin:0" id="cdText">This 4-digit code is for grown-ups. It's needed to change settings, the daily job limit and friends.</p>
     <label class="cdrow"><span>New 4-digit code</span><input id="cdPin" class="pinbox" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></label>
     <label class="cdrow"><span>Type it again</span><input id="cdPin2" class="pinbox" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></label>
     <div id="cdQwrap" class="cdq">
@@ -2192,7 +2293,7 @@ const longDay = d => `${DAY3[d.getDay()]}, ${MON3[d.getMonth()]} ${d.getDate()}`
 function paydayLine(s){
   const d = s.wk && s.wk.day; if (!d) return '';
   const n = daysBetween(d, todayISO());
-  return `Last payday: ${longDay(parseISO(d))}${n <= 0 ? ' (today)' : n === 1 ? ' (yesterday)' : ` (${n} days ago)`}`;
+  return `Last job day: ${longDay(parseISO(d))}${n <= 0 ? ' (today)' : n === 1 ? ' (yesterday)' : ` (${n} days ago)`}`;
 }
 /* A week belongs to the month it ends in. Months have 4 or 5 weeks. */
 function weekInMonth(s, w){
@@ -2211,7 +2312,7 @@ function newState(name, startMonth, startYear, startWeek, person, startDate){
   const s = {v:6, uid: newUid(), made: todayISO(), name, person: person === 'girl' ? 'girl' : 'boy', biz: [], startDate: isoDate(sd), startMonth:sm, startYear:sy, startWeek:sw, week:sw,
     cash:0, savings:0, spending:0, invested:0, contributed:0, growth:0, homes:[], index:[100],
     rentTotal:0, churchTotal:0, taxTotal:0, spentTotal:0, report:null, tip:0, seed,
-    pChurch:10, pTax:15, pSave:25, pSpend:20, pCash:30, baseEarn:10, m:zeroM(), wk:null, wishes:[], log:[], goalDefs:defaultGoals(), goalNext:START_GOALS, map:genMap(seed, []), past:[], future:[]};
+    pChurch:10, pTax:15, pSave:25, pSpend:20, pCash:30, baseEarn:0, m:zeroM(), wk:null, wishes:[], log:[], goalDefs:defaultGoals(), goalNext:START_GOALS, map:genMap(seed, []), past:[], future:[]};
   beginWeek(s, s.baseEarn);
   s.wk.day = todayISO(); s.lastSeen = todayISO(); s.rt = 1; s.payN = 1; s.wk.n = 1; s.wk.since = NO_SINCE();
   s.weekStart = weekStartOf(s);
@@ -4714,6 +4815,7 @@ function drawFrame(now){
   if (held && held.type === 'bld' && M.bld[held.name]) { const b = M.bld[held.name], [w, h] = bldSize(held.name); poly([P(b[0],b[1]), P(b[0]+w,b[1]), P(b[0]+w,b[1]+h), P(b[0],b[1]+h)], null, '#ef6c2f', 3); }
   // setting up a new town: show the building you're about to place
   if (setupName()) drawSetupGhost(now);
+  drawHs(now);
   if (held && held.type === 'home') { const h = S.homes[held.i]; if (h) poly(tileDiamond(h.x, h.y), null, '#ef6c2f', 3); }
   if (held && held.type === 'biz') { const b = S.biz[held.i]; if (b && b.x !== null) poly(tileDiamond(b.x, b.y), null, '#ef6c2f', 3); }
   if (held && held.type === 'play') { const [x, y] = unK(held.key); poly(tileDiamond(x, y), null, '#ef6c2f', 3); }
@@ -5020,7 +5122,7 @@ function pay(k){
   afterChange();
   if (allPaid(S.wk)) {
     if (store.onboard === 'pay') { store.onboard = 'build'; save(); setTimeout(promptBuild, 1400); }
-    else toast('All of this payday\'s money is paid out. A parent starts the next Payday when they pay you again.', 'good');
+    else toast('Every dollar has a job! Play more Town Jobs to earn more.', 'good');
   }
 }
 
@@ -6116,11 +6218,11 @@ function setupTap(x, y){
   S.map.bld[n] = [t[0], t[1]];
   S.map.setup.shift();
   playSound('home'); burst();
-  if (!S.map.setup.length) { delete S.map.setup; makeRain('home'); setTimeout(store.onboard === 'pay' ? promptPayOut : nudgeParents, 600); }
+  if (!S.map.setup.length) { delete S.map.setup; makeRain('home'); setTimeout(store.onboard === 'pay' ? promptPayOut : promptJobs, 600); }
   buildOcc(); save(); showSetup(); ui();
   return true;
 }
-$('setupSkip').onclick = () => { if (!S.map.setup) return; delete S.map.setup; buildOcc(); save(); showSetup(); ui(); setTimeout(nudgeParents, 300); };
+$('setupSkip').onclick = () => { if (!S.map.setup) return; delete S.map.setup; buildOcc(); save(); showSetup(); ui(); setTimeout(promptJobs, 300); };
 
 function infoTap(sx, sy){
   buildOcc();
@@ -6519,7 +6621,7 @@ function ui(){
   }
   const leftB = r2(PKEYS.reduce((a, k) => a + owe(k), 0));
   $('leftBudget').textContent = toPay ? fmt(leftB, true) : '$0.00 ✓';
-  $('budgetNote').textContent = (toPay ? `${toPay} left to pay out below` : 'Every dollar has a job!') + (carryTot(w) > 0 ? ` · includes ${fmt(carryTot(w), true)} not paid out last payday` : '');
+  $('budgetNote').textContent = (toPay ? `${toPay} left to pay out below` : 'Every dollar has a job!') + (carryTot(w) > 0 ? ` · includes ${fmt(carryTot(w), true)} not paid out earlier` : '');
   $('budget').classList.toggle('done', !toPay);
   if (!toPay) payNudge = false;
   $('payTip').hidden = !((store.onboard === 'pay' || payNudge) && toPay > 0);
@@ -6602,13 +6704,13 @@ function ui(){
     let rv = reportView === null ? (reps.length ? reps.length - 1 : 'w') : reportView;
     if (typeof rv === 'number' && rv >= reps.length) rv = reps.length ? reps.length - 1 : 'w';
     let rp, title, ri = -1;
-    if (rv === 'w') { rp = weekReport(); title = 'Since Last Payday'; }
+    if (rv === 'w') { rp = weekReport(); title = 'Since Last Job Day'; }
     else if (rv === 'mtd') { rp = mtdReport(); title = `${mName} Month to Date Report`; }
     else if (typeof rv === 'string' && rv[0] === 'y') { const y = Number(rv.slice(1)); rp = ytdReport(y); title = `${y} Year to Date Report`; }
     else { ri = rv; rp = reps[ri]; title = `${MONTHS[mod(rp.am, 12)]} ${rp.year} Report`; }
     const years = [...new Set(reps.map(r => r.year).concat([yr]))].sort((a, b) => b - a);
     const sel = v => (v === rv ? ' selected' : '');
-    const opts = `<option value="w"${sel('w')}>Since last payday</option><option value="mtd"${sel('mtd')}>${mName} month to date</option>`
+    const opts = `<option value="w"${sel('w')}>Since last job day</option><option value="mtd"${sel('mtd')}>${mName} month to date</option>`
       + years.map(y => `<option value="y${y}"${sel('y' + y)}>${y} year to date</option>`).join('')
       + (reps.length ? '<option disabled>──────────</option>' : '')
       + reps.map((r, i) => `<option value="${i}"${i === ri ? ' selected' : ''}>${MONTHS[mod(r.am, 12)]} ${r.year}</option>`).reverse().join('');
@@ -6741,14 +6843,14 @@ function reportBody(rp){
     + spentList.slice().reverse().map(e => `<div><span>${e.t === 'bought' ? `Bought ${esc(e.name)} <small>from my savings jar</small>` : (e.name ? `Spent on ${esc(e.name)} <small>from Checking Account</small>` : 'Spent <small>from Checking Account</small>')} <small>· week of ${day(e.w)}</small></span><b class="neg">−${fmt(e.amt, true)}</b></div>`).join('')
 ;
   const foot = rp.kind === 'ytd' ? `<p class="hint" style="margin:0">Adds up ${rp.months} finished ${rp.months === 1 ? 'month' : 'months'} from ${rp.year}${rp.withMtd ? ', plus this month so far' : ''}.</p>`
-    : rp.kind === 'week' ? `<p class="hint" style="margin:0">Counts everything since payday on ${S.wk && S.wk.day ? longDay(parseISO(S.wk.day)) : 'the last payday'}. Mutual funds move every week, homes grow 5% a year a little each day, and rent comes on the 1st of each month.${rp.dips ? ` Mutual funds had ${rp.dips} down ${rp.dips === 1 ? 'week' : 'weeks'} (−${DIP_PCT}% each).` : ''}</p>`
+    : rp.kind === 'week' ? `<p class="hint" style="margin:0">Counts everything since your job day on ${S.wk && S.wk.day ? longDay(parseISO(S.wk.day)) : 'your last job day'}. Mutual funds move every week, homes grow 5% a year a little each day, and rent comes on the 1st of each month.${rp.dips ? ` Mutual funds had ${rp.dips} down ${rp.dips === 1 ? 'week' : 'weeks'} (−${DIP_PCT}% each).` : ''}</p>`
     : rp.kind === 'mtd' ? `<p class="hint" style="margin:0">Includes this month's rent, collected on the 1st, and every week of mutual funds so far.</p>`
     : `<p class="tip">${TIPS[rp.tip] || ''}</p>`;
   // The four boxes. Profit/Loss Statement opens each box to show what's inside it.
   const pc = rp.kind === 'week' && S.wk ? S.wk.paycheck : null;
   const earnRows = pc && pc.stars
     ? `<div><span>Paycheck</span><b>${fmt(pc.base, true)}</b></div><div><span>⭐ ${pc.stars} ${pc.stars === 1 ? 'star' : 'stars'} × ${fmt(pc.value, true)}</span><b>${fmt(r2(pc.stars * pc.value), true)}</b></div>`
-    : `<div><span>${rp.kind === 'week' ? 'Paycheck' : 'Paychecks added up'}</span><b>${fmt(earned, true)}</b></div>`;
+    : `<div><span>${rp.kind === 'week' ? 'Job money' : 'Job money added up'}</span><b>${fmt(earned, true)}</b></div>`;
   const pctTxt = `${(rp.pct || 0) >= 0 ? '+' : '−'}${Math.abs(rp.pct || 0).toFixed(Math.abs(rp.pct || 0) < 1 ? 2 : 1)}%`;
   const box = (cls, label, amt, rows) => `<div class="r ${cls}"><div class="rh"><span>${label}</span><b>${amt}</b></div>${repDetails ? `<div class="rp-rows rdet">${rows}</div>` : ''}</div>`;
   return `<div class="repsimple${repDetails ? ' open' : ''}">
@@ -7069,7 +7171,7 @@ function renderInfo(){
       </dl>`;
   } else if (selected.name === 'myhouse') {
     el.innerHTML = `${close}<h3>My House</h3>
-      <p class="sub" style="margin:0">Where you live. Each time you pay out this week's money, you walk from here to the church, the IRS, the bank or the shopping center.</p>`;
+      <p class="sub" style="margin:0">Where you live. Each time you pay out money, you walk from here to the church, the IRS, the bank or the shopping center.</p><button class="evinbtn" type="button" data-inside="myhouse">🚪 Go inside</button>`;
   } else if (selected.name === 'bank') {
     el.innerHTML = `${close}<h3>Bank</h3>
       <p class="sub">Savings Account, Checking Account and Investment Cash are kept here.</p>
@@ -7077,18 +7179,19 @@ function renderInfo(){
         <div><dt>Savings Account</dt><dd style="color:var(--blue)">${fmt(S.savings, true)}</dd></div>
         <div><dt>Checking Account</dt><dd style="color:var(--pink)">${fmt(S.spending, true)}</dd></div>
         <div><dt>Investment Cash</dt><dd>${fmt(S.cash, true)}</dd></div>
-      </dl>`;
+      </dl><button class=\"evinbtn\" type=\"button\" data-inside=\"bank\">🚪 Go inside</button>`;
   } else if (selected.name === 'shop') {
     el.innerHTML = `${close}<h3>Shopping Center</h3>
       <p class="sub">Checking Account is for buying things you want.</p>
       <dl class="ledger" style="margin-bottom:0">
         <div><dt>Checking Account</dt><dd style="color:var(--pink)">${fmt(S.spending, true)}</dd></div>
         <div><dt>Spent all time</dt><dd>${fmt(S.spentTotal, true)}</dd></div>
-      </dl>`;
+      </dl><button class=\"evinbtn\" type=\"button\" data-inside=\"shop\">🚪 Go inside</button>`;
   } else {
     el.innerHTML = `${close}<h3>Park</h3><p class="sub" style="margin:0">A pond and shady trees. Taxes help pay for parks like this one.</p>`;
   }
   const x = el.querySelector('[data-close]'); if (x) x.onclick = () => { selected = null; renderInfo(); };
+  const gi = el.querySelector('[data-inside]'); if (gi) gi.onclick = () => goInside(gi.dataset.inside);
 }
 
 /* ---------- Input ---------- */
@@ -7133,7 +7236,8 @@ cv.addEventListener('pointerup', e => {
   const [x, y] = localXY(e);
   if (down && down.paint) endStroke();
   else if (down && !down.moved) {
-    if (placingBiz) { const t = tileAt(x, y); placeBizAt(t[0], t[1]); }
+    if (hsTap(x, y)) {}
+    else if (placingBiz) { const t = tileAt(x, y); placeBizAt(t[0], t[1]); }
     else if (placing) { const t = tileAt(x, y); buyAt(t[0], t[1]); }
     else if (selling) { const o = pick(x, y); if (o && o.type === 'biz' && !S.biz[o.i].civ) askSell(S.biz[o.i].id); else toast('Tap one of your businesses to sell it.'); }
     else if (setupName()) setupTap(x, y);
@@ -7321,14 +7425,14 @@ document.addEventListener('click', e => { if (e.target.closest('#awayOk') && S.a
 let grownOK = false, pctOpen = false, buildOpen = false, repDetails = false, repProj = false;
 function openGrown(){
   const fromTip = !$('nudgeTip').hidden; endNudge();
-  grownOK = true; jumpKey = ''; nextInitFor = null; ui(); $('grownDlg').hidden = false;
+  grownOK = true; jumpKey = ''; nextInitFor = null; ui(); $('grownDlg').hidden = false; $('evCapIn').value = jobCap();
   setTimeout(() => {
     if (fromTip && !S.wk.locked) { const el = $('earnInput'); el.closest('.pstep').scrollIntoView({block: 'center'}); el.focus(); try { el.select(); } catch (e) {} }
     else $('grClose').focus();
   }, 60);
 }
 function closeGrown(){ $('grownDlg').hidden = true; grownOK = false; }
-$('grownBtn').onclick = () => { if (!KIDS) askCode('Payday - Parents', 'Type the 4-digit code to open the parents controls.', openGrown); };
+$('grownBtn').onclick = () => { if (!KIDS) askCode('Parents', 'Type the 4-digit code to open the parents controls.', openGrown); };
 $('grClose').onclick = closeGrown;
 $('grownDlg').addEventListener('click', e => { if (e.target === $('grownDlg')) closeGrown(); });
 $('grTowns').onclick = () => { closeGrown(); openDlg(); };
@@ -7630,9 +7734,9 @@ function renderDidCount(){
 function showDid(){
   const acts = (S.wk && S.wk.acts) || [];
   $('didWeek').textContent = weekRange(S, S.week);
-  let html = `<div class="didearn"><span>Earned this payday</span><b>${fmt(S.wk.earn, true)}</b></div>`;
+  let html = `<div class="didearn"><span>Earned from jobs</span><b>${fmt(S.wk.earn, true)}</b></div>`;
   if (!acts.length) html += '<p class="empty" style="margin:8px 0 0">Nothing done yet this week. Pay out your budget, buy a home or invest in a business, and it shows up here.</p>';
-  for (const g of ['Paid out', 'Bought & invested', 'Moved & spent', 'Savings jars']) {
+  for (const g of ['Earned', 'Paid out', 'Bought & invested', 'Moved & spent', 'Savings jars']) {
     const rows = acts.filter(a => (ACT_GROUP[a.k] || 'Moved & spent') === g);
     if (!rows.length) continue;
     html += `<h3 class="didh">${g}</h3><ul class="didlist">` + rows.map(a => `<li><span class="di" aria-hidden="true">${ACT_ICON[a.k] || '•'}</span><span class="dt">${esc(a.t)}</span>${a.a != null ? `<b>${fmt(a.a, true)}</b>` : ''}</li>`).join('') + '</ul>';
@@ -8017,16 +8121,16 @@ document.addEventListener('keydown', e => {
 const onMoney = sel => () => { if (buildOpen) setBuild(false); showPhone('money'); return typeof sel === 'function' ? sel() : document.querySelector(sel); };
 const onTown = get => () => { showPhone('town'); return get(); };
 const TOUR = [
-  {el: onTown(() => $('stage')), title: 'Welcome to Earnville!', text: 'This is your town. Every time you get paid, you decide where your money goes. Watch your town grow as you give, save, spend and invest. Your character walks to the Bank, Church, City Hall and the stores when you use your money.'},
-  {el: onMoney('.stats'), title: 'Your money at a glance', text: 'Checking Account is money to spend. Savings Account is money in the bank, including what is in your savings jars. Total Investments adds up your Investment Cash, businesses and rental homes you are invested in. Net Worth is everything you own added together.'},
-  {el: onMoney('.c-week'), title: 'Today and Payday', text: 'The game follows the real calendar. This shows today\'s date and your last payday. Your investments keep growing every day, even when you are not playing. When you come back, "While you were away" shows what grew.'},
-  {el: onMoney(() => $('grownBtn')), title: 'Payday - Parents', text: 'Grown-ups: tap here and type the 4-digit code. Type how much your child earned, add any stars, and tap Save. Next time you pay, the last amounts are filled in for you. Money not paid out yet moves into the new Payday, so nothing is lost.'},
-  {el: onMoney('.c-budget'), title: 'Payday Budget: give every dollar a job', text: 'Each paycheck splits five ways: Church giving, Taxes, Investing, Savings and Checking. Tap each Pay out button to send that money where it goes, or tap Pay out everything. Left to budget shows $0.00 ✓ when every dollar has a job. A parent can change the percents.'},
+  {el: onTown(() => $('stage')), title: 'Welcome to Earnville!', text: 'This is your town. Play Town Jobs to earn money, then decide where it goes. Watch your town grow as you give, save, spend and invest. Your character walks to the Bank, Church, City Hall and the stores when you use your money.'},
+  {el: onMoney('.stats'), title: 'Your money at a glance', text: 'Checking Account is money to spend. Savings Account is money in the bank. Total Investments adds up your Investment Cash, businesses and rental homes you are invested in. Net Worth is everything you own added together.'},
+  {el: onMoney('.c-week'), title: 'Today', text: 'The game follows the real calendar. Your investments keep growing every day, even when you are not playing. When you come back, "While you were away" shows what grew.'},
+  {el: onTown(() => $('jobsBtn')), title: 'Town Jobs: earn money', text: 'Tap Town Jobs to play a job: the Lemonade Stand, the Money Quiz, Count the Coins, Clean the Park or the Paper Route. Each job pays game money. A parent can set how much you can earn each day.'},
+  {el: onMoney('.c-budget'), title: 'Job Money Budget: give every dollar a job', text: 'Money from jobs splits five ways: Church giving, Taxes, Investing, Savings and Checking. Tap each Pay out button to send that money where it goes, or tap Pay out everything. Left to budget shows $0.00 ✓ when every dollar has a job. A parent can change the percents.'},
   {el: onMoney('.c-civic'), title: 'Church & Taxes', text: 'Church giving and taxes help everyone in town. The big number is what is left to build with. Use it to build things like a Food Pantry, a Library or a Fire Station on your map. These don\'t grow or sell. They are your gift to the town.'},
   {el: onMoney('.c-invest'), title: 'Investments: money that grows', text: 'Ready to invest is your Investment Cash. Buy businesses ($1, $3 or $5). They grow most weeks, but 8 weeks a year they dip a little. Buy rental homes ($1, $3 or $5). Renters pay you on the 1st of each month, and homes gain 5% a year.'},
-  {el: onMoney('.c-aside'), title: 'My Savings Jars', text: 'Saving for something special? Make a jar with the price and what it is for, and add a link or a photo if you like. Fill it from your Savings Account with +$1 and +$5. When it is full, tap 🎉 Buy it!'},
+  {el: onTown(() => $('hsBtn')), title: 'Hide & Seek and going inside', text: 'Tap Hide & Seek to hide in another of your towns, or in a friend\'s town after your parents say yes. Tap the Bank, the Shopping Center or your house on the map, then Go inside to move money, shop and see your room.'},
   {el: onMoney('.c-exp'), title: 'Expenses: spending money', text: 'Your Checking Account is money you can spend. Type what you bought and how much, then tap Spend it. Need to move money between accounts? Use Move money between accounts.'},
-  {el: onMoney('#reportCard'), title: 'Reports: how did you do?', text: 'Since Last Payday shows what you earned, how much your investments grew, what you spent and your Net Income. Tap Profit/Loss Statement for the details and a Year End Investment Projection. Pick a month to look back.'},
+  {el: onMoney('#reportCard'), title: 'Reports: how did you do?', text: 'Since Last Job Day shows what you earned, how much your investments grew, what you spent and your Net Income. Tap Profit/Loss Statement for the details and a Year End Investment Projection. Pick a month to look back.'},
   {el: onMoney('.c-goals'), title: 'Challenges', text: 'Take on challenges, like saving $5 or giving $3 to church. Your next challenges show at the top. When you reach one, tap Celebrate! for fireworks and a party song. Parents can add their own.'},
   {el: onTown(() => { setBuild(true); return $('kidBar'); }), title: 'Build your town', text: 'Tap Build, then Buildings, to buy rental homes, businesses, and church and town buildings. Each one opens a big window with 18 choices at each price. Use the other tools to move things, draw roads, plant trees, add playgrounds, animals, fences and land. Tap Party! for fireworks.'},
   {el: onTown(() => $('undoBtn')), title: 'You\'re ready to play!', text: 'Made a mistake? Tap Undo to take back the last thing you did. Tap Settings at the top to switch towns or make a backup, and How to play to see this again. Have fun growing your town!'}
@@ -8048,6 +8152,7 @@ function spotlight(step, okLabel, onOk){
 }
 /* First time playing: after How to play, pay out the first paycheck, then start building */
 function promptPayOut(){
+  if (store.onboard === 'jobs') { promptJobs(); return; }
   if (store.onboard !== 'pay') return;
   if (allPaid(S.wk)) { store.onboard = 'build'; save(); setTimeout(promptBuild, 400); return; }
   spotlightPayOut(true);
@@ -8059,8 +8164,8 @@ function spotlightPayOut(first){
   payNudge = true; ui();
   const left = r2(PKEYS.reduce((a, k) => a + (S.wk.paid[k] ? 0 : oweOf(S.wk, k)), 0));
   spotlight({el: () => { showPhone('money'); return document.querySelector('.c-budget'); },
-    title: first ? 'Let\'s get started: pay out your money!' : '💰 It\'s Payday! Pay out your money',
-    text: first ? `Your first paycheck is ${fmt(S.wk.earn, true)}. Tap each Pay out button to send it to Church, Taxes, Investing, Savings and Checking, or tap Pay out everything. Watch your character walk it around town!`
+    title: first ? 'Now pay out your money!' : '💰 Pay out your job money',
+    text: first ? `You earned ${fmt(S.wk.earn, true)}. Tap each Pay out button to send it to Church, Taxes, Investing, Savings and Checking, or tap Pay out everything. Watch your character walk it around town!`
       : `You have ${fmt(left, true)} to pay out. Tap each Pay out button to give every dollar a job: Church, Taxes, Investing, Savings and Checking. Or tap Pay out everything.`},
     first ? 'OK, let\'s go' : 'OK');
 }
@@ -8080,7 +8185,7 @@ function endTour(ok){
   $('tour').hidden = true; tourI = -1;
   const first = !store.tourDone;
   store.tourDone = true;
-  if (first && !store.onboard) store.onboard = 'pay';
+  if (first && !store.onboard) store.onboard = 'jobs';
   save();
   if (buildOpen) setBuild(false);
   showSetup();
@@ -8554,8 +8659,8 @@ $('newTownForm').addEventListener('submit', e => {
   switchTown(id); closeDlg();
   queuePush(store.list[id].uid);
   showSetup();
-  toast(`Welcome to ${name}! First, pick a parent code. Then the parents' guide and how to play, and you'll place your buildings. It starts on ${DAY3[sd.getDay()]}, ${MONTHS[sd.getMonth()]} ${sd.getDate()}, ${sd.getFullYear()}, and the first allowance is already in.`, 'good');
-  setTimeout(() => openCodeDlg('new', () => setTimeout(() => openParentGuide(true), 300)), 400);   // a new game: pick the parent code, then the parents' guide, then how to play, then place the buildings
+  toast(`Welcome to ${name}! First, pick a parent code. Then you'll place your buildings. It starts on ${DAY3[sd.getDay()]}, ${MONTHS[sd.getMonth()]} ${sd.getDate()}, ${sd.getFullYear()}, and the first allowance is already in.`, 'good');
+  setTimeout(() => openCodeDlg('new', () => setTimeout(() => store.tourDone ? showSetup() : startTour(), 300)), 400);   // a new game: pick the parent code, then the parents' guide, then how to play, then place the buildings
 });
 /* Parents' guide: shown the first time the game opens, before How to play. Settings can show it again. */
 const PW_ENV = [['Church', 'church', '#efe5f6', '#6a3685'], ['Taxes', 'tax', '#e6ebf1', '#3e4c5c'], ['Investing', 'cash', '#fff3c9', '#6b4b00'], ['Savings', 'save', '#e6eefb', '#2f63b8'], ['Checking', 'spend', '#fae6f0', '#b23f78']];
@@ -8647,17 +8752,683 @@ $('resetBtn').onclick = () => {
 };
 
 /* ---------- Boot ---------- */
+const EV_SCENES = {
+  bank: `<svg class="evscene" viewBox="0 0 1280 748" preserveAspectRatio="xMidYMid slice">
+  <rect width="1280" height="520" fill="#e9eef4"/><rect y="430" width="1280" height="90" fill="#d8e0e8"/>
+  <g fill="#cfd8e1"><rect x="0" y="120" width="1280" height="8"/></g>
+  <rect y="520" width="1280" height="228" fill="#c9b18e"/>
+  <g fill="#bba27e"><path d="M0 560h1280M0 610h1280M0 670h1280M0 740h1280" stroke="#b49a76" stroke-width="3"/></g>
+  <!-- columns -->
+  <g fill="#f6f2ea" stroke="#d9d2c3" stroke-width="3"><rect x="60" y="130" width="54" height="390"/><rect x="1166" y="130" width="54" height="390"/></g>
+  <!-- sign -->
+  <rect x="430" y="58" width="420" height="64" rx="12" fill="#1f7a55"/><text x="640" y="101" text-anchor="middle" font-family="Fredoka,Trebuchet MS,Arial,sans-serif" font-weight="700" font-size="34" fill="#fff">EARNVILLE BANK</text>
+  <!-- counter -->
+  <rect x="440" y="300" width="420" height="220" rx="10" fill="#8a5a33"/><rect x="430" y="290" width="440" height="22" rx="8" fill="#a8744a"/>
+  <g fill="#bfe3f5" opacity=".75"><rect x="460" y="160" width="180" height="130" rx="8"/><rect x="660" y="160" width="180" height="130" rx="8"/></g>
+  <g stroke="#8a5a33" stroke-width="6" fill="none"><rect x="460" y="160" width="180" height="130" rx="8"/><rect x="660" y="160" width="180" height="130" rx="8"/></g>
+  <!-- teller -->
+  <circle cx="550" cy="220" r="26" fill="#f2c9a0"/><path d="M524 212c4-22 48-26 52 0" fill="#4a3424"/><rect x="518" y="246" width="64" height="44" rx="14" fill="#2f8f6b"/>
+  <circle cx="541" cy="222" r="3" fill="#222"/><circle cx="559" cy="222" r="3" fill="#222"/><path d="M542 232q8 7 16 0" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <rect x="690" y="270" width="120" height="16" rx="4" fill="#5b6b80"/>
+  <!-- vault -->
+  <rect x="900" y="150" width="240" height="370" rx="16" fill="#9aa7b4"/><circle cx="1020" cy="320" r="100" fill="#c4ced8" stroke="#7d8a97" stroke-width="10"/>
+  <circle cx="1020" cy="320" r="34" fill="#7d8a97"/><g stroke="#5b6b80" stroke-width="9" stroke-linecap="round"><path d="M1020 270v-30M1020 370v30M970 320h-30M1070 320h30"/></g>
+  <!-- coins -->
+  <g fill="#f4b400" stroke="#c98f00" stroke-width="3"><ellipse cx="960" cy="560" rx="30" ry="10"/><ellipse cx="960" cy="550" rx="30" ry="10"/><ellipse cx="960" cy="540" rx="30" ry="10"/><ellipse cx="1030" cy="565" rx="30" ry="10"/><ellipse cx="1030" cy="555" rx="30" ry="10"/></g>
+  <!-- plant -->
+  <rect x="120" y="560" width="50" height="60" rx="8" fill="#c8553d"/><g fill="#3f9a52"><ellipse cx="130" cy="545" rx="18" ry="34"/><ellipse cx="160" cy="540" rx="18" ry="38"/><ellipse cx="145" cy="525" rx="16" ry="40"/></g>
+  <!-- kid -->
+  <g transform="translate(640 560)"><ellipse cx="0" cy="120" rx="46" ry="10" fill="#000" opacity=".12"/><rect x="-28" y="30" width="56" height="62" rx="16" fill="#ef6c2f"/><rect x="-24" y="88" width="20" height="32" rx="6" fill="#2f63b8"/><rect x="4" y="88" width="20" height="32" rx="6" fill="#2f63b8"/><circle cx="0" cy="0" r="32" fill="#f2c9a0"/><path d="M-32 -6c4-34 60-36 64 0c-12-12-50-12-64 0z" fill="#6b3f22"/><circle cx="-11" cy="2" r="3.5" fill="#222"/><circle cx="11" cy="2" r="3.5" fill="#222"/><path d="M-9 14q9 8 18 0" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+</svg>`,
+  myhouse: `<svg class="evscene" viewBox="0 0 1280 748" preserveAspectRatio="xMidYMid slice">
+  <rect width="1280" height="520" fill="#dcecf7"/><g fill="#cfe2f1"><circle cx="300" cy="80" r="6"/><circle cx="700" cy="140" r="6"/><circle cx="980" cy="70" r="6"/><circle cx="500" cy="300" r="6"/><circle cx="1150" cy="260" r="6"/></g>
+  <rect y="520" width="1280" height="228" fill="#d6b48a"/><g stroke="#c9a57a" stroke-width="3"><path d="M0 580h1280M0 650h1280"/></g>
+  <!-- window -->
+  <rect x="120" y="110" width="250" height="200" rx="12" fill="#8fd3f5"/><circle cx="310" cy="160" r="26" fill="#ffe066"/><path d="M120 280q60-50 120-10t130-20v60H120z" fill="#7ccf6a"/><g stroke="#fff" stroke-width="10" fill="none"><rect x="120" y="110" width="250" height="200" rx="12"/><path d="M245 110v200M120 210h250"/></g>
+  <!-- poster -->
+  <rect x="980" y="110" width="160" height="200" rx="8" fill="#fff4d1" stroke="#f3d77a" stroke-width="5"/><text x="1060" y="190" text-anchor="middle" font-size="58">🏆</text><text x="1060" y="250" text-anchor="middle" font-family="Fredoka,Trebuchet MS,Arial,sans-serif" font-weight="600" font-size="20" fill="#8a6200">SAVE FIRST!</text>
+  <!-- bed -->
+  <rect x="120" y="430" width="460" height="130" rx="18" fill="#3d6fb6"/><rect x="100" y="360" width="40" height="230" rx="10" fill="#a8744a"/><rect x="560" y="430" width="34" height="160" rx="10" fill="#a8744a"/>
+  <rect x="150" y="400" width="130" height="56" rx="20" fill="#fff"/><path d="M290 430h290v70H290z" fill="#5b8fe0"/><g fill="#ffe066"><circle cx="350" cy="465" r="6"/><circle cx="420" cy="480" r="6"/><circle cx="500" cy="460" r="6"/></g>
+  <rect x="130" y="560" width="440" height="40" fill="#2a4f7a" opacity=".35"/>
+  <!-- feet peeking out from under the bed -->
+  <g><ellipse cx="560" cy="604" rx="20" ry="11" fill="#ef6c2f"/><ellipse cx="528" cy="606" rx="20" ry="11" fill="#ef6c2f"/><rect x="540" y="596" width="40" height="5" rx="2" fill="#fff"/></g>
+  <!-- desk + piggy bank -->
+  <rect x="880" y="400" width="300" height="20" rx="6" fill="#a8744a"/><rect x="900" y="420" width="18" height="160" fill="#8a5a33"/><rect x="1142" y="420" width="18" height="160" fill="#8a5a33"/>
+  <ellipse cx="990" cy="370" rx="48" ry="32" fill="#f6a9c8"/><circle cx="1030" cy="362" r="18" fill="#f6a9c8"/><ellipse cx="1043" cy="366" rx="7" ry="6" fill="#e5759f"/><rect x="980" y="336" width="22" height="6" rx="3" fill="#b23f78"/><rect x="965" y="395" width="12" height="16" rx="3" fill="#e5759f"/><rect x="1005" y="395" width="12" height="16" rx="3" fill="#e5759f"/><circle cx="1032" cy="356" r="3" fill="#222"/>
+  <rect x="1080" y="350" width="70" height="50" rx="6" fill="#2f8f6b"/><rect x="1088" y="356" width="54" height="36" rx="3" fill="#bfe3f5"/>
+  <!-- rug -->
+  <ellipse cx="760" cy="650" rx="190" ry="42" fill="#efc1d8"/><ellipse cx="760" cy="650" rx="150" ry="30" fill="#f6dbe8"/>
+</svg>`,
+  shop: `<svg class="evscene" viewBox="0 0 1280 748" preserveAspectRatio="xMidYMid slice">
+  <rect width="1280" height="520" fill="#fff6ea"/><rect y="0" width="1280" height="40" fill="#e5487f"/><g fill="#fff"><path d="M0 40h80l-40 26zM160 40h80l-40 26zM320 40h80l-40 26zM480 40h80l-40 26zM640 40h80l-40 26zM800 40h80l-40 26zM960 40h80l-40 26zM1120 40h80l-40 26z"/></g>
+  <rect y="520" width="1280" height="228" fill="#e8dccb"/><g fill="#dccdb8"><rect x="0" y="520" width="80" height="80"/><rect x="160" y="520" width="80" height="80"/><rect x="320" y="520" width="80" height="80"/><rect x="480" y="520" width="80" height="80"/><rect x="640" y="520" width="80" height="80"/><rect x="800" y="520" width="80" height="80"/><rect x="960" y="520" width="80" height="80"/><rect x="1120" y="520" width="80" height="80"/><rect x="80" y="600" width="80" height="80"/><rect x="240" y="600" width="80" height="80"/><rect x="400" y="600" width="80" height="80"/><rect x="560" y="600" width="80" height="80"/><rect x="720" y="600" width="80" height="80"/><rect x="880" y="600" width="80" height="80"/><rect x="1040" y="600" width="80" height="80"/><rect x="1200" y="600" width="80" height="80"/></g>
+  <!-- shelves -->
+  <g><rect x="60" y="120" width="560" height="400" rx="10" fill="#d9a066"/><rect x="78" y="138" width="524" height="364" fill="#f3e2c8"/>
+  <g fill="#a8744a"><rect x="78" y="250" width="524" height="12"/><rect x="78" y="374" width="524" height="12"/></g></g>
+  <g font-size="54" text-anchor="middle"><text x="150" y="235">🧸</text><text x="270" y="235">⚽</text><text x="390" y="235">🎨</text><text x="510" y="235">📚</text><text x="150" y="360">🍫</text><text x="270" y="360">🎮</text><text x="390" y="360">🛹</text><text x="510" y="360">🎧</text><text x="150" y="484">🧃</text><text x="270" y="484">🪁</text><text x="390" y="484">🧩</text><text x="510" y="484">🎈</text></g>
+  <g font-family="Fredoka,Trebuchet MS,Arial,sans-serif" font-weight="600" font-size="15" text-anchor="middle" fill="#3d2a00"><g fill="#fff4d1" stroke="#f3d77a" stroke-width="2"><rect x="122" y="240" width="56" height="20" rx="6"/><rect x="242" y="240" width="56" height="20" rx="6"/><rect x="362" y="240" width="56" height="20" rx="6"/><rect x="482" y="240" width="56" height="20" rx="6"/></g><text x="150" y="255">$3</text><text x="270" y="255">$2</text><text x="390" y="255">$4</text><text x="510" y="255">$1</text></g>
+  <!-- checkout -->
+  <rect x="740" y="330" width="360" height="190" rx="12" fill="#2f8f6b"/><rect x="730" y="320" width="380" height="20" rx="8" fill="#45b075"/>
+  <rect x="930" y="240" width="130" height="80" rx="10" fill="#5b6b80"/><rect x="944" y="252" width="102" height="34" rx="5" fill="#bff0c9"/><text x="995" y="277" text-anchor="middle" font-family="Fredoka,Trebuchet MS,Arial,sans-serif" font-weight="600" font-size="22" fill="#17634f">$3.00</text>
+  <text x="840" y="318" font-size="60" text-anchor="middle">🧸</text>
+  <!-- cashier -->
+  <circle cx="1170" cy="250" r="28" fill="#c58b5c"/><path d="M1142 244c4-24 52-26 56 0" fill="#222"/><rect x="1140" y="278" width="60" height="50" rx="14" fill="#e5487f"/><circle cx="1161" cy="252" r="3" fill="#222"/><circle cx="1179" cy="252" r="3" fill="#222"/><path d="M1162 262q8 6 16 0" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <!-- kid with cart -->
+  <g transform="translate(660 560)"><ellipse cx="0" cy="120" rx="46" ry="10" fill="#000" opacity=".12"/><rect x="-28" y="30" width="56" height="62" rx="16" fill="#ef6c2f"/><rect x="-24" y="88" width="20" height="32" rx="6" fill="#2f63b8"/><rect x="4" y="88" width="20" height="32" rx="6" fill="#2f63b8"/><circle cx="0" cy="0" r="32" fill="#f2c9a0"/><path d="M-32 -6c4-34 60-36 64 0c-12-12-50-12-64 0z" fill="#6b3f22"/><circle cx="-11" cy="2" r="3.5" fill="#222"/><circle cx="11" cy="2" r="3.5" fill="#222"/><path d="M-9 14q9 8 18 0" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+  <g transform="translate(470 600)" stroke="#5b6b80" stroke-width="6" fill="none" stroke-linejoin="round"><path d="M0 0h20l18 70h100l16-56H32"/><circle cx="52" cy="94" r="10" fill="#5b6b80"/><circle cx="128" cy="94" r="10" fill="#5b6b80"/></g>
+  <text x="560" y="650" font-size="40" text-anchor="middle">🍫</text>
+</svg>`
+};
+/* ================= Town Jobs, Go inside, Hide & Seek and Friends ================= */
+/* Money now comes only from Town Jobs: short games that pay game money. Each day's job money is one budget
+   the child splits five ways with the Pay out buttons, just like before. A parent sets the daily limit. */
+const JOB_CAP = 10;
+const jobCap = () => (S && S.jobCap > 0 ? S.jobCap : JOB_CAP);
+function jobDay(){ const t = todayISO(); if (!S.jobs || S.jobs.day !== t) S.jobs = {day: t, earned: 0}; return S.jobs; }
+const jobLeft = () => r2(Math.max(0, jobCap() - jobDay().earned));
+function earnJob(amt, label){
+  if (hsVisit) return 0;
+  amt = r2(Math.min(amt, jobLeft()));
+  if (!(amt > 0)) return 0;
+  checkpoint('earning money at ' + label);
+  catchUp(true);
+  S.future = [];
+  if (!S.wk || !S.wk.paid || S.wk.day !== todayISO()) {   // the first job of the day starts a new budget; anything not paid out yet comes along
+    const carry = {};
+    if (S.wk && S.wk.paid) for (const k of PKEYS) carry[k] = S.wk.paid[k] ? 0 : oweOf(S.wk, k);
+    const last = S.wk && S.wk.day;
+    beginWeek(S, amt);
+    addCarry(S.wk, carry);
+    S.wk.day = todayISO(); if (last) S.wk.prevDay = last;
+    numberPayday();
+    S.weekStart = weekStartOf(S);
+    if (S.away) S.away.pseen = true;
+  } else rebudget(r2(S.wk.earn + amt));
+  const j = jobDay(); j.earned = r2(j.earned + amt);
+  if (store.onboard === 'jobs') store.onboard = 'pay';
+  logEvent({w: S.week, t: 'job', amt, name: label});
+  act('job', `Earned at ${label}`, amt);
+  playSound('cash');
+  try { popAtBld('myhouse', 1, 1, 70, '+' + fmt(amt, true) + ' earned', '#9a6a00'); } catch (e) {}
+  afterChange(false);
+  return amt;
+}
+ACT_ICON.job = '💼'; ACT_GROUP.job = 'Earned';
+
+/* ---------- The jobs ---------- */
+const JOBS = [
+  {id: 'quiz', e: '🧠', name: 'Money Quiz', pay: '40¢ a right answer', text: 'Answer 5 money questions.'},
+  {id: 'lemon', e: '🍋', name: 'Lemonade Stand', pay: '50¢ a customer', text: 'Sell lemonade and give the right change.'},
+  {id: 'coins', e: '🪙', name: 'Count the Coins', pay: '50¢ a pile', text: 'Help the bank teller count coins.'},
+  {id: 'park', e: '🌳', name: 'Clean the Park', pay: '10¢ a piece of trash', text: 'Pick up trash before time runs out.'},
+  {id: 'paper', e: '📰', name: 'Paper Route', pay: '35¢ a delivery', text: 'Bring each newspaper to the right house.'}
+];
+const QUIZ = [
+  ['What is a budget?', 'A plan for your money', ['A kind of bank', 'A coin from Canada', 'Money you find']],
+  ['Where does money in a Savings Account stay?', 'At the bank', ['Under your bed', 'At the store', 'In the park']],
+  ['How many cents are in a dollar?', '100', ['10', '50', '1,000']],
+  ['How many quarters make a dollar?', '4', ['2', '5', '10']],
+  ['What is a dime worth?', '10 cents', ['5 cents', '25 cents', '1 cent']],
+  ['What is a nickel worth?', '5 cents', ['10 cents', '1 cent', '50 cents']],
+  ['A toy costs $6. You have $4. How much more do you need?', '$2', ['$1', '$3', '$10']],
+  ['What does "invest" mean?', 'Put money in something that can grow', ['Spend it all at once', 'Hide it in a sock', 'Give it away']],
+  ['Taxes help pay for…', 'Parks, roads and fire stations', ['Your toys', 'Video games', 'Candy']],
+  ['Which is a NEED, not a want?', 'Food', ['A new video game', 'A toy robot', 'Candy']],
+  ['If you save $2 every week, how much do you have after 5 weeks?', '$10', ['$5', '$7', '$12']],
+  ['What do renters pay to the owner of a home?', 'Rent', ['Taxes', 'Allowance', 'Tips']],
+  ['Which coin is worth the most?', 'Quarter', ['Dime', 'Nickel', 'Penny']],
+  ['You earn $10 and give 10% to church. How much do you give?', '$1', ['$10', '$5', '10¢']],
+  ['What is a Checking Account for?', 'Money you plan to spend', ['Money you never touch', 'Paying taxes only', 'Buying houses only']],
+  ['What happens when money is "interest"?', 'The bank pays you a little extra', ['You lose your money', 'The store gives you a toy', 'Nothing']]
+];
+const COINS = [{n: 'Penny', v: 1, c: '#c47a3a', r: 17}, {n: 'Nickel', v: 5, c: '#b9c0c8', r: 20}, {n: 'Dime', v: 10, c: '#d3d8de', r: 15}, {n: 'Quarter', v: 25, c: '#c7ced6', r: 23}];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const cents = c => c >= 100 ? '$' + (c / 100).toFixed(2) : c + '¢';
+const coinSVG = (cn, extra = '') => `<svg class="evcoin" ${extra} viewBox="-26 -26 52 52" width="${cn.r * 2 + 6}" height="${cn.r * 2 + 6}" aria-label="${cn.n}"><circle r="${cn.r}" fill="${cn.c}" stroke="#00000033" stroke-width="2.5"/><text y="5" text-anchor="middle" font-size="${cn.r > 18 ? 13 : 11}" font-weight="800" fill="#2b2b2b">${cn.v}¢</text></svg>`;
+
+let job = null;   // the job being played
+let jobTimer = null;
+function openJobs(){
+  if (hsVisit) return;
+  stopJob();
+  if (hsSeek) stopSeek();
+  $('evJobDlg').hidden = false; renderJobList();
+}
+function closeJobs(){ stopJob(); $('evJobDlg').hidden = true; ui(); }
+function stopJob(){ if (jobTimer) { clearInterval(jobTimer); jobTimer = null; } job = null; }
+function jobTop(){
+  const j = jobDay(), cap = jobCap(), pct = Math.min(100, j.earned / cap * 100);
+  return `<div class="evtoday"><span>Earned today</span><b>${fmt(j.earned, true)} <small>of ${fmt(cap, true)}</small></b></div><div class="bar green evbar"><span style="width:${pct}%"></span></div>`
+    + (jobLeft() <= 0 ? `<p class="evnote warn">You reached today's job limit. You can still play for fun, and tomorrow you can earn more!</p>` : '');
+}
+function renderJobList(){
+  $('evJobTitle').textContent = '💼 Town Jobs';
+  $('evJobBody').innerHTML = jobTop() + `<p class="evnote">Pick a job to earn money. What you earn goes in your Job Money Budget, where you give every dollar a job.</p>
+    <div class="evjobs">${JOBS.map(o => `<button class="evjob" type="button" data-job="${o.id}"><span class="e">${o.e}</span><span class="t"><b>${o.name}</b><small>${o.text}</small><i>${o.pay}</i></span></button>`).join('')}</div>`;
+  $('evJobBody').querySelectorAll('[data-job]').forEach(b => b.onclick = () => startJob(b.dataset.job));
+}
+function startJob(id){
+  stopJob();
+  const o = JOBS.find(x => x.id === id); if (!o) return;
+  job = {id, o, i: 0, right: 0, pay: 0};
+  $('evJobTitle').textContent = o.e + ' ' + o.name;
+  ({quiz: quizStep, lemon: lemonStep, coins: coinStep, park: parkStart, paper: paperStep})[id]();
+}
+function jobDone(pay, line){
+  const o = job.o; stopJob();
+  const got = earnJob(pay, o.name);
+  const capNote = got < r2(pay) - 0.001 ? `<p class="evnote warn">${got > 0 ? `You earned ${fmt(pay, true)}, but only ${fmt(got, true)} fit under today's limit.` : 'Today\'s job limit is reached, so this one was just for fun.'}</p>` : '';
+  if (got > 0) { burst(); }
+  $('evJobBody').innerHTML = `<div class="evdone"><div class="big">${got > 0 ? '🎉' : '👍'}</div><h3>${got > 0 ? `You earned ${fmt(got, true)}!` : 'Nice work!'}</h3><p>${esc(line)}</p>${capNote}
+    ${got > 0 ? '<p class="evnote">It\'s in your Job Money Budget. Tap Pay out to give every dollar a job.</p>' : ''}
+    <div class="evbtns">${got > 0 ? '<button class="evgo" type="button" id="evPayNow">💰 Pay it out</button>' : ''}<button class="evsec" type="button" id="evMore">💼 Another job</button></div></div>`;
+  $('evMore').onclick = renderJobList;
+  if ($('evPayNow')) $('evPayNow').onclick = () => { closeJobs(); spotlightPayOut(store.onboard === 'pay'); };
+}
+function stepHead(n, total, right){ return `<div class="evstep"><span>${n} of ${total}</span><span>✓ ${right}</span></div>`; }
+function answerUI(q, choices, ok, onNext){
+  const box = $('evJobBody');
+  box.innerHTML = q + `<div class="evchoices">${choices.map((c, i) => `<button type="button" data-c="${i}">${c}</button>`).join('')}</div><p class="evfeed" id="evFeed"></p>`;
+  box.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
+    const good = +b.dataset.c === ok;
+    box.querySelectorAll('[data-c]').forEach(x => { x.disabled = true; if (+x.dataset.c === ok) x.classList.add('ok'); });
+    if (!good) b.classList.add('no');
+    $('evFeed').textContent = good ? 'Yes! That\'s right.' : `Not quite. The answer is ${choices[ok].replace(/<[^>]+>/g, '')}.`;
+    playSound(good ? 'jar' : 'tap');
+    setTimeout(() => { if (job) onNext(good); }, good ? 750 : 1600);
+  });
+}
+/* Money Quiz */
+function quizStep(){
+  if (!job.qs) job.qs = shuffle(QUIZ).slice(0, 5);
+  if (job.i >= job.qs.length) return jobDone(r2(job.right * .4), `You got ${job.right} of 5 right.`);
+  const [q, a, wrong] = job.qs[job.i], ch = shuffle([a, ...wrong]);
+  answerUI(stepHead(job.i + 1, 5, job.right) + `<p class="evq">${esc(q)}</p>`, ch.map(esc), ch.indexOf(a), good => { if (good) job.right++; job.i++; quizStep(); });
+}
+/* Count the Coins */
+function coinStep(){
+  if (job.i >= 4) return jobDone(r2(job.right * .5), `You counted ${job.right} of 4 piles right.`);
+  const n = rnd(3, 4 + job.i), pile = [];
+  for (let k = 0; k < n; k++) pile.push(COINS[rnd(0, 3)]);
+  pile.sort((a, b) => b.v - a.v);
+  const tot = pile.reduce((a, c) => a + c.v, 0), opts = new Set([tot]);
+  while (opts.size < 4) { const d = [1, 4, 5, 10, 15, 20, 25][rnd(0, 6)] * (Math.random() < .5 ? -1 : 1); if (tot + d > 0) opts.add(tot + d); }
+  const ch = shuffle([...opts]);
+  answerUI(stepHead(job.i + 1, 4, job.right) + `<p class="evq">How much money is in this pile?</p><div class="evpile">${pile.map(c => coinSVG(c)).join('')}</div>`,
+    ch.map(cents), ch.indexOf(tot), good => { if (good) job.right++; job.i++; coinStep(); });
+}
+/* Lemonade Stand: make change by tapping coins */
+function lemonStep(){
+  if (job.i >= 4) return jobDone(r2(job.right * .5), `You helped ${job.right} of 4 customers with the right change.`);
+  const price = [25, 35, 40, 50, 60, 65, 75, 85][rnd(0, 7)], paid = 100, owe = paid - price;
+  job.owe = owe; job.given = [];
+  const draw = () => {
+    const g = job.given.reduce((a, c) => a + c.v, 0);
+    $('evJobBody').innerHTML = stepHead(job.i + 1, 4, job.right) + `<div class="evlemon"><div class="evcust">🧒</div><div><p class="evq">Lemonade costs <b>${cents(price)}</b>. The customer pays with <b>$1.00</b>.</p><p>Tap coins to give the right change.</p></div></div>
+      <div class="evcoinrow">${COINS.map((c, i) => `<button type="button" class="evcoinbtn" data-add="${i}">${coinSVG(c)}</button>`).join('')}</div>
+      <div class="evgiven"><span>Your change: <b>${cents(g)}</b></span><span class="evpile sm">${job.given.map(c => coinSVG(c)).join('') || '<i>none yet</i>'}</span></div>
+      <div class="evbtns"><button class="evsec" type="button" id="evClear">Start over</button><button class="evgo" type="button" id="evGive" ${g ? '' : 'disabled'}>Give change</button></div><p class="evfeed" id="evFeed"></p>`;
+    $('evJobBody').querySelectorAll('[data-add]').forEach(b => b.onclick = () => { if (job.given.length < 12) { job.given.push(COINS[+b.dataset.add]); playSound('tap'); draw(); } });
+    $('evClear').onclick = () => { job.given = []; draw(); };
+    $('evGive').onclick = () => {
+      const good = g === owe;
+      $('evFeed').textContent = good ? `Perfect! ${cents(owe)} is the right change.` : `Oops. The right change was ${cents(owe)}, and you gave ${cents(g)}.`;
+      $('evJobBody').querySelectorAll('button').forEach(x => x.disabled = true);
+      playSound(good ? 'register' : 'tap');
+      if (good) job.right++;
+      setTimeout(() => { if (!job) return; job.i++; lemonStep(); }, good ? 900 : 1800);
+    };
+  };
+  draw();
+}
+/* Clean the Park: tap trash as it shows up, 20 seconds */
+function parkStart(){
+  const TRASH = ['🥤', '🍌', '📄', '🧃', '🍂', '🥫', '🍬'];
+  job.left = 20; job.got = 0; job.cells = Array(16).fill(null);
+  const box = $('evJobBody');
+  box.innerHTML = `<div class="evstep"><span id="evTime">⏱ 20 s</span><span id="evGot">🗑️ 0</span></div><p class="evq">Tap the trash to pick it up!</p><div class="evpark" id="evPark">${job.cells.map((_, i) => `<button type="button" data-cell="${i}"></button>`).join('')}</div>`;
+  const spawn = () => {
+    const free = job.cells.map((v, i) => v ? -1 : i).filter(i => i >= 0); if (!free.length) return;
+    const i = free[rnd(0, free.length - 1)]; job.cells[i] = TRASH[rnd(0, TRASH.length - 1)];
+    const b = box.querySelector(`[data-cell="${i}"]`); if (b) { b.textContent = job.cells[i]; b.classList.add('on'); }
+  };
+  box.querySelectorAll('[data-cell]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.cell; if (!job || !job.cells[i]) return;
+    job.cells[i] = null; b.textContent = ''; b.classList.remove('on'); job.got++; $('evGot').textContent = '🗑️ ' + job.got; playSound('tap');
+  });
+  spawn(); spawn(); spawn();
+  let ticks = 0;
+  jobTimer = setInterval(() => {
+    if (!job) return;
+    ticks++; if (ticks % 2 === 0) { spawn(); if (Math.random() < .5) spawn(); }
+    if (ticks % 4 === 0) { job.left--; $('evTime').textContent = `⏱ ${job.left} s`; }
+    if (job.left <= 0) { const n = job.got; jobDone(r2(Math.min(2, n * .1)), `You picked up ${n} pieces of trash. The park is sparkling!`); }
+  }, 250);
+}
+/* Paper Route: tap the house with the number on the newspaper */
+function paperStep(){
+  if (job.i >= 6) return jobDone(r2(Math.min(2, job.right * .35)), `You delivered ${job.right} of 6 newspapers to the right house.`);
+  const nums = shuffle(Array.from({length: 30}, (_, k) => k + 1)).slice(0, 6).sort((a, b) => a - b), want = nums[rnd(0, 5)];
+  const ch = nums.map(n => `<span class="evhouse">🏠<b>${n}</b></span>`);
+  answerUI(stepHead(job.i + 1, 6, job.right) + `<p class="evq">📰 This newspaper goes to house number <b>${want}</b>.</p>`, ch, nums.indexOf(want), good => { if (good) job.right++; job.i++; paperStep(); });
+  $('evJobBody').querySelector('.evchoices').classList.add('evstreet');
+}
+
+/* ---------- Go inside: the Bank, the Shopping Center and My House ---------- */
+const SHOP = [
+  {id: 'ball', e: '⚽', n: 'Soccer ball', p: 3}, {id: 'book', e: '📚', n: 'Book', p: 4}, {id: 'snack', e: '🍪', n: 'Cookies', p: 1},
+  {id: 'kite', e: '🪁', n: 'Kite', p: 5}, {id: 'bear', e: '🧸', n: 'Teddy bear', p: 6}, {id: 'paint', e: '🎨', n: 'Paint set', p: 7},
+  {id: 'car', e: '🚗', n: 'Toy car', p: 2}, {id: 'game', e: '🎮', n: 'Video game', p: 12}, {id: 'bike', e: '🚲', n: 'Bike', p: 25},
+  {id: 'robot', e: '🤖', n: 'Robot kit', p: 15}, {id: 'guitar', e: '🎸', n: 'Guitar', p: 30}, {id: 'scooter', e: '🛴', n: 'Scooter', p: 20}
+];
+let inside = null;
+function goInside(name){
+  if (hsVisit) return;
+  if (hsSeek) stopSeek();
+  inside = name; selected = null; renderInfo();
+  $('evInDlg').hidden = false; renderInside();
+}
+function closeInside(){ inside = null; $('evInDlg').hidden = true; ui(); }
+function renderInside(){
+  const n = inside; if (!n) return;
+  $('evInTitle').textContent = {bank: '🏦 Inside the Bank', shop: '🛍️ Inside the Shopping Center', myhouse: '🏠 Inside My House'}[n];
+  $('evInScene').innerHTML = EV_SCENES[n];
+  const bal = `<div class="evbal"><div><span>Checking</span><b style="color:var(--pink)">${fmt(S.spending, true)}</b></div><div><span>Savings</span><b style="color:var(--blue)">${fmt(S.savings, true)}</b></div><div><span>Investment Cash</span><b>${fmt(S.cash, true)}</b></div></div>`;
+  let h = '';
+  if (n === 'bank') {
+    const opt = sel => Object.keys(ACCT_NAMES).map(k => `<option value="${k}"${k === sel ? ' selected' : ''}>${ACCT_NAMES[k]}</option>`).join('');
+    h = `<p class="evnote">The teller keeps your accounts safe. Move money between them here.</p>${bal}
+      <div class="evmove"><label>From<select id="evFrom">${opt('savings')}</select></label><label>To<select id="evTo">${opt('spending')}</select></label>
+      <label>How much<span class="amt"><span>$</span><input id="evAmt" type="number" min="0" step="1" inputmode="decimal" value="1"></span></label><button class="evgo" type="button" id="evMoveGo">🔁 Move it</button></div>
+      <div class="evbtns"><button class="evsec" type="button" data-jobgo="coins">🪙 Job: count coins for the teller</button></div>`;
+  } else if (n === 'shop') {
+    h = `<p class="evnote">Buy things with your Checking Account. What you buy goes in your room at home.</p>${bal}
+      <div class="evshop">${SHOP.map(it => `<button type="button" class="evitem${S.spending + .001 < it.p ? ' poor' : ''}" data-buy="${it.id}"><span class="e">${it.e}</span><b>${it.n}</b><i>${fmt(it.p)}</i></button>`).join('')}</div>
+      <div class="evbtns"><button class="evsec" type="button" data-jobgo="lemon">🍋 Job: run the lemonade stand</button></div>`;
+  } else {
+    const mine = (S.owned || []).map(id => SHOP.find(x => x.id === id)).filter(Boolean);
+    const next = (S.goalDefs || []).filter(g => !g.done).slice(0, 3);
+    h = `<p class="evnote">Your room. Everything you buy at the Shopping Center shows up on your shelf.</p>${bal}
+      <div class="evnw"><span>Net Worth</span><b>${fmt(worth(S), true)}</b></div>
+      <h4 class="evh">🧸 My shelf</h4><div class="evshelf">${mine.length ? mine.map(it => `<span title="${esc(it.n)}">${it.e}</span>`).join('') : '<i>Nothing yet. Visit the Shopping Center!</i>'}</div>
+      ${next.length ? `<h4 class="evh">🎯 Next challenges</h4><ul class="evgoals">${next.map(g => `<li>${esc(goalText(g))}</li>`).join('')}</ul>` : ''}
+      <div class="evbtns"><button class="evsec" type="button" data-jobgo="paper">📰 Job: paper route</button><button class="evsec" type="button" data-jobgo="quiz">🧠 Job: money quiz</button></div>`;
+  }
+  $('evInBody').innerHTML = h;
+  $('evInBody').querySelectorAll('[data-jobgo]').forEach(b => b.onclick = () => { closeInside(); openJobs(); startJob(b.dataset.jobgo); });
+  $('evInBody').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => shopBuy(b.dataset.buy));
+  if ($('evMoveGo')) $('evMoveGo').onclick = () => {
+    const amt = money($('evAmt').value), from = $('evFrom').value, to = $('evTo').value;
+    if (from === to) { toast('Pick two different accounts.', 'warn'); return; }
+    if (amt === null || amt <= 0) { toast('Type how much to move first.', 'warn'); return; }
+    if (amt > S[from] + 0.001) { toast(`${ACCT_NAMES[from]} only has ${fmt(S[from], true)}.`, 'warn'); return; }
+    checkpoint('moving money');
+    S[from] = r2(S[from] - amt); S[to] = r2(S[to] + amt);
+    act('move', `Moved from ${ACCT_NAMES[from]} to ${ACCT_NAMES[to]}`, amt);
+    playSound('save');
+    toast(`Moved ${fmt(amt, true)} from ${ACCT_NAMES[from]} to ${ACCT_NAMES[to]}.`, 'good');
+    afterChange(); renderInside();
+  };
+}
+function shopBuy(id){
+  const it = SHOP.find(x => x.id === id); if (!it) return;
+  if (S.spending + 0.001 < it.p) { toast(`The ${it.n} costs ${fmt(it.p)}. Your Checking Account has ${fmt(S.spending, true)}. Do a job, then pay out to Checking!`, 'warn'); return; }
+  checkpoint('buying a ' + it.n);
+  S.spending = r2(S.spending - it.p); S.spentTotal = r2(S.spentTotal + it.p);
+  if (!Array.isArray(S.owned)) S.owned = [];
+  S.owned.push(it.id);
+  logEvent({w: S.week, t: 'spent', amt: it.p, name: it.n});
+  act('spent', `Bought a ${it.n}`, it.p);
+  playSound('register');
+  toast(`You bought a ${it.n} ${it.e}! It's on the shelf in your room.`, 'good');
+  afterChange(); renderInside();
+}
+
+/* ---------- Hide & Seek ---------- */
+/* A hide is saved in the account of the town's family: hides/{family}/items/{id}. To hide, you visit the other
+   town (one of your own towns, or a friend's town after their parent said yes), then tap a spot. */
+const fdb = () => firebase.firestore();
+const meUser = () => { try { return firebase.auth().currentUser; } catch (e) { return null; } };
+let hsVisit = null, hsSeek = null, hsInbox = [], hsShow = null;
+const _evSave = save;
+save = function(){ if (hsVisit) return; _evSave(); };
+async function loadInbox(){
+  const u = meUser(); if (!u) return;
+  try {
+    const snap = await fdb().collection('hides/' + u.uid + '/items').get();
+    hsInbox = snap.docs.map(d => ({id: d.id, ...d.data()})).filter(h => !h.found);
+  } catch (e) { console.warn('hides', e); }
+  hsBadge();
+}
+const hidesHere = () => hsInbox.filter(h => S && h.townUid === S.uid);
+function hsBadge(){
+  const n = hidesHere().length, b = $('hsBtn'); if (!b) return;
+  b.classList.toggle('glow', n > 0);
+  b.querySelector('.evbadge').hidden = !n; b.querySelector('.evbadge').textContent = n;
+}
+function townCopy(s){
+  const t = JSON.parse(JSON.stringify(s));
+  for (const k of ['road', 'trees', 'play', 'lake', 'bld']) if (!t.map[k]) t.map[k] = {};
+  for (const name of Object.keys(BLD)) if (!Array.isArray(t.map.bld[name])) placeBld(t.map, name, t.homes || []);
+  for (const k of ['past', 'future', 'homes', 'wishes', 'biz', 'log']) if (!Array.isArray(t[k])) t[k] = [];
+  delete t.map.setup;
+  return t;
+}
+function startVisit(town, info){
+  if (hsVisit) return;
+  closeHS(); closeJobs(); if (inside) closeInside();
+  if (buildOpen) setBuild(false);
+  hsVisit = {home: S, info, wasFull: isFull()};
+  S = town;
+  selected = null; held = null; walkers = []; cars = []; bornAt.clear(); fixAt.clear();
+  cam.zoom = 1; cam.px = 0; cam.py = 0;
+  try { recalcBounds(); } catch (e) {}
+  document.body.classList.add('evvisit');
+  if (!isFull()) setFull(true, false);
+  $('evHsBar').hidden = false;
+  $('evHsBar').innerHTML = `<span>🙈 You're in <b>${esc(info.townName)}</b>. Tap a good hiding spot: a building, a tree, anywhere!</span><button type="button" id="evHsCancel">Cancel</button>`;
+  $('evHsCancel').onclick = () => endVisit();
+}
+function endVisit(msg){
+  if (!hsVisit) return;
+  const v = hsVisit; hsVisit = null;
+  S = v.home;
+  selected = null; walkers = []; cars = []; bornAt.clear(); fixAt.clear();
+  cam.zoom = 1; cam.px = 0; cam.py = 0;
+  try { recalcBounds(); } catch (e) {}
+  document.body.classList.remove('evvisit');
+  if (!v.wasFull && isFull()) setFull(false, false);
+  $('evHsBar').hidden = true;
+  ui(); renderInfo();
+  if (msg) toast(msg, 'good');
+}
+function spotAt(x, y){
+  const t = tileAt(x, y), o = pick(x, y);
+  if (o && o.type === 'bld') { const b = S.map.bld[o.name]; return {x: b[0] + DOOR[o.name][0], y: b[1] + DOOR[o.name][1], bld: o.name}; }
+  if (!S.map.land || !S.map.land[K(t[0], t[1])]) return null;
+  return {x: t[0], y: t[1], bld: null};
+}
+function hsTap(x, y){
+  if (hsVisit) {
+    const sp = spotAt(x, y);
+    if (!sp) { toast('Tap a spot on land to hide there.', 'warn'); return true; }
+    saveHide(sp);
+    return true;
+  }
+  if (hsSeek) { seekTap(x, y); return true; }
+  return false;
+}
+async function saveHide(sp){
+  const v = hsVisit, u = meUser(); if (!v || !u) return;
+  const doc = {fromUid: u.uid, fromName: String(v.home.name || 'A town').slice(0, 40), townUid: v.info.townUid, townName: String(v.info.townName || 'Town').slice(0, 40),
+    x: sp.x, y: sp.y, bld: sp.bld, at: Date.now(), found: false};
+  hsShow = {x: sp.x + .5, y: sp.y + .5, until: performance.now() + 1500};
+  try {
+    const ref = await fdb().collection('hides/' + v.info.familyUid + '/items').add(doc);
+    if (!Array.isArray(store.hidesOut)) store.hidesOut = [];
+    store.hidesOut.unshift({path: 'hides/' + v.info.familyUid + '/items/' + ref.id, townName: doc.townName, who: v.info.who || '', at: doc.at});
+    store.hidesOut = store.hidesOut.slice(0, 20);
+    playSound('stars');
+    setTimeout(() => { endVisit(`You're hidden in ${doc.townName}! When they play, they'll have to find you.`); if (v.info.familyUid === u.uid) loadInbox(); }, 900);
+  } catch (e) {
+    console.warn(e); endVisit(); toast('That hiding spot could not be saved. Check your internet and try again.', 'warn');
+  }
+}
+function startSeek(h){
+  closeHS();
+  if (!h) return;
+  if (buildOpen) setBuild(false);
+  showPhone('town');
+  hsSeek = {h, tries: 0};
+  $('evHsBar').hidden = false; drawSeekBar();
+}
+function drawSeekBar(){
+  const s = hsSeek; if (!s) return;
+  $('evHsBar').innerHTML = `<span>🔎 <b>${esc(s.h.fromName)}</b> is hiding in your town! Tap where you think they are.${s.tries ? ` Tries: ${s.tries}` : ''}</span><button type="button" id="evSeekStop">Stop</button>`;
+  $('evSeekStop').onclick = stopSeek;
+}
+function stopSeek(){ hsSeek = null; $('evHsBar').hidden = true; }
+function seekTap(x, y){
+  const s = hsSeek, h = s.h, t = tileAt(x, y), o = pick(x, y);
+  s.tries++;
+  let found = false;
+  if (h.bld) found = !!(o && o.type === 'bld' && o.name === h.bld);
+  else found = (t[0] === h.x && t[1] === h.y) || (o && occ[K(h.x, h.y)] && occ[K(h.x, h.y)] === o);
+  if (found) {
+    hsShow = {x: h.x + .5, y: h.y + .5, until: performance.now() + 7000, name: h.fromName};
+    burst(); makeRain('home'); playSound('stars');
+    const tries = s.tries; stopSeek();
+    hsInbox = hsInbox.filter(x => x.id !== h.id); hsBadge();
+    const u = meUser();
+    if (u) fdb().collection('hides/' + u.uid + '/items').doc(h.id).update({found: true, foundAt: Date.now(), tries}).catch(e => console.warn(e));
+    const got = earnJob(.5, 'Hide & Seek');
+    toast(`🎉 You found ${h.fromName} in ${tries} ${tries === 1 ? 'try' : 'tries'}!${got > 0 ? ` You earned ${fmt(got, true)}.` : ''}`, 'good');
+    return;
+  }
+  const d = Math.hypot(t[0] - h.x, t[1] - h.y);
+  const [word, col] = d <= 1.5 ? ['🔥 So hot!', '#d9381e'] : d <= 3 ? ['♨️ Warm', '#e8820c'] : d <= 6 ? ['🌤️ Cool', '#2f8fd8'] : ['❄️ Cold', '#5b6b80'];
+  popText(t[0] + .5, t[1] + .5, 20, word, col);
+  playSound('tap');
+  drawSeekBar();
+}
+function drawHs(now){
+  if (!hsShow) return;
+  if (now > hsShow.until) { hsShow = null; return; }
+  const w = {pts: [[hsShow.x, hsShow.y]], d: 0, phase: 'wait'};
+  ctx.save(); const bob = Math.abs(Math.sin(now / 160)) * 6; ctx.translate(0, -bob); drawPerson(w); ctx.restore();
+  const g = P(hsShow.x, hsShow.y, 34 + bob);
+  ctx.font = 'bold 15px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1a2a3a'; ctx.lineWidth = 3;
+  const label = hsShow.name ? 'Found me!' : 'Hiding here!';
+  ctx.strokeText(label, g[0], g[1]); ctx.fillText(label, g[0], g[1]);
+}
+
+/* The Hide & Seek window */
+let hsFriends = [], hsLoading = false;
+async function openHS(){
+  if (hsVisit) return;
+  if (hsSeek) stopSeek();
+  $('evHsDlg').hidden = false; renderHS();
+  hsLoading = true; renderHS();
+  await Promise.all([loadInbox(), loadFriends()]);
+  hsLoading = false; if (!$('evHsDlg').hidden) renderHS();
+}
+function closeHS(){ $('evHsDlg').hidden = true; }
+async function loadFriends(){
+  const u = meUser(); if (!u) return;
+  try { const snap = await fdb().collection('friends/' + u.uid + '/with').get(); hsFriends = snap.docs.map(d => ({uid: d.id, ...d.data()})); }
+  catch (e) { console.warn('friends', e); }
+}
+function renderHS(){
+  const here = hidesHere(), others = Object.keys(store.list).filter(k => k !== store.cur);
+  let h = '';
+  if (here.length) h += `<section class="evsec2 seek"><h4>🔎 Someone is hiding in ${esc(S.name)}!</h4>${here.map(x => `<div class="evrow"><span><b>${esc(x.fromName)}</b> is hiding here</span><button class="evgo" type="button" data-seek="${esc(x.id)}">Find them</button></div>`).join('')}</section>`;
+  else h += `<p class="evnote">Nobody is hiding in ${esc(S.name)} right now.</p>`;
+  h += `<section class="evsec2"><h4>🙈 Hide in one of your towns</h4>${others.length ? others.map(k => `<div class="evrow"><span>${esc(store.list[k].name || 'Town')}</span><button class="evsec" type="button" data-hideown="${k}">Hide here</button></div>`).join('')
+    : '<p class="evnote">You only have one town. A parent can add another town in Settings, then you can hide there.</p>'}</section>`;
+  h += `<section class="evsec2"><h4>🫂 Hide in a friend's town</h4>${hsLoading ? '<p class="evnote">Loading…</p>' : hsFriends.length ? hsFriends.map(f => `<div class="evrow"><span>${esc(f.email || 'Friend')}</span><button class="evsec" type="button" data-hidefr="${esc(f.uid)}">Pick a town</button></div>`).join('')
+    : '<p class="evnote">No friends yet. A parent can invite a friend\'s family by email.</p>'}
+    <div id="evFrTowns"></div><button class="evlink" type="button" id="evFriendsBtn">👪 Parents: invite and manage friends</button></section>`;
+  const out = (store.hidesOut || []).slice(0, 5);
+  if (out.length) h += `<section class="evsec2"><h4>📋 Where you hid</h4><div id="evOut">${out.map((o, i) => `<div class="evrow"><span>${esc(o.townName)}${o.who ? ` · ${esc(o.who)}` : ''}</span><i id="evOut${i}">…</i></div>`).join('')}</div></section>`;
+  $('evHsBody').innerHTML = h;
+  $('evHsBody').querySelectorAll('[data-seek]').forEach(b => b.onclick = () => startSeek(hsInbox.find(x => x.id === b.dataset.seek)));
+  $('evHsBody').querySelectorAll('[data-hideown]').forEach(b => b.onclick = () => {
+    const t = store.list[b.dataset.hideown], u = meUser(); if (!t || !u) return;
+    startVisit(townCopy(t), {familyUid: u.uid, townUid: t.uid, townName: t.name || 'Town'});
+  });
+  $('evHsBody').querySelectorAll('[data-hidefr]').forEach(b => b.onclick = () => friendTowns(hsFriends.find(f => f.uid === b.dataset.hidefr)));
+  $('evFriendsBtn').onclick = () => askCode('Friends', 'Type the 4-digit parent code to invite or manage friends.', openFriends);
+  out.forEach(async (o, i) => {
+    try { const d = await fdb().doc(o.path).get(); const el = $('evOut' + i); if (!el) return; el.textContent = !d.exists ? 'gone' : d.data().found ? `found in ${d.data().tries || '?'} tries` : 'still hidden 🤫'; }
+    catch (e) { const el = $('evOut' + i); if (el) el.textContent = ''; }
+  });
+}
+async function friendTowns(f){
+  if (!f) return;
+  const box = $('evFrTowns'); box.innerHTML = '<p class="evnote">Loading their towns…</p>';
+  try {
+    const snap = await fdb().collection('data/users/' + f.uid + '/sync/towns').get();
+    const towns = snap.docs.map(d => ({uid: d.id, ...d.data()})).filter(t => !t.deleted && t.parts > 0);
+    if (!towns.length) { box.innerHTML = '<p class="evnote">They don\'t have a town saved yet.</p>'; return; }
+    box.innerHTML = `<div class="evsub">${towns.map(t => `<div class="evrow"><span>${esc(t.name || 'Town')}</span><button class="evgo" type="button" data-ft="${esc(t.uid)}">Hide here</button></div>`).join('')}</div>`;
+    box.querySelectorAll('[data-ft]').forEach(b => b.onclick = async () => {
+      const m = towns.find(t => t.uid === b.dataset.ft); b.disabled = true; b.textContent = 'Opening…';
+      try {
+        let text = '';
+        for (let i = 0; i < m.parts; i++) { const p = await fdb().collection('data/users/' + f.uid + '/sync/towns/' + m.uid + '/parts').doc(m.updatedAt + '_' + i).get(); if (!p.exists) throw new Error('changed'); text += p.data().d; }
+        const t = townCopy(JSON.parse(text));
+        startVisit(t, {familyUid: f.uid, townUid: m.uid, townName: m.name || 'Town', who: f.email || ''});
+      } catch (e) { console.warn(e); b.disabled = false; b.textContent = 'Hide here'; toast('That town could not be opened. Try again in a moment.', 'warn'); }
+    });
+  } catch (e) { console.warn(e); box.innerHTML = '<p class="evnote">Their towns could not be loaded.</p>'; }
+}
+
+/* ---------- Friends: a parent invites another family by email; that family says yes inside EarnVille ---------- */
+/* The game never says whether an email has an account. An invite just waits until that person signs in and says yes. */
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+async function openFriends(){
+  $('evFrDlg').hidden = false; $('evFrBody').innerHTML = '<p class="evnote">Loading…</p>';
+  await renderFriends();
+}
+function closeFriends(){ $('evFrDlg').hidden = true; if (!$('evHsDlg').hidden) openHS(); }
+async function renderFriends(){
+  const u = meUser(); if (!u) return;
+  const email = (u.email || '').toLowerCase();
+  let sent = [], got = [];
+  try {
+    const [a, b] = await Promise.all([
+      fdb().collection('invites').where('fromUid', '==', u.uid).get(),
+      fdb().collection('invites').where('toEmail', '==', email).where('status', '==', 'pending').get(),
+      loadFriends()]);
+    sent = a.docs.map(d => ({id: d.id, ...d.data()})).sort((x, y) => (y.at || 0) - (x.at || 0));
+    got = b.docs.map(d => ({id: d.id, ...d.data()}));
+  } catch (e) { console.warn(e); }
+  const friendUids = new Set(hsFriends.map(f => f.uid));
+  const status = s => s.status === 'accepted' ? '✓ Said yes' : s.status === 'declined' ? 'Said no' : 'Waiting';
+  $('evFrBody').innerHTML = `
+    ${got.length ? `<section class="evsec2 seek"><h4>📨 Invites for you</h4>${got.map(g => `<div class="evrow"><span><b>${esc(g.fromEmail)}</b> wants to play Hide & Seek with your family</span><span class="evrb"><button class="evgo" type="button" data-yes="${esc(g.id)}">Yes</button><button class="evsec" type="button" data-no="${esc(g.id)}">No thanks</button></span></div>`).join('')}</section>` : ''}
+    <section class="evsec2"><h4>✉️ Invite a friend's family</h4>
+      <p class="evnote">Type their parent's email. When they sign in to EarnVille, they'll see your invite and can say yes. Until then it says Waiting. EarnVille never shows whether an email has an account.</p>
+      <form id="evInvForm" class="evinv"><input id="evInvEmail" type="email" placeholder="parent@email.com" autocomplete="off" required><button class="evgo" type="submit">Send invite</button></form></section>
+    <section class="evsec2"><h4>🫂 Friends</h4>${hsFriends.length ? hsFriends.map(f => `<div class="evrow"><span>${esc(f.email || 'Friend')}</span><button class="evsec" type="button" data-unf="${esc(f.uid)}">Remove</button></div>`).join('') : '<p class="evnote">No friends yet.</p>'}</section>
+    ${sent.length ? `<section class="evsec2"><h4>📤 Invites you sent</h4>${sent.map(s => `<div class="evrow"><span>${esc(s.toEmail)} · <i>${status(s)}</i></span>${s.status === 'accepted' && !friendUids.has(s.toUid) ? `<button class="evgo" type="button" data-link="${esc(s.id)}">Finish</button>` : `<button class="evsec" type="button" data-cancel="${esc(s.id)}">${s.status === 'pending' ? 'Cancel' : 'Clear'}</button>`}</div>`).join('')}</section>` : ''}`;
+  $('evInvForm').onsubmit = async e => {
+    e.preventDefault();
+    const to = $('evInvEmail').value.trim().toLowerCase();
+    if (!EMAIL_RE.test(to)) { toast('Type a full email address.', 'warn'); return; }
+    if (to === email) { toast('That\'s your own email.', 'warn'); return; }
+    if (sent.some(s => s.toEmail === to && s.status === 'pending')) { toast('You already invited that email. It\'s waiting for them to say yes.', 'warn'); return; }
+    try {
+      await fdb().collection('invites').add({fromUid: u.uid, fromEmail: email, toEmail: to, status: 'pending', at: Date.now()});
+      toast(`Invite saved for ${to}. When they sign in to EarnVille, they can say yes.`, 'good');
+      renderFriends();
+    } catch (err) { console.warn(err); toast('The invite could not be sent. Try again in a moment.', 'warn'); }
+  };
+  $('evFrBody').querySelectorAll('[data-yes]').forEach(b => b.onclick = () => answerInvite(got.find(g => g.id === b.dataset.yes), true));
+  $('evFrBody').querySelectorAll('[data-no]').forEach(b => b.onclick = () => answerInvite(got.find(g => g.id === b.dataset.no), false));
+  $('evFrBody').querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => { try { await fdb().collection('invites').doc(b.dataset.cancel).delete(); } catch (e) {} renderFriends(); });
+  $('evFrBody').querySelectorAll('[data-link]').forEach(b => b.onclick = () => linkFriend(sent.find(s => s.id === b.dataset.link), u));
+  $('evFrBody').querySelectorAll('[data-unf]').forEach(b => b.onclick = async () => {
+    try { await Promise.all([fdb().collection('friends/' + u.uid + '/with').doc(b.dataset.unf).delete(), fdb().collection('friends/' + b.dataset.unf + '/with').doc(u.uid).delete()]); } catch (e) { console.warn(e); }
+    toast('Friend removed.', 'good'); renderFriends();
+  });
+}
+async function answerInvite(inv, yes){
+  const u = meUser(); if (!inv || !u) return;
+  try {
+    await fdb().collection('invites').doc(inv.id).update({status: yes ? 'accepted' : 'declined', toUid: u.uid, answeredAt: Date.now()});
+    if (yes) await linkFriend(inv, u, true);
+    toast(yes ? `You're friends with ${inv.fromEmail}! Your kids can hide in each other's towns.` : 'Invite declined.', 'good');
+  } catch (e) { console.warn(e); toast('That did not work. Try again in a moment.', 'warn'); }
+  renderFriends(); hsInviteCheck();
+}
+/* Both families' friend lists get a line. The invite that was accepted is the proof, so nobody can add themselves. */
+async function linkFriend(inv, u){
+  if (!inv) return;
+  const other = inv.fromUid === u.uid ? inv.toUid : inv.fromUid;
+  const otherEmail = inv.fromUid === u.uid ? inv.toEmail : inv.fromEmail;
+  const myEmail = (u.email || '').toLowerCase();
+  const at = Date.now();
+  await Promise.all([
+    fdb().collection('friends/' + u.uid + '/with').doc(other).set({invite: inv.id, email: otherEmail, at}),
+    fdb().collection('friends/' + other + '/with').doc(u.uid).set({invite: inv.id, email: myEmail, at})]);
+}
+/* When the game opens: tell the parent if an invite is waiting, and the child if someone is hiding */
+async function hsInviteCheck(){
+  const u = meUser(); if (!u) return;
+  try {
+    const snap = await fdb().collection('invites').where('toEmail', '==', (u.email || '').toLowerCase()).where('status', '==', 'pending').get();
+    const n = snap.docs.length, b = $('evInvTip');
+    b.hidden = !n;
+    if (n) b.innerHTML = `📨 ${n === 1 ? 'A family invited you' : n + ' families invited you'} to play Hide & Seek. <button type="button" id="evInvOpen">Parents: see invite</button>`;
+    if (n) $('evInvOpen').onclick = () => askCode('Friends', 'Type the 4-digit parent code to see the invite.', openFriends);
+  } catch (e) {}
+}
+function evBootExtras(){
+  setTimeout(async () => {
+    await loadInbox();
+    if (hidesHere().length) toast(`🔎 ${hidesHere()[0].fromName} is hiding in your town! Tap Hide & Seek to find them.`, 'good');
+    hsInviteCheck();
+  }, 2500);
+  setInterval(loadInbox, 120000);
+}
+const _evSwitch = switchTown;
+switchTown = function(id){ if (hsVisit) endVisit(); if (hsSeek) stopSeek(); _evSwitch(id); hsBadge(); };
+
+/* First time: after placing the buildings, point at Town Jobs */
+function promptJobs(){
+  if (store.onboard !== 'jobs' && store.onboard) return;
+  store.onboard = 'jobs'; save();
+  spotlight({el: () => { showPhone('town'); return $('jobsBtn'); }, title: 'Earn your first money!',
+    text: 'Tap Town Jobs to play a job like the Lemonade Stand or the Money Quiz. Then you\'ll give every dollar you earn a job.'},
+    'Open Town Jobs', openJobs);
+}
+/* Old towns: money waiting in savings jars goes back into the Savings Account (jars are gone) */
+function evPrep(){
+  for (const id of Object.keys(store.list)) {
+    const s = store.list[id];
+    if (Array.isArray(s.wishes) && s.wishes.some(w => !w.bought && w.saved > 0)) {
+      for (const w of s.wishes) if (!w.bought && w.saved > 0) { s.savings = r2(s.savings + w.saved); w.saved = 0; }
+    }
+    if (Array.isArray(s.wishes)) s.wishes = s.wishes.filter(w => w.bought);
+  }
+}
+
+/* Buttons */
+$('jobsBtn').onclick = openJobs;
+$('hsBtn').onclick = openHS;
+$('evJobClose').onclick = closeJobs;
+$('evInClose').onclick = closeInside;
+$('evHsClose').onclick = closeHS;
+$('evFrClose').onclick = closeFriends;
+$('jobsBtn2').onclick = openJobs;
+$('evCapSave').onclick = () => {
+  const v = Math.round(Number($('evCapIn').value));
+  if (!(v >= 1 && v <= 100)) { toast('Pick a daily limit from $1 to $100.', 'warn'); return; }
+  S.jobCap = v; save(); toast(`Kids can earn up to ${fmt(v)} a day from Town Jobs.`, 'good');
+};
+$('evFriends2').onclick = () => openFriends();
+for (const id of ['evJobDlg', 'evInDlg', 'evHsDlg', 'evFrDlg']) $(id).addEventListener('click', e => { if (e.target === $(id)) ({evJobDlg: closeJobs, evInDlg: closeInside, evHsDlg: closeHS, evFrDlg: closeFriends})[id](); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('evFrDlg').hidden) closeFriends(); else if (!$('evJobDlg').hidden) closeJobs(); else if (!$('evInDlg').hidden) closeInside(); else if (!$('evHsDlg').hidden) closeHS();
+  else if (hsVisit) endVisit(); else if (hsSeek) stopSeek();
+});
+
 function start(data){
   store = (data && data.store) ? data.store : loadStore();
-  prepareStore();
+  prepareStore(); evPrep();
   $('starCard').open = store.starOpen !== false;
   showItab(store.itab === 'home' ? 'home' : 'biz');
   setChal(!!store.chOpen);
   setKids();
-  if (!store.tourDone) setTimeout(() => store.pwDone ? startTour() : openParentGuide(true), 700);   // the first time the game opens: the parents' guide, then how to play
-  else if (!S.past.length && !S.homes.length && !KIDS) setTimeout(() => toast('Your first allowance is in! Pay out each part of the Payday Budget. Next time you pay your child, start a new Payday from the Parents button.', 'good'), 600);
+  if (!store.tourDone) setTimeout(startTour, 700);   // the first time the game opens: the parents' guide, then how to play
   requestAnimationFrame(t => { last = t; frame(t); });
   initBackup();
+  evBootExtras();
 }
 /* Bring every saved town up to date (used when the game opens and after restoring a backup) */
 function prepareStore(){
