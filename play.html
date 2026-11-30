@@ -1421,7 +1421,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   <div class="prroute"><span>Papers go to:</span><span id="prRoute"></span></div>
   <div class="lgstage"><button type="button" id="prThrowBtn" class="prthrow">📰 Throw</button><canvas id="prCanvas" aria-label="Paper route. Tap a house to throw a paper. Tap the sidewalk or road to move."></canvas></div>
   <p class="lgrot">📱↻ Turn your phone sideways for a bigger street.</p>
-  <p class="lghelp">Line up the ✛ target and tap 📰 Throw. From the sidewalk you reach the mailboxes; from the road you reach the porches. Tap the sidewalk or road to steer around things. Keyboard: ↑ ↓ to steer, space to throw.</p></div>
+  <p class="lghelp">Line up with the house and tap 📰 Throw. From the sidewalk you reach the mailboxes; from the road you reach the porches. Tap the sidewalk or road to steer around things. Keyboard: ↑ ↓ to steer, space to throw.</p></div>
 </div>
 <div id="gmGame" class="lgwrap" hidden role="dialog" aria-modal="true" aria-labelledby="gmTitle">
   <div class="lgbox"><div class="lghead"><b class="lgtitle" id="gmTitle"></b><span id="gmStats"></span><button type="button" id="gmQuit">✕ Stop</button></div>
@@ -9588,10 +9588,6 @@ function prDraw(){
   const draw = lane => { for (const o of pr.obs) if (o.lane === lane && !(o.hit && o.kind === 'bundle')) { const x = o.x - cam; if (x > -60 && x < W + 60) prObs(c, o, x, PR.LANES[o.lane]); } };
   const myLane = PR.LANES.reduce((b, l, i) => Math.abs(l - pr.y) < Math.abs(PR.LANES[b] - pr.y) ? i : b, 0);
   for (let l = 0; l < 3; l++) { draw(l); if (l === myLane) prWalker(c, PR.CAMX, pr.y); }
-  // aim marker: where a paper thrown now would land
-  { const lane = PR.LANES.reduce((b, l, i) => Math.abs(l - pr.y) < Math.abs(PR.LANES[b] - pr.y) ? i : b, 0), ax = PR.CAMX + 30 + PR.SPEED * (.5 + lane * .12) * .5, ay = PR_REACH[lane];
-    c.strokeStyle = '#ffffffcc'; c.lineWidth = 3; c.setLineDash([6, 8]); c.beginPath(); c.moveTo(PR.CAMX + 30, pr.y - 80); c.lineTo(ax, ay); c.stroke(); c.setLineDash([]);
-    c.strokeStyle = '#1f3550'; c.lineWidth = 2.5; c.beginPath(); c.arc(ax, ay, 12, 0, 7); c.moveTo(ax - 17, ay); c.lineTo(ax + 17, ay); c.moveTo(ax, ay - 17); c.lineTo(ax, ay + 17); c.stroke(); }
   // papers
   for (const f of pr.flying) {
     const t = Math.min(1, f.t), x = f.sx + (f.tx - f.sx) * t - cam, y = f.sy + (f.ty - f.sy) * t - Math.sin(t * Math.PI) * 90;
