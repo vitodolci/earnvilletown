@@ -1,5 +1,37 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* ---- Town Jobs, Go inside, Hide & Seek ---- */
+.sheet.evsheet.evwide{width:min(760px,100%);max-width:760px}
+.lemscene{position:relative;border-radius:16px;overflow:hidden;margin-bottom:8px}
+.lemsvg{display:block;width:100%;height:auto}
+.lemh{margin:10px 0 6px}
+.lemrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;font-weight:700}
+.lemrow input{font:inherit;padding:8px;border:2px solid #dbe4ec;border-radius:10px;width:60%}
+.lemchip{font-weight:800;font-family:inherit;border:2px solid #dbe4ec;background:#fff;border-radius:10px;padding:7px 10px;margin-left:4px;cursor:pointer}
+.lemchip.on{border-color:#1f7a55;background:#dff5e6}
+.lemsw{display:flex;gap:6px}.lemcol{width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #dbe4ec;cursor:pointer}.lemcol.on{box-shadow:0 0 0 3px #1f3550}
+.lemtop{display:flex;justify-content:space-between;font-weight:700;margin-bottom:6px}
+.lemcust{position:absolute;right:3%;bottom:6%;width:34%;display:flex;flex-direction:column;align-items:center;transition:transform .8s ease,opacity .8s}
+.lemcust.in{animation:lemin .8s ease}.lemcust.out{transform:translateX(130%);opacity:0}
+@keyframes lemin{from{transform:translateX(130%);opacity:0}to{transform:none;opacity:1}}
+.lemface{font-size:clamp(40px,9vw,64px);line-height:1}
+.lembub{background:#fff;border-radius:14px;padding:7px 9px;font-weight:700;font-size:clamp(11px,1.9vw,14px);box-shadow:0 3px 10px #0002;margin-bottom:4px;position:relative;min-height:1em}
+.lembub:after{content:"";position:absolute;bottom:-7px;left:50%;border:7px solid transparent;border-top-color:#fff;border-bottom:0;margin-left:-7px}
+.lembub.pop{animation:lempop .25s ease}@keyframes lempop{from{transform:scale(.85)}to{transform:none}}
+.lempat{width:70%;height:7px;background:#ffffff99;border-radius:9px;margin-top:4px;overflow:hidden}.lempat span{display:block;height:100%;width:100%;background:#3f9a52;transition:width .25s linear}
+.lemmake{display:grid;grid-template-columns:auto 100px 1fr;gap:10px;align-items:center}
+.lemticket{background:#fffbe9;border:2px dashed #e0c66b;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:700;max-width:170px}
+.lemticket .done{color:#3f9a52;text-decoration:line-through}
+.lemcup{width:100px;height:104px}
+.lemtools{display:flex;flex-direction:column;gap:6px}
+.lemtool{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.lemtool span{font-weight:800;font-size:13px;width:52px;color:var(--muted)}
+.lemtool button{font-weight:700;font-family:inherit;font-size:14px;border:2px solid #dbe4ec;background:#fff;border-radius:10px;padding:7px 10px;cursor:pointer}
+.lemtool button.on{border-color:#1f7a55;background:#dff5e6}.lemtool button:disabled{opacity:.4}
+.lempay{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}.lempay div{background:#f3f6f9;border-radius:12px;padding:8px;display:flex;flex-direction:column}.lempay span{font-size:12px;font-weight:700;color:var(--muted)}.lempay b{font-size:18px}
+.lemdrawer{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;background:#6b4a2b;border-radius:14px;padding:10px;margin-bottom:8px}
+.lemdrawer button{background:#8a6240;border:0;border-radius:10px;padding:6px;cursor:pointer;display:flex;align-items:center}
+.lemback{border:0;background:none;padding:0;cursor:pointer}
+@media (max-width:620px){.lemmake{grid-template-columns:1fr 90px}.lemtools{grid-column:1/-1}.lemcust{width:44%}}
+
 #pgTop,#pwAgain,#nudgeTip,.c-aside,#pcWelcome,#pcLast,#pcStep1,#pcStep2,#pcStep3,#restartWeekBtn,#savSub{display:none!important}
 .playbar{position:absolute;left:12px;top:12px;display:flex;gap:8px;z-index:3}
 .playbar button{position:relative;font:700 15px Fredoka,"Trebuchet MS",sans-serif;border:0;border-radius:14px;padding:10px 14px;background:#fff;color:var(--ink);box-shadow:0 3px 0 #0002,0 6px 16px #0002;cursor:pointer}
@@ -14,7 +46,7 @@ body:not(.evvisit) .evhsbar{top:64px}
 .evinvtip{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fff4d6;border:2px solid #f4b400;font-weight:700;color:#5a4300}
 .evinvtip button{margin-left:6px;border:0;border-radius:9px;padding:6px 10px;font-weight:800;background:#f4b400;color:#3a2a00;cursor:pointer}
 .evjobs2{background:#f4b400!important;color:#3a2a00!important;margin-bottom:8px}
-.evsheet{max-width:560px;width:calc(100% - 24px)}
+.sheet.evsheet{width:min(560px,100%)}
 .evsheet .evbody{padding:4px 2px 6px}
 .evnote{color:var(--muted);font-weight:600;margin:6px 0 10px;font-size:14px}
 .evnote.warn{color:#8a4a00;background:#fff4d6;border-radius:10px;padding:8px 10px}
@@ -7493,7 +7525,10 @@ function setChal(open){
 }
 $('chToggle').onclick = () => { store.chOpen = document.querySelector('.c-goals').classList.contains('closed'); setChal(store.chOpen); save(); };
 /* Build: one button opens the tools; Done closes them */
+let buildWasFull = null;   // building hides the side panel; Done brings it back
 function setBuild(open){
+  if (open && !buildOpen) { buildWasFull = isFull(); if (!buildWasFull) setFull(true, false); }
+  if (!open && buildOpen) { if (buildWasFull === false && isFull()) setFull(false, false); buildWasFull = null; }
   buildOpen = open;
   $('kidBar').hidden = !open; $('buildBtn').hidden = open;
   if (!open) { tool = 'move'; held = null; selected = null; renderInfo(); kidHint(); }
@@ -8859,7 +8894,7 @@ ACT_ICON.job = '💼'; ACT_GROUP.job = 'Earned';
 /* ---------- The jobs ---------- */
 const JOBS = [
   {id: 'quiz', e: '🧠', name: 'Money Quiz', pay: '40¢ a right answer', text: 'Answer 5 money questions.'},
-  {id: 'lemon', e: '🍋', name: 'Lemonade Stand', pay: '50¢ a customer', text: 'Sell lemonade and give the right change.'},
+  {id: 'lemon', e: '🍋', name: 'Lemonade Stand', pay: 'Keep what customers pay', text: 'Set up your stand, make each order and give change.'},
   {id: 'coins', e: '🪙', name: 'Count the Coins', pay: '50¢ a pile', text: 'Help the bank teller count coins.'},
   {id: 'park', e: '🌳', name: 'Clean the Park', pay: '10¢ a piece of trash', text: 'Pick up trash before time runs out.'},
   {id: 'paper', e: '📰', name: 'Paper Route', pay: '35¢ a delivery', text: 'Bring each newspaper to the right house.'}
@@ -8897,7 +8932,7 @@ function openJobs(){
   $('evJobDlg').hidden = false; renderJobList();
 }
 function closeJobs(){ stopJob(); $('evJobDlg').hidden = true; ui(); }
-function stopJob(){ if (jobTimer) { clearInterval(jobTimer); jobTimer = null; } job = null; }
+function stopJob(){ if (jobTimer) { clearInterval(jobTimer); jobTimer = null; } job = null; const sh = $('evJobDlg').querySelector('.sheet'); if (sh) sh.classList.remove('evwide'); }
 function jobTop(){
   const j = jobDay(), cap = jobCap(), pct = Math.min(100, j.earned / cap * 100);
   return `<div class="evtoday"><span>Earned today</span><b>${fmt(j.earned, true)} <small>of ${fmt(cap, true)}</small></b></div><div class="bar green evbar"><span style="width:${pct}%"></span></div>`
@@ -8914,7 +8949,7 @@ function startJob(id){
   const o = JOBS.find(x => x.id === id); if (!o) return;
   job = {id, o, i: 0, right: 0, pay: 0};
   $('evJobTitle').textContent = o.e + ' ' + o.name;
-  ({quiz: quizStep, lemon: lemonStep, coins: coinStep, park: parkStart, paper: paperStep})[id]();
+  ({quiz: quizStep, lemon: lemonStart, coins: coinStep, park: parkStart, paper: paperStep})[id]();
 }
 function jobDone(pay, line){
   const o = job.o; stopJob();
@@ -8959,30 +8994,191 @@ function coinStep(){
   answerUI(stepHead(job.i + 1, 4, job.right) + `<p class="evq">How much money is in this pile?</p><div class="evpile">${pile.map(c => coinSVG(c)).join('')}</div>`,
     ch.map(cents), ch.indexOf(tot), good => { if (good) job.right++; job.i++; coinStep(); });
 }
-/* Lemonade Stand: make change by tapping coins */
-function lemonStep(){
-  if (job.i >= 4) return jobDone(r2(job.right * .5), `You helped ${job.right} of 4 customers with the right change.`);
-  const price = [25, 35, 40, 50, 60, 65, 75, 85][rnd(0, 7)], paid = 100, owe = paid - price;
-  job.owe = owe; job.given = [];
-  const draw = () => {
-    const g = job.given.reduce((a, c) => a + c.v, 0);
-    $('evJobBody').innerHTML = stepHead(job.i + 1, 4, job.right) + `<div class="evlemon"><div class="evcust">🧒</div><div><p class="evq">Lemonade costs <b>${cents(price)}</b>. The customer pays with <b>$1.00</b>.</p><p>Tap coins to give the right change.</p></div></div>
-      <div class="evcoinrow">${COINS.map((c, i) => `<button type="button" class="evcoinbtn" data-add="${i}">${coinSVG(c)}</button>`).join('')}</div>
-      <div class="evgiven"><span>Your change: <b>${cents(g)}</b></span><span class="evpile sm">${job.given.map(c => coinSVG(c)).join('') || '<i>none yet</i>'}</span></div>
-      <div class="evbtns"><button class="evsec" type="button" id="evClear">Start over</button><button class="evgo" type="button" id="evGive" ${g ? '' : 'disabled'}>Give change</button></div><p class="evfeed" id="evFeed"></p>`;
-    $('evJobBody').querySelectorAll('[data-add]').forEach(b => b.onclick = () => { if (job.given.length < 12) { job.given.push(COINS[+b.dataset.add]); playSound('tap'); draw(); } });
-    $('evClear').onclick = () => { job.given = []; draw(); };
-    $('evGive').onclick = () => {
-      const good = g === owe;
-      $('evFeed').textContent = good ? `Perfect! ${cents(owe)} is the right change.` : `Oops. The right change was ${cents(owe)}, and you gave ${cents(g)}.`;
-      $('evJobBody').querySelectorAll('button').forEach(x => x.disabled = true);
-      playSound(good ? 'register' : 'tap');
-      if (good) job.right++;
-      setTimeout(() => { if (!job) return; job.i++; lemonStep(); }, good ? 900 : 1800);
-    };
-  };
-  draw();
+/* Lemonade Stand: set up your stand, open it, make what each customer orders, then give change */
+const LEM_FLAVORS = {yellow: {n: 'classic', e: '🍋', c: '#f7d43c'}, pink: {n: 'pink', e: '🍓', c: '#f58fb4'}, blue: {n: 'blue raspberry', e: '🫐', c: '#5aa9f0'}};
+const LEM_SIZE = {S: 'small', L: 'large'};
+const LEM_PEOPLE = ['🧒', '👧', '👦', '👩', '👨', '👵', '👴', '🧑', '👱‍♀️', '🧔'];
+const LEM_COLORS = ['#f4b400', '#e5487f', '#2f8fd8', '#1f9a5a'];
+const LEM_DRAWER = [{n: '$1 bill', v: 100, bill: true}, {n: 'Quarter', v: 25, ci: 3}, {n: 'Dime', v: 10, ci: 2}, {n: 'Nickel', v: 5, ci: 1}, {n: 'Penny', v: 1, ci: 0}];
+const LEM_CUSTOMERS = 5;
+const billSVG = (sm = '') => `<svg class="evbill${sm}" viewBox="0 0 64 30" width="${sm ? 40 : 58}" height="${sm ? 19 : 27}" aria-label="One dollar bill"><rect x="1" y="1" width="62" height="28" rx="3" fill="#cfe8c4" stroke="#4d7d43" stroke-width="2"/><circle cx="32" cy="15" r="8" fill="#a8d29a" stroke="#4d7d43"/><text x="32" y="19.5" text-anchor="middle" font-size="12" font-weight="800" fill="#2e5a26">$1</text></svg>`;
+const drawerSVG = (d, sm) => d.bill ? billSVG(sm ? ' sm' : '') : coinSVG(COINS[d.ci]);
+const lemName = it => `${LEM_SIZE[it.size]} ${LEM_FLAVORS[it.flavor].n} lemonade ${it.ice ? 'with ice' : 'with no ice'}`;
+const lemPrice = it => S.stand[it.size];
+function later(fn, ms){ const mine = job; setTimeout(() => { if (job && job === mine) fn(); }, ms); }
+
+function standSVG(st){
+  const c = st.color, stripes = [];
+  for (let i = 0; i < 8; i++) stripes.push(`<rect x="${100 + i * 40}" y="34" width="40" height="34" fill="${i % 2 ? '#fff' : c}"/><circle cx="${120 + i * 40}" cy="68" r="20" fill="${i % 2 ? '#fff' : c}"/>`);
+  const jug = (x, f) => `<g transform="translate(${x} 128)"><path d="M0 0 h26 l4 40 h-34 z" fill="${LEM_FLAVORS[f].c}" stroke="#ffffffaa" stroke-width="2" opacity=".95"/><path d="M28 8 q12 4 4 22" fill="none" stroke="#ffffffcc" stroke-width="4"/><text x="13" y="28" text-anchor="middle" font-size="14">${LEM_FLAVORS[f].e}</text></g>`;
+  return `<svg viewBox="0 0 520 230" class="lemsvg" overflow="hidden" aria-hidden="true">
+    <defs><linearGradient id="lemsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd6ff"/><stop offset="1" stop-color="#dff1ff"/></linearGradient></defs>
+    <rect width="520" height="230" fill="url(#lemsky)"/><circle cx="460" cy="38" r="22" fill="#ffe27a"/>
+    <rect y="196" width="520" height="34" fill="#8fd06e"/><rect y="192" width="520" height="6" fill="#6fb552"/>
+    <rect x="112" y="60" width="8" height="140" fill="#b07a45"/><rect x="400" y="60" width="8" height="140" fill="#b07a45"/>
+    <rect x="96" y="22" width="328" height="16" rx="4" fill="#fff"/>${stripes.join('')}
+    <rect x="90" y="166" width="340" height="34" rx="4" fill="#c98b4f"/><rect x="84" y="160" width="352" height="10" rx="3" fill="#a86d36"/>
+    <rect x="170" y="172" width="180" height="24" rx="5" fill="#fff8e0" stroke="${c}" stroke-width="3"/>
+    <text x="260" y="189" text-anchor="middle" font-size="15" font-weight="800" fill="#4a3200" font-family="Fredoka, Trebuchet MS, sans-serif">${esc(st.name).slice(0, 26)}</text>
+    ${jug(130, 'yellow')}${jug(178, 'pink')}${jug(226, 'blue')}
+    <g transform="translate(6 132)"><path d="M14 54 l-8 34 M82 54 l8 34" stroke="#8a5a2b" stroke-width="5"/><rect width="96" height="54" rx="6" fill="#2d3b2f" stroke="#8a5a2b" stroke-width="4"/><text x="48" y="22" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">Small ${cents(st.S)}</text><text x="48" y="42" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">Large ${cents(st.L)}</text></g>
+  </svg>`;
 }
+function cupSVG(cup){
+  const L = cup.size === 'L', h = L ? 86 : 60, w = L ? 58 : 46, top = 100 - h, fill = cup.flavor ? LEM_FLAVORS[cup.flavor].c : null;
+  const ice = cup.ice ? [0, 1, 2].map(i => `<rect x="${-w / 2 + 8 + i * (w - 26) / 2}" y="${top + 10 + (i % 2) * 8}" width="12" height="12" rx="2" fill="#e8f7ff" stroke="#9bd0ee" opacity=".95"/>`).join('') : '';
+  if (!cup.size) return `<svg viewBox="-50 0 100 104" class="lemcup"><text x="0" y="62" text-anchor="middle" font-size="13" fill="#7a8a99" font-weight="700">Pick a cup</text></svg>`;
+  return `<svg viewBox="-50 0 100 104" class="lemcup"><path d="M${-w / 2} ${top} L${w / 2} ${top} L${w / 2 - 7} 100 L${-w / 2 + 7} 100 Z" fill="#ffffffcc" stroke="#9aa8b5" stroke-width="2"/>
+    ${fill ? `<path d="M${-w / 2 + 3} ${top + 6} L${w / 2 - 3} ${top + 6} L${w / 2 - 9} 97 L${-w / 2 + 9} 97 Z" fill="${fill}"/>` : ''}${ice}
+    <rect x="${w / 2 - 16}" y="${top - 18}" width="5" height="30" rx="2" fill="#e5487f" transform="rotate(12 ${w / 2 - 14} ${top})"/></svg>`;
+}
+
+function lemonStart(){
+  if (!S.stand || typeof S.stand !== 'object') S.stand = {name: String(S.name || 'My') + ' Lemonade', color: LEM_COLORS[0], S: 50, L: 100};
+  $('evJobDlg').querySelector('.sheet').classList.add('evwide');
+  lemonSetup();
+}
+function lemonSetup(){
+  const st = S.stand, pick = (key, vals) => vals.map(v => `<button type="button" class="lemchip${st[key] === v ? ' on' : ''}" data-${key === 'S' ? 'ps' : 'pl'}="${v}">${cents(v)}</button>`).join('');
+  $('evJobBody').innerHTML = `<div class="lemscene">${standSVG(st)}</div>
+    <h3 class="lemh">🛠️ Set up your stand</h3>
+    <label class="lemrow"><span>Stand name</span><input id="lemName" maxlength="26" value="${esc(st.name)}"></label>
+    <div class="lemrow"><span>Awning color</span><span class="lemsw">${LEM_COLORS.map(c => `<button type="button" class="lemcol${st.color === c ? ' on' : ''}" data-col="${c}" style="background:${c}" aria-label="Color"></button>`).join('')}</span></div>
+    <div class="lemrow"><span>Small cup price</span><span>${pick('S', [25, 50, 75])}</span></div>
+    <div class="lemrow"><span>Large cup price</span><span>${pick('L', [75, 100, 125])}</span></div>
+    <p class="evnote">💡 Higher prices make more money, but some customers may say it costs too much and walk away.</p>
+    <div class="evbtns"><button class="evgo" type="button" id="lemOpen">🍋 Open the stand!</button></div>`;
+  const redraw = () => { $('evJobBody').querySelector('.lemscene').innerHTML = standSVG(st); };
+  $('lemName').oninput = e => { st.name = e.target.value.trim().slice(0, 26) || 'My Lemonade'; redraw(); };
+  $('evJobBody').querySelectorAll('[data-col]').forEach(b => b.onclick = () => { st.color = b.dataset.col; lemonSetup(); });
+  $('evJobBody').querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { st.S = +b.dataset.ps; lemonSetup(); });
+  $('evJobBody').querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { st.L = +b.dataset.pl; lemonSetup(); });
+  $('lemOpen').onclick = () => { save(); lemonOpen(); };
+}
+function lemonOpen(){
+  Object.assign(job, {n: 0, cash: 0, sold: 0, happy: 0, lost: 0, tips: 0, cust: null});
+  $('evJobBody').innerHTML = `<div class="lemtop"><span>Customer <b id="lemN">1</b> of ${LEM_CUSTOMERS}</span><span>💵 Cash box: <b id="lemCash">$0.00</b></span></div>
+    <div class="lemscene">${standSVG(S.stand)}<div class="lemcust" id="lemCust"><div class="lembub" id="lemSay"></div><div class="lemface" id="lemFace"></div><div class="lempat"><span id="lemPat"></span></div></div></div>
+    <div id="lemPanel" class="lempanel"></div>`;
+  jobTimer = setInterval(lemonTick, 250);
+  lemonNext();
+}
+function lemonSay(t){ const b = $('lemSay'); if (b) { b.textContent = t; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } }
+function lemonTick(){
+  const c = job && job.cust; if (!c || c.gone) return;
+  c.pat -= c.rate;
+  const bar = $('lemPat'); if (bar) { bar.style.width = Math.max(0, c.pat) + '%'; bar.style.background = c.pat > 50 ? '#3f9a52' : c.pat > 25 ? '#e8a20c' : '#d9381e'; }
+  if (c.pat <= 0) { lemonSay('😤 I waited too long. Bye!'); job.lost++; lemonLeave(); }
+}
+function lemonNext(){
+  if (!job) return;
+  if (job.n >= LEM_CUSTOMERS) return lemonClose();
+  $('lemN').textContent = job.n + 1;
+  const count = job.n >= 2 && Math.random() < .4 ? 2 : 1, items = [];
+  for (let i = 0; i < count; i++) items.push({size: Math.random() < .5 ? 'S' : 'L', flavor: ['yellow', 'pink', 'blue'][rnd(0, 2)], ice: Math.random() < .55, done: false});
+  const total = items.reduce((a, it) => a + lemPrice(it), 0);
+  job.cust = {face: LEM_PEOPLE[rnd(0, LEM_PEOPLE.length - 1)], items, total, pat: 100, rate: 100 / ((count === 2 ? 70 : 45) * 4), gone: false, phase: 'make'};
+  job.cup = {size: null, flavor: null, ice: false};
+  const el = $('lemCust'); el.className = 'lemcust in'; $('lemFace').textContent = job.cust.face; $('lemPat').style.width = '100%';
+  const st = S.stand; let walk = 0;
+  if (st.S >= 75) walk += .15; if (st.L >= 125) walk += .15; if (st.S <= 25 && st.L <= 75) walk -= .1;
+  if (Math.random() < walk) {
+    job.cust.gone = true;
+    lemonSay(`Hmm, ${cents(total)}? That's too much for me. Bye!`);
+    $('lemPanel').innerHTML = `<p class="evnote">That customer thought your prices were too high.</p>`;
+    job.lost++; later(lemonLeave, 1700); return;
+  }
+  lemonSay(count === 1 ? `Hi! Can I get a ${lemName(items[0])}, please?` : `Hi! Two please: a ${lemName(items[0])}, and a ${lemName(items[1])}.`);
+  lemonMake();
+}
+function lemonTicket(){
+  return `<div class="lemticket"><b>🧾 Order</b>${job.cust.items.map(it => `<span class="${it.done ? 'done' : ''}">${it.done ? '✓' : '•'} ${LEM_SIZE[it.size]} ${LEM_FLAVORS[it.flavor].e} ${LEM_FLAVORS[it.flavor].n}, ${it.ice ? '🧊 ice' : 'no ice'}</span>`).join('')}</div>`;
+}
+function lemonMake(){
+  const cup = job.cup;
+  $('lemPanel').innerHTML = `<div class="lemmake">${lemonTicket()}<div class="lemcupwrap">${cupSVG(cup)}</div>
+    <div class="lemtools">
+      <div class="lemtool"><span>1. Cup</span><button type="button" data-size="S" class="${cup.size === 'S' ? 'on' : ''}">Small</button><button type="button" data-size="L" class="${cup.size === 'L' ? 'on' : ''}">Large</button></div>
+      <div class="lemtool"><span>2. Pour</span>${Object.entries(LEM_FLAVORS).map(([k, f]) => `<button type="button" data-fl="${k}" class="${cup.flavor === k ? 'on' : ''}" ${cup.size ? '' : 'disabled'}>${f.e} ${f.n === 'blue raspberry' ? 'blue' : f.n}</button>`).join('')}</div>
+      <div class="lemtool"><span>3. Ice</span><button type="button" id="lemIce" class="${cup.ice ? 'on' : ''}" ${cup.flavor ? '' : 'disabled'}>🧊 ${cup.ice ? 'Ice in' : 'Add ice'}</button></div>
+    </div></div>
+    <div class="evbtns"><button class="evsec" type="button" id="lemToss">🗑️ Start over</button><button class="evgo" type="button" id="lemServe" ${cup.flavor ? '' : 'disabled'}>🥤 Hand it over</button></div>`;
+  const P = $('lemPanel');
+  P.querySelectorAll('[data-size]').forEach(b => b.onclick = () => { cup.size = b.dataset.size; lemonMake(); });
+  P.querySelectorAll('[data-fl]').forEach(b => b.onclick = () => { if (cup.flavor && cup.flavor !== b.dataset.fl) { toast('That cup already has lemonade in it. Tap Start over for a new cup.', 'warn'); return; } cup.flavor = b.dataset.fl; playSound('jar'); lemonMake(); });
+  $('lemIce').onclick = () => { cup.ice = !cup.ice; lemonMake(); };
+  $('lemToss').onclick = () => { job.cup = {size: null, flavor: null, ice: false}; lemonMake(); };
+  $('lemServe').onclick = lemonServe;
+}
+function lemonServe(){
+  const c = job.cust, cup = job.cup;
+  if (!cup.size || !cup.flavor || c.gone) return;
+  const it = c.items.find(x => !x.done && x.size === cup.size && x.flavor === cup.flavor && x.ice === cup.ice);
+  job.cup = {size: null, flavor: null, ice: false};
+  if (!it) {
+    const want = c.items.find(x => !x.done);
+    c.pat = Math.max(5, c.pat - 15);
+    lemonSay(`Oops, that's not what I asked for. I wanted a ${lemName(want)}.`);
+    lemonMake(); return;
+  }
+  it.done = true; job.sold++; playSound('register');
+  if (c.items.some(x => !x.done)) { lemonSay('Yum! And the other one?'); lemonMake(); return; }
+  lemonPay();
+}
+function lemonPay(){
+  const c = job.cust, T = c.total;
+  const opts = [Math.ceil(T / 100) * 100];
+  if (T > 100 || Math.random() < .25) opts.push(500);
+  if (T % 25 === 0 && Math.random() < .3) opts.push(T);
+  c.paid = opts[rnd(0, opts.length - 1)]; c.phase = 'pay'; c.given = [];
+  lemonSay(c.paid === T ? `Here's exactly ${cents(T)}.` : `That's ${cents(T)}? Here's ${c.paid >= 100 ? '$' + (c.paid / 100).toFixed(2) : cents(c.paid)}.`);
+  lemonPayUI();
+}
+function lemonPayUI(){
+  const c = job.cust, g = c.given.reduce((a, d) => a + d.v, 0), exact = c.paid === c.total;
+  $('lemPanel').innerHTML = `<div class="lempay"><div><span>Total</span><b>${cents(c.total)}</b></div><div><span>Customer paid</span><b>${c.paid >= 100 ? '$' + (c.paid / 100).toFixed(2) : cents(c.paid)}</b></div><div><span>Your change</span><b>${g ? cents(g) : '—'}</b></div></div>
+    ${exact ? `<p class="evnote">They paid the exact amount, so no change is needed.</p><div class="evbtns"><button class="evgo" type="button" id="lemThanks">😊 Say thank you</button></div>` : `
+    <p class="evnote">Tap the money in your drawer to count out their change. Tap a coin in "Giving back" to put it back.</p>
+    <div class="lemdrawer">${LEM_DRAWER.map((d, i) => `<button type="button" data-d="${i}" aria-label="${d.n}">${drawerSVG(d)}</button>`).join('')}</div>
+    <div class="evgiven"><span>Giving back: <b>${cents(g)}</b></span><span class="evpile sm">${c.given.map((d, i) => `<button type="button" class="lemback" data-back="${i}" aria-label="Put back ${d.n}">${drawerSVG(d, true)}</button>`).join('') || '<i>nothing yet</i>'}</span></div>
+    <div class="evbtns"><button class="evsec" type="button" id="lemClear">Start over</button><button class="evgo" type="button" id="lemGive" ${g ? '' : 'disabled'}>🤝 Give change</button></div>`}`;
+  const P = $('lemPanel');
+  if (exact) { $('lemThanks').onclick = () => lemonPaid(); return; }
+  P.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { if (c.given.length < 15) { c.given.push(LEM_DRAWER[+b.dataset.d]); lemonPayUI(); } });
+  P.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { c.given.splice(+b.dataset.back, 1); lemonPayUI(); });
+  $('lemClear').onclick = () => { c.given = []; lemonPayUI(); };
+  $('lemGive').onclick = () => {
+    const owe = c.paid - c.total;
+    if (g === owe) return lemonPaid();
+    c.pat = Math.max(5, c.pat - 10);
+    if (g < owe) lemonSay(`Hmm, I think I should get a little more back. You gave me ${cents(g)}.`);
+    else lemonSay(`Whoa, that's too much! You gave me ${cents(g)}.`);
+  };
+}
+function lemonPaid(){
+  const c = job.cust; c.gone = true;
+  job.cash += c.total; job.happy++;
+  let tip = 0;
+  if (c.pat > 55) { tip = 10; job.cash += tip; job.tips += tip; }
+  playSound('register');
+  lemonSay(tip ? `Thanks! That was fast. Here's a ${tip}¢ tip! 😄` : 'Thanks! Bye! 😊');
+  $('lemCash').textContent = fmt(job.cash / 100, true);
+  $('lemPanel').innerHTML = `<p class="evnote">✅ Sale! ${cents(c.total)} went in your cash box${tip ? `, plus a ${tip}¢ tip` : ''}.</p>`;
+  later(lemonLeave, 1600);
+}
+function lemonLeave(){
+  if (!job || !job.cust) return;
+  job.cust.gone = true;
+  $('lemCust').className = 'lemcust out';
+  later(() => { job.n++; lemonNext(); }, 900);
+}
+function lemonClose(){
+  clearInterval(jobTimer); jobTimer = null;
+  $('evJobDlg').querySelector('.sheet').classList.remove('evwide');
+  const line = `You served ${job.happy} of ${LEM_CUSTOMERS} customers and sold ${job.sold} ${job.sold === 1 ? 'cup' : 'cups'}${job.tips ? `, with ${cents(job.tips)} in tips` : ''}.${job.lost ? ` ${job.lost} ${job.lost === 1 ? 'customer' : 'customers'} walked away.` : ''}`;
+  jobDone(r2(job.cash / 100), line);
+}
+
 /* Clean the Park: tap trash as it shows up, 20 seconds */
 function parkStart(){
   const TRASH = ['🥤', '🍌', '📄', '🧃', '🍂', '🥫', '🍬'];
@@ -9173,7 +9369,7 @@ async function saveHide(sp){
     playSound('stars');
     setTimeout(() => { endVisit(`You're hidden in ${doc.townName}! When they play, they'll have to find you.`); if (v.info.familyUid === u.uid) loadInbox(); }, 900);
   } catch (e) {
-    console.warn(e); endVisit(); toast('That hiding spot could not be saved. Check your internet and try again.', 'warn');
+    console.warn(e); endVisit(); toast(e && e.code === 'permission-denied' ? 'Hide & Seek isn\'t turned on yet. A parent needs to update the Firebase rules for EarnVille.' : 'That hiding spot could not be saved. Check your internet and try again.', 'warn');
   }
 }
 function startSeek(h){
