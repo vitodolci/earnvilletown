@@ -1,5 +1,15 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* ---- Town Jobs, Go inside, Hide & Seek ---- */
+.lgwrap{position:fixed;inset:0;z-index:90;background:#0b1a2ae6;display:flex;align-items:center;justify-content:center;padding:8px}
+.lgbox{width:min(1100px,100%,calc((100vh - 110px) * 1.6));background:#fff;border-radius:18px;padding:8px 10px 6px;display:flex;flex-direction:column;gap:6px}
+.lghead{display:flex;gap:14px;align-items:center;font-weight:700}.lghead #lgName{flex:1;font-size:18px}
+.lghead button{border:0;border-radius:10px;padding:8px 12px;font-weight:800;font-family:inherit;background:#eef3f7;cursor:pointer}
+.lgstage{position:relative}.lgstage canvas{display:block;width:100%;aspect-ratio:16/10;border-radius:12px;touch-action:manipulation;cursor:pointer}
+.lgpay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px}
+.lgpaycard{background:#fff;border-radius:16px;padding:12px 14px;width:min(520px,100%);max-height:100%;overflow:auto;box-shadow:0 10px 30px #0005}.lgpaycard h3{margin:0 0 8px}
+.lghelp{margin:0;font-size:13px;font-weight:600;color:var(--muted);text-align:center}
+.lgrot{display:none;margin:0;text-align:center;font-weight:800;color:#1f6fb0}@media (max-width:620px) and (orientation:portrait){.lgrot{display:block}}@media (max-width:620px){.lghelp{font-size:11px}.lghead{gap:8px;font-size:13px}.lghead #lgName{font-size:14px}}
+
 .sheet.evsheet.evwide{width:min(760px,100%);max-width:760px}
 .lemscene{position:relative;border-radius:16px;overflow:hidden;margin-bottom:8px}
 .lemsvg{display:block;width:100%;height:auto}
@@ -1381,6 +1391,11 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 <div id="evFrDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="evFrTitle">
   <div class="sheet evsheet"><div class="sheet-head"><h2 id="evFrTitle">👪 Friends (parents)</h2><button id="evFrClose" class="x" type="button" aria-label="Close">×</button></div>
   <div class="evbody" id="evFrBody"></div></div>
+</div>
+<div id="lemGame" class="lgwrap" hidden role="dialog" aria-modal="true" aria-label="Lemonade Stand">
+  <div class="lgbox" id="lgBox"><div class="lghead"><b id="lgName">Lemonade</b><span>👥 <b id="lgCount">0 of 8</b></span><span>💵 <b id="lgCash">$0.00</b></span><button type="button" id="lgQuit">✕ Close stand</button></div>
+  <div class="lgstage"><canvas id="lgCanvas" aria-label="Lemonade stand. Tap cups, lemonade and ice to make drinks, then tap a customer to hand it over."></canvas><div id="lgPay" class="lgpay" hidden></div></div>
+  <p class="lgrot">📱↻ Turn your phone sideways for a bigger stand.</p><p class="lghelp">Tap a cup → tap a lemonade → tap ice if they want it → tap the customer. When they put money down, tap it to make change.</p></div>
 </div>
 <div id="grownDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="grTitle">
   <div class="sheet gsheet">
@@ -8894,7 +8909,7 @@ ACT_ICON.job = '💼'; ACT_GROUP.job = 'Earned';
 /* ---------- The jobs ---------- */
 const JOBS = [
   {id: 'quiz', e: '🧠', name: 'Money Quiz', pay: '40¢ a right answer', text: 'Answer 5 money questions.'},
-  {id: 'lemon', e: '🍋', name: 'Lemonade Stand', pay: 'Keep what customers pay', text: 'Set up your stand, make each order and give change.'},
+  {id: 'lemon', e: '🍋', name: 'Lemonade Stand', pay: 'Keep what customers pay', text: 'Run your stand: make each order and give change.'},
   {id: 'coins', e: '🪙', name: 'Count the Coins', pay: '50¢ a pile', text: 'Help the bank teller count coins.'},
   {id: 'park', e: '🌳', name: 'Clean the Park', pay: '10¢ a piece of trash', text: 'Pick up trash before time runs out.'},
   {id: 'paper', e: '📰', name: 'Paper Route', pay: '35¢ a delivery', text: 'Bring each newspaper to the right house.'}
@@ -8932,7 +8947,7 @@ function openJobs(){
   $('evJobDlg').hidden = false; renderJobList();
 }
 function closeJobs(){ stopJob(); $('evJobDlg').hidden = true; ui(); }
-function stopJob(){ if (jobTimer) { clearInterval(jobTimer); jobTimer = null; } job = null; const sh = $('evJobDlg').querySelector('.sheet'); if (sh) sh.classList.remove('evwide'); }
+function stopJob(){ if (jobTimer) { clearInterval(jobTimer); jobTimer = null; } if (typeof lgRaf !== 'undefined') cancelAnimationFrame(lgRaf); const lgw = $('lemGame'); if (lgw) lgw.hidden = true; job = null; const sh = $('evJobDlg').querySelector('.sheet'); if (sh) sh.classList.remove('evwide'); }
 function jobTop(){
   const j = jobDay(), cap = jobCap(), pct = Math.min(100, j.earned / cap * 100);
   return `<div class="evtoday"><span>Earned today</span><b>${fmt(j.earned, true)} <small>of ${fmt(cap, true)}</small></b></div><div class="bar green evbar"><span style="width:${pct}%"></span></div>`
@@ -9055,128 +9070,352 @@ function lemonSetup(){
   $('evJobBody').querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { st.L = +b.dataset.pl; lemonSetup(); });
   $('lemOpen').onclick = () => { save(); lemonOpen(); };
 }
+/* Lemonade Stand game (Cooking Fever style): your worker walks between the cups, jugs and ice to make each drink,
+   customers walk up with orders and patience, and you make change at the counter. */
+const LG = {W: 960, H: 600, SPOTS: [290, 480, 670], CFEET: 226, SERVE: [0, 372], PFEET: 462, SPEED: 430, TOTAL: 8};
+const LG_ST = [
+  {id: 'cupS', x: 95, label: 'Small cups'}, {id: 'cupL', x: 195, label: 'Large cups'},
+  {id: 'yellow', x: 335, label: 'Classic'}, {id: 'pink', x: 440, label: 'Pink'}, {id: 'blue', x: 545, label: 'Blue'},
+  {id: 'ice', x: 670, label: 'Ice'}, {id: 'trash', x: 860, label: 'Trash'}];
+const LG_SKIN = ['#f6d1b1', '#e3a982', '#b97a52', '#8a5434', '#5e3a22'];
+const LG_SHIRT = ['#e5487f', '#2f8fd8', '#1f9a5a', '#f4b400', '#8e5bd8', '#ff7a3d', '#16a3a3'];
+const LG_HAIR = ['#2b1d14', '#5a3a1e', '#c98b3c', '#e8d27a', '#9a9a9a', '#b5402a'];
+const pickOf = a => a[rnd(0, a.length - 1)];
+let lg = null, lgRaf = 0;
+window.__evLg = () => lg;   // lets automated tests read the stand
+
 function lemonOpen(){
-  Object.assign(job, {n: 0, cash: 0, sold: 0, happy: 0, lost: 0, tips: 0, cust: null});
-  $('evJobBody').innerHTML = `<div class="lemtop"><span>Customer <b id="lemN">1</b> of ${LEM_CUSTOMERS}</span><span>💵 Cash box: <b id="lemCash">$0.00</b></span></div>
-    <div class="lemscene">${standSVG(S.stand)}<div class="lemcust" id="lemCust"><div class="lembub" id="lemSay"></div><div class="lemface" id="lemFace"></div><div class="lempat"><span id="lemPat"></span></div></div></div>
-    <div id="lemPanel" class="lempanel"></div>`;
-  jobTimer = setInterval(lemonTick, 250);
-  lemonNext();
+  const look = {skin: LG_SKIN[1], shirt: '#ffffff', pants: '#3a4a6a', hair: '#3a2614', apron: S.stand.color};
+  lg = {t: 0, last: 0, paused: false, end: false,
+    me: {x: 480, y: LG.PFEET, phase: 0, cup: null, busy: 0, busyKind: '', look, say: '', sayT: 0, walking: false},
+    queue: [], custs: [], spawned: 0, done: 0, nextSpawn: 1.2, cash: 0, tips: 0, happy: 0, lost: 0, sold: 0, flash: {}};
+  job.lg = lg;
+  $('lgBox').style.setProperty('--stand', S.stand.color);
+  $('lgName').textContent = S.stand.name;
+  $('lgPay').hidden = true;
+  $('lemGame').hidden = false;
+  lgHud();
+  const cv = $('lgCanvas');
+  cv.width = LG.W * 2; cv.height = LG.H * 2;
+  cancelAnimationFrame(lgRaf);
+  lgRaf = requestAnimationFrame(lgFrame);
 }
-function lemonSay(t){ const b = $('lemSay'); if (b) { b.textContent = t; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } }
-function lemonTick(){
-  const c = job && job.cust; if (!c || c.gone) return;
-  c.pat -= c.rate;
-  const bar = $('lemPat'); if (bar) { bar.style.width = Math.max(0, c.pat) + '%'; bar.style.background = c.pat > 50 ? '#3f9a52' : c.pat > 25 ? '#e8a20c' : '#d9381e'; }
-  if (c.pat <= 0) { lemonSay('😤 I waited too long. Bye!'); job.lost++; lemonLeave(); }
+function lgHud(){ $('lgCash').textContent = fmt(lg.cash / 100, true); $('lgCount').textContent = `${Math.min(lg.done, LG.TOTAL)} of ${LG.TOTAL}`; }
+function lgFrame(now){
+  if (!lg || !job || job.lg !== lg) return;
+  const dt = Math.min(0.05, lg.last ? (now - lg.last) / 1000 : 0); lg.last = now;
+  lgStep(dt); lgDraw();
+  if (lg.end) return lgFinish();
+  lgRaf = requestAnimationFrame(lgFrame);
 }
-function lemonNext(){
-  if (!job) return;
-  if (job.n >= LEM_CUSTOMERS) return lemonClose();
-  $('lemN').textContent = job.n + 1;
-  const count = job.n >= 2 && Math.random() < .4 ? 2 : 1, items = [];
-  for (let i = 0; i < count; i++) items.push({size: Math.random() < .5 ? 'S' : 'L', flavor: ['yellow', 'pink', 'blue'][rnd(0, 2)], ice: Math.random() < .55, done: false});
-  const total = items.reduce((a, it) => a + lemPrice(it), 0);
-  job.cust = {face: LEM_PEOPLE[rnd(0, LEM_PEOPLE.length - 1)], items, total, pat: 100, rate: 100 / ((count === 2 ? 70 : 45) * 4), gone: false, phase: 'make'};
-  job.cup = {size: null, flavor: null, ice: false};
-  const el = $('lemCust'); el.className = 'lemcust in'; $('lemFace').textContent = job.cust.face; $('lemPat').style.width = '100%';
-  const st = S.stand; let walk = 0;
-  if (st.S >= 75) walk += .15; if (st.L >= 125) walk += .15; if (st.S <= 25 && st.L <= 75) walk -= .1;
-  if (Math.random() < walk) {
-    job.cust.gone = true;
-    lemonSay(`Hmm, ${cents(total)}? That's too much for me. Bye!`);
-    $('lemPanel').innerHTML = `<p class="evnote">That customer thought your prices were too high.</p>`;
-    job.lost++; later(lemonLeave, 1700); return;
+
+/* ---------- game logic ---------- */
+function lgSpawn(){
+  const used = new Set(lg.custs.filter(c => c.state !== 'leave').map(c => c.spot));
+  const free = LG.SPOTS.map((_, i) => i).filter(i => !used.has(i));
+  if (!free.length) return false;
+  const spot = pickOf(free), n = lg.spawned;
+  const count = n >= 2 && Math.random() < .4 ? 2 : 1, items = [];
+  for (let i = 0; i < count; i++) items.push({size: Math.random() < .5 ? 'S' : 'L', flavor: pickOf(['yellow', 'pink', 'blue']), ice: Math.random() < .55, done: false});
+  const kid = Math.random() < .45, fromLeft = Math.random() < .5;
+  lg.custs.push({spot, x: fromLeft ? -60 : LG.W + 60, y: LG.CFEET, tx: LG.SPOTS[spot], state: 'in', items, total: items.reduce((a, it) => a + S.stand[it.size], 0),
+    pat: 1, patRate: 1 / (count === 2 ? 60 : 42), phase: Math.random() * 6, mood: 'ok', say: '', sayT: 0,
+    look: {skin: pickOf(LG_SKIN), shirt: pickOf(LG_SHIRT), pants: pickOf(['#3a4a6a', '#6b4a2b', '#2b2b2b', '#4f7a3a', '#7a3a5a']), hair: pickOf(LG_HAIR), long: Math.random() < .5, kid}});
+  lg.spawned++;
+  return true;
+}
+function lgSay(who, text, sec = 2.2){ who.say = text; who.sayT = sec; }
+function lgLeave(c, mood){ c.state = 'leave'; c.mood = mood; c.tx = c.x < LG.W / 2 ? -80 : LG.W + 80; lg.done++; lgHud(); lg.queue = lg.queue.filter(a => a.c !== c); }
+function lgStep(dt){
+  lg.t += dt;
+  for (const k in lg.flash) { lg.flash[k] -= dt; if (lg.flash[k] <= 0) delete lg.flash[k]; }
+  if (!lg.paused && lg.spawned < LG.TOTAL && lg.t >= lg.nextSpawn) { if (lgSpawn()) lg.nextSpawn = lg.t + 3.5 + Math.random() * 4; else lg.nextSpawn = lg.t + 1; }
+  for (const c of lg.custs) {
+    if (c.sayT > 0) c.sayT -= dt;
+    const moving = Math.abs(c.tx - c.x) > 1;
+    if (moving) { const d = Math.sign(c.tx - c.x) * Math.min(Math.abs(c.tx - c.x), (c.look.kid ? 150 : 125) * dt); c.x += d; c.phase += dt * 11; }
+    c.walking = moving;
+    if (c.state === 'in' && !moving) {
+      let walk = 0; const st = S.stand;
+      if (st.S >= 75) walk += .15; if (st.L >= 125) walk += .15; if (st.S <= 25 && st.L <= 75) walk -= .1;
+      if (Math.random() < walk) { lgSay(c, `${cents(c.total)}? Too pricey!`, 2.5); lg.lost++; lgLeave(c, 'sad'); }
+      else c.state = 'wait';
+    }
+    if (!lg.paused && (c.state === 'wait' || c.state === 'pay')) {
+      c.pat -= c.patRate * dt * (c.state === 'pay' ? .5 : 1);
+      c.mood = c.pat > .5 ? 'ok' : c.pat > .25 ? 'meh' : 'mad';
+      if (c.pat <= 0) { lgSay(c, 'Too slow! Bye!', 2.5); lg.lost++; lgLeave(c, 'mad'); }
+    }
   }
-  lemonSay(count === 1 ? `Hi! Can I get a ${lemName(items[0])}, please?` : `Hi! Two please: a ${lemName(items[0])}, and a ${lemName(items[1])}.`);
-  lemonMake();
+  lg.custs = lg.custs.filter(c => !(c.state === 'leave' && (c.x < -70 || c.x > LG.W + 70)));
+  if (lg.done >= LG.TOTAL && !lg.custs.length) { lg.end = true; return; }
+  const me = lg.me;
+  if (me.sayT > 0) me.sayT -= dt;
+  if (lg.paused) { me.walking = false; return; }
+  if (me.busy > 0) { me.busy -= dt; me.walking = false; if (me.busy <= 0) lgDone(); return; }
+  const a = lg.queue[0];
+  if (!a) { me.walking = false; return; }
+  const [tx, ty] = lgTarget(a), dx = tx - me.x, dy = ty - me.y, dist = Math.hypot(dx, dy);
+  if (dist > 2) { const s = Math.min(dist, LG.SPEED * dt); me.x += dx / dist * s; me.y += dy / dist * s; me.phase += dt * 13; me.walking = true; return; }
+  me.walking = false; lgDo(a);
 }
-function lemonTicket(){
-  return `<div class="lemticket"><b>🧾 Order</b>${job.cust.items.map(it => `<span class="${it.done ? 'done' : ''}">${it.done ? '✓' : '•'} ${LEM_SIZE[it.size]} ${LEM_FLAVORS[it.flavor].e} ${LEM_FLAVORS[it.flavor].n}, ${it.ice ? '🧊 ice' : 'no ice'}</span>`).join('')}</div>`;
+function lgTarget(a){
+  if (a.type === 'st') return [LG_ST.find(s => s.id === a.id).x, LG.PFEET];
+  return [LG.SPOTS[a.c.spot], LG.SERVE[1]];
 }
-function lemonMake(){
-  const cup = job.cup;
-  $('lemPanel').innerHTML = `<div class="lemmake">${lemonTicket()}<div class="lemcupwrap">${cupSVG(cup)}</div>
-    <div class="lemtools">
-      <div class="lemtool"><span>1. Cup</span><button type="button" data-size="S" class="${cup.size === 'S' ? 'on' : ''}">Small</button><button type="button" data-size="L" class="${cup.size === 'L' ? 'on' : ''}">Large</button></div>
-      <div class="lemtool"><span>2. Pour</span>${Object.entries(LEM_FLAVORS).map(([k, f]) => `<button type="button" data-fl="${k}" class="${cup.flavor === k ? 'on' : ''}" ${cup.size ? '' : 'disabled'}>${f.e} ${f.n === 'blue raspberry' ? 'blue' : f.n}</button>`).join('')}</div>
-      <div class="lemtool"><span>3. Ice</span><button type="button" id="lemIce" class="${cup.ice ? 'on' : ''}" ${cup.flavor ? '' : 'disabled'}>🧊 ${cup.ice ? 'Ice in' : 'Add ice'}</button></div>
-    </div></div>
-    <div class="evbtns"><button class="evsec" type="button" id="lemToss">🗑️ Start over</button><button class="evgo" type="button" id="lemServe" ${cup.flavor ? '' : 'disabled'}>🥤 Hand it over</button></div>`;
-  const P = $('lemPanel');
-  P.querySelectorAll('[data-size]').forEach(b => b.onclick = () => { cup.size = b.dataset.size; lemonMake(); });
-  P.querySelectorAll('[data-fl]').forEach(b => b.onclick = () => { if (cup.flavor && cup.flavor !== b.dataset.fl) { toast('That cup already has lemonade in it. Tap Start over for a new cup.', 'warn'); return; } cup.flavor = b.dataset.fl; playSound('jar'); lemonMake(); });
-  $('lemIce').onclick = () => { cup.ice = !cup.ice; lemonMake(); };
-  $('lemToss').onclick = () => { job.cup = {size: null, flavor: null, ice: false}; lemonMake(); };
-  $('lemServe').onclick = lemonServe;
-}
-function lemonServe(){
-  const c = job.cust, cup = job.cup;
-  if (!cup.size || !cup.flavor || c.gone) return;
-  const it = c.items.find(x => !x.done && x.size === cup.size && x.flavor === cup.flavor && x.ice === cup.ice);
-  job.cup = {size: null, flavor: null, ice: false};
-  if (!it) {
-    const want = c.items.find(x => !x.done);
-    c.pat = Math.max(5, c.pat - 15);
-    lemonSay(`Oops, that's not what I asked for. I wanted a ${lemName(want)}.`);
-    lemonMake(); return;
+function lgDo(a){
+  const me = lg.me;
+  if (a.type === 'st') {
+    const id = a.id;
+    if (id === 'cupS' || id === 'cupL') {
+      if (me.cup) lgSay(me, 'My hands are full!'); else { me.cup = {size: id === 'cupS' ? 'S' : 'L', flavor: null, ice: false, fill: 0}; }
+      lg.queue.shift(); return;
+    }
+    if (id === 'trash') { if (me.cup) { me.cup = null; lgSay(me, 'Tossed it!', 1.2); } lg.queue.shift(); return; }
+    if (id === 'ice') {
+      if (!me.cup) lgSay(me, 'I need a cup first!');
+      else if (me.cup.ice) lgSay(me, 'It already has ice!');
+      else { me.busy = .35; me.busyKind = 'ice'; return; }
+      lg.queue.shift(); return;
+    }
+    if (!me.cup) lgSay(me, 'I need a cup first!');
+    else if (me.cup.flavor) lgSay(me, 'It\'s already full!');
+    else { me.cup.flavor = id; me.cup.fill = 0; me.busy = .9; me.busyKind = 'pour'; playSound('jar'); return; }
+    lg.queue.shift(); return;
   }
-  it.done = true; job.sold++; playSound('register');
-  if (c.items.some(x => !x.done)) { lemonSay('Yum! And the other one?'); lemonMake(); return; }
-  lemonPay();
-}
-function lemonPay(){
-  const c = job.cust, T = c.total;
-  const opts = [Math.ceil(T / 100) * 100];
+  const c = a.c; lg.queue.shift();
+  if (c.state === 'pay') return lgOpenPay(c);
+  if (c.state !== 'wait') return;
+  if (!me.cup || !me.cup.flavor) { lgSay(me, 'I need to make a drink first!'); return; }
+  const it = c.items.find(x => !x.done && x.size === me.cup.size && x.flavor === me.cup.flavor && x.ice === me.cup.ice);
+  if (!it) { c.pat = Math.max(.05, c.pat - .15); lgSay(c, 'That\'s not my order!'); return; }
+  it.done = true; me.cup = null; lg.sold++; playSound('register');
+  if (c.items.some(x => !x.done)) { lgSay(c, 'Yum! And my other one?'); return; }
+  lgSay(c, 'Yum! Here\'s my money.', 1.8);
+  const T = c.total, opts = [Math.ceil(T / 100) * 100];
   if (T > 100 || Math.random() < .25) opts.push(500);
   if (T % 25 === 0 && Math.random() < .3) opts.push(T);
-  c.paid = opts[rnd(0, opts.length - 1)]; c.phase = 'pay'; c.given = [];
-  lemonSay(c.paid === T ? `Here's exactly ${cents(T)}.` : `That's ${cents(T)}? Here's ${c.paid >= 100 ? '$' + (c.paid / 100).toFixed(2) : cents(c.paid)}.`);
-  lemonPayUI();
+  c.paid = pickOf(opts); c.given = []; c.state = 'pay';
 }
-function lemonPayUI(){
-  const c = job.cust, g = c.given.reduce((a, d) => a + d.v, 0), exact = c.paid === c.total;
-  $('lemPanel').innerHTML = `<div class="lempay"><div><span>Total</span><b>${cents(c.total)}</b></div><div><span>Customer paid</span><b>${c.paid >= 100 ? '$' + (c.paid / 100).toFixed(2) : cents(c.paid)}</b></div><div><span>Your change</span><b>${g ? cents(g) : '—'}</b></div></div>
-    ${exact ? `<p class="evnote">They paid the exact amount, so no change is needed.</p><div class="evbtns"><button class="evgo" type="button" id="lemThanks">😊 Say thank you</button></div>` : `
-    <p class="evnote">Tap the money in your drawer to count out their change. Tap a coin in "Giving back" to put it back.</p>
+function lgDone(){
+  const me = lg.me, k = me.busyKind; me.busyKind = '';
+  if (k === 'ice' && me.cup) me.cup.ice = true;
+  if (k === 'pour' && me.cup) me.cup.fill = 1;
+  lg.queue.shift();
+}
+function lgTap(ev){
+  if (!lg || lg.paused) return;
+  const r = $('lgCanvas').getBoundingClientRect(), x = (ev.clientX - r.left) * LG.W / r.width, y = (ev.clientY - r.top) * LG.H / r.height;
+  if (lg.queue.length >= 5) { lgSay(lg.me, 'One thing at a time!', 1.2); return; }
+  for (const c of lg.custs) {
+    if (c.state !== 'wait' && c.state !== 'pay') continue;
+    const sx = LG.SPOTS[c.spot], h = (c.look.kid ? 100 : 122) * 1.3;
+    const onBody = Math.abs(x - c.x) < 56 && y > c.y - h - 70 && y < c.y + 10;
+    const onMoney = c.state === 'pay' && Math.hypot(x - sx, y - 256) < 44;
+    if (onBody || onMoney) { lg.queue.push({type: 'c', c}); lg.flash['c' + c.spot] = .3; return; }
+  }
+  if (y > 380) {
+    const st = LG_ST.find(s => Math.abs(x - s.x) < 48);
+    if (st) { lg.queue.push({type: 'st', id: st.id}); lg.flash[st.id] = .3; }
+  }
+}
+
+/* ---------- making change ---------- */
+function lgOpenPay(c){
+  lg.paused = true; lg.payC = c;
+  $('lgPay').hidden = false; lgPayUI();
+}
+function lgPayUI(){
+  const c = lg.payC, g = c.given.reduce((a, d) => a + d.v, 0), exact = c.paid === c.total;
+  const box = $('lgPay');
+  box.innerHTML = `<div class="lgpaycard"><h3>💵 Make change</h3>
+    <div class="lempay"><div><span>Total</span><b>${cents(c.total)}</b></div><div><span>Customer paid</span><b>${c.paid >= 100 ? '$' + (c.paid / 100).toFixed(2) : cents(c.paid)}</b></div><div><span>Your change</span><b>${g ? cents(g) : '—'}</b></div></div>
+    ${exact ? `<p class="evnote">They paid the exact amount. No change needed!</p><div class="evbtns"><button class="evgo" type="button" id="lgThanks">😊 Say thank you</button></div>` : `
     <div class="lemdrawer">${LEM_DRAWER.map((d, i) => `<button type="button" data-d="${i}" aria-label="${d.n}">${drawerSVG(d)}</button>`).join('')}</div>
-    <div class="evgiven"><span>Giving back: <b>${cents(g)}</b></span><span class="evpile sm">${c.given.map((d, i) => `<button type="button" class="lemback" data-back="${i}" aria-label="Put back ${d.n}">${drawerSVG(d, true)}</button>`).join('') || '<i>nothing yet</i>'}</span></div>
-    <div class="evbtns"><button class="evsec" type="button" id="lemClear">Start over</button><button class="evgo" type="button" id="lemGive" ${g ? '' : 'disabled'}>🤝 Give change</button></div>`}`;
-  const P = $('lemPanel');
-  if (exact) { $('lemThanks').onclick = () => lemonPaid(); return; }
-  P.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { if (c.given.length < 15) { c.given.push(LEM_DRAWER[+b.dataset.d]); lemonPayUI(); } });
-  P.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { c.given.splice(+b.dataset.back, 1); lemonPayUI(); });
-  $('lemClear').onclick = () => { c.given = []; lemonPayUI(); };
-  $('lemGive').onclick = () => {
+    <div class="evgiven"><span>Giving back: <b>${cents(g)}</b> <small>(tap one to put it back)</small></span><span class="evpile sm">${c.given.map((d, i) => `<button type="button" class="lemback" data-back="${i}" aria-label="Put back ${d.n}">${drawerSVG(d, true)}</button>`).join('') || '<i>nothing yet</i>'}</span></div>
+    <p class="evfeed" id="lgFeed"></p>
+    <div class="evbtns"><button class="evsec" type="button" id="lgClear">Start over</button><button class="evgo" type="button" id="lgGive" ${g ? '' : 'disabled'}>🤝 Give change</button></div>`}</div>`;
+  if (exact) { $('lgThanks').onclick = lgPaid; return; }
+  box.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { if (c.given.length < 15) { c.given.push(LEM_DRAWER[+b.dataset.d]); lgPayUI(); } });
+  box.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { c.given.splice(+b.dataset.back, 1); lgPayUI(); });
+  $('lgClear').onclick = () => { c.given = []; lgPayUI(); };
+  $('lgGive').onclick = () => {
     const owe = c.paid - c.total;
-    if (g === owe) return lemonPaid();
-    c.pat = Math.max(5, c.pat - 10);
-    if (g < owe) lemonSay(`Hmm, I think I should get a little more back. You gave me ${cents(g)}.`);
-    else lemonSay(`Whoa, that's too much! You gave me ${cents(g)}.`);
+    if (g === owe) return lgPaid();
+    $('lgFeed').textContent = g < owe ? `"Hmm, I think I should get a little more back."` : `"Whoa, that's too much! You gave me ${cents(g)}."`;
   };
 }
-function lemonPaid(){
-  const c = job.cust; c.gone = true;
-  job.cash += c.total; job.happy++;
-  let tip = 0;
-  if (c.pat > 55) { tip = 10; job.cash += tip; job.tips += tip; }
+function lgPaid(){
+  const c = lg.payC; lg.payC = null; lg.paused = false; $('lgPay').hidden = true;
+  lg.cash += c.total; lg.happy++;
+  let tip = 0; if (c.pat > .5) { tip = 10; lg.cash += tip; lg.tips += tip; }
   playSound('register');
-  lemonSay(tip ? `Thanks! That was fast. Here's a ${tip}¢ tip! 😄` : 'Thanks! Bye! 😊');
-  $('lemCash').textContent = fmt(job.cash / 100, true);
-  $('lemPanel').innerHTML = `<p class="evnote">✅ Sale! ${cents(c.total)} went in your cash box${tip ? `, plus a ${tip}¢ tip` : ''}.</p>`;
-  later(lemonLeave, 1600);
+  lgSay(c, tip ? `Thanks! Here's a ${tip}¢ tip!` : 'Thanks! Bye!', 2.2);
+  lgLeave(c, 'happy');
+  lgHud();
 }
-function lemonLeave(){
-  if (!job || !job.cust) return;
-  job.cust.gone = true;
-  $('lemCust').className = 'lemcust out';
-  later(() => { job.n++; lemonNext(); }, 900);
-}
-function lemonClose(){
-  clearInterval(jobTimer); jobTimer = null;
+function lgFinish(){
+  cancelAnimationFrame(lgRaf);
+  $('lemGame').hidden = true;
+  const g = lg; lg = null;
+  if (!job) return;
   $('evJobDlg').querySelector('.sheet').classList.remove('evwide');
-  const line = `You served ${job.happy} of ${LEM_CUSTOMERS} customers and sold ${job.sold} ${job.sold === 1 ? 'cup' : 'cups'}${job.tips ? `, with ${cents(job.tips)} in tips` : ''}.${job.lost ? ` ${job.lost} ${job.lost === 1 ? 'customer' : 'customers'} walked away.` : ''}`;
-  jobDone(r2(job.cash / 100), line);
+  const line = `You served ${g.happy} of ${LG.TOTAL} customers and sold ${g.sold} ${g.sold === 1 ? 'cup' : 'cups'}${g.tips ? `, with ${cents(g.tips)} in tips` : ''}.${g.lost ? ` ${g.lost} ${g.lost === 1 ? 'customer' : 'customers'} walked away.` : ''}`;
+  jobDone(r2(g.cash / 100), line);
+}
+function lgQuit(){
+  if (!lg) { $('lemGame').hidden = true; return; }
+  if (lg.cash > 0 && !confirmQuit()) return;
+  lg.end = true; lgFinish();
+}
+function confirmQuit(){ const b = $('lgQuit'); if (b.dataset.sure) return true; b.dataset.sure = '1'; b.textContent = 'Tap again to close'; setTimeout(() => { delete b.dataset.sure; b.textContent = '✕ Close stand'; }, 2500); return false; }
+
+/* ---------- drawing ---------- */
+function lgRound(c, x, y, w, h, r){ c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function lgCup(c, x, y, cup, s = 1){
+  const L = cup.size === 'L', h = (L ? 34 : 25) * s, w = (L ? 24 : 19) * s;
+  c.save(); c.translate(x, y);
+  c.beginPath(); c.moveTo(-w / 2, -h); c.lineTo(w / 2, -h); c.lineTo(w / 2 - 4 * s, 0); c.lineTo(-w / 2 + 4 * s, 0); c.closePath();
+  c.fillStyle = '#ffffffee'; c.fill(); c.strokeStyle = '#8899aa'; c.lineWidth = 1.5; c.stroke();
+  if (cup.flavor) {
+    const f = cup.fill == null ? 1 : cup.fill, fh = (h - 4 * s) * f;
+    c.save(); c.clip(); c.fillStyle = LEM_FLAVORS[cup.flavor].c; c.fillRect(-w / 2, -fh - 2 * s, w, fh + 2 * s); c.restore();
+  }
+  if (cup.ice) { c.fillStyle = '#eef9ff'; c.strokeStyle = '#8ccbea'; for (let i = 0; i < 2; i++) { c.fillRect((-6 + i * 6) * s, (-h + 5 + i * 5) * s / s, 6 * s, 6 * s); c.strokeRect((-6 + i * 6) * s, (-h + 5 + i * 5) * s / s, 6 * s, 6 * s); } }
+  c.strokeStyle = '#e5487f'; c.lineWidth = 2.5 * s; c.beginPath(); c.moveTo(w / 4, -h + 4 * s); c.lineTo(w / 2 + 2 * s, -h - 9 * s); c.stroke();
+  c.restore();
+}
+function lgPerson(c, x, feet, look, o){
+  const s = (o.s || 1) * (look.kid ? .82 : 1), sw = o.walking ? Math.sin(o.phase) : 0, bob = o.walking ? Math.abs(Math.cos(o.phase)) * 2 : 0;
+  const leg = 34 * s, body = 40 * s, head = 15 * s, hip = feet - leg - bob, sh = hip - body;
+  c.save(); c.lineCap = 'round';
+  c.fillStyle = '#0000001a'; c.beginPath(); c.ellipse(x, feet + 2, 20 * s, 5 * s, 0, 0, 7); c.fill();
+  // legs
+  c.strokeStyle = look.pants; c.lineWidth = 9 * s;
+  for (const k of [-1, 1]) { const a = sw * .55 * k; c.beginPath(); c.moveTo(x + 6 * s * k, hip); c.lineTo(x + 6 * s * k + Math.sin(a) * leg, hip + Math.cos(a) * leg - 3); c.stroke();
+    c.fillStyle = '#2b2b2b'; c.beginPath(); c.ellipse(x + 6 * s * k + Math.sin(a) * leg, hip + Math.cos(a) * leg, 6 * s, 3.5 * s, 0, 0, 7); c.fill(); }
+  // body
+  c.fillStyle = look.shirt; lgRound(c, x - 15 * s, sh, 30 * s, body + 4 * s, 9 * s); c.fill();
+  if (look.apron) { c.fillStyle = look.apron; lgRound(c, x - 11 * s, sh + 12 * s, 22 * s, body - 6 * s, 5 * s); c.fill(); c.fillStyle = '#ffffffaa'; c.font = `${12 * s}px sans-serif`; c.textAlign = 'center'; c.fillText('🍋', x, sh + 30 * s); }
+  // arms
+  c.strokeStyle = look.skin; c.lineWidth = 7 * s;
+  const hold = o.hold;
+  c.beginPath(); c.moveTo(x - 14 * s, sh + 6 * s); c.lineTo(x - 18 * s - sw * 6, sh + 30 * s); c.stroke();
+  c.beginPath(); c.moveTo(x + 14 * s, sh + 6 * s); if (hold) c.lineTo(x + 26 * s, sh + 20 * s); else c.lineTo(x + 18 * s + sw * 6, sh + 30 * s); c.stroke();
+  // head
+  const hy = sh - head + 2 * s;
+  if (look.long) { c.fillStyle = look.hair; c.beginPath(); c.ellipse(x, hy + 4 * s, head + 3 * s, head + 6 * s, 0, 0, 7); c.fill(); }
+  c.fillStyle = look.skin; c.beginPath(); c.arc(x, hy, head, 0, 7); c.fill();
+  c.fillStyle = look.hair; c.beginPath(); c.arc(x, hy - 3 * s, head + 1, Math.PI * 1.05, Math.PI * 1.95); c.fill();
+  if (o.cap) { c.fillStyle = o.cap; c.beginPath(); c.arc(x, hy - 5 * s, head + 1, Math.PI, 0); c.fill(); c.fillRect(x - 2 * s, hy - 7 * s, head + 9 * s, 4 * s); }
+  c.fillStyle = '#2b2b2b'; c.beginPath(); c.arc(x - 5 * s, hy, 2 * s, 0, 7); c.arc(x + 5 * s, hy, 2 * s, 0, 7); c.fill();
+  c.strokeStyle = '#2b2b2b'; c.lineWidth = 1.8 * s; c.beginPath();
+  const m = o.mood || 'ok';
+  if (m === 'mad' || m === 'sad') c.arc(x, hy + 10 * s, 5 * s, Math.PI * 1.15, Math.PI * 1.85); else if (m === 'meh') { c.moveTo(x - 4 * s, hy + 7 * s); c.lineTo(x + 4 * s, hy + 7 * s); } else c.arc(x, hy + 4 * s, 5 * s, Math.PI * .15, Math.PI * .85);
+  c.stroke();
+  if (m === 'mad') { c.beginPath(); c.moveTo(x - 9 * s, hy - 7 * s); c.lineTo(x - 2 * s, hy - 4 * s); c.moveTo(x + 9 * s, hy - 7 * s); c.lineTo(x + 2 * s, hy - 4 * s); c.stroke(); }
+  if (hold) lgCup(c, x + 28 * s, sh + 24 * s, hold, s * .9);
+  c.restore();
+  return hy - head;
+}
+function lgBubbleText(c, x, y, text){
+  c.font = 'bold 15px Fredoka, Trebuchet MS, sans-serif';
+  const w = Math.min(260, c.measureText(text).width + 22);
+  c.fillStyle = '#fff'; c.strokeStyle = '#1f3550'; c.lineWidth = 2;
+  lgRound(c, x - w / 2, y - 30, w, 28, 12); c.fill(); c.stroke();
+  c.fillStyle = '#1f3550'; c.textAlign = 'center'; c.fillText(text, x, y - 11);
+}
+function lgDraw(){
+  const c = $('lgCanvas').getContext('2d'), W = LG.W, H = LG.H, col = S.stand.color;
+  c.setTransform(2, 0, 0, 2, 0, 0);
+  // street and sky
+  const sky = c.createLinearGradient(0, 0, 0, 200); sky.addColorStop(0, '#8fd0ff'); sky.addColorStop(1, '#d9f0ff');
+  c.fillStyle = sky; c.fillRect(0, 0, W, 232);
+  c.fillStyle = '#8fd06e'; c.fillRect(0, 140, W, 60);
+  for (let i = 0; i < 7; i++) { const tx = 40 + i * 150; c.fillStyle = '#6aa84f'; c.beginPath(); c.arc(tx, 128, 26, 0, 7); c.fill(); c.fillStyle = '#7a5230'; c.fillRect(tx - 4, 128, 8, 20); }
+  c.fillStyle = '#d6d0c4'; c.fillRect(0, 196, W, 36);
+  // awning
+  for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? '#fff' : col; c.fillRect(i * 80, 0, 80, 26); c.beginPath(); c.arc(i * 80 + 40, 26, 40, 0, Math.PI); c.fill(); }
+  // customers (behind counter)
+  for (const cu of lg.custs.slice().sort((a, b) => a.y - b.y)) {
+    const top = lgPerson(c, cu.x, cu.y, cu.look, {walking: cu.walking, phase: cu.phase, mood: cu.mood, s: 1.3});
+    if ((cu.state === 'wait' || cu.state === 'pay') && !cu.walking) lgOrder(c, cu, top);
+    if (cu.sayT > 0) lgBubbleText(c, cu.x, top - (cu.state === 'leave' ? 6 : 78), cu.say);
+    if (lg.flash['c' + cu.spot]) { c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(cu.x, cu.y - 75, 72, 0, 7); c.stroke(); }
+  }
+  // counter
+  c.fillStyle = '#e8c08a'; c.fillRect(0, 232, W, 48);
+  c.fillStyle = '#c99659'; c.fillRect(0, 278, W, 30);
+  c.fillStyle = col; c.fillRect(0, 278, W, 6);
+  c.fillStyle = '#fff8e0'; lgRound(c, W / 2 - 110, 286, 220, 18, 6); c.fill();
+  c.fillStyle = '#4a3200'; c.font = 'bold 13px Fredoka, Trebuchet MS, sans-serif'; c.textAlign = 'center'; c.fillText(S.stand.name.slice(0, 28), W / 2, 299);
+  for (const cu of lg.custs) if (cu.state === 'pay') {
+    const sx = LG.SPOTS[cu.spot], p = 1 + Math.sin(lg.t * 6) * .08;
+    c.save(); c.translate(sx, 256); c.scale(p, p);
+    c.fillStyle = '#cfe8c4'; c.strokeStyle = '#4d7d43'; c.lineWidth = 2; lgRound(c, -26, -12, 40, 20, 3); c.fill(); c.stroke();
+    c.fillStyle = '#d9b44a'; c.beginPath(); c.arc(16, 2, 11, 0, 7); c.fill(); c.strokeStyle = '#a5832a'; c.stroke();
+    c.fillStyle = '#2e5a26'; c.font = 'bold 12px sans-serif'; c.fillText('$', -6, 3);
+    c.restore();
+    c.fillStyle = '#1f3550'; c.font = 'bold 12px Fredoka, sans-serif'; c.fillText('Tap the money', sx, 242);
+  }
+  // floor
+  c.fillStyle = '#f3e7d3'; c.fillRect(0, 308, W, H - 308);
+  c.strokeStyle = '#e6d6bc'; c.lineWidth = 1;
+  for (let y = 330; y < H; y += 40) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+  // back bench and stations
+  c.fillStyle = '#b07a45'; c.fillRect(0, 486, W, H - 486);
+  c.fillStyle = '#c98b4f'; c.fillRect(0, 476, W, 14);
+  for (const st of LG_ST) lgStation(c, st);
+  // queued taps
+  lg.queue.forEach((a, i) => { const [tx] = lgTarget(a), ty = a.type === 'st' ? 412 : 322; c.fillStyle = '#1f3550'; c.beginPath(); c.arc(tx + (a.type === 'st' ? 34 : 0), ty - (a.type === 'st' ? 8 : 0), 10, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 12px sans-serif'; c.fillText(i + 1, tx + (a.type === 'st' ? 34 : 0), ty - (a.type === 'st' ? 4 : -4)); });
+  // worker
+  const me = lg.me;
+  if (me.busyKind === 'pour' && me.cup) me.cup.fill = Math.max(0, Math.min(1, 1 - me.busy / .9));
+  const top = lgPerson(c, me.x, me.y, me.look, {walking: me.walking, phase: me.phase, hold: me.cup, s: 1.12, cap: S.stand.color});
+  if (me.busy > 0) { c.fillStyle = '#ffffffcc'; lgRound(c, me.x - 24, top - 16, 48, 8, 4); c.fill(); c.fillStyle = '#1f7a55'; const f = me.busyKind === 'pour' ? 1 - me.busy / .9 : 1 - me.busy / .35; lgRound(c, me.x - 24, top - 16, 48 * Math.max(0, f), 8, 4); c.fill(); }
+  if (me.sayT > 0) lgBubbleText(c, me.x, top - 14, me.say);
+  if (lg.paused) { c.fillStyle = '#0003'; c.fillRect(0, 0, W, H); }
+}
+function lgOrder(c, cu, top){
+  const n = cu.items.length, w = n * 40 + 16, h = 58, x = cu.x - w / 2, y = top - 66;
+  c.fillStyle = '#fff'; c.strokeStyle = '#1f355033'; c.lineWidth = 2; lgRound(c, x, y, w, h, 12); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(cu.x - 7, y + h); c.lineTo(cu.x, y + h + 8); c.lineTo(cu.x + 7, y + h); c.fillStyle = '#fff'; c.fill();
+  if (cu.state === 'pay') { c.font = '28px sans-serif'; c.textAlign = 'center'; c.fillText('💵', cu.x, y + 38); }
+  else cu.items.forEach((it, i) => {
+    const ix = x + 28 + i * 40;
+    lgCup(c, ix, y + 44, {size: it.size, flavor: it.flavor, ice: it.ice, fill: 1}, .95);
+    c.fillStyle = '#1f3550'; c.font = 'bold 10px sans-serif'; c.textAlign = 'center'; c.fillText(it.size === 'S' ? 'S' : 'L', ix + 13, y + 52);
+    if (it.done) { c.fillStyle = '#3f9a52cc'; c.beginPath(); c.arc(ix, y + 28, 12, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 15px sans-serif'; c.fillText('✓', ix, y + 33); }
+  });
+  // patience bar
+  const p = Math.max(0, cu.pat);
+  c.fillStyle = '#ffffffcc'; lgRound(c, x + 6, y + h - 9, w - 12, 5, 2.5); c.fill();
+  c.fillStyle = p > .5 ? '#3f9a52' : p > .25 ? '#e8a20c' : '#d9381e'; lgRound(c, x + 6, y + h - 9, (w - 12) * p, 5, 2.5); c.fill();
+}
+function lgStation(c, st){
+  const x = st.x, y = 476, f = lg.flash[st.id];
+  if (f) { c.fillStyle = '#ffffff99'; lgRound(c, x - 46, 400, 92, 190, 14); c.fill(); }
+  c.textAlign = 'center';
+  if (st.id === 'cupS' || st.id === 'cupL') {
+    const size = st.id === 'cupS' ? 'S' : 'L';
+    for (let i = 0; i < 4; i++) lgCup(c, x, y - i * 7, {size}, 1.25);
+    c.fillStyle = '#1f3550'; c.font = 'bold 18px Fredoka, sans-serif'; c.fillText(size === 'S' ? 'S' : 'L', x, y - (size === 'S' ? 60 : 72));
+  } else if (st.id === 'ice') {
+    c.fillStyle = '#5aa9f0'; c.beginPath(); c.moveTo(x - 34, y - 46); c.lineTo(x + 34, y - 46); c.lineTo(x + 26, y); c.lineTo(x - 26, y); c.closePath(); c.fill();
+    c.fillStyle = '#eef9ff'; c.strokeStyle = '#8ccbea';
+    for (const [dx, dy] of [[-18, -56], [-4, -60], [10, -56], [-11, -50], [4, -50], [18, -50]]) { c.fillRect(x + dx, y + dy, 11, 11); c.strokeRect(x + dx, y + dy, 11, 11); }
+  } else if (st.id === 'trash') {
+    c.fillStyle = '#7d8a96'; lgRound(c, x - 26, y - 58, 52, 58, 6); c.fill(); c.fillStyle = '#5f6b76'; lgRound(c, x - 30, y - 64, 60, 10, 4); c.fill();
+    c.fillStyle = '#ffffffaa'; c.font = '20px sans-serif'; c.fillText('🗑️', x, y - 22);
+  } else {
+    const fl = LEM_FLAVORS[st.id];
+    c.fillStyle = fl.c; lgRound(c, x - 30, y - 78, 60, 78, 12); c.fill();
+    c.fillStyle = '#ffffff55'; lgRound(c, x - 22, y - 70, 12, 56, 6); c.fill();
+    c.fillStyle = '#dfe6ec'; c.fillRect(x - 32, y - 86, 64, 10);
+    c.fillStyle = '#9aa8b5'; c.fillRect(x + 26, y - 30, 14, 8);
+    c.font = '22px sans-serif'; c.fillText(fl.e, x, y - 34);
+  }
+  c.fillStyle = '#fff'; c.font = 'bold 14px Fredoka, Trebuchet MS, sans-serif'; c.fillText(st.label, x, 520);
 }
 
 /* Clean the Park: tap trash as it shows up, 20 seconds */
@@ -9595,6 +9834,8 @@ function evPrep(){
 
 /* Buttons */
 $('jobsBtn').onclick = openJobs;
+$('lgCanvas').addEventListener('pointerdown', e => { e.preventDefault(); lgTap(e); });
+$('lgQuit').onclick = lgQuit;
 $('hsBtn').onclick = openHS;
 $('evJobClose').onclick = closeJobs;
 $('evInClose').onclick = closeInside;
