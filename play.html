@@ -1,5 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
-/* ---- Town Jobs, Go inside, Hide & Seek ---- */
+/* ---- Town Jobs, Go inside, Hide & Seek ---- */.lghead .lgtitle{flex:1;font-size:18px}.prroute{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:700;font-size:13px}
+.prroute #prRoute{display:flex;flex-wrap:wrap;gap:4px}.prroute #prRoute span{background:#fde3e0;color:#a5281a;border-radius:8px;padding:2px 7px}.prroute #prRoute span.done{background:#dff5e6;color:#1f7a55;text-decoration:line-through}
+
 .lgwrap{position:fixed;inset:0;z-index:90;background:#0b1a2ae6;display:flex;align-items:center;justify-content:center;padding:8px}
 .lgbox{width:min(1100px,100%,calc((100vh - 110px) * 1.6));background:#fff;border-radius:18px;padding:8px 10px 6px;display:flex;flex-direction:column;gap:6px}
 .lghead{display:flex;gap:14px;align-items:center;font-weight:700}.lghead #lgName{flex:1;font-size:18px}
@@ -1396,6 +1398,13 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   <div class="lgbox" id="lgBox"><div class="lghead"><b id="lgName">Lemonade</b><span>👥 <b id="lgCount">0 of 8</b></span><span>💵 <b id="lgCash">$0.00</b></span><button type="button" id="lgQuit">✕ Close stand</button></div>
   <div class="lgstage"><canvas id="lgCanvas" aria-label="Lemonade stand. Tap cups, lemonade and ice to make drinks, then tap a customer to hand it over."></canvas><div id="lgPay" class="lgpay" hidden></div></div>
   <p class="lgrot">📱↻ Turn your phone sideways for a bigger stand.</p><p class="lghelp">Tap a cup → tap a lemonade → tap ice if they want it → tap the customer. When they put money down, tap it to make change.</p></div>
+</div>
+<div id="prGame" class="lgwrap" hidden role="dialog" aria-modal="true" aria-label="Paper Route">
+  <div class="lgbox"><div class="lghead"><b class="lgtitle">📰 Paper Route</b><span>Bag: <b id="prPapers">10</b></span><span>Delivered: <b id="prGot">0</b></span><button type="button" id="prQuit">✕ Stop</button></div>
+  <div class="prroute"><span>Papers go to:</span><span id="prRoute"></span></div>
+  <div class="lgstage"><canvas id="prCanvas" aria-label="Paper route. Tap a house to throw a paper. Tap the sidewalk or road to move."></canvas></div>
+  <p class="lgrot">📱↻ Turn your phone sideways for a bigger street.</p>
+  <p class="lghelp">Tap a red mailbox or a porch mat to throw a paper. Only houses with a 📰 get one. Tap the sidewalk or road to steer your bike out of the way. Keyboard: ↑ ↓ to move, space to throw.</p></div>
 </div>
 <div id="grownDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="grTitle">
   <div class="sheet gsheet">
@@ -8912,7 +8921,7 @@ const JOBS = [
   {id: 'lemon', e: '🍋', name: 'Lemonade Stand', pay: 'Keep what customers pay', text: 'Run your stand: make each order and give change.'},
   {id: 'coins', e: '🪙', name: 'Count the Coins', pay: '50¢ a pile', text: 'Help the bank teller count coins.'},
   {id: 'park', e: '🌳', name: 'Clean the Park', pay: '10¢ a piece of trash', text: 'Pick up trash before time runs out.'},
-  {id: 'paper', e: '📰', name: 'Paper Route', pay: '35¢ a delivery', text: 'Bring each newspaper to the right house.'}
+  {id: 'paper', e: '📰', name: 'Paper Route', pay: '30¢ a delivery', text: 'Ride your bike and throw papers to the right houses.'}
 ];
 const QUIZ = [
   ['What is a budget?', 'A plan for your money', ['A kind of bank', 'A coin from Canada', 'Money you find']],
@@ -8947,7 +8956,7 @@ function openJobs(){
   $('evJobDlg').hidden = false; renderJobList();
 }
 function closeJobs(){ stopJob(); $('evJobDlg').hidden = true; ui(); }
-function stopJob(){ if (jobTimer) { clearInterval(jobTimer); jobTimer = null; } if (typeof lgRaf !== 'undefined') cancelAnimationFrame(lgRaf); const lgw = $('lemGame'); if (lgw) lgw.hidden = true; job = null; const sh = $('evJobDlg').querySelector('.sheet'); if (sh) sh.classList.remove('evwide'); }
+function stopJob(){ if (jobTimer) { clearInterval(jobTimer); jobTimer = null; } if (typeof lgRaf !== 'undefined') cancelAnimationFrame(lgRaf); const lgw = $('lemGame'); if (lgw) lgw.hidden = true; if (typeof prRaf !== 'undefined') cancelAnimationFrame(prRaf); const prw = $('prGame'); if (prw) prw.hidden = true; job = null; const sh = $('evJobDlg').querySelector('.sheet'); if (sh) sh.classList.remove('evwide'); }
 function jobTop(){
   const j = jobDay(), cap = jobCap(), pct = Math.min(100, j.earned / cap * 100);
   return `<div class="evtoday"><span>Earned today</span><b>${fmt(j.earned, true)} <small>of ${fmt(cap, true)}</small></b></div><div class="bar green evbar"><span style="width:${pct}%"></span></div>`
@@ -8964,7 +8973,7 @@ function startJob(id){
   const o = JOBS.find(x => x.id === id); if (!o) return;
   job = {id, o, i: 0, right: 0, pay: 0};
   $('evJobTitle').textContent = o.e + ' ' + o.name;
-  ({quiz: quizStep, lemon: lemonStart, coins: coinStep, park: parkStart, paper: paperStep})[id]();
+  ({quiz: quizStep, lemon: lemonStart, coins: coinStep, park: parkStart, paper: paperStart})[id]();
 }
 function jobDone(pay, line){
   const o = job.o; stopJob();
@@ -9418,6 +9427,245 @@ function lgStation(c, st){
   c.fillStyle = '#fff'; c.font = 'bold 14px Fredoka, Trebuchet MS, sans-serif'; c.fillText(st.label, x, 520);
 }
 
+/* Paper Route (like the old Paperboy game): walk down the street, tap a house to throw a paper at it.
+   Land it in a subscriber's mailbox or on their porch mat. Tap the sidewalk or road to change lanes and dodge things. */
+const PR = {W: 960, H: 600, HOUSES: 14, GAP: 300, START: 420, SPEED: 150, LANES: [392, 468, 540], CAMX: 250};
+const PR_HOUSE = ['#f6c86b', '#9ad0f5', '#f7a3b8', '#b8e0a0', '#d8c0f0', '#ffd0a0', '#c9d6df'];
+const PR_ROOF = ['#c0392b', '#2c5d8a', '#7a4a2e', '#3e6b48', '#5b4a8a'];
+let pr = null, prRaf = 0;
+window.__evPr = () => pr;   // lets automated tests read the route
+function paperStart(){
+  const houses = [], subs = new Set();
+  const order = shuffle(Array.from({length: PR.HOUSES}, (_, i) => i)).slice(0, 8);
+  order.forEach(i => subs.add(i));
+  for (let i = 0; i < PR.HOUSES; i++) houses.push({i, x: PR.START + i * PR.GAP, num: 100 + i * 2, sub: subs.has(i), color: pickOf(PR_HOUSE), roof: pickOf(PR_ROOF), got: false, broke: false});
+  const obs = [], END = PR.START + PR.HOUSES * PR.GAP;
+  for (let x = 700; x < END - 150; x += 240 + Math.random() * 260) {
+    const r = Math.random(), lane = rnd(0, 2);
+    const kind = r < .3 ? 'dog' : r < .5 ? 'puddle' : r < .7 ? 'can' : r < .85 ? 'skate' : 'bundle';
+    obs.push({kind, x, lane: kind === 'can' ? 0 : lane, vx: kind === 'skate' ? -60 : 0, hit: false, phase: 0});
+  }
+  pr = {t: 0, last: 0, x: 140, lane: 0, y: PR.LANES[0], end: END + 200, papers: 10, bundleMax: 15, delivered: 0, missed: 0, broken: 0, trips: 0,
+    flying: [], stun: 0, safe: 0, say: '', sayT: 0, phase: 0, houses, obs, pops: [], over: false,
+    look: {skin: LG_SKIN[1], shirt: '#2f8fd8', pants: '#3a4a6a', hair: '#3a2614', kid: true}};
+  job.pr = pr;
+  $('prPapers').textContent = pr.papers; $('prGot').textContent = `0 of ${subs.size}`;
+  $('prRoute').innerHTML = houses.filter(h => h.sub).map(h => `<span data-h="${h.i}">${h.num}</span>`).join('');
+  $('prGame').hidden = false;
+  const cv = $('prCanvas'); cv.width = PR.W * 2; cv.height = PR.H * 2;
+  cancelAnimationFrame(prRaf); prRaf = requestAnimationFrame(prFrame);
+}
+function prFrame(now){
+  if (!pr || !job || job.pr !== pr) return;
+  const dt = Math.min(.05, pr.last ? (now - pr.last) / 1000 : 0); pr.last = now;
+  prStep(dt); prDraw();
+  if (pr.over) return prFinish();
+  prRaf = requestAnimationFrame(prFrame);
+}
+function prSay(t, s = 1.6){ pr.say = t; pr.sayT = s; }
+function prPop(x, y, t, col){ pr.pops.push({x, y, t, col, life: 1.3}); }
+function prStep(dt){
+  pr.t += dt;
+  if (pr.sayT > 0) pr.sayT -= dt;
+  if (pr.safe > 0) pr.safe -= dt;
+  for (const p of pr.pops) { p.life -= dt; p.y -= 30 * dt; }
+  pr.pops = pr.pops.filter(p => p.life > 0);
+  // lane change glides
+  const ty = PR.LANES[pr.lane]; pr.y += Math.sign(ty - pr.y) * Math.min(Math.abs(ty - pr.y), 320 * dt);
+  if (pr.stun > 0) pr.stun -= dt;
+  else { pr.x += PR.SPEED * dt; pr.phase += dt * 10; }
+  for (const o of pr.obs) {
+    o.phase += dt * 8;
+    if (o.kind === 'skate') o.x += o.vx * dt;
+    if (o.kind === 'dog' && !o.hit && Math.abs(o.x - pr.x) < 260) { o.x += Math.sin(pr.t * 3 + o.x) * 40 * dt; }
+    if (o.hit || pr.safe > 0) continue;
+    const oy = PR.LANES[o.lane];
+    if (Math.abs(oy - pr.y) < 28 && Math.abs(o.x - pr.x) < 38) {
+      o.hit = true;
+      if (o.kind === 'bundle') { const add = Math.min(3, pr.bundleMax - pr.papers); pr.papers += add; prPop(pr.x, pr.y - 120, add ? `+${add} papers` : 'Bag is full', '#1f7a55'); playSound('jar'); }
+      else {
+        pr.stun = .9; pr.safe = 1.6; pr.trips++;
+        const lost = pr.papers > 0 ? 1 : 0; pr.papers -= lost;
+        prSay({dog: 'Woof! The dog knocked my bike!', puddle: 'Splash! My bike slid!', can: 'Crash! Rode into a trash can!', skate: 'Whoa! Watch out, skater!'}[o.kind]);
+        if (lost) prPop(pr.x, pr.y - 120, '-1 paper', '#d9381e');
+        playSound('tap');
+      }
+      $('prPapers').textContent = pr.papers;
+    }
+  }
+  // papers in the air
+  for (const f of pr.flying) {
+    f.t += dt / f.dur;
+    if (f.t >= 1 && !f.done) { f.done = true; prLand(f); }
+  }
+  pr.flying = pr.flying.filter(f => !f.done || (f.lieT = (f.lieT || 0) + dt) < 1.5);
+  if (pr.x >= pr.end) pr.over = true;
+}
+function prHouseAt(wx){ return pr.houses.find(h => Math.abs(wx - h.x) < 120); }
+function prLand(f){
+  const h = prHouseAt(f.tx), x = f.tx, y = f.ty;
+  if (!h) { pr.missed++; prPop(x, y - 20, 'Missed', '#7a8a99'); return; }
+  const hx = h.x;
+  const inBox = Math.hypot(x - (hx + 95), y - 318) < 34;                       // mailbox by the sidewalk
+  const onMat = Math.abs(x - hx) < 42 && y > 262 && y < 300;                    // porch mat
+  const win = (Math.abs(x - (hx - 52)) < 24 || Math.abs(x - (hx + 52)) < 24) && y > 150 && y < 200;
+  if (win) { if (!h.broke) { h.broke = true; pr.broken++; } prPop(x, y - 20, 'CRASH! A window!', '#d9381e'); prSay('Oops! Sorry!'); playSound('tap'); return; }
+  if (!h.sub) { pr.missed++; prPop(x, y - 20, 'They don\'t get the paper', '#7a8a99'); return; }
+  if (h.got) { pr.missed++; prPop(x, y - 20, 'Already delivered', '#7a8a99'); return; }
+  if (inBox || onMat) {
+    h.got = true; pr.delivered++; playSound('register');
+    prPop(x, y - 20, inBox ? 'In the mailbox! ✓' : 'On the porch! ✓', '#1f7a55');
+    $('prGot').textContent = `${pr.delivered} of ${pr.houses.filter(q => q.sub).length}`;
+    const tag = $('prRoute').querySelector(`[data-h="${h.i}"]`); if (tag) tag.classList.add('done');
+  } else { pr.missed++; prPop(x, y - 20, 'Landed on the lawn', '#7a8a99'); }
+}
+function prTap(ev){
+  if (!pr || pr.over) return;
+  const r = $('prCanvas').getBoundingClientRect(), sx = (ev.clientX - r.left) * PR.W / r.width, y = (ev.clientY - r.top) * PR.H / r.height;
+  const cam = pr.x - PR.CAMX, wx = sx + cam;
+  if (y >= 352) { let best = 0; PR.LANES.forEach((ly, i) => { if (Math.abs(ly - y) < Math.abs(PR.LANES[best] - y)) best = i; }); pr.lane = best; return; }
+  prThrow(wx, y);
+}
+function prThrow(wx, y){
+  if (pr.stun > 0) return;
+  if (pr.papers <= 0) { prSay('Out of papers! Grab a bundle 📦'); return; }
+  if (Math.abs(wx - pr.x) > 430) { prSay('Too far to throw!'); return; }
+  pr.papers--; $('prPapers').textContent = pr.papers;
+  pr.flying.push({sx: pr.x + 20, sy: pr.y - 80, tx: wx, ty: Math.max(120, y), t: 0, dur: .45 + Math.abs(wx - pr.x) / 1400, spin: Math.random() * 6});
+}
+function prKey(e){
+  if (!pr || $('prGame').hidden) return;
+  if (e.key === 'ArrowUp') { pr.lane = Math.max(0, pr.lane - 1); e.preventDefault(); }
+  else if (e.key === 'ArrowDown') { pr.lane = Math.min(2, pr.lane + 1); e.preventDefault(); }
+  else if (e.key === ' ') {   // space: throw at the porch of the next house that still needs a paper
+    const h = pr.houses.find(q => q.sub && !q.got && q.x > pr.x - 80 && q.x < pr.x + 420);
+    if (h) prThrow(h.x, 280); else prSay('No paper house close by');
+    e.preventDefault();
+  }
+}
+function prFinish(){
+  cancelAnimationFrame(prRaf);
+  $('prGame').hidden = true;
+  const g = pr; pr = null;
+  if (!job) return;
+  const subs = g.houses.filter(h => h.sub).length, all = g.delivered === subs;
+  const pay = r2(g.delivered * .3 + (all && !g.broken ? .6 : 0));
+  jobDone(pay, `You delivered ${g.delivered} of ${subs} papers${all && !g.broken ? ' — a perfect route, plus a 60¢ bonus!' : '.'}${g.broken ? ` You broke ${g.broken} ${g.broken === 1 ? 'window' : 'windows'}, so no bonus.` : ''}${g.trips ? ` You crashed your bike ${g.trips} ${g.trips === 1 ? 'time' : 'times'}.` : ''}`);
+}
+function prQuit(){ if (pr) { pr.over = true; } else $('prGame').hidden = true; }
+
+/* ---------- drawing ---------- */
+function prDraw(){
+  const c = $('prCanvas').getContext('2d'), W = PR.W, H = PR.H, cam = pr.x - PR.CAMX;
+  c.setTransform(2, 0, 0, 2, 0, 0);
+  const sky = c.createLinearGradient(0, 0, 0, 150); sky.addColorStop(0, '#8fd0ff'); sky.addColorStop(1, '#d9f0ff');
+  c.fillStyle = sky; c.fillRect(0, 0, W, 150);
+  c.fillStyle = '#ffe27a'; c.beginPath(); c.arc(860, 50, 26, 0, 7); c.fill();
+  c.fillStyle = '#8fd06e'; c.fillRect(0, 150, W, 200);                          // lawns
+  c.fillStyle = '#d6d0c4'; c.fillRect(0, 352, W, 76);                           // sidewalk
+  c.strokeStyle = '#c3bcae'; c.lineWidth = 2;
+  for (let x = -((cam) % 60); x < W; x += 60) { c.beginPath(); c.moveTo(x, 352); c.lineTo(x, 428); c.stroke(); }
+  c.fillStyle = '#9aa3ab'; c.fillRect(0, 428, W, 8);                            // curb
+  c.fillStyle = '#5d6770'; c.fillRect(0, 436, W, H - 436);                       // road
+  c.fillStyle = '#f4d35e'; for (let x = -((cam * 1) % 90); x < W; x += 90) c.fillRect(x, 504, 46, 6);
+  // houses
+  for (const h of pr.houses) { const x = h.x - cam; if (x > -200 && x < W + 200) prHouse(c, h, x); }
+  // finish line
+  const fx = pr.end - 120 - cam; if (fx < W + 40) { c.fillStyle = '#fff'; for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#1f3550' : '#fff'; c.fillRect(fx, 352 + i * 30, 16, 30); } c.fillStyle = '#1f3550'; c.font = 'bold 18px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText('🏁 End of route', fx + 8, 340); }
+  // obstacles behind or in front of the walker by lane
+  const draw = lane => { for (const o of pr.obs) if (o.lane === lane && !(o.hit && o.kind === 'bundle')) { const x = o.x - cam; if (x > -60 && x < W + 60) prObs(c, o, x, PR.LANES[o.lane]); } };
+  const myLane = PR.LANES.reduce((b, l, i) => Math.abs(l - pr.y) < Math.abs(PR.LANES[b] - pr.y) ? i : b, 0);
+  for (let l = 0; l < 3; l++) { draw(l); if (l === myLane) prWalker(c, PR.CAMX, pr.y); }
+  // papers
+  for (const f of pr.flying) {
+    const t = Math.min(1, f.t), x = f.sx + (f.tx - f.sx) * t - cam, y = f.sy + (f.ty - f.sy) * t - Math.sin(t * Math.PI) * 90;
+    c.save(); c.translate(x, y); c.rotate(f.done ? 0 : t * 10 + f.spin);
+    c.fillStyle = '#f5f5f0'; c.strokeStyle = '#555'; c.lineWidth = 1.5; lgRound(c, -12, -5, 24, 10, 4); c.fill(); c.stroke();
+    c.fillStyle = '#e5487f'; c.fillRect(-2, -5, 4, 10); c.restore();
+  }
+  for (const p of pr.pops) { c.globalAlpha = Math.min(1, p.life * 1.5); c.font = 'bold 18px Fredoka, Trebuchet MS, sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#fff'; c.strokeText(p.t, p.x - cam, p.y); c.fillStyle = p.col; c.fillText(p.t, p.x - cam, p.y); c.globalAlpha = 1; }
+  if (pr.sayT > 0) lgBubbleText(c, PR.CAMX, pr.y - 118, pr.say);
+}
+function prWalker(c, x, y){
+  if (pr.safe > 0 && Math.floor(pr.t * 10) % 2) c.globalAlpha = .5;
+  const L = pr.look, a = pr.phase * .9, wr = 17, fy = y - wr, rx = x - 30, fx = x + 32, cx = x - 2, cy = fy;
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+  c.fillStyle = '#0000001a'; c.beginPath(); c.ellipse(x, y + 2, 52, 6, 0, 0, 7); c.fill();
+  // wheels with turning spokes
+  for (const wx of [rx, fx]) {
+    c.strokeStyle = '#2b2b2b'; c.lineWidth = 4; c.beginPath(); c.arc(wx, fy, wr, 0, 7); c.stroke();
+    c.strokeStyle = '#9aa8b5'; c.lineWidth = 1.2;
+    for (let k = 0; k < 4; k++) { const q = a + k * Math.PI / 4; c.beginPath(); c.moveTo(wx - Math.cos(q) * wr, fy - Math.sin(q) * wr); c.lineTo(wx + Math.cos(q) * wr, fy + Math.sin(q) * wr); c.stroke(); }
+  }
+  // frame, seat, handlebars, basket of papers
+  const seat = [x - 10, fy - 34], bar = [fx - 6, fy - 42];
+  c.strokeStyle = '#d9381e'; c.lineWidth = 4;
+  c.beginPath(); c.moveTo(rx, fy); c.lineTo(cx, cy); c.lineTo(seat[0], seat[1] + 6); c.lineTo(rx, fy); c.moveTo(cx, cy); c.lineTo(fx - 8, fy - 30); c.lineTo(seat[0], seat[1] + 6); c.moveTo(fx - 8, fy - 30); c.lineTo(fx, fy); c.lineTo(bar[0], bar[1]); c.stroke();
+  c.strokeStyle = '#2b2b2b'; c.lineWidth = 5; c.beginPath(); c.moveTo(seat[0] - 8, seat[1]); c.lineTo(seat[0] + 6, seat[1]); c.stroke();
+  c.lineWidth = 3; c.beginPath(); c.moveTo(bar[0] - 6, bar[1] - 2); c.lineTo(bar[0] + 6, bar[1] + 2); c.stroke();
+  c.fillStyle = '#c9a46a'; c.strokeStyle = '#8a6a3a'; c.lineWidth = 1.5; lgRound(c, fx - 4, fy - 40, 26, 16, 3); c.fill(); c.stroke();
+  c.fillStyle = '#f5f5f0'; for (let k = 0; k < Math.min(3, pr.papers); k++) { lgRound(c, fx - 1 + k * 7, fy - 48, 8, 12, 2); c.fill(); }
+  c.fillStyle = '#1f3550'; c.font = 'bold 11px sans-serif'; c.textAlign = 'center'; c.fillText(pr.papers, fx + 9, fy - 28);
+  // pedals and legs (back leg first)
+  const s = 1.15, hip = [seat[0] + 2, seat[1] - 4];
+  for (const k of [1, 0]) {
+    const q = a * 1.3 + k * Math.PI, px = cx + Math.cos(q) * 9, py = cy + Math.sin(q) * 9;
+    const mx = (hip[0] + px) / 2 + 9, my = (hip[1] + py) / 2 - 4;
+    c.strokeStyle = k ? shade(L.pants) : L.pants; c.lineWidth = 8;
+    c.beginPath(); c.moveTo(hip[0], hip[1]); c.lineTo(mx, my); c.lineTo(px, py); c.stroke();
+    c.fillStyle = '#2b2b2b'; c.beginPath(); c.ellipse(px + 3, py, 6, 3.5, 0, 0, 7); c.fill();
+  }
+  // body leaning forward, arms to the handlebars, head with cap
+  const sh = [hip[0] + 12, hip[1] - 38];
+  c.strokeStyle = L.shirt; c.lineWidth = 20; c.beginPath(); c.moveTo(hip[0], hip[1] - 6); c.lineTo(sh[0], sh[1] + 6); c.stroke();
+  c.strokeStyle = '#e8d9b0'; c.lineWidth = 3; c.beginPath(); c.moveTo(sh[0] - 6, sh[1]); c.lineTo(hip[0] - 10, hip[1] - 4); c.stroke();
+  c.fillStyle = '#e8d9b0'; c.strokeStyle = '#9a8350'; lgRound(c, hip[0] - 22, hip[1] - 24, 16, 20, 3); c.fill(); c.stroke();
+  c.strokeStyle = L.skin; c.lineWidth = 6; c.beginPath(); c.moveTo(sh[0], sh[1] + 2); c.lineTo(sh[0] + 14, sh[1] + 14); c.lineTo(bar[0], bar[1]); c.stroke();
+  const hx = sh[0] + 6, hy = sh[1] - 18, hr = 15 * s * .85;
+  c.fillStyle = L.skin; c.beginPath(); c.arc(hx, hy, hr, 0, 7); c.fill();
+  c.fillStyle = '#d9381e'; c.beginPath(); c.arc(hx, hy - 3, hr + 1, Math.PI, 0); c.fill(); c.fillRect(hx, hy - 6, hr + 10, 4);
+  c.fillStyle = '#2b2b2b'; c.beginPath(); c.arc(hx + 6, hy + 1, 2, 0, 7); c.fill();
+  c.strokeStyle = '#2b2b2b'; c.lineWidth = 1.8; c.beginPath();
+  if (pr.stun > 0) { c.moveTo(hx + 3, hy + 8); c.lineTo(hx + 11, hy + 8); } else c.arc(hx + 7, hy + 4, 5, Math.PI * .2, Math.PI * .8);
+  c.stroke(); c.restore(); c.globalAlpha = 1;
+  return hy - hr;
+}
+function shade(hex){ const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.round(v * .7)); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; }
+function prHouse(c, h, x){
+  // lawn path and mat
+  c.fillStyle = '#e9e1cf'; c.fillRect(x - 18, 262, 36, 90);
+  c.fillStyle = h.sub ? '#c0392b' : '#8a7a6a'; c.fillRect(x - 30, 266, 60, 12);
+  // house
+  c.fillStyle = h.color; c.fillRect(x - 90, 140, 180, 126);
+  c.fillStyle = h.roof; c.beginPath(); c.moveTo(x - 104, 142); c.lineTo(x, 70); c.lineTo(x + 104, 142); c.closePath(); c.fill();
+  c.fillStyle = '#7a4a2e'; lgRound(c, x - 18, 200, 36, 66, 4); c.fill(); c.fillStyle = '#f4d35e'; c.beginPath(); c.arc(x + 10, 236, 3, 0, 7); c.fill();
+  for (const wx of [x - 52, x + 52]) {
+    const broke = h.broke;
+    c.fillStyle = broke ? '#4b5966' : '#cfeeff'; c.fillRect(wx - 20, 156, 40, 40); c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.strokeRect(wx - 20, 156, 40, 40);
+    c.beginPath(); c.moveTo(wx, 156); c.lineTo(wx, 196); c.moveTo(wx - 20, 176); c.lineTo(wx + 20, 176); c.lineWidth = 2; c.stroke();
+    if (broke) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(wx - 14, 162); c.lineTo(wx + 4, 178); c.lineTo(wx - 6, 190); c.moveTo(wx + 4, 178); c.lineTo(wx + 16, 168); c.stroke(); }
+  }
+  c.fillStyle = '#fff'; lgRound(c, x - 22, 110, 44, 20, 5); c.fill(); c.fillStyle = '#1f3550'; c.font = 'bold 14px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText(h.num, x, 125);
+  // mailbox
+  const mx = x + 95;
+  c.fillStyle = '#7a5230'; c.fillRect(mx - 3, 312, 6, 40);
+  c.fillStyle = h.sub ? '#d9381e' : '#5a6b7a'; lgRound(c, mx - 18, 296, 36, 22, 9); c.fill();
+  if (h.sub && !h.got) { c.fillStyle = '#f4d35e'; c.fillRect(mx + 14, 282, 4, 18); c.fillRect(mx + 14, 282, 12, 7); }
+  if (h.sub) { c.fillStyle = '#fff'; c.font = 'bold 9px sans-serif'; c.fillText('NEWS', mx, 311); }
+  if (h.got) { c.fillStyle = '#1f7a55'; c.beginPath(); c.arc(x, 92, 15, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 18px sans-serif'; c.fillText('✓', x, 99); }
+  else if (h.sub && Math.abs(h.x - pr.x) < 440) { c.fillStyle = '#ffffffdd'; lgRound(c, x - 22, 34, 44, 26, 8); c.fill(); c.font = '18px sans-serif'; c.fillText('📰', x, 54); }
+}
+function prObs(c, o, x, y){
+  c.textAlign = 'center';
+  if (o.kind === 'puddle') { c.fillStyle = '#6fb6e8aa'; c.beginPath(); c.ellipse(x, y - 2, 34, 9, 0, 0, 7); c.fill(); return; }
+  if (o.kind === 'can') { c.fillStyle = '#6d7a86'; lgRound(c, x - 15, y - 44, 30, 44, 4); c.fill(); c.fillStyle = '#56616b'; c.fillRect(x - 18, y - 48, 36, 7); return; }
+  if (o.kind === 'bundle') { c.fillStyle = '#e8d9b0'; c.strokeStyle = '#9a8350'; c.lineWidth = 2; lgRound(c, x - 18, y - 24, 36, 22, 3); c.fill(); c.stroke(); c.strokeStyle = '#e5487f'; c.beginPath(); c.moveTo(x, y - 24); c.lineTo(x, y - 2); c.stroke(); c.font = 'bold 10px sans-serif'; c.fillStyle = '#1f3550'; c.fillText('+3', x, y - 30); return; }
+  c.font = o.kind === 'dog' ? '40px sans-serif' : '38px sans-serif';
+  c.save(); c.translate(x, y - 4 - (o.kind === 'dog' ? Math.abs(Math.sin(o.phase)) * 5 : 0)); if (o.kind === 'skate') c.scale(-1, 1);
+  c.fillText(o.kind === 'dog' ? '🐕' : '🛹', 0, 0); c.restore();
+  if (o.kind === 'skate') { lgPerson(c, x, y - 14, {skin: LG_SKIN[3], shirt: '#16a3a3', pants: '#2b2b2b', hair: '#2b1d14', kid: true}, {walking: false, s: .9}); }
+}
+
 /* Clean the Park: tap trash as it shows up, 20 seconds */
 function parkStart(){
   const TRASH = ['🥤', '🍌', '📄', '🧃', '🍂', '🥫', '🍬'];
@@ -9441,14 +9689,6 @@ function parkStart(){
     if (ticks % 4 === 0) { job.left--; $('evTime').textContent = `⏱ ${job.left} s`; }
     if (job.left <= 0) { const n = job.got; jobDone(r2(Math.min(2, n * .1)), `You picked up ${n} pieces of trash. The park is sparkling!`); }
   }, 250);
-}
-/* Paper Route: tap the house with the number on the newspaper */
-function paperStep(){
-  if (job.i >= 6) return jobDone(r2(Math.min(2, job.right * .35)), `You delivered ${job.right} of 6 newspapers to the right house.`);
-  const nums = shuffle(Array.from({length: 30}, (_, k) => k + 1)).slice(0, 6).sort((a, b) => a - b), want = nums[rnd(0, 5)];
-  const ch = nums.map(n => `<span class="evhouse">🏠<b>${n}</b></span>`);
-  answerUI(stepHead(job.i + 1, 6, job.right) + `<p class="evq">📰 This newspaper goes to house number <b>${want}</b>.</p>`, ch, nums.indexOf(want), good => { if (good) job.right++; job.i++; paperStep(); });
-  $('evJobBody').querySelector('.evchoices').classList.add('evstreet');
 }
 
 /* ---------- Go inside: the Bank, the Shopping Center and My House ---------- */
@@ -9836,6 +10076,9 @@ function evPrep(){
 $('jobsBtn').onclick = openJobs;
 $('lgCanvas').addEventListener('pointerdown', e => { e.preventDefault(); lgTap(e); });
 $('lgQuit').onclick = lgQuit;
+$('prCanvas').addEventListener('pointerdown', e => { e.preventDefault(); prTap(e); });
+$('prQuit').onclick = prQuit;
+document.addEventListener('keydown', prKey);
 $('hsBtn').onclick = openHS;
 $('evJobClose').onclick = closeJobs;
 $('evInClose').onclick = closeInside;
