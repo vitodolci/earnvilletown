@@ -4924,6 +4924,7 @@ function drawFrame(now){
   for (const c of cars) { const [x, y] = carPos(c); objs.push([x + y, () => drawCar(c)]); }
   walkers = walkers.filter(w => stepWalker(w, dt));
   for (const w of walkers) { const [x, y] = posAlong(w.pts, w.d); objs.push([x + y + .01, () => drawPerson(w)]); }
+  evMapObjs(objs, dt, now);
   if (partyPeople.length) {
     partyPeople = partyPeople.filter(p => stepParty(p, dt));
     for (const p of partyPeople) { const [x, y] = posAlong(p.pts, p.d); objs.push([x + y + .01, () => drawPartyPerson(p, now)]); }
@@ -7358,6 +7359,7 @@ cv.addEventListener('pointerup', e => {
   if (down && down.paint) endStroke();
   else if (down && !down.moved) {
     if (hsTap(x, y)) {}
+    else if (!placingBiz && !placing && !selling && !setupName() && !buildOpen && evTap(x, y)) {}
     else if (placingBiz) { const t = tileAt(x, y); placeBizAt(t[0], t[1]); }
     else if (placing) { const t = tileAt(x, y); buyAt(t[0], t[1]); }
     else if (selling) { const o = pick(x, y); if (o && o.type === 'biz' && !S.biz[o.i].civ) askSell(S.biz[o.i].id); else toast('Tap one of your businesses to sell it.'); }
@@ -9729,6 +9731,7 @@ function prObs(c, o, x, y){
 let gm = null, gmRaf = 0;
 window.__evGm = () => gm;
 window.__evS = () => S;
+window.__evMe = () => { if (!evMe) return null; const r = cv.getBoundingClientRect(), s = toScreen(P(evMe.rob.x, evMe.rob.y, 6)), m = toScreen(P(evMe.x, evMe.y, 6)); return {me: [evMe.x, evMe.y], rob: [evMe.rob.x, evMe.rob.y], robScreen: [r.left + s[0], r.top + s[1]], meScreen: [r.left + m[0], r.top + m[1]], task: evMe.rob.task}; };
 window.__evHider = () => { if (!hsVisit || !hsVisit.pos) return null; const r = cv.getBoundingClientRect(), [x, y] = toScreen(P(hsVisit.pos.x, hsVisit.pos.y)); return [r.left + x, r.top + y - 8 * SC]; };
 window.__evPeek = () => { const r = cv.getBoundingClientRect(); return hidesHere().map(h => { const [x, y] = h.bld === 'drag' ? toScreen(P(h.x, h.y, 8)) : toScreen(peekPos(h)); return [r.left + x, r.top + y]; }); };   // lets automated tests read the game
 function gmOpen(o){
@@ -10051,6 +10054,7 @@ function renderInside(){
       <div class="evnw"><span>Net Worth</span><b>${fmt(worth(S), true)}</b></div>
       <h4 class="evh">🧸 My shelf</h4><div class="evshelf">${mine.length ? mine.map(it => `<span title="${esc(it.n)}">${it.e}</span>`).join('') : '<i>Nothing yet. Visit the Shopping Center!</i>'}</div>
       ${next.length ? `<h4 class="evh">🎯 Next challenges</h4><ul class="evgoals">${next.map(g => `<li>${esc(goalText(g))}</li>`).join('')}</ul>` : ''}
+      ${owns('treehouse') ? `<div class="evbtns"><button class="${S.treehouse ? 'evsec' : 'evgo'}" type="button" id="evThBuild">🏡 ${S.treehouse ? 'Move my treehouse' : 'Build my treehouse in the backyard'}</button></div>` : ''}
       <div class="evbtns"><button class="evsec" type="button" data-jobgo="paper">📰 Job: paper route</button><button class="evsec" type="button" data-jobgo="quiz">🧠 Job: money quiz</button></div>`;
   }
   $('evInBody').innerHTML = h;
@@ -10058,6 +10062,7 @@ function renderInside(){
   $('evInBody').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => shopBuy(b.dataset.buy));
   $('evInBody').querySelectorAll('[data-bigbuy]').forEach(b => b.onclick = () => bigBuy(b.dataset.bigbuy));
   $('evInBody').querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { S.goal = S.goal === b.dataset.goal ? null : b.dataset.goal; save(); ui(); renderInside(); });
+  if ($('evThBuild')) $('evThBuild').onclick = () => startTreehousePlace(!!S.treehouse);
   if ($('evMoveGo')) $('evMoveGo').onclick = () => {
     const amt = money($('evAmt').value), from = $('evFrom').value, to = $('evTo').value;
     if (from === to) { toast('Pick two different accounts.', 'warn'); return; }
@@ -10445,8 +10450,11 @@ function bigBuy(id){
   logEvent({w: S.week, t: 'spent', amt: it.p, name: it.n + ' (from Savings)'});
   act('spent', `Bought a ${it.n} with Savings`, it.p);
   burst(); playSound('stars');
-  toast(`🎉 You saved up and bought a ${it.n} ${it.e}! It's in your room at home.`, 'good');
-  afterChange(); renderInside();
+  const extra = {bike: ' Now you ride your bike around town!', robot: ' Your robot follows you around town. Tap it to send it to do a job!', treehouse: ''}[it.id] || ' It\'s in your room at home.';
+  toast(`🎉 You saved up and bought a ${it.n} ${it.e}!${extra}`, 'good');
+  afterChange();
+  if (it.id === 'treehouse') { startTreehousePlace(); return; }
+  renderInside();
 }
 /* Rainy-day surprises: now and then something in town breaks. Pay with Savings, or wait (the price goes up 50¢ a day). */
 const FIXES = [{e: '🪟', n: 'A storm broke your window', c: 3}, {e: '🚲', n: 'Your bike got a flat tire', c: 1.5}, {e: '🏠', n: 'Rain made your roof leak', c: 4},
@@ -10499,6 +10507,151 @@ function evNotes(){
   evRainyCheck();
 }
 
+
+/* ---------- Your person walks around town; a bike, a robot helper and a treehouse you build ---------- */
+let evMe = null, evPlace = null;
+const owns = id => (S.owned || []).includes(id);
+function evMeInit(){
+  if (evMe && evMe.uid === S.uid) return;
+  const mh = (S.map.bld && S.map.bld.myhouse) || [6, 6], d = DOOR.myhouse;
+  const base = S.me && isFinite(S.me.x) ? S.me : {x: mh[0] + d[0] + .5, y: mh[1] + d[1] + .6};
+  evMe = {uid: S.uid, x: base.x, y: base.y, tx: base.x, ty: base.y, k: 0, moving: false,
+    rob: {x: base.x + .35, y: base.y + .5, k: 0, task: null, tx: base.x, ty: base.y}};
+}
+function landAt(x, y){ return !!(S.map.land && S.map.land[K(Math.floor(x), Math.floor(y))]); }
+function evTap(x, y){
+  if (hsVisit) return false;
+  evMeInit();
+  if (evPlace === 'treehouse') { placeTreehouse(x, y); return true; }
+  const r = evMe.rob;
+  if (owns('robot')) { const [rx, ry] = toScreen(P(r.x, r.y, 6)); if (Math.hypot(rx - x, ry - y) < Math.max(22, 14 * SC)) { robotJob(); return true; } }
+  const o = pick(x, y);
+  let tx, ty;
+  if (o && o.type === 'bld' && S.map.bld[o.name]) { const b = S.map.bld[o.name], dd = DOOR[o.name] || [1, 2]; tx = b[0] + dd[0] + .5; ty = b[1] + dd[1] + .5; }
+  else { const w = screenToWorldTile(x, y); tx = w.x; ty = w.y; }
+  if (!landAt(tx, ty)) return false;
+  evMe.tx = tx; evMe.ty = ty;
+  if (!S.meHint) { S.meHint = 1; save(); }
+  return false;   // still let the tap show what's there
+}
+function evStep(dt){
+  const me = evMe, speed = owns('bike') ? 5 : 2.2;
+  const dx = me.tx - me.x, dy = me.ty - me.y, dist = Math.hypot(dx, dy);
+  if (dist > .03) { const s = Math.min(dist, speed * dt); me.x += dx / dist * s; me.y += dy / dist * s; me.k += s; me.moving = true; }
+  else if (me.moving) { me.moving = false; S.me = {x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100}; save(); }
+  const r = evMe.rob; if (!owns('robot')) return;
+  let gx, gy, rs = 2.6;
+  if (r.task) {
+    const tk = r.task;
+    if (tk.stage === 'go') { gx = tk.x; gy = tk.y; }
+    else if (tk.stage === 'work') { gx = r.x; gy = r.y; tk.left -= dt; if (tk.left <= 0) tk.stage = 'back'; }
+    else { gx = me.x + .35; gy = me.y + .5; }
+  } else { gx = me.x + .35; gy = me.y + .5; if (Math.hypot(gx - r.x, gy - r.y) < .5) { gx = r.x; gy = r.y; } }
+  const ex = gx - r.x, ey = gy - r.y, ed = Math.hypot(ex, ey);
+  if (ed > .03) { const s = Math.min(ed, rs * dt); r.x += ex / ed * s; r.y += ey / ed * s; r.k += s; r.moving = true; }
+  else {
+    r.moving = false;
+    if (r.task && r.task.stage === 'go') { r.task.stage = 'work'; r.task.left = 3; }
+    else if (r.task && r.task.stage === 'back' && Math.hypot(me.x + .35 - r.x, me.y + .5 - r.y) < .1) {
+      const got = earnJob(.5, 'Robot helper'); r.task = null;
+      toast(got > 0 ? `🤖 Your robot finished its job and earned ${fmt(got, true)}!` : '🤖 Your robot finished its job, but today\'s job limit is reached.', 'good');
+    }
+  }
+}
+function robotJob(){
+  const r = evMe.rob, today = todayISO();
+  if (r.task) { toast('🤖 Your robot is already busy working!', 'warn'); return; }
+  if (S.robotDay === today) { toast('🤖 Your robot already did a job today. It needs to recharge until tomorrow! 🔋', 'warn'); return; }
+  const places = ['shop', 'park', 'bank', 'church'].filter(n => S.map.bld && S.map.bld[n]);
+  const n = pickOf(places), b = S.map.bld[n], dd = DOOR[n] || [1, 2];
+  r.task = {stage: 'go', x: b[0] + dd[0] + .5, y: b[1] + dd[1] + .5, what: {shop: 'stocking shelves at the Shopping Center', park: 'raking leaves in the park', bank: 'counting coins at the bank', church: 'sweeping at the church'}[n]};
+  S.robotDay = today; save();
+  toast(`🤖 Beep boop! Your robot is off ${r.task.what}.`, 'good');
+}
+function thFree(x, y){ buildOcc(); const k = K(x, y); return landAt(x, y) && !occ[k] && !(S.map.road && S.map.road[k]) && !(S.map.lake && S.map.lake[k]) && !(S.map.play && S.map.play[k]); }
+function thNear(x, y){ const mh = S.map.bld.myhouse, [w, d] = bldSize('myhouse'); return x >= mh[0] - 4 && x <= mh[0] + w + 3 && y >= mh[1] - 4 && y <= mh[1] + d + 3; }
+function thBestSpot(){   // the free spot closest to My House, behind it first
+  const mh = S.map.bld.myhouse, [w, d] = bldSize('myhouse'), cx = mh[0] + w / 2, cy = mh[1] + d / 2, out = [];
+  for (let x = mh[0] - 4; x <= mh[0] + w + 3; x++) for (let y = mh[1] - 4; y <= mh[1] + d + 3; y++)
+    if (thFree(x, y)) out.push([Math.hypot(x + .5 - cx, y + .5 - cy) + ((x + y) > (cx + cy) ? .6 : 0), x, y]);
+  out.sort((a, b) => a[0] - b[0]);
+  return out.length ? [out[0][1], out[0][2]] : null;
+}
+function placeTreehouse(x, y, auto){
+  const t = auto ? [x, y] : tileAt(x, y);
+  if (!thNear(t[0], t[1])) { toast('Keep it close to home: tap a spot near My House.', 'warn'); return; }
+  if (!thFree(t[0], t[1])) { toast('Something is already there. Pick an empty grassy spot near My House.', 'warn'); return; }
+  const k = K(t[0], t[1]);
+  S.treehouse = [t[0], t[1]]; evPlace = null; $('evHsBar').hidden = true;
+  if (S.map.trees) delete S.map.trees[k];
+  burst(); playSound('stars'); save();
+  toast('🏡 Your treehouse is built in your backyard!', 'good');
+}
+function startTreehousePlace(move){
+  if (!owns('treehouse')) return;
+  closeInside(); showPhone('town'); if (buildOpen) setBuild(false);
+  if (!move) { const sp = thBestSpot(); if (sp) { placeTreehouse(sp[0], sp[1], true); return; } }
+  evPlace = 'treehouse';
+  $('evHsBar').hidden = false;
+  $('evHsBar').innerHTML = `<span>🏡 Tap an empty grassy spot near My House for your treehouse.</span><button type="button" id="evThCancel">Later</button>`;
+  $('evThCancel').onclick = () => { evPlace = null; $('evHsBar').hidden = true; };
+}
+function evMapObjs(objs, dt, now){
+  if (hsVisit || !S || !S.map || !S.map.bld || !S.map.bld.myhouse) return;
+  evMeInit(); evStep(dt);
+  if (S.treehouse) { const [x, y] = S.treehouse; objs.push([x + y + 1, () => drawTreehouse(x, y, now)]); }
+  if (evPlace === 'treehouse') { const mh = S.map.bld.myhouse; objs.push([mh[0] + mh[1] + 9, () => { const g = P(mh[0] + 1, mh[1] + 1, 70); ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('👇', g[0], g[1] + Math.sin(now / 200) * 4); }]); }
+  if (walkers.length) return;   // while paying out, the usual walker is your person
+  const me = evMe;
+  objs.push([me.x + me.y + .02, () => drawMe(me, now)]);
+  if (owns('robot')) objs.push([me.rob.x + me.rob.y + .02, () => drawRobot(me.rob, now)]);
+}
+function drawMe(me, now){
+  const w = {pts: [[me.x - me.k, me.y], [me.x + 1000, me.y]], d: me.k, phase: me.moving ? 'walk' : 'wait'};
+  if (owns('bike')) {
+    const g = P(me.x, me.y);
+    ctx.save(); ctx.translate(g[0], g[1]); ctx.scale(.62, .62);
+    ctx.fillStyle = 'rgba(28,61,28,.22)'; ctx.beginPath(); ctx.ellipse(0, 0, 10, 2.6, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = C('#2b2b2b'); ctx.lineWidth = 1.6;
+    for (const wx of [-6, 6]) { ctx.beginPath(); ctx.arc(wx, -4, 4, 0, 7); ctx.stroke(); }
+    ctx.strokeStyle = C('#d9381e'); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(-1, -4); ctx.lineTo(4, -10); ctx.lineTo(6, -4); ctx.moveTo(-1, -4); ctx.lineTo(-2.5, -10); ctx.moveTo(4, -10); ctx.lineTo(7, -11); ctx.stroke();
+    ctx.restore();
+    ctx.save(); ctx.translate(0, -4); drawPerson(w); ctx.restore();
+  } else drawPerson(w);
+  if (!S.meHint) { const g = P(me.x, me.y, 22); ctx.font = 'bold 9px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText('That\'s you! Tap to walk', g[0], g[1]); ctx.fillStyle = '#1f3550'; ctx.fillText('That\'s you! Tap to walk', g[0], g[1]); }
+}
+function drawRobot(r, now){
+  const g = P(r.x, r.y), bob = r.moving ? Math.abs(Math.sin(r.k * 8)) * 1 : 0;
+  ctx.save(); ctx.translate(g[0], g[1] - bob); ctx.scale(.72, .72);
+  ctx.fillStyle = 'rgba(28,61,28,.22)'; ctx.beginPath(); ctx.ellipse(0, bob / .6, 6, 2, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = C('#5f6b76'); ctx.beginPath(); ctx.arc(-3, -1.5, 2, 0, 7); ctx.arc(3, -1.5, 2, 0, 7); ctx.fill();
+  ctx.fillStyle = C('#b8c4cf'); roundRect(-5, -13, 10, 10, 2); ctx.fill();
+  ctx.fillStyle = C('#2f8fd8'); roundRect(-2.5, -10, 5, 3, 1); ctx.fill();
+  ctx.fillStyle = C('#cfd8df'); roundRect(-4.5, -21, 9, 7.5, 2); ctx.fill();
+  const blink = Math.sin(now / 700) > .95;
+  ctx.fillStyle = C('#1f3550'); if (!blink) { ctx.beginPath(); ctx.arc(-2, -17.5, 1.2, 0, 7); ctx.arc(2, -17.5, 1.2, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = C('#5f6b76'); ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(0, -21); ctx.lineTo(0, -24.5); ctx.stroke();
+  ctx.fillStyle = (Math.floor(now / 400) % 2) ? '#e5487f' : '#f4b400'; ctx.beginPath(); ctx.arc(0, -25.5, 1.3, 0, 7); ctx.fill();
+  if (r.task && r.task.stage === 'work') { ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('✨', 7 * Math.sin(now / 200), -30); }
+  ctx.restore();
+}
+function drawTreehouse(x, y, now){
+  const g = P(x + .5, y + .5);
+  ctx.save(); ctx.translate(g[0], g[1]);
+  ctx.fillStyle = 'rgba(28,61,28,.25)'; ctx.beginPath(); ctx.ellipse(0, 0, 22, 8, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = C('#7a5230'); ctx.fillRect(-4, -40, 8, 40); ctx.fillStyle = C('#6a4527'); ctx.fillRect(0, -40, 4, 40);
+  ctx.fillStyle = C('#4f9a3f'); ctx.beginPath(); ctx.arc(-14, -50, 15, 0, 7); ctx.arc(14, -52, 14, 0, 7); ctx.arc(0, -64, 17, 0, 7); ctx.fill();
+  ctx.fillStyle = C('#62b04f'); ctx.beginPath(); ctx.arc(-5, -68, 8, 0, 7); ctx.fill();
+  ctx.fillStyle = C('#a86d36'); ctx.fillRect(-16, -42, 32, 3);
+  ctx.fillStyle = C('#c98b4f'); ctx.fillRect(-12, -56, 24, 14);
+  ctx.fillStyle = C('#b5402a'); ctx.beginPath(); ctx.moveTo(-15, -56); ctx.lineTo(0, -66); ctx.lineTo(15, -56); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = C('#cfeeff'); ctx.fillRect(-8, -53, 6, 5); ctx.fillStyle = C('#6b4a2b'); ctx.fillRect(3, -52, 5, 10);
+  ctx.strokeStyle = C('#e0a800'); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(8, -41); ctx.lineTo(12, 0); ctx.moveTo(13, -41); ctx.lineTo(17, 0);
+  for (let i = 1; i < 7; i++) { const yy = -41 + i * 6; ctx.moveTo(8 + i * .6, yy); ctx.lineTo(13 + i * .6, yy); } ctx.stroke();
+  ctx.fillStyle = C('#e5487f'); ctx.beginPath(); ctx.moveTo(-12, -58); ctx.lineTo(-12, -66); ctx.lineTo(-6, -64); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
 function evBootExtras(){
   setTimeout(evNotes, 4000); setInterval(evNotes, 60000);
   setTimeout(async () => {
@@ -10509,7 +10662,7 @@ function evBootExtras(){
   setInterval(loadInbox, 120000);
 }
 const _evSwitch = switchTown;
-switchTown = function(id){ if (hsVisit) endVisit(); if (hsSeek) stopSeek(); _evSwitch(id); hsBadge(); setTimeout(evNotes, 800); };
+switchTown = function(id){ evMe = null; evPlace = null; if (hsVisit) endVisit(); if (hsSeek) stopSeek(); _evSwitch(id); hsBadge(); setTimeout(evNotes, 800); };
 
 /* First time: after placing the buildings, point at Town Jobs */
 function promptJobs(){
