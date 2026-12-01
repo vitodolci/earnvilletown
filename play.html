@@ -1,5 +1,25 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* ---- Town Jobs, Go inside, Hide & Seek ---- */
+/* ---- tablets ---- */
+html.evlock,html.evlock body{overflow:hidden!important;overscroll-behavior:none;height:100%}
+.lgwrap{overscroll-behavior:contain;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.lgwrap .lgpaycard,.lgwrap #gmHtml{touch-action:pan-y}
+.lgstage canvas{touch-action:none}
+.prpad{position:absolute;left:14px;bottom:14px;z-index:2;display:flex;flex-direction:column;gap:12px}
+.prpad button,.prx{width:74px;height:74px;border:0;border-radius:50%;font:900 30px/1 Fredoka,Trebuchet MS,sans-serif;background:#ffffffe6;color:#1f3550;box-shadow:0 4px 0 #0003,0 8px 18px #0003;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.prpad button:active,.prx:active{transform:translateY(3px);box-shadow:0 1px 0 #0003}
+.prx{position:absolute;right:14px;top:14px;z-index:2;width:58px;height:58px;font-size:26px;background:#d9381e;color:#fff}
+@media (max-width:620px){.prpad button{width:52px;height:52px;font-size:22px}.prx{width:44px;height:44px;font-size:20px}.prpad{left:8px;bottom:8px;gap:8px}}
+html.evtouch body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html.evtouch .lghead button{min-height:48px;padding:10px 16px;font-size:16px}
+html.evtouch .playbar button{min-height:48px}
+html.evtouch .evjob{padding:14px}
+html.evtouch .evgo,html.evtouch .evsec{min-height:48px}
+html.evtouch .lemdrawer button,html.evtouch .evcoinbtn{min-width:56px;min-height:56px}
+html.evtouch .cnpad button{min-height:56px}
+html.evtouch .qzans button{min-height:56px;font-size:17px}
+html.evtouch .x{min-width:44px;min-height:44px}
+
 @media (orientation:landscape){
   html.evtouch .lgwrap{padding:0}
   html.evtouch .lgbox{width:100vw;height:100vh;height:100dvh;max-width:none;border-radius:0;padding:4px 8px;gap:4px}
@@ -1428,11 +1448,11 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   <p class="lgrot">📱↻ Turn your phone sideways for a bigger stand.</p><p class="lghelp">Tap a cup → tap a lemonade → tap ice if they want it → tap the customer. When they put money down, tap it to make change.</p></div>
 </div>
 <div id="prGame" class="lgwrap" hidden role="dialog" aria-modal="true" aria-label="Paper Route">
-  <div class="lgbox"><div class="lghead"><b class="lgtitle">📰 Paper Route</b><span>Bag: <b id="prPapers">10</b></span><span>Delivered: <b id="prGot">0</b></span><button type="button" id="prQuit">✕ Stop</button></div>
+  <div class="lgbox"><div class="lghead"><b class="lgtitle">📰 Paper Route</b><span>Bag: <b id="prPapers">10</b></span><span>Delivered: <b id="prGot">0</b></span><button type="button" id="prQuit">✕ Stop &amp; get paid</button></div>
   <div class="prroute"><span>Papers go to:</span><span id="prRoute"></span></div>
-  <div class="lgstage"><button type="button" id="prThrowBtn" class="prthrow">📰 Throw</button><canvas id="prCanvas" aria-label="Paper route. Tap a house to throw a paper. Tap the sidewalk or road to move."></canvas></div>
+  <div class="lgstage"><div class="prpad"><button type="button" id="prUp" aria-label="Move up toward the houses">▲</button><button type="button" id="prDown" aria-label="Move down toward the road">▼</button></div><button type="button" id="prX" class="prx" aria-label="Stop the route and get paid">✕</button><button type="button" id="prThrowBtn" class="prthrow">📰 Throw</button><canvas id="prCanvas" aria-label="Paper route. Tap a house to throw a paper. Tap the sidewalk or road to move."></canvas></div>
   <p class="lgrot">📱↻ Turn your phone sideways for a bigger street.</p>
-  <p class="lghelp">Line up with the house and tap 📰 Throw. Close to the house (sidewalk) your paper hits high and breaks windows. The middle lane reaches the porch and the far lane the mailbox. Tap the sidewalk or road to steer around things. Keyboard: ↑ ↓ to steer, space to throw.</p></div>
+  <p class="lghelp">Line up with the house and tap 📰 Throw. Close to the house (sidewalk) your paper hits high and breaks windows. The middle lane reaches the porch and the far lane the mailbox. Use ▲ ▼ (or tap the street) to steer around things. Tap ✕ to stop and get paid for what you delivered. Keyboard: ↑ ↓ to steer, space to throw.</p></div>
 </div>
 <div id="gmGame" class="lgwrap" hidden role="dialog" aria-modal="true" aria-labelledby="gmTitle">
   <div class="lgbox"><div class="lghead"><b class="lgtitle" id="gmTitle"></b><span id="gmStats"></span><button type="button" id="gmQuit">✕ Stop</button></div>
@@ -10417,6 +10437,12 @@ function evGoFull(el){
 function evExitFull(){
   try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (document.webkitFullscreenElement) document.webkitExitFullscreen(); } catch (e) {}
 }
+/* While a game is open the page underneath can't scroll or bounce, and swipes on the game don't move the page */
+function evLockCheck(){ const open = ['lemGame', 'prGame', 'gmGame'].some(id => !$(id).hidden); document.documentElement.classList.toggle('evlock', open); }
+for (const id of ['lemGame', 'prGame', 'gmGame']) {
+  $(id).addEventListener('touchmove', e => { if (!e.target.closest('.lgpaycard, #gmHtml, .lempanel')) e.preventDefault(); }, {passive: false});
+  new MutationObserver(evLockCheck).observe($(id), {attributes: true, attributeFilter: ['hidden']});
+}
 for (const id of ['lemGame', 'prGame', 'gmGame']) {
   const el = $(id);
   el.addEventListener('pointerdown', () => evGoFull(el), true);
@@ -10428,6 +10454,10 @@ $('lgQuit').onclick = lgQuit;
 $('prCanvas').addEventListener('pointerdown', e => { e.preventDefault(); prTap(e); });
 $('prQuit').onclick = prQuit;
 $('prThrowBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); prThrow(); });
+const prMove = d => { if (pr && !pr.over) pr.lane = Math.max(0, Math.min(2, pr.lane + d)); };
+$('prUp').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); prMove(-1); });
+$('prDown').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); prMove(1); });
+$('prX').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); prQuit(); });
 $('gmCanvas').addEventListener('pointerdown', e => { e.preventDefault(); if (gm && gm.tap) gm.tap(e); });
 $('gmQuit').onclick = () => { if (gm) gm.over = true; else $('gmGame').hidden = true; };
 document.addEventListener('keydown', prKey);
