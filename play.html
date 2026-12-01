@@ -1,5 +1,13 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* ---- Town Jobs, Go inside, Hide & Seek ---- */
+.evbig{display:grid;gap:8px}.evbigrow{display:flex;gap:12px;align-items:center;border:2px solid #e3eaf1;border-radius:14px;padding:8px 12px;background:#fff}
+.evbigrow.goal{border-color:#2f63b8;background:#f2f6fd}.evbigrow .e{font-size:34px}.evbigrow .t{flex:1}.evbigrow i{font-style:normal;font-weight:800;color:#2f63b8}.evbigrow small{color:var(--muted);font-weight:700}
+.bar.evblue{height:10px;background:#e6ebf1;border-radius:9px;overflow:hidden;margin:4px 0}.bar.evblue span{display:block;height:100%;background:#2f63b8;border-radius:9px}
+.evbluebtn{background:#2f63b8!important}
+.playbar .fixbtn{background:#ffe1dc;color:#a5281a}
+.evrain{background:linear-gradient(#6d7f93,#a9b8c7);color:#dbe6f0;text-align:center;font-size:24px;letter-spacing:6px;border-radius:14px 14px 0 0;padding:10px}
+.evfixcard{text-align:center;padding:10px}.evfixcard .evfixbig{font-size:52px}.evfixcard h3{margin:4px 0}
+
 /* ---- tablets ---- */
 html.evlock,html.evlock body{overflow:hidden!important;overscroll-behavior:none;height:100%}
 .lgwrap{overscroll-behavior:contain;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -92,7 +100,7 @@ html.evtouch .x{min-width:44px;min-height:44px}
 .lemback{border:0;background:none;padding:0;cursor:pointer}
 @media (max-width:620px){.lemmake{grid-template-columns:1fr 90px}.lemtools{grid-column:1/-1}.lemcust{width:44%}}
 
-#pgTop,#pwAgain,#nudgeTip,.c-aside,#pcWelcome,#pcLast,#pcStep1,#pcStep2,#pcStep3,#restartWeekBtn,#savSub{display:none!important}
+#pgTop,#pwAgain,#nudgeTip,.c-aside,#pcWelcome,#pcLast,#pcStep1,#pcStep2,#pcStep3,#restartWeekBtn{display:none!important}
 .playbar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;z-index:5;background:#ffffffd9;border-radius:999px;padding:7px;box-shadow:0 6px 20px #0003;max-width:calc(100% - 20px)}.playbar[hidden]{display:none}
 .playbar .buildfab{position:static;transform:none;padding:10px 22px;font-size:18px}
 .playbar button{position:relative;font:700 15px Fredoka,"Trebuchet MS",sans-serif;border:0;border-radius:999px;padding:11px 16px;white-space:nowrap;background:#fff;color:var(--ink);box-shadow:0 3px 0 #0002,0 6px 16px #0002;cursor:pointer}
@@ -1209,8 +1217,8 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     </div>
     <div class="stats">
       <div class="sgroup"><div class="sglbl">My money</div><div class="sgrow">
-        <div class="stat s-spend"><span class="lbl">Checking Account</span><span id="spendVal" class="val">$0</span><span class="sub">Money to spend</span></div>
-        <div class="stat s-sav"><span class="lbl">Savings Account</span><span id="savVal" class="val">$0</span><span class="sub" id="savSub">$0.00 saving for goals</span></div>
+        <div class="stat s-spend"><span class="lbl">Checking · Spend Now</span><span id="spendVal" class="val">$0</span><span class="sub">For small things, any time</span></div>
+        <div class="stat s-sav"><span class="lbl">Savings · Save for Later</span><span id="savVal" class="val">$0</span><span class="sub" id="savSub">Earns 2% every week</span></div>
         <div class="stat s-total"><span class="lbl">Total Investments</span><span id="totInvVal" class="val">$0</span><span class="sub" id="totInvSub">Cash + businesses + homes</span></div>
       </div></div>
       <div class="sgroup"><div class="sglbl">Net worth</div><div class="sgrow">
@@ -1228,7 +1236,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
         <button id="zoomFit" type="button" aria-label="Show whole town" style="font-size:14px">⤢</button>
       </div>
-      <div class="playbar" id="playBar"><button id="jobsBtn" type="button">💼 Town Jobs</button><button id="buildBtn" class="buildfab" type="button"><span aria-hidden="true">🛠️</span> Build</button><button id="hsBtn" type="button">🙈 Hide &amp; Seek<span class="evbadge" hidden>0</span></button></div>
+      <div class="playbar" id="playBar"><button id="jobsBtn" type="button">💼 Town Jobs</button><button id="buildBtn" class="buildfab" type="button"><span aria-hidden="true">🛠️</span> Build</button><button id="hsBtn" type="button">🙈 Hide &amp; Seek<span class="evbadge" hidden>0</span></button><button id="fixBtn" type="button" class="fixbtn" hidden>🔧 Fix it</button></div>
       <div id="evHsBar" class="evhsbar" hidden></div>
       <div id="kidTag" class="kidtag" hidden>Kids Mode</div>
       <div id="sellBar" class="placebar sellbar" hidden>
@@ -1298,7 +1306,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
           <div class="srow"><i class="dot tk-church"></i><span class="nm">Church giving<small id="churchNote">10% of what you earn</small></span><span class="pc"><span class="amt"><input id="pChurch" type="number" min="0" max="100" step="1" inputmode="numeric"><span>%</span></span></span><span class="v" id="sChurch">$1</span><span class="act" id="a-church"></span></div>
           <div class="srow"><i class="dot tk-tax"></i><span class="nm">Taxes<small id="taxNote">15% of what you earn</small></span><span class="pc"><span class="amt"><input id="pTax" type="number" min="0" max="100" step="1" inputmode="numeric"><span>%</span></span></span><span class="v" id="sTax">$1.50</span><span class="act" id="a-tax"></span></div>
           <div class="srow"><i class="dot tk-cash"></i><label class="nm" for="pCash">Investment Account<small>Buys homes and funds</small></label><span class="pc"><span class="amt"><input id="pCash" type="number" min="0" max="100" step="1" inputmode="numeric"><span>%</span></span></span><span class="v" id="sCash">$2.50</span><span class="act" id="a-cash"></span></div>
-          <div class="srow"><i class="dot tk-save"></i><label class="nm" for="pSave">Savings Account<small>Goes to the bank</small></label><span class="pc"><span class="amt"><input id="pSave" type="number" min="0" max="100" step="1" inputmode="numeric"><span>%</span></span></span><span class="v" id="sSave">$2.50</span><span class="act" id="a-save"></span></div>
+          <div class="srow"><i class="dot tk-save"></i><label class="nm" for="pSave">Savings Account<small>Save for later · earns 2% a week</small></label><span class="pc"><span class="amt"><input id="pSave" type="number" min="0" max="100" step="1" inputmode="numeric"><span>%</span></span></span><span class="v" id="sSave">$2.50</span><span class="act" id="a-save"></span></div>
           <div class="srow"><i class="dot tk-spend"></i><label class="nm" for="pSpend">Checking Account<small id="spendNote">Money to spend</small></label><span class="pc"><span class="amt"><input id="pSpend" type="number" min="0" max="100" step="1" inputmode="numeric"><span>%</span></span></span><span class="v" id="sSpend">$2.50</span><span class="act" id="a-spend"></span></div>
         </div>
         <p class="err" id="splitErr" hidden></p>
@@ -1433,6 +1441,9 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 <div id="evInDlg" class="evin" hidden role="dialog" aria-modal="true" aria-labelledby="evInTitle">
   <div class="evinbox"><div class="evinhead"><h2 id="evInTitle">Inside</h2><button id="evInClose" class="x" type="button" aria-label="Go back outside">×</button></div>
   <div class="evinscene" id="evInScene"></div><div class="evinbody" id="evInBody"></div></div>
+</div>
+<div id="evFixDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-label="Something broke">
+  <div class="sheet evsheet"><div class="sheet-head"><h2>⛈️ Uh oh!</h2><button id="evFixClose" class="x" type="button" aria-label="Close">×</button></div><div class="evbody" id="evFixBody"></div></div>
 </div>
 <div id="evHsDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="evHsTitle">
   <div class="sheet evsheet"><div class="sheet-head"><h2 id="evHsTitle">🙈 Hide &amp; Seek</h2><button id="evHsClose" class="x" type="button" aria-label="Close">×</button></div>
@@ -5265,6 +5276,7 @@ function tickWeek(){
     rd = collectRent(newAm);
   }
   S.week++;
+  evInterest();
   S.map.topWeek = topWeek();
   if (absMonth(S, S.week) !== prevAm) S.m = zeroM();
   S.wl = rd ? {rent: rd.rent, util: rd.util, rep: rd.rep, repairs: rd.repairs, homeNet: rd.homeNet, homeGain: rd.homeGain, gain: mk.gain, pct: mk.pct, rentMonth: rd.am, dip: mk.dip}
@@ -6674,7 +6686,7 @@ function ui(){
   $('townBtn').textContent = S.name + ' ▾';
   $('spendVal').textContent = fmt(S.spending, true);
   $('savVal').textContent = fmt(r2(S.savings + wishSaved(S)), true);
-  $('savSub').textContent = `${fmt(wishSaved(S), true)} saving for goals`;
+  $('savSub').textContent = evSavSub();
   const lv = landValue(S);
   $('totInvVal').textContent = fmt(r2(S.cash + (S.invested || 0) + hv + lv), true);
   $('totInvSub').textContent = `${fmt(S.cash, true)} cash + ${fmt(S.invested || 0, true)} businesses + ${fmt(hv, true)} homes` + (lv > 0 ? ` + ${fmt(lv, true)} land` : '');
@@ -6711,7 +6723,7 @@ function ui(){
   $('sSave').textContent = fmt(w.save, true);
   $('sSpend').textContent = fmt(w.spend, true);
   { const extra = r2((w.cc || 0) + (w.tc || 0));
-    $('spendNote').textContent = extra > 0 ? `Includes ${fmt(extra, true)} from rounding church and taxes` : 'Money to spend'; }
+    $('spendNote').textContent = extra > 0 ? `Includes ${fmt(extra, true)} from rounding church and taxes` : 'Spend now on small things'; }
   $('sCash').textContent = fmt(w.cash, true);
   { const P = pctOf(S); setVal('pCash', P.cash); setVal('pChurch', P.church); setVal('pTax', P.tax); }
   for (const k of PKEYS) {
@@ -9716,6 +9728,7 @@ function prObs(c, o, x, y){
 /* ---------- Shared game window for Clean the Park, Count the Coins and the Money Quiz ---------- */
 let gm = null, gmRaf = 0;
 window.__evGm = () => gm;
+window.__evS = () => S;
 window.__evHider = () => { if (!hsVisit || !hsVisit.pos) return null; const r = cv.getBoundingClientRect(), [x, y] = toScreen(P(hsVisit.pos.x, hsVisit.pos.y)); return [r.left + x, r.top + y - 8 * SC]; };
 window.__evPeek = () => { const r = cv.getBoundingClientRect(); return hidesHere().map(h => { const [x, y] = h.bld === 'drag' ? toScreen(P(h.x, h.y, 8)) : toScreen(peekPos(h)); return [r.left + x, r.top + y]; }); };   // lets automated tests read the game
 function gmOpen(o){
@@ -10005,8 +10018,7 @@ function quizAnswer(i){
 const SHOP = [
   {id: 'ball', e: '⚽', n: 'Soccer ball', p: 3}, {id: 'book', e: '📚', n: 'Book', p: 4}, {id: 'snack', e: '🍪', n: 'Cookies', p: 1},
   {id: 'kite', e: '🪁', n: 'Kite', p: 5}, {id: 'bear', e: '🧸', n: 'Teddy bear', p: 6}, {id: 'paint', e: '🎨', n: 'Paint set', p: 7},
-  {id: 'car', e: '🚗', n: 'Toy car', p: 2}, {id: 'game', e: '🎮', n: 'Video game', p: 12}, {id: 'bike', e: '🚲', n: 'Bike', p: 25},
-  {id: 'robot', e: '🤖', n: 'Robot kit', p: 15}, {id: 'guitar', e: '🎸', n: 'Guitar', p: 30}, {id: 'scooter', e: '🛴', n: 'Scooter', p: 20}
+  {id: 'car', e: '🚗', n: 'Toy car', p: 2}, {id: 'yoyo', e: '🪀', n: 'Yo-yo', p: 2}, {id: 'stickers', e: '🌟', n: 'Stickers', p: 1}, {id: 'puzzle', e: '🧩', n: 'Puzzle', p: 5}
 ];
 let inside = null;
 function goInside(name){
@@ -10024,16 +10036,16 @@ function renderInside(){
   let h = '';
   if (n === 'bank') {
     const opt = sel => Object.keys(ACCT_NAMES).map(k => `<option value="${k}"${k === sel ? ' selected' : ''}>${ACCT_NAMES[k]}</option>`).join('');
-    h = `<p class="evnote">The teller keeps your accounts safe. Move money between them here.</p>${bal}
+    h = `<p class="evnote">The teller keeps your accounts safe. Move money between them here. 💡 Money in Savings earns 2% every Sunday; Checking earns nothing.</p>${bal}<div class="evnw" style="background:#e6eefb"><span>🏦 Interest the bank has paid you</span><b style="color:#2f63b8">${fmt(S.interestTotal || 0, true)}</b></div>
       <div class="evmove"><label>From<select id="evFrom">${opt('savings')}</select></label><label>To<select id="evTo">${opt('spending')}</select></label>
       <label>How much<span class="amt"><span>$</span><input id="evAmt" type="number" min="0" step="1" inputmode="decimal" value="1"></span></label><button class="evgo" type="button" id="evMoveGo">🔁 Move it</button></div>
       <div class="evbtns"><button class="evsec" type="button" data-jobgo="coins">🪙 Job: count coins for the teller</button></div>`;
   } else if (n === 'shop') {
-    h = `<p class="evnote">Buy things with your Checking Account. What you buy goes in your room at home.</p>${bal}
+    h = `<p class="evnote">Small things are bought with Checking. Big things are saved up for with Savings. What you buy goes in your room at home.</p>${bal}
       <div class="evshop">${SHOP.map(it => `<button type="button" class="evitem${S.spending + .001 < it.p ? ' poor' : ''}" data-buy="${it.id}"><span class="e">${it.e}</span><b>${it.n}</b><i>${fmt(it.p)}</i></button>`).join('')}</div>
-      <div class="evbtns"><button class="evsec" type="button" data-jobgo="lemon">🍋 Job: run the lemonade stand</button></div>`;
+      ${bigShelf()}<div class="evbtns"><button class="evsec" type="button" data-jobgo="lemon">🍋 Job: run the lemonade stand</button></div>`;
   } else {
-    const mine = (S.owned || []).map(id => SHOP.find(x => x.id === id)).filter(Boolean);
+    const mine = (S.owned || []).map(id => [...SHOP, ...BIG].find(x => x.id === id)).filter(Boolean);
     const next = (S.goalDefs || []).filter(g => !g.done).slice(0, 3);
     h = `<p class="evnote">Your room. Everything you buy at the Shopping Center shows up on your shelf.</p>${bal}
       <div class="evnw"><span>Net Worth</span><b>${fmt(worth(S), true)}</b></div>
@@ -10044,6 +10056,8 @@ function renderInside(){
   $('evInBody').innerHTML = h;
   $('evInBody').querySelectorAll('[data-jobgo]').forEach(b => b.onclick = () => { closeInside(); openJobs(); startJob(b.dataset.jobgo); });
   $('evInBody').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => shopBuy(b.dataset.buy));
+  $('evInBody').querySelectorAll('[data-bigbuy]').forEach(b => b.onclick = () => bigBuy(b.dataset.bigbuy));
+  $('evInBody').querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { S.goal = S.goal === b.dataset.goal ? null : b.dataset.goal; save(); ui(); renderInside(); });
   if ($('evMoveGo')) $('evMoveGo').onclick = () => {
     const amt = money($('evAmt').value), from = $('evFrom').value, to = $('evTo').value;
     if (from === to) { toast('Pick two different accounts.', 'warn'); return; }
@@ -10396,7 +10410,97 @@ async function hsInviteCheck(){
     if (n) $('evInvOpen').onclick = () => askCode('Friends', 'Type the 4-digit parent code to see the invite.', openFriends);
   } catch (e) {}
 }
+
+/* ---------- Savings has a job: big things, weekly interest, rainy-day surprises ---------- */
+const SAVE_RATE = 0.02;   // the bank pays 2% of Savings every week
+const BIG = [{id: 'game', e: '🎮', n: 'Video game', p: 12}, {id: 'skate', e: '🛹', n: 'Skateboard', p: 15}, {id: 'scooter', e: '🛴', n: 'Scooter', p: 20},
+  {id: 'bike', e: '🚲', n: 'Bike', p: 25}, {id: 'robot', e: '🤖', n: 'Robot kit', p: 30}, {id: 'scope', e: '🔭', n: 'Telescope', p: 35},
+  {id: 'guitar', e: '🎸', n: 'Guitar', p: 40}, {id: 'treehouse', e: '🏡', n: 'Treehouse', p: 60}, {id: 'kart', e: '🏎️', n: 'Go-kart', p: 80}];
+function evInterest(){
+  const i = r2((S.savings || 0) * SAVE_RATE);
+  if (i > 0) { S.savings = r2(S.savings + i); S.interestTotal = r2((S.interestTotal || 0) + i); S.intNote = r2((S.intNote || 0) + i); }
+}
+function evSavSub(){
+  const g = S.goal && BIG.find(b => b.id === S.goal);
+  if (g && !(S.owned || []).includes(g.id)) return `Saving for ${g.e} ${g.n}: ${Math.min(100, Math.floor((S.savings || 0) / g.p * 100))}%`;
+  return 'Earns 2% every week';
+}
+function bigShelf(){
+  const own = S.owned || [];
+  return `<h4 class="evh">🔒 Save up for it · Savings only</h4><p class="evnote">Big things can only be bought with your Savings Account. Pick one as your goal!</p>
+    <div class="evbig">${BIG.map(it => {
+      const have = own.includes(it.id), sv = S.savings || 0, pct = Math.min(100, sv / it.p * 100);
+      return `<div class="evbigrow${S.goal === it.id ? ' goal' : ''}"><span class="e">${it.e}</span><div class="t"><b>${it.n}</b> <i>${fmt(it.p)}</i>
+        ${have ? '<small>✓ You own it! It\'s in your room.</small>' : `<div class="bar evblue"><span style="width:${pct}%"></span></div><small>${sv + .001 >= it.p ? '🎉 You saved enough!' : `${fmt(it.p - sv, true)} to go`}</small>`}</div>
+        <span>${have ? '' : sv + .001 >= it.p ? `<button class="evgo evbluebtn" type="button" data-bigbuy="${it.id}">Buy with Savings</button>` : `<button class="evsec" type="button" data-goal="${it.id}">${S.goal === it.id ? '⭐ My goal' : 'Make it my goal'}</button>`}</span></div>`;
+    }).join('')}</div>`;
+}
+function bigBuy(id){
+  const it = BIG.find(x => x.id === id); if (!it) return;
+  if ((S.savings || 0) + .001 < it.p) { toast(`You need ${fmt(it.p - S.savings, true)} more in Savings.`, 'warn'); return; }
+  checkpoint('buying a ' + it.n);
+  S.savings = r2(S.savings - it.p); S.spentTotal = r2(S.spentTotal + it.p);
+  if (!Array.isArray(S.owned)) S.owned = [];
+  S.owned.push(it.id); if (S.goal === it.id) S.goal = null;
+  logEvent({w: S.week, t: 'spent', amt: it.p, name: it.n + ' (from Savings)'});
+  act('spent', `Bought a ${it.n} with Savings`, it.p);
+  burst(); playSound('stars');
+  toast(`🎉 You saved up and bought a ${it.n} ${it.e}! It's in your room at home.`, 'good');
+  afterChange(); renderInside();
+}
+/* Rainy-day surprises: now and then something in town breaks. Pay with Savings, or wait (the price goes up 50¢ a day). */
+const FIXES = [{e: '🪟', n: 'A storm broke your window', c: 3}, {e: '🚲', n: 'Your bike got a flat tire', c: 1.5}, {e: '🏠', n: 'Rain made your roof leak', c: 4},
+  {e: '🌳', n: 'A branch fell on your fence', c: 2.5}, {e: '📬', n: 'Wind knocked over your mailbox', c: 1}];
+function evRainyCheck(){
+  if (!S || hsVisit) return;
+  const today = todayISO();
+  if (S.fix) {
+    if (S.fix.day !== today) { const d = Math.max(1, daysBetween(S.fix.day, today)); S.fix.cost = r2(Math.min(S.fix.c * 2, S.fix.cost + .5 * d)); S.fix.day = today; save(); }
+    fixPill(); return;
+  }
+  fixPill();
+  if (S.rainyDay === today) return;
+  S.rainyDay = today;
+  const ready = (S.savings || 0) >= 1 && (!S.rainyLast || daysBetween(S.rainyLast, today) >= 4);
+  if (ready && Math.random() < .35) { const f = pickOf(FIXES); S.fix = {...f, cost: f.c, day: today}; S.rainyLast = today; save(); fixPill(); setTimeout(openFix, 1200); }
+  else save();
+}
+function fixPill(){ const b = $('fixBtn'); if (!b) return; b.hidden = !S.fix; if (S.fix) b.innerHTML = `🔧 Fix it <b>${fmt(S.fix.cost, true)}</b>`; }
+function openFix(){
+  const f = S.fix; if (!f) return;
+  const sv = S.savings || 0, ck = S.spending || 0;
+  $('evFixBody').innerHTML = `<div class="evrain">💧 💧 ⛈️ 💧 💧</div><div class="evfixcard"><div class="evfixbig">${f.e}💥</div><h3>${esc(f.n)}!</h3>
+    <p>Fixing it costs <b>${fmt(f.cost, true)}</b>.</p>
+    <div class="evbtns" style="justify-content:center">
+      <button class="evgo evbluebtn" type="button" id="evFixSave" ${sv + .001 >= f.cost ? '' : 'disabled'}>💰 Pay from Savings (${fmt(sv, true)})</button>
+      ${sv + .001 < f.cost && ck + .001 >= f.cost ? `<button class="evsec" type="button" id="evFixCheck">Pay from Checking (${fmt(ck, true)})</button>` : ''}
+      <button class="evsec" type="button" id="evFixWait">Wait and save up</button></div>
+    <p class="evnote">💡 This is why people keep "rainy-day money" in Savings. If you wait, the fix costs 50¢ more each day.</p></div>`;
+  $('evFixDlg').hidden = false;
+  $('evFixSave').onclick = () => payFix('savings');
+  if ($('evFixCheck')) $('evFixCheck').onclick = () => payFix('spending');
+  $('evFixWait').onclick = () => { $('evFixDlg').hidden = true; toast('OK. Tap 🔧 Fix it on the map when you\'re ready. It costs 50¢ more each day.', 'warn'); };
+}
+function payFix(acct){
+  const f = S.fix; if (!f) return;
+  if ((S[acct] || 0) + .001 < f.cost) return;
+  checkpoint('fixing something');
+  S[acct] = r2(S[acct] - f.cost); S.spentTotal = r2(S.spentTotal + f.cost); S.fixTotal = r2((S.fixTotal || 0) + f.cost);
+  logEvent({w: S.week, t: 'spent', amt: f.cost, name: 'Repair: ' + f.n.toLowerCase()});
+  act('spent', `Fixed it: ${f.n.toLowerCase()}`, f.cost);
+  S.fix = null; $('evFixDlg').hidden = true; fixPill(); playSound('register');
+  toast(acct === 'savings' ? `Fixed! Your rainy-day savings saved the day. 🌈` : 'Fixed! Next time, try keeping some rainy-day money in Savings.', 'good');
+  afterChange();
+}
+/* Interest news and surprises when the game opens, when a town is switched to, and once in a while */
+function evNotes(){
+  if (!S || hsVisit) return;
+  if (S.intNote > 0) { const n = S.intNote; S.intNote = 0; save(); toast(`🏦 Interest day! The bank paid you ${fmt(n, true)} for keeping money in Savings.`, 'good'); popAtBld && (() => { try { popAtBld('bank', 1, 1, 70, '+' + fmt(n, true) + ' interest', '#2f63b8'); } catch (e) {} })(); }
+  evRainyCheck();
+}
+
 function evBootExtras(){
+  setTimeout(evNotes, 4000); setInterval(evNotes, 60000);
   setTimeout(async () => {
     await loadInbox();
     if (hidesHere().length) toast(`🔎 ${hidesHere()[0].fromName} is hiding in your town! Tap Hide & Seek to find them.`, 'good');
@@ -10405,7 +10509,7 @@ function evBootExtras(){
   setInterval(loadInbox, 120000);
 }
 const _evSwitch = switchTown;
-switchTown = function(id){ if (hsVisit) endVisit(); if (hsSeek) stopSeek(); _evSwitch(id); hsBadge(); };
+switchTown = function(id){ if (hsVisit) endVisit(); if (hsSeek) stopSeek(); _evSwitch(id); hsBadge(); setTimeout(evNotes, 800); };
 
 /* First time: after placing the buildings, point at Town Jobs */
 function promptJobs(){
@@ -10450,6 +10554,8 @@ for (const id of ['lemGame', 'prGame', 'gmGame']) {
   new MutationObserver(() => { if (el.hidden) evExitFull(); }).observe(el, {attributes: true, attributeFilter: ['hidden']});
 }
 $('jobsBtn').onclick = openJobs;
+$('fixBtn').onclick = openFix;
+$('evFixClose').onclick = () => { $('evFixDlg').hidden = true; };
 $('lgCanvas').addEventListener('pointerdown', e => { e.preventDefault(); lgTap(e); });
 $('lgQuit').onclick = lgQuit;
 $('prCanvas').addEventListener('pointerdown', e => { e.preventDefault(); prTap(e); });
