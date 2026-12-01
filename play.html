@@ -9424,20 +9424,21 @@ function lgDraw(){
   if (lg.paused) { c.fillStyle = '#0003'; c.fillRect(0, 0, W, H); }
 }
 function lgOrder(c, cu, top){
-  const n = cu.items.length, w = n * 40 + 16, h = 58, x = cu.x - w / 2, y = top - 66;
+  const n = cu.items.length, cw = 58, w = n * cw + 14, h = 84, x = cu.x - w / 2, y = top - 92;
   c.fillStyle = '#fff'; c.strokeStyle = '#1f355033'; c.lineWidth = 2; lgRound(c, x, y, w, h, 12); c.fill(); c.stroke();
   c.beginPath(); c.moveTo(cu.x - 7, y + h); c.lineTo(cu.x, y + h + 8); c.lineTo(cu.x + 7, y + h); c.fillStyle = '#fff'; c.fill();
-  if (cu.state === 'pay') { c.font = '28px sans-serif'; c.textAlign = 'center'; c.fillText('💵', cu.x, y + 38); }
+  if (cu.state === 'pay') { c.fillStyle = '#000'; c.font = '32px sans-serif'; c.textAlign = 'center'; c.fillText('💵', cu.x, y + 50); }
   else cu.items.forEach((it, i) => {
-    const ix = x + 28 + i * 40;
-    lgCup(c, ix, y + 44, {size: it.size, flavor: it.flavor, ice: it.ice, fill: 1}, .95);
-    c.fillStyle = '#1f3550'; c.font = 'bold 10px sans-serif'; c.textAlign = 'center'; c.fillText(it.size === 'S' ? 'S' : 'L', ix + 13, y + 52);
-    if (it.done) { c.fillStyle = '#3f9a52cc'; c.beginPath(); c.arc(ix, y + 28, 12, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 15px sans-serif'; c.fillText('✓', ix, y + 33); }
+    const ix = x + 7 + cw / 2 + i * cw, L = it.size === 'L';
+    // small cups are drawn small, large cups big, with a size tag underneath
+    lgCup(c, ix, y + 54, {size: it.size, flavor: it.flavor, ice: it.ice, fill: 1}, L ? 1.25 : .85);
+    c.fillStyle = L ? '#1f3550' : '#e8820c'; lgRound(c, ix - 24, y + 58, 48, 15, 7); c.fill();
+    c.fillStyle = '#fff'; c.font = 'bold 10.5px Fredoka, Trebuchet MS, sans-serif'; c.textAlign = 'center'; c.fillText(L ? 'LARGE' : 'SMALL', ix, y + 69);
+    if (it.done) { c.fillStyle = '#3f9a52dd'; c.beginPath(); c.arc(ix, y + 30, 14, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 17px sans-serif'; c.fillText('✓', ix, y + 36); }
   });
-  // patience bar
   const p = Math.max(0, cu.pat);
-  c.fillStyle = '#ffffffcc'; lgRound(c, x + 6, y + h - 9, w - 12, 5, 2.5); c.fill();
-  c.fillStyle = p > .5 ? '#3f9a52' : p > .25 ? '#e8a20c' : '#d9381e'; lgRound(c, x + 6, y + h - 9, (w - 12) * p, 5, 2.5); c.fill();
+  c.fillStyle = '#e6ebf1'; lgRound(c, x + 6, y + h - 8, w - 12, 5, 2.5); c.fill();
+  c.fillStyle = p > .5 ? '#3f9a52' : p > .25 ? '#e8a20c' : '#d9381e'; lgRound(c, x + 6, y + h - 8, (w - 12) * p, 5, 2.5); c.fill();
 }
 function lgStation(c, st){
   const x = st.x, y = 476, f = lg.flash[st.id];
@@ -9446,7 +9447,7 @@ function lgStation(c, st){
   if (st.id === 'cupS' || st.id === 'cupL') {
     const size = st.id === 'cupS' ? 'S' : 'L';
     for (let i = 0; i < 4; i++) lgCup(c, x, y - i * 7, {size}, 1.25);
-    c.fillStyle = '#1f3550'; c.font = 'bold 18px Fredoka, sans-serif'; c.fillText(size === 'S' ? 'S' : 'L', x, y - (size === 'S' ? 60 : 72));
+    const ty = y - (size === 'S' ? 66 : 80); c.fillStyle = size === 'S' ? '#e8820c' : '#1f3550'; lgRound(c, x - 30, ty - 15, 60, 20, 9); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 13px Fredoka, sans-serif'; c.fillText(size === 'S' ? 'SMALL' : 'LARGE', x, ty);
   } else if (st.id === 'ice') {
     c.fillStyle = '#5aa9f0'; c.beginPath(); c.moveTo(x - 34, y - 46); c.lineTo(x + 34, y - 46); c.lineTo(x + 26, y); c.lineTo(x - 26, y); c.closePath(); c.fill();
     c.fillStyle = '#eef9ff'; c.strokeStyle = '#8ccbea';
