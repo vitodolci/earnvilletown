@@ -1295,8 +1295,8 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <div class="nudgetip paytip" id="payTip" hidden>👇 Tap each <b>Pay out</b> button to give your job money a job!</div>
         <div class="budget" id="budget"><div><span class="bl">Left to budget</span><small id="budgetNote"></small></div><b id="leftBudget">$0</b></div>
         <div class="split" id="split">
-          <div class="srow"><i class="dot tk-church"></i><span class="nm">Church giving<small id="churchNote">10%, whole dollars only</small></span><span class="pc"><span class="amt"><input id="pChurch" type="number" min="0" max="100" step="1" inputmode="numeric"><span>%</span></span></span><span class="v" id="sChurch">$1</span><span class="act" id="a-church"></span></div>
-          <div class="srow"><i class="dot tk-tax"></i><span class="nm">Taxes<small id="taxNote">Rounded down to whole dollars</small></span><span class="pc"><span class="amt"><input id="pTax" type="number" min="0" max="100" step="1" inputmode="numeric"><span>%</span></span></span><span class="v" id="sTax">$1.50</span><span class="act" id="a-tax"></span></div>
+          <div class="srow"><i class="dot tk-church"></i><span class="nm">Church giving<small id="churchNote">10% of what you earn</small></span><span class="pc"><span class="amt"><input id="pChurch" type="number" min="0" max="100" step="1" inputmode="numeric"><span>%</span></span></span><span class="v" id="sChurch">$1</span><span class="act" id="a-church"></span></div>
+          <div class="srow"><i class="dot tk-tax"></i><span class="nm">Taxes<small id="taxNote">15% of what you earn</small></span><span class="pc"><span class="amt"><input id="pTax" type="number" min="0" max="100" step="1" inputmode="numeric"><span>%</span></span></span><span class="v" id="sTax">$1.50</span><span class="act" id="a-tax"></span></div>
           <div class="srow"><i class="dot tk-cash"></i><label class="nm" for="pCash">Investment Account<small>Buys homes and funds</small></label><span class="pc"><span class="amt"><input id="pCash" type="number" min="0" max="100" step="1" inputmode="numeric"><span>%</span></span></span><span class="v" id="sCash">$2.50</span><span class="act" id="a-cash"></span></div>
           <div class="srow"><i class="dot tk-save"></i><label class="nm" for="pSave">Savings Account<small>Goes to the bank</small></label><span class="pc"><span class="amt"><input id="pSave" type="number" min="0" max="100" step="1" inputmode="numeric"><span>%</span></span></span><span class="v" id="sSave">$2.50</span><span class="act" id="a-save"></span></div>
           <div class="srow"><i class="dot tk-spend"></i><label class="nm" for="pSpend">Checking Account<small id="spendNote">Money to spend</small></label><span class="pc"><span class="amt"><input id="pSpend" type="number" min="0" max="100" step="1" inputmode="numeric"><span>%</span></span></span><span class="v" id="sSpend">$2.50</span><span class="act" id="a-spend"></span></div>
@@ -2122,7 +2122,7 @@ function season(absMonth){
 
 const TIPS = [
   'Rent is money a renter pays you every month. Homes here cost $1, $3 or $5, and the renter pays 1% of the price every month.',
-  'Giving 10% to church first, before spending, is called tithing. Here it is rounded down to whole dollars, and the extra cents go to Checking Account.',
+  'Giving 10% to church first, before spending, is called tithing. Here it is the exact 10%, down to the cent.',
   'Taxes pay for roads, schools, parks and firefighters. Here 15% of every dollar you earn goes to the IRS.',
   'Mutual funds hold lots of companies at once. They grow a little most weeks, and then the growth grows too. That is compound growth.',
   'Homes need repairs. The rent pays for them first, and what is left goes to Investment Cash to buy more homes.',
@@ -2285,11 +2285,11 @@ const KEY = 'allowance-avenue-v1';
 const zeroM = () => ({earn:0, church:0, tax:0, save:0, spend:0, cash:0});
 function computeSplit(s, earn){
   const churchRaw = earn * (s.pChurch ?? 10) / 100;
-  const church = Math.floor(churchRaw + 1e-9);
-  const cc = r2(churchRaw - church);   // cents left over from rounding church down
+  const church = r2(churchRaw);   // the exact percentage, to the cent
+  const cc = 0;
   const taxRaw = earn * (s.pTax ?? 15) / 100;
-  const tax = Math.floor(taxRaw + 1e-9);
-  const tc = r2(taxRaw - tax);   // cents left over from rounding taxes down
+  const tax = r2(taxRaw);
+  const tc = 0;
   const save = r2(earn * s.pSave / 100), spend = r2(earn * s.pSpend / 100 + cc + tc);
   const w = {earn: r2(earn), church, tax, save, spend, cc, tc, cash: r2(earn - church - tax - save - spend), paid:{}};
   w.got = {};
@@ -6704,10 +6704,10 @@ function ui(){
   $('starSummary').textContent = S.starValue ? `1 star = ${fmt(S.starValue, true)}` : 'Turn stars into money';
   starPreview();
   setVal('pSave', S.pSave); setVal('pSpend', S.pSpend);
-  $('sChurch').textContent = fmt(w.church);
-  $('churchNote').textContent = w.cc > 0 ? `Rounded down. ${fmt(w.cc, true)} went to Spending` : 'Rounded down to whole dollars';
-  $('sTax').textContent = fmt(w.tax);
-  $('taxNote').textContent = w.tc > 0 ? `Rounded down. ${fmt(w.tc, true)} went to Spending` : 'Rounded down to whole dollars';
+  $('sChurch').textContent = fmt(w.church, true);
+  $('churchNote').textContent = w.cc > 0 ? `Rounded down. ${fmt(w.cc, true)} went to Spending` : `${pctOf(S).church}% of what you earn`;
+  $('sTax').textContent = fmt(w.tax, true);
+  $('taxNote').textContent = w.tc > 0 ? `Rounded down. ${fmt(w.tc, true)} went to Spending` : `${pctOf(S).tax}% of what you earn`;
   $('sSave').textContent = fmt(w.save, true);
   $('sSpend').textContent = fmt(w.spend, true);
   { const extra = r2((w.cc || 0) + (w.tc || 0));
@@ -7264,11 +7264,11 @@ function renderInfo(){
       </dl>`;
   } else if (selected.name === 'church') {
     el.innerHTML = `${close}<h3>Church</h3>
-      <p class="sub">10% of what you earn each week is given here, rounded down to whole dollars.</p>
+      <p class="sub">10% of what you earn is given here, down to the cent.</p>
       <dl class="ledger" style="margin-bottom:0">
-        <div><dt>This week</dt><dd>${fmt(S.wk.church)}</dd></div>
+        <div><dt>This week</dt><dd>${fmt(S.wk.church, true)}</dd></div>
         <div><dt>This month so far</dt><dd>${fmt(S.m.church)}</dd></div>
-        <div class="total"><dt>Given all time</dt><dd style="color:var(--plum)">${fmt(S.churchTotal)}</dd></div>
+        <div class="total"><dt>Given all time</dt><dd style="color:var(--plum)">${fmt(S.churchTotal, true)}</dd></div>
       </dl>`;
   } else if (selected.name === 'irs') {
     el.innerHTML = `${close}<h3>IRS</h3>
