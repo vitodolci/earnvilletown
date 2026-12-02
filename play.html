@@ -267,14 +267,14 @@ body:not(.evvisit) .evhsbar{top:64px}
 .hroom{position:relative;width:100%;aspect-ratio:1280/520;container-type:inline-size;user-select:none;-webkit-user-select:none}
 .hroom>svg{position:absolute;inset:0;width:100%;height:100%}
 .hroom .hsign{position:absolute;left:50%;top:2.5%;transform:translateX(-50%);background:#1f3550e0;color:#fff;font:700 15px Fredoka,sans-serif;padding:6px 16px;border-radius:999px;white-space:nowrap;pointer-events:none;z-index:900}
-.htoy{position:absolute;transform:translate(-50%,-88%);cursor:pointer;touch-action:none;border:0;background:none;padding:0;font:inherit;line-height:1}
+.htoy{position:absolute;transform:translate(-50%,-88%);cursor:pointer;touch-action:manipulation;border:0;background:none;padding:0;font:inherit;line-height:1}
 .htoy .he{display:block;font-size:calc(var(--s) * 100cqw / 1280);filter:drop-shadow(0 3px 0 #0003);transition:transform .15s}
 .htoy:hover .he{transform:translateY(-4px) scale(1.08)}
 .htoy .hl{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;background:#fff;color:#1f3550;font:700 11px Fredoka,sans-serif;padding:2px 7px;border-radius:999px;box-shadow:0 2px 0 #0002;white-space:nowrap;opacity:0;transition:opacity .15s;pointer-events:none}
 .htoy:hover .hl,.htoy.drag .hl,.hroom.moving .hl{opacity:1}
 .htoy .hn{position:absolute;top:-6px;right:-10px;background:#e5487f;color:#fff;font:800 11px Fredoka,sans-serif;border-radius:999px;padding:1px 5px}
 .htoy.drag{z-index:999!important;cursor:grabbing}.htoy.drag .he{transform:scale(1.2) rotate(-4deg)}
-.hroom.moving .htoy .he{animation:hwig .5s ease-in-out infinite alternate}@keyframes hwig{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+.hroom.moving .htoy{touch-action:none;cursor:grab}.hroom.moving .htoy .he{animation:hwig .5s ease-in-out infinite alternate}@keyframes hwig{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
 .hbar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
 .hbar button{border:0;border-radius:999px;padding:9px 16px;font:700 14px Fredoka,sans-serif;cursor:pointer;background:#1f3550;color:#fff}
 .hbar button.on{background:#1f9a5a}.hbar button.alt{background:#fde7c8;color:#7a5233}
@@ -12785,7 +12785,7 @@ function houseRoom(){
   const toys = items.map(({id, n, it}, i) => { const [x, y] = hroomSpot(id, i), sz = (HOUSE_SPOTS[id] || [0, 0, BIG.some(b => b.id === id) ? 70 : 42])[2];
     return `<button type="button" class="htoy" data-hid="${id}" style="left:${x}%;top:${y}%;z-index:${Math.round(y * 5)};--s:${sz}">${n > 1 ? `<span class="hn">×${n}</span>` : ''}<span class="he">${it.e}</span><span class="hl">${esc(HROOM_NAMES[id] || it.n)}</span></button>`; }).join('');
   return `<div class="hwrap"><div class="hroom${hMoving ? ' moving' : ''}" id="hRoom">${houseScene(true)}
-    <div class="hsign">${!items.length ? '🛍️ Buy toys at the Shopping Center and they show up here!' : hMoving ? '✋ Drag your stuff anywhere · tap Done when finished' : '👆 Tap to play · ✋ Drag to move'}</div>${toys}</div></div>`;
+    <div class="hsign">${!items.length ? '🛍️ Buy toys at the Shopping Center and they show up here!' : hMoving ? '✋ Drag your stuff anywhere · tap Done when finished' : '👆 Tap your stuff to play!'}</div>${toys}</div></div>`;
 }
 function hroomBind(){
   const room = $('hRoom'); if (!room) return;
@@ -12793,7 +12793,7 @@ function hroomBind(){
     let st = null;
     el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); st = {x: e.clientX, y: e.clientY, moved: false}; });
     el.addEventListener('pointermove', e => {
-      if (!st) return;
+      if (!st || !hMoving) return;
       if (!st.moved && Math.hypot(e.clientX - st.x, e.clientY - st.y) < 10) return;
       st.moved = true; el.classList.add('drag');
       const r = room.getBoundingClientRect();
