@@ -1,5 +1,17 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* ---- Town Jobs, Go inside, Hide & Seek ---- */
+.stpick{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}.stpick[hidden]{display:none}.stpick label{display:flex;gap:6px;align-items:center;font-weight:700;color:#5a6b7c}.stpick input{font:inherit;padding:7px;border:2px solid #dbe4ec;border-radius:10px}
+.sthero{background:#17283a;color:#fff;border-radius:18px;padding:14px 16px;margin:12px 0;text-align:center}
+.stper{font-weight:700;color:#9fb3c8;font-size:14px}.stbig small{display:block;color:#9fb3c8;font-weight:800;font-size:12px;text-transform:uppercase;margin-top:6px}.stbig b{font-size:36px;line-height:1.1}
+.stchg{font-weight:700;font-size:16px;margin-top:4px}.stchg b{color:#7ee0a8}
+.stsec{background:#fff;border-radius:16px;padding:10px 14px;margin-bottom:10px;box-shadow:0 1px 6px #0001}.stsec h4{margin:2px 0 6px;font-size:17px}
+.stl{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #eef1f4;font-size:16px}.stl:first-of-type{border-top:0}
+.sti{width:26px;text-align:center;font-size:19px}.stn{flex:1;font-weight:600}.stl b{font-size:17px;white-space:nowrap}.stl b i{font-style:normal;font-weight:700;color:#8a98a8;font-size:13px;margin-left:4px}
+.stl b.p{color:#1f7a55}.stl b.n{color:#b23f3f}.stl b.tot{font-size:19px}
+.stbar{display:flex;height:16px;border-radius:9px;overflow:hidden;margin:4px 0 6px}.stbar span{display:block;height:100%}
+.stnone{margin:4px 0 6px;color:#5a6b7c;font-weight:600}
+.stdet{background:#fff;border-radius:16px;padding:10px 14px;box-shadow:0 1px 6px #0001}.stdet summary{font-weight:800;cursor:pointer;font-size:15px}
+
 .stmtbtn{position:absolute;right:14px;bottom:18px;z-index:5;border:0;border-radius:999px;padding:12px 16px;font:700 15px Fredoka,"Trebuchet MS",sans-serif;background:#fffffff2;color:#17283a;box-shadow:0 6px 20px #0003;cursor:pointer}
 body.nosb.building .stmtbtn{display:none}
 @media (max-width:900px){.stmtbtn{bottom:86px;right:10px;padding:9px 12px;font-size:13px}}
@@ -10849,7 +10861,11 @@ document.body.classList.add('nosb');
 })();
 function openDrawer(){ document.body.classList.add('drawer'); $('drawerDim').hidden = false; }
 function closeDrawer(){ document.body.classList.remove('drawer'); $('drawerDim').hidden = true; }
-showPhone = function(which){ if (which === 'money') openDrawer(); else closeDrawer(); setTimeout(resize, 0); for (const ms of [120, 300]) setTimeout(() => { if (!$('tour').hidden) placeTour(); }, ms); };
+showPhone = function(which){
+  const was = document.body.classList.contains('drawer'), want = which === 'money';
+  if (want) openDrawer(); else closeDrawer();
+  if (was !== want) { setTimeout(resize, 0); for (const ms of [120, 300]) setTimeout(() => { if (!$('tour').hidden) placeTour(); }, ms); }   // re-aim only when the menu actually slides
+};
 function openPay(){ closeDrawer(); if (buildOpen) setBuild(false); $('paySheet').hidden = false; ui(); }
 function closePay(){ $('paySheet').hidden = true; }
 $('hudMenu').onclick = () => document.body.classList.contains('drawer') ? closeDrawer() : openDrawer();
@@ -10921,37 +10937,45 @@ function renderStatement(){
   const [from, to] = stDates();
   const rows = (S.journal || []).filter(e => e.d >= from && e.d <= to);
   const sum = (...ks) => r2(rows.filter(e => ks.includes(e.k) && e.a != null).reduce((a, e) => a + e.a, 0));
-  const box = (label, v, sign) => `<div class="stbox ${sign && v ? (v > 0 ? 'pos' : 'neg') : ''}"><small>${label}</small><b>${sign && v > 0 ? '+' : ''}${fmt(v, true)}</b></div>`;
-  const ws = worthOn(from, true), we = worthOn(to, false);
-  const fmtDay = d => { const x = parseISO(d); return x.toLocaleDateString(undefined, {weekday: 'short', month: 'short', day: 'numeric'}); };
+  const fd = (d, y) => parseISO(d).toLocaleDateString(undefined, y ? {month: 'long', day: 'numeric', year: 'numeric'} : {weekday: 'short', month: 'short', day: 'numeric'});
+  const period = from === to ? fd(from, 1) : `${fd(from, 1)} – ${fd(to, 1)}`;
+  const ws = worthOn(from, true), we0 = worthOn(to, false), we = we0 == null ? worth(S) : we0;
   const chip = (k, l) => `<button type="button" data-st="${k}" class="${stRange === k ? 'on' : ''}">${l}</button>`;
-  const byDay = {};
-  for (const e of rows.slice().reverse()) (byDay[e.d] = byDay[e.d] || []).push(e);
+  const line = (icon, label, v, cls) => `<div class="stl"><span class="sti">${icon}</span><span class="stn">${label}</span><b class="${cls || ''}">${v}</b></div>`;
+  const money = v => fmt(Math.abs(v), true);
+  // 1. coming in
+  const inItems = [['💼', 'Earned from Town Jobs', sum('job')], ['🏦', 'Interest from the bank', sum('interest')], ['🏠', 'Rent from your homes', sum('rent')], ['📈', 'Investments grew', sum('grow')]].filter(x => x[2]);
+  const inTot = r2(inItems.reduce((a, x) => a + x[2], 0));
+  // 2. where job money went
+  const split = [['⛪', 'Church', sum('church'), '#8a4fa3'], ['🏛️', 'Taxes', sum('tax'), '#5f6b76'], ['📈', 'Investing', sum('cash'), '#c98f00'], ['🏦', 'Savings', sum('save'), '#2f63b8'], ['🛍️', 'Checking', sum('spend'), '#b23f78']].filter(x => x[2] > 0);
+  const splitTot = r2(split.reduce((a, x) => a + x[2], 0));
+  // 3. going out
+  const outItems = [['🛒', 'Things you bought', sum('spent', 'bought')], ['🔧', 'Home costs (utilities, repairs)', sum('homecost')], ['🏪', 'Homes & businesses you bought', sum('home', 'biz', 'land')]].filter(x => x[2]);
+  const outTot = r2(outItems.reduce((a, x) => a + Math.abs(x[2]), 0));
+  const change = ws == null ? null : r2(we - ws);
+  const sign = k => ({job: 1, interest: 1, rent: 1, grow: 0, spent: -1, bought: -1, homecost: -1, home: -1, biz: -1, land: -1}[k]);
+  const byDay = {}; for (const e of rows.slice().reverse()) (byDay[e.d] = byDay[e.d] || []).push(e);
   $('stmtBody').innerHTML = `
-    <div class="stchips">${chip('today', 'Today')}${chip('week', 'Last 7 days')}${chip('month', 'This month')}${chip('all', 'All time')}
-      <label>From <input type="date" id="stFrom" value="${from}" max="${todayISO()}"></label><label>To <input type="date" id="stTo" value="${to}" max="${todayISO()}"></label></div>
-    <div class="stnw"><div><small>Net worth ${from === to ? 'at the start of the day' : 'on ' + fmtDay(from)}</small><b>${ws == null ? '—' : fmt(ws, true)}</b></div><div class="ar">➜</div><div><small>Net worth ${to === todayISO() ? 'now' : 'on ' + fmtDay(to)}</small><b>${we == null ? fmt(worth(S), true) : fmt(we, true)}</b></div>
-      ${ws != null ? `<div class="chg">${(we ?? worth(S)) - ws >= 0 ? '📈 Up' : '📉 Down'} ${fmt(Math.abs((we ?? worth(S)) - ws), true)}</div>` : ''}</div>
-    <div class="stgrid">
-      ${box('💼 Earned from jobs', sum('job'), 1)}
-      ${box('📈 Investments grew', sum('grow'), 1)}
-      ${box('🏠 Rent collected', sum('rent'), 1)}
-      ${box('🔧 Home costs', sum('homecost'), 1)}
-      ${box('🏦 Interest earned', sum('interest'), 1)}
-      ${box('⛪ Given to church', sum('church'))}
-      ${box('🏛️ Taxes paid', sum('tax'))}
-      ${box('📈 Put into investing', sum('cash'))}
-      ${box('🏦 Put into savings', sum('save'))}
-      ${box('🛍️ Put into checking', sum('spend'))}
-      ${box('🛒 Spent', sum('spent', 'bought'))}
-      ${box('🏪 Bought homes & businesses', sum('home', 'biz', 'land'))}
-    </div>
-    <div class="stlist">${rows.length ? Object.keys(byDay).sort().reverse().map(d => `<div class="stday">${fmtDay(d)}</div>` + byDay[d].map(e => `<div class="strow"><span>${ACT_ICON[e.k] || {grow: '📈', rent: '🏠', homecost: '🔧', interest: '🏦', job: '💼'}[e.k] || '•'} ${esc(e.t)}</span>${e.a == null ? '' : `<b class="${e.a >= 0 ? 'p' : 'n'}">${fmt(e.a, true)}</b>`}</div>`).join('')).join('')
-      : '<p class="evnote">Nothing happened in these dates yet. Your statement keeps track of everything from today on.</p>'}</div>`;
+    <div class="stchips">${chip('today', 'Today')}${chip('week', 'Last 7 days')}${chip('month', 'This month')}${chip('all', 'All time')}<button type="button" id="stPick" class="${typeof stRange === 'object' ? 'on' : ''}">📅 Pick dates</button></div>
+    <div class="stpick" id="stPickBox" ${typeof stRange === 'object' ? '' : 'hidden'}><label>From <input type="date" id="stFrom" value="${from}" max="${todayISO()}"></label><label>To <input type="date" id="stTo" value="${to}" max="${todayISO()}"></label></div>
+    <div class="sthero"><div class="stper">${period}</div>
+      <div class="stbig"><small>Net Worth</small><b>${fmt(we, true)}</b></div>
+      <div class="stchg">${change == null ? 'This is your first day. Come back tomorrow to see how much you grew!' : change === 0 ? 'Same as the start.' : `${change > 0 ? '📈 Up' : '📉 Down'} <b>${money(change)}</b> from ${fmt(ws, true)}`}</div></div>
+    <section class="stsec"><h4>💵 Money coming in</h4>${inItems.length ? inItems.map(x => line(x[0], x[1], (x[2] > 0 ? '+' : '−') + money(x[2]), x[2] > 0 ? 'p' : 'n')).join('') + line('', '<b>Total</b>', (inTot >= 0 ? '+' : '−') + money(inTot), 'p tot') : '<p class="stnone">Nothing yet. Play a Town Job to earn money!</p>'}</section>
+    <section class="stsec"><h4>🧭 Where your job money went</h4>${split.length ? `<div class="stbar">${split.map(x => `<span style="width:${x[2] / splitTot * 100}%;background:${x[3]}"></span>`).join('')}</div>` + split.map(x => line(x[0], x[1], `${money(x[2])} <i>${Math.round(x[2] / splitTot * 100)}%</i>`)).join('') : '<p class="stnone">You haven\'t paid out any job money in these dates.</p>'}</section>
+    <section class="stsec"><h4>🛒 Money going out</h4>${outItems.length ? outItems.map(x => line(x[0], x[1], '−' + money(x[2]), 'n')).join('') + line('', '<b>Total</b>', '−' + money(outTot), 'n tot') : '<p class="stnone">Nothing spent. Nice saving!</p>'}</section>
+    ${rows.length ? `<details class="stdet"><summary>See every transaction (${rows.length})</summary>${Object.keys(byDay).sort().reverse().map(d => `<div class="stday">${fd(d)}</div>` + byDay[d].map(e => {
+      const sg = sign(e.k), v = e.a == null ? '' : sg === 1 ? '+' + money(e.a) : sg === -1 ? '−' + money(e.a) : sg === 0 ? (e.a >= 0 ? '+' : '−') + money(e.a) : money(e.a);
+      const cls = e.a == null ? '' : sg === 1 || (sg === 0 && e.a >= 0) ? 'p' : sg === -1 || (sg === 0 && e.a < 0) ? 'n' : '';
+      return `<div class="strow"><span>${ACT_ICON[e.k] || {grow: '📈', rent: '🏠', homecost: '🔧', interest: '🏦', job: '💼'}[e.k] || '•'} ${esc(e.t)}</span><b class="${cls}">${v}</b></div>`;
+    }).join('')).join('')}</details>` : ''}`;
   $('stmtBody').querySelectorAll('[data-st]').forEach(b => b.onclick = () => { stRange = b.dataset.st; renderStatement(); });
+  $('stPick').onclick = () => { $('stPickBox').hidden = !$('stPickBox').hidden; };
   const custom = () => { const f = $('stFrom').value, tt = $('stTo').value; if (f && tt) { stRange = f <= tt ? {from: f, to: tt} : {from: tt, to: f}; renderStatement(); } };
   $('stFrom').onchange = custom; $('stTo').onchange = custom;
 }
+const _evEndTour = endTour;
+endTour = function(){ closeDrawer(); return _evEndTour.apply(this, arguments); };
 $('stmtBtn').onclick = openStatement;
 $('stmtClose').onclick = () => { $('stmtSheet').hidden = true; };
 $('stmtSheet').addEventListener('click', e => { if (e.target === $('stmtSheet')) $('stmtSheet').hidden = true; });
