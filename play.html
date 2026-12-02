@@ -272,6 +272,7 @@ body:not(.evvisit) .evhsbar{top:64px}
 .htoy:hover .he{transform:translateY(-4px) scale(1.08)}
 .htoy .hl{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;background:#fff;color:#1f3550;font:700 11px Fredoka,sans-serif;padding:2px 7px;border-radius:999px;box-shadow:0 2px 0 #0002;white-space:nowrap;opacity:0;transition:opacity .15s;pointer-events:none}
 .htoy:hover .hl,.htoy.drag .hl,.hroom.moving .hl{opacity:1}
+.mehats button.locked{opacity:.5;filter:grayscale(.6)}.mehats button small{display:block;font-size:10px;font-weight:700}
 .htoy .hn{position:absolute;top:-6px;right:-10px;background:#e5487f;color:#fff;font:800 11px Fredoka,sans-serif;border-radius:999px;padding:1px 5px}
 .htoy.drag{z-index:999!important;cursor:grabbing}.htoy.drag .he{transform:scale(1.2) rotate(-4deg)}
 .hroom.moving .htoy{touch-action:none;cursor:grab}.hroom.moving .htoy .he{animation:hwig .5s ease-in-out infinite alternate}@keyframes hwig{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
@@ -11460,9 +11461,15 @@ function openMe(){
   const L = myLook(), girl = S.person === 'girl';
   const sw = (key, list) => `<div class="mesw">${list.map(c => `<button type="button" data-me="${key}" data-v="${c || ''}" class="${(L[key] || null) === c ? 'on' : ''}" style="${c ? `background:${c}` : ''}" aria-label="${key} ${c || 'none'}">${c ? '' : '🚫'}</button>`).join('')}</div>`;
   const tog = (key, a, b) => `<div class="metog"><button type="button" data-metog="${key}" data-v="0" class="${!L[key] ? 'on' : ''}">${a}</button><button type="button" data-metog="${key}" data-v="1" class="${L[key] ? 'on' : ''}">${b}</button></div>`;
-  const TABS = [['kid', '🧒', 'Me'], ['hair', '💇', 'Hair'], ['top', '👕', 'Top'], ['bottom', '👖', 'Bottom'], ['extra', '🧢', 'Extras']];
+  const TABS = [['kid', '🧒', 'Me'], ['hair', '💇', 'Hair'], ['top', '👕', 'Top'], ['bottom', '👖', 'Bottom'], ['extra', '🧢', 'Extras'], ['ride', '🛴', 'Ride']];
   const tab = openMe.tab || 'kid';
+  const rideCur = curRide();
+  const ridePane = `<small class="melbl">How do you get around town?</small><div class="mehats">${Object.keys(RIDES).map(k => { const have = k === 'walk' || owns(RIDE_ITEM[k]), it = BIG.find(b => b.id === RIDE_ITEM[k]);
+    return `<button type="button" data-meride="${k}" class="${rideCur === k ? 'on' : ''}${have ? '' : ' locked'}" title="${RIDES[k].n}"><span>${RIDES[k].e}</span>${RIDES[k].n}${have ? '' : `<small>🔒 ${fmt(it.p)}</small>`}</button>`; }).join('')}</div>
+    ${rideCur === 'skate' ? '<div class="evbtns"><button class="evgo" type="button" id="meTrick">🤸 Do a trick!</button></div>' : ''}
+    ${Object.keys(RIDE_ITEM).some(k => !owns(RIDE_ITEM[k])) ? '<small class="melbl">🔒 Save up at the Shopping Center to unlock more rides.</small>' : ''}`;
   const pane = {
+    ride: ridePane,
     kid: `<div class="metog"><button type="button" data-kid="boy" class="${!girl ? 'on' : ''}">🧒 Boy</button><button type="button" data-kid="girl" class="${girl ? 'on' : ''}">👧 Girl</button></div>${sw('skin', ME_OPTS.skin)}`,
     hair: `${tog('long', 'Short', 'Long')}${sw('hair', ME_OPTS.hair)}`,
     top: `${tog('dress', '👕 Shirt', '👗 Dress')}${sw('shirt', ME_OPTS.shirt)}`,
@@ -11470,6 +11477,10 @@ function openMe(){
     extra: `<small class="melbl">Hat</small><div class="mehats">${HATS.map(([k, e, n]) => `<button type="button" data-mehat="${k || ''}" class="${(hatStyle(L) || null) === k ? 'on' : ''}" title="${n}"><span>${e}</span>${n}</button>`).join('')}</div>${['cap', 'sunhat', 'beanie', 'headband'].includes(hatStyle(L)) ? `<small class="melbl">Hat color</small>${sw('cap', ME_OPTS.cap.filter(Boolean))}` : ''}${hatStyle(L) ? '' : tog('bow', 'No bow', '🎀 Bow')}`}[tab];
   $('evMeBody').innerHTML = `<div class="metabs">${TABS.map(([k, e, n]) => `<button type="button" data-metab="${k}" class="${k === tab ? 'on' : ''}"><span>${e}</span>${n}</button>`).join('')}</div><div class="mepane">${pane}</div>`;
   $('evMeBody').querySelectorAll('[data-metab]').forEach(b => b.onclick = () => { openMe.tab = b.dataset.metab; openMe(); });
+  $('evMeBody').querySelectorAll('[data-meride]').forEach(b => b.onclick = () => { const k = b.dataset.meride;
+    if (k !== 'walk' && !owns(RIDE_ITEM[k])) { toast(`Save up for the ${RIDES[k].n} at the Shopping Center to ride it!`, 'warn'); return; }
+    S.ride = k; save(); playSound('tap'); toast(`${RIDES[k].e} You're ${k === 'walk' ? 'walking' : 'riding your ' + RIDES[k].n.toLowerCase()} now!`, 'good'); openMe(); });
+  if ($('meTrick')) $('meTrick').onclick = () => { $('evMeDlg').hidden = true; doTrick(); };
   $('evMeBody').querySelectorAll('[data-mehat]').forEach(b => b.onclick = () => { const v = b.dataset.mehat || null; S.look = Object.assign({}, S.look || {}, {hat: v, cap: v && !(S.look && S.look.cap) ? (S.person === 'girl' ? '#e5487f' : '#2f6fd0') : (S.look && S.look.cap) || null}); save(); openMe(); });
   $('evMeDlg').hidden = false; drawMePreview();
   const setL = (k, v) => { S.look = Object.assign({}, S.look || {}, {[k]: v}); save(); openMe(); };
