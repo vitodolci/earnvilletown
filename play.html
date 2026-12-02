@@ -604,6 +604,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .hstab{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--hudh,84px) + 6px);z-index:6;border:0;border-radius:999px;padding:9px 18px;background:#7b4bb8;color:#fff;font:inherit;font-weight:700;font-size:15px;box-shadow:0 6px 18px rgba(60,20,100,.35);cursor:pointer;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
 .hstab span{margin-left:8px;background:#fff;color:#7b4bb8;border-radius:999px;padding:3px 10px;font-weight:800}
 body.evvisit .hstab{display:none}
+.hiderpic{display:block;margin:0 auto 6px;border-radius:18px}.hstab .hiderpic{display:inline-block;vertical-align:middle;margin:-8px 4px -8px -8px;border-radius:50%;background:#fff}.hstab .hstime{font-variant-numeric:tabular-nums}
+.chaltab{background:#e5487f;box-shadow:0 6px 18px rgba(150,30,80,.35)}.chaltab span{color:#e5487f}.chaltab.two{top:calc(var(--hudh,84px) + 56px)}
+.challist{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;max-height:46vh;overflow:auto}.challist button{border:2px solid #e2d6f3;background:#f6f0ff;border-radius:14px;padding:12px;font:inherit;font-weight:800;font-size:16px;color:#4a2a7a;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px}.challist small{font-weight:600;font-size:12px;color:#7a6a99}
 .hspop{max-width:420px;text-align:center;padding:22px 22px 18px}.hspop h2{margin:4px 0 8px;font-family:var(--display);font-size:24px}.hspop p{margin:0 0 14px;color:#4a5a6a;font-weight:600}
 .hsbig{font-size:54px;line-height:1}.hsbtns{display:flex;gap:10px;justify-content:center}.hsbtns button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
 .hsbtns .hslater{background:#eef3f8;color:#1f3550}.hsbtns .hsgo{background:#7b4bb8;color:#fff}
@@ -1557,6 +1560,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <div id="infoCard" class="infocard" hidden></div>
       <div id="bldPop" class="bldpop" hidden></div>
       <button type="button" id="hsTab" class="hstab" hidden></button>
+      <button type="button" id="chalTab" class="hstab chaltab" hidden></button>
       <div id="hsPopDlg" class="overlay" hidden role="dialog" aria-modal="true"><div class="sheet hspop" id="hsPopBody"></div></div>
       <div id="kidBar" class="kidbar" hidden>
         <button id="buildDone" class="builddone" type="button" aria-label="Close the build tools">Done ✓</button>
@@ -11122,25 +11126,31 @@ async function loadInbox(){
   const u = meUser(); if (!u) return;
   try {
     const snap = await fdb().collection('hides/' + u.uid + '/items').get();
-    hsInbox = snap.docs.map(d => ({id: d.id, ...d.data()})).filter(h => !h.found);
+    hsInbox = snap.docs.map(d => { const h = {id: d.id, ...d.data()}, b = String(h.bld || ''), i = b.indexOf('~'); if (i > 0) { h.bld = b.slice(0, i); try { h.look = JSON.parse(b.slice(i + 1)); } catch (e) {} } return h; }).filter(h => !h.found);
   } catch (e) { console.warn('hides', e); }
   hsBadge();
 }
-const hidesHere = () => hsInbox.filter(h => S && h.townUid === S.uid);
+const isChal = h => String(h.bld || '').startsWith('chal');
+const hidesHere = () => hsInbox.filter(h => S && h.townUid === S.uid && !isChal(h));
+const chalHere = () => hsInbox.filter(h => S && h.townUid === S.uid && isChal(h));
 function hsBadge(){
   const n = hidesHere().length, b = $('hsBtn'); if (!b) return;
   b.classList.toggle('glow', n > 0);
   b.querySelector('.evbadge').hidden = !n; b.querySelector('.evbadge').textContent = n;
+  chalBadge();
   const t = $('hsTab'); if (!t) return;
   const h = hidesHere()[0];
   t.hidden = !h || !!hsVisit;
-  if (h) t.innerHTML = `🔎 <b>${esc(h.fromName)}</b> is hiding in your town!${n > 1 ? ` (+${n - 1} more)` : ''} <span>Find them ▸</span>`;
+  if (h) { const st = store.seekStart && store.seekStart[h.id];
+    t.innerHTML = `${h.look ? hiderPic(h, 30, 40) : '🔎'} <b>${esc(h.fromName)}</b> ${st ? `· ⏱ <b class="hstime">${clockText(Math.round((Date.now() - st) / 1000))}</b>` : 'is hiding in your town!'}${n > 1 ? ` (+${n - 1} more)` : ''} <span>${st ? 'Keep looking' : 'Find them ▸'}</span>`; }
 }
 /* Open a town where someone is hiding: tell them right away (once per town each time the game opens) */
 const hsAlerted = new Set();
 const HS_T0 = 1e6;   // tries = HS_T0 + seconds it took × 10 + message number (1-4, 0 = none)
 function seekStarted(h){ if (!h) return; if (!store.seekStart || typeof store.seekStart !== 'object') store.seekStart = {}; if (!store.seekStart[h.id]) { store.seekStart[h.id] = Date.now(); save(); } }
 const seekSecs = h => Math.max(1, Math.round((Date.now() - ((store.seekStart && store.seekStart[h.id]) || Date.now())) / 1000));
+const clockText = sec => { const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, x = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+setInterval(() => { try { const t = $('hsTab'), h = hidesHere()[0]; if (t && !t.hidden && h && store.seekStart && store.seekStart[h.id]) { const el = t.querySelector('.hstime'); if (el) el.textContent = clockText(Math.round((Date.now() - store.seekStart[h.id]) / 1000)); else hsBadge(); } } catch (e) {} }, 1000);
 function durText(sec){
   if (sec < 60) return `${sec} second${sec === 1 ? '' : 's'}`;
   const m = Math.round(sec / 60); if (m < 60) return `${m} minute${m === 1 ? '' : 's'}`;
@@ -11148,14 +11158,22 @@ function durText(sec){
   const d = Math.round(sec / 86400); return `${d} day${d === 1 ? '' : 's'}`;
 }
 const HS_MSGS = ['🎉 Found you!', '😄 Great hiding spot!', '🙈 Your turn to find me!', '👋 Thanks for playing!'];
+/* A picture of the hider, so you know who to look for */
+function hiderPic(h, W = 110, H = 150){
+  if (!h || !h.look) return '';
+  const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2;
+  try { const x = c.getContext('2d'); x.scale(2, 2); const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#d8f0ff'); g.addColorStop(1, '#bfe6a8'); x.fillStyle = g; x.beginPath(); x.roundRect(0, 0, W, H, 18); x.fill();
+    lgPerson(x, W / 2, H - 12, {...lookDefault(false), ...h.look, kid: true}, {s: H / 135, walking: false, mood: 'ok'}); } catch (e) { return ''; }
+  return `<img class="hiderpic" alt="What they look like" src="${c.toDataURL()}" style="width:${W}px;height:${H}px">`;
+}
 function hsPop(html, wire){ $('hsPopBody').innerHTML = html; $('hsPopDlg').hidden = false; wire && wire(); }
 function hsPopClose(){ $('hsPopDlg').hidden = true; }
 function hsHereAlert(){
   if (hsVisit || !S || !$('hsPopDlg').hidden || !$('tour').hidden || firstMe) return;
   const here = hidesHere().filter(h => !hsAlerted.has(h.id)); if (!here.length) return;
-  here.forEach(h => { hsAlerted.add(h.id); seekStarted(h); });
+  here.forEach(h => hsAlerted.add(h.id));
   const h = here[0];
-  hsPop(`<div class="hsbig">🙈</div><h2>${esc(h.fromName)} is hiding in ${esc(S.name)}!</h2><p>Someone sneaked into your town. Look for a tiny person peeking out, then tap them to find them.${here.length > 1 ? ` ${here.length} people are hiding here!` : ''}</p>
+  hsPop(`${h.look ? hiderPic(h) : '<div class="hsbig">🙈</div>'}<h2>${esc(h.fromName)} is hiding in ${esc(S.name)}!</h2><p>${h.look ? 'This is who you\'re looking for! ' : 'Someone sneaked into your town. '}Look for a tiny person peeking out, then tap them to find them. The timer starts when you tap Go find them.${here.length > 1 ? ` ${here.length} people are hiding here!` : ''}</p>
     <div class="hsbtns"><button type="button" class="hslater">Later</button><button type="button" class="hsgo">🔎 Go find them!</button></div>`,
     () => { $('hsPopBody').querySelector('.hslater').onclick = () => { hsPopClose(); toast('OK! The 🔎 tab at the top will remind you.', 'good'); };
             $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); startSeek(h); }; });
@@ -11195,6 +11213,93 @@ async function hsCheckFound(){
   }
 }
 $('hsTab').onclick = () => { const h = hidesHere()[0]; if (h) startSeek(h); };
+/* 🪀 Yo-yo challenges: send your score to one of your towns or a friend's town. They see a 🪀 tab, play it, and send back their score and a message. */
+const CHAL_MSGS = ['🏆 I beat you!', '😅 So close!', '🔁 Rematch?', '👏 Good game!'];
+const CHAL_NOYO = ['😅 I don\'t have a yo-yo yet!', '🛍️ Saving up for one!', '🔁 Ask me later!', '👏 Nice score!'];
+const CHAL_T0 = 2e6;   // tries = CHAL_T0 + their score × 10 + message number (1-4)
+let yoyoChal = null;
+function chalBadge(){
+  const t = $('chalTab'); if (!t) return;
+  const c = chalHere()[0];
+  t.hidden = !c || !!hsVisit;
+  t.classList.toggle('two', !$('hsTab').hidden || (hidesHere().length > 0 && !hsVisit));
+  if (c) t.innerHTML = `🪀 <b>${esc(c.fromName)}</b> challenged you: beat <b>${c.x}</b> yo-yo tricks! <span>Play ▸</span>`;
+}
+$('chalTab').onclick = () => {
+  const c = chalHere()[0]; if (!c) return;
+  if (!(S.owned || []).includes('yoyo')) {
+    hsPop(`<div class="hsbig">🪀</div><h2>${esc(c.fromName)} challenged you!</h2><p>They did <b>${c.x}</b> yo-yo tricks. You need a Yo-Yo to play. Get one at the Shopping Center in the 🧸 Toy Box for $2.</p>
+      <p>Or send them a message back:</p><div class="hsmsgs">${CHAL_NOYO.map((m, i) => `<button type="button" data-cm="${i}">${m}</button>`).join('')}</div>
+      <div class="hsbtns"><button type="button" class="hslater">Later</button></div>`,
+      () => { $('hsPopBody').querySelectorAll('[data-cm]').forEach(b => b.onclick = () => { chalReply(c, 0, 5 + +b.dataset.cm); hsPopClose(); toast(`💬 Sent "${CHAL_NOYO[b.dataset.cm]}" to ${c.fromName}!`, 'good'); });
+              $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; });
+    return;
+  }
+  yoyoChal = c; funStart('yoyo', 'Yo-Yo Challenge', '🪀', yoyoStart);
+};
+function chalReply(c, score, m){
+  const u = meUser();
+  if (u) fdb().collection('hides/' + u.uid + '/items').doc(c.id).update({found: true, foundAt: Date.now(), tries: CHAL_T0 + Math.max(0, Math.min(99999, score)) * 10 + m}).catch(e => console.warn(e));
+  hsInbox = hsInbox.filter(x => x.id !== c.id); hsBadge();
+}
+function chalResult(c, score){
+  const won = score > c.x;
+  if (won) { burst(); playSound('stars'); }
+  $('evJobBody').innerHTML = `<div class="evdone"><div class="big">${won ? '🏆' : '🪀'}</div><h3>${won ? `You beat ${esc(c.fromName)}!` : `${esc(c.fromName)} wins this time!`}</h3>
+    <p>You did <b>${score}</b> tricks. They did <b>${c.x}</b>.</p><p>Send your score back with a message:</p>
+    <div class="hsmsgs">${CHAL_MSGS.map((m, i) => `<button type="button" data-cm="${i + 1}">${m}</button>`).join('')}</div>
+    <div class="evbtns"><button class="evsec" type="button" id="chalNoMsg">Send score only</button></div></div>`;
+  $('evJobBody').querySelectorAll('[data-cm]').forEach(b => b.onclick = () => { chalReply(c, score, +b.dataset.cm); toast(`💬 Sent your ${score} tricks and "${CHAL_MSGS[b.dataset.cm - 1]}"!`, 'good'); closeJobs(); });
+  $('chalNoMsg').onclick = () => { chalReply(c, score, 0); toast(`📨 Sent your ${score} tricks to ${c.fromName}!`, 'good'); closeJobs(); };
+}
+/* Pick where to send the challenge: your other towns, or a friend's town */
+async function chalPick(score){
+  const u = meUser(); if (!u) return;
+  const own = Object.keys(store.list).filter(k => k !== store.cur).map(k => ({fam: u.uid, uid: store.list[k].uid, name: store.list[k].name || 'Town'}));
+  const draw = (fr, loading) => hsPop(`<div class="hsbig">🪀</div><h2>Send a challenge</h2><p>Who can beat <b>${score}</b> tricks? Pick a town:</p>
+    <div class="challist">${own.map((t, i) => `<button type="button" data-ct="o${i}">🏡 ${esc(t.name)}</button>`).join('')}${fr.map((t, i) => `<button type="button" data-ct="f${i}">🫂 ${esc(t.name)}<small>${esc(t.who)}</small></button>`).join('')}
+    ${loading ? '<p class="evnote">Loading friends’ towns…</p>' : !own.length && !fr.length ? '<p class="evnote">No other towns yet. A parent can add a town or invite a friend.</p>' : ''}</div>
+    <div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
+    () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose;
+            $('hsPopBody').querySelectorAll('[data-ct]').forEach(b => b.onclick = () => { const k = b.dataset.ct, t = k[0] === 'o' ? own[+k.slice(1)] : fr[+k.slice(1)]; chalSend(t, score); }); });
+  draw([], true);
+  await loadFriends();
+  const fr = [];
+  for (const f of hsFriends) {
+    try { const snap = await fdb().collection('data/users/' + f.uid + '/sync/towns').get(); snap.docs.forEach(d => { const t = d.data(); if (!t.deleted && t.parts > 0) fr.push({fam: f.uid, uid: d.id, name: t.name || 'Town', who: f.email || 'Friend'}); }); } catch (e) { console.warn(e); }
+  }
+  if (!$('hsPopDlg').hidden) draw(fr, false);
+}
+async function chalSend(t, score){
+  const u = meUser(); if (!u || !t) return;
+  const doc = {fromUid: u.uid, fromName: String(S.name || 'A town').slice(0, 40), townUid: t.uid, townName: String(t.name).slice(0, 40), x: score, y: 0, bld: 'chal-yoyo', at: Date.now(), found: false};
+  try {
+    const ref = await fdb().collection('hides/' + t.fam + '/items').add(doc);
+    if (!Array.isArray(store.chalOut)) store.chalOut = [];
+    store.chalOut.unshift({path: 'hides/' + t.fam + '/items/' + (ref.id || String(ref.path).split('/').pop()), townName: doc.townName, fromTown: S.uid, score, at: doc.at}); store.chalOut = store.chalOut.slice(0, 20); save();
+    hsPopClose(); playSound('stars'); toast(`🪀 Challenge sent to ${t.name}! They have to beat ${score} tricks.`, 'good');
+    if (t.fam === u.uid) loadInbox();
+  } catch (e) { console.warn(e); toast('The challenge could not be sent. Check your internet and try again.', 'warn'); }
+}
+/* The sender's side: tell them how the other town did */
+async function chalCheck(){
+  const out = store.chalOut || [], u = meUser(); if (!u || !out.length || hsVisit || !S) return;
+  for (const o of out) {
+    if (o.seen || o.fromTown !== S.uid) continue;
+    try {
+      const d = await fdb().doc(o.path).get();
+      if (!d.exists) { o.seen = 1; save(); continue; }
+      const v = d.data(); if (!v.found || !(v.tries >= CHAL_T0)) continue;
+      if (!$('hsPopDlg').hidden || !$('evJobDlg').hidden) return;
+      const r = v.tries - CHAL_T0, sc = Math.floor(r / 10), m = r % 10, noyo = m >= 5, msg = noyo ? CHAL_NOYO[m - 5] : m ? CHAL_MSGS[m - 1] : null, beat = sc > o.score;
+      o.seen = 1; save();
+      hsPop(`<div class="hsbig">${noyo ? '🪀' : beat ? '😮' : '🏆'}</div><h2>${esc(o.townName)} ${noyo ? 'got your challenge!' : 'played your challenge!'}</h2><p>${noyo ? `They don't have a yo-yo yet, so they couldn't play.` : `They did <b>${sc}</b> yo-yo tricks. You did <b>${o.score}</b>. ${beat ? 'They beat you! Want a rematch?' : 'You still win! 🎉'}`}</p>${msg ? `<div class="hsgot">💬 They said: <b>${esc(msg)}</b></div>` : ''}
+        <div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; });
+      playSound('stars'); return;
+    } catch (e) { console.warn('chal check', e); }
+  }
+}
+window.__evChal = {check: chalCheck, pick: chalPick, send: chalSend, tab: () => $('chalTab').click(), here: () => chalHere().length, out: () => [store.chalOut, S.uid]};
 window.__evHs = {found: id => foundHider(hsInbox.find(x => x.id === id)), check: hsCheckFound, out: o => { store.hidesOut = [o]; store.hidesSeen = []; }, uid: () => S.uid};
 function townCopy(s){
   const t = JSON.parse(JSON.stringify(s));
@@ -11208,7 +11313,7 @@ function startVisit(town, info){
   if (hsVisit) return;
   closeHS(); closeJobs(); if (inside) closeInside();
   if (buildOpen) setBuild(false);
-  hsVisit = {home: S, info, wasFull: isFull()};
+  hsVisit = {home: S, info, wasFull: isFull(), look: (() => { const L = myLook(); return {skin: L.skin, shirt: L.shirt, pants: L.pants, hair: L.hair, long: !!L.long, dress: !!L.dress, bow: !!L.bow, hat: hatStyle(L) || null, cap: L.cap || null}; })()};
   S = town;
   selected = null; held = null; walkers = []; cars = []; bornAt.clear(); fixAt.clear();
   cam.zoom = 1; cam.px = 0; cam.py = 0;
@@ -11216,7 +11321,7 @@ function startVisit(town, info){
   document.body.classList.add('evvisit');
   if (!isFull()) setFull(true, false);
   const mh = (S.map.bld && S.map.bld.myhouse) || [6, 6];
-  hsVisit.pos = {x: mh[0] + 2.4, y: mh[1] + .5};
+  hsVisit.pos = {x: mh[0] + 2.4, y: mh[1] + .5, look: hsVisit.look};
   $('evHsBar').hidden = false;
   $('evHsBar').innerHTML = `<span>🙈 You're in <b>${esc(info.townName)}</b>. Tap to walk. 25% of you must show.</span><span id="evHsPct" class="evhspct"></span><button type="button" id="evHsDone" class="go">✅ Done hiding</button><button type="button" id="evHsCancel">Cancel</button>`;
   $('evHsCancel').onclick = () => endVisit();
@@ -11270,7 +11375,7 @@ const onLand = p => !!(S.map.land && S.map.land[K(Math.floor(p.x), Math.floor(p.
 const coveredAt = p => { buildOcc(); const o = occ[K(Math.floor(p.x), Math.floor(p.y))]; return !!(o && (o.type === 'bld' || o.type === 'home' || o.type === 'biz')) || !!(S.map.trees && S.map.trees[K(Math.floor(p.x), Math.floor(p.y))]); };
 /* a tiny person; behind a building or tree only the head shows */
 function drawTiny(p, now, mode){
-  const [x, y] = P(p.x, p.y), covered = coveredAt(p), skin = '#e3a982';
+  const [x, y] = P(p.x, p.y), covered = coveredAt(p), LK = p.look || {}, skin = LK.skin || '#e3a982';
   ctx.save(); ctx.translate(x, y);
   if (mode === 'drag') { const r = 13 + Math.sin(now / 200) * 2; ctx.strokeStyle = '#f4b400'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(0, -6, r, r * .7, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
   if (mode === 'found') ctx.translate(0, -Math.abs(Math.sin(now / 150)) * 6);
@@ -11278,10 +11383,10 @@ function drawTiny(p, now, mode){
   if (show === 'all') {
     ctx.fillStyle = '#0000002a'; ctx.beginPath(); ctx.ellipse(0, 0, 4, 1.6, 0, 0, 7); ctx.fill();
     const sw = p.moving ? Math.sin(p.ph || 0) * 1.8 : 0; ctx.strokeStyle = '#3a4a6a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-1.2, -4); ctx.lineTo(-1.6 + sw, 0); ctx.moveTo(1.2, -4); ctx.lineTo(1.6 - sw, 0); ctx.stroke();
-    ctx.fillStyle = '#e5487f'; ctx.fillRect(-2.4, -8.5, 4.8, 5);
+    ctx.fillStyle = LK.shirt || '#e5487f'; ctx.fillRect(-2.4, -8.5, 4.8, 5);
   }
   ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(0, -10.5, 2.4, 0, 7); ctx.fill();
-  ctx.fillStyle = '#3a2614'; ctx.beginPath(); ctx.arc(0, -11.2, 2.5, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = LK.hair || '#3a2614'; ctx.beginPath(); ctx.arc(0, -11.2, 2.5, Math.PI, 0); ctx.fill();
   if (mode === 'found') { ctx.font = 'bold 9px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText('You found me!', 0, -18); ctx.fillStyle = '#1f3550'; ctx.fillText('You found me!', 0, -18); }
   ctx.restore();
 }
@@ -11318,7 +11423,7 @@ function hsTap(x, y){
 }
 function startSeek(h){
   closeHS(); if (!h) return;
-  seekStarted(h);
+  seekStarted(h); hsBadge();
   if (buildOpen) setBuild(false);
   showPhone('town');
   toast(`👀 ${h.fromName} is hiding somewhere in your town. Look closely for a tiny person (zoom in with + if you need to), then tap them!`, 'good');
@@ -11379,7 +11484,7 @@ function drawHs(now){
 async function saveHide(sp){
   const v = hsVisit, u = meUser(); if (!v || !u) return;
   const doc = {fromUid: u.uid, fromName: String(v.home.name || 'A town').slice(0, 40), townUid: v.info.townUid, townName: String(v.info.townName || 'Town').slice(0, 40),
-    x: sp.x, y: sp.y, bld: sp.bld, at: Date.now(), found: false};
+    x: sp.x, y: sp.y, bld: sp.bld + '~' + JSON.stringify(v.look || {}), at: Date.now(), found: false};
   hsShow = {h: {...sp, at: Date.now()}, until: performance.now() + 1500};
   try {
     const ref = await fdb().collection('hides/' + v.info.familyUid + '/items').add(doc);
@@ -12600,10 +12705,10 @@ function evBootExtras(){
     hsHereAlert(); setTimeout(hsCheckFound, 3000);
     hsInviteCheck();
   }, 2500);
-  setInterval(() => { loadInbox().then(hsHereAlert); }, 120000); setInterval(hsCheckFound, 60000);
+  setInterval(() => { loadInbox().then(hsHereAlert); }, 120000); setInterval(hsCheckFound, 60000); setInterval(chalCheck, 60000); setTimeout(chalCheck, 6000);
 }
 const _evSwitch = switchTown;
-switchTown = function(id){ evMe = null; evPlace = null; thClose(); if (hsVisit) endVisit(); if (hsSeek) stopSeek(); _evSwitch(id); hsBadge(); setTimeout(evNotes, 800); setTimeout(hsHereAlert, 1200); setTimeout(hsCheckFound, 1800); };
+switchTown = function(id){ evMe = null; evPlace = null; thClose(); if (hsVisit) endVisit(); if (hsSeek) stopSeek(); _evSwitch(id); hsBadge(); setTimeout(evNotes, 800); setTimeout(hsHereAlert, 1200); setTimeout(hsCheckFound, 1800); setTimeout(chalCheck, 2600); };
 
 /* First time: after placing the buildings, point at Town Jobs */
 function promptJobs(){
@@ -13332,7 +13437,7 @@ function carStart(){
 
 /* 🪀 Yo-yo: tap when the yo-yo reaches the bottom to send it back up */
 function yoyoStart(){
-  gmOpen({title: '🪀 Yo-Yo Tricks', help: 'Tap when the yo-yo is in the green zone at the bottom to keep it going!',
+  gmOpen({title: yoyoChal ? `🪀 Challenge: beat ${yoyoChal.x} tricks!` : '🪀 Yo-Yo Tricks', help: yoyoChal ? `${yoyoChal.fromName} did ${yoyoChal.x} tricks. Do more to win! Tap when the yo-yo is in the green zone.` : 'Tap when the yo-yo is in the green zone at the bottom to keep it going!',
     k: 0, dir: 1, sp: .9, tricks: 0, fail: false, msg: '', msgT: 0,
     step(dt){
       if (this.msgT > 0) this.msgT -= dt;
@@ -13340,7 +13445,7 @@ function yoyoStart(){
       this.k += this.dir * this.sp * dt;
       if (this.k >= 1.12) { this.fail = true; this.msg = '😵 Tangled!'; this.msgT = 2; setTimeout(() => { if (gm) this.over = true; }, 1400); }
       if (this.k <= 0) { this.k = 0; this.dir = 1; }
-      gmStats(`🪀 <b>${this.tricks}</b> tricks${S.yoyoBest ? ` · Best <b>${S.yoyoBest}</b>` : ''}`);
+      gmStats(`🪀 <b>${this.tricks}</b> tricks${yoyoChal ? ` · Beat <b>${yoyoChal.x}</b>` : S.yoyoBest ? ` · Best <b>${S.yoyoBest}</b>` : ''}`);
     },
     draw(c){
       const g = c.createLinearGradient(0, 0, 0, 600); g.addColorStop(0, '#ffe9c7'); g.addColorStop(1, '#ffd29a'); c.fillStyle = g; c.fillRect(0, 0, 960, 600);
@@ -13355,7 +13460,11 @@ function yoyoStart(){
       if (this.dir > 0 && this.k > .85) { this.dir = -1; this.tricks++; this.sp = Math.min(2.6, this.sp + .1); this.msg = pickOf(['Nice!', 'Walk the dog!', 'Around the world!', 'Rock the baby!', 'Sleeper!']); this.msgT = .8; playSound('jar'); }
       else if (this.dir > 0) { this.msg = 'Too early!'; this.msgT = .6; }
     },
-    result(){ const best = Math.max(S.yoyoBest || 0, this.tricks), nb = this.tricks > (S.yoyoBest || 0); S.yoyoBest = best; save(); job = null; funDone(`You did ${this.tricks} yo-yo tricks!`, `<p>${nb ? '🏆 New best!' : `Your best is ${best}.`}</p>`); return [0, '']; }});
+    result(){ const best = Math.max(S.yoyoBest || 0, this.tricks), nb = this.tricks > (S.yoyoBest || 0); S.yoyoBest = best; save(); job = null;
+      if (yoyoChal) { const c = yoyoChal; yoyoChal = null; chalResult(c, this.tricks); return [0, '']; }
+      funDone(`You did ${this.tricks} yo-yo tricks!`, `<p>${nb ? '🏆 New best!' : `Your best is ${best}.`}</p>${this.tricks > 0 ? `<div class="evbtns"><button class="evgo" type="button" id="yyChal">🪀 Send challenge to a friend</button></div>` : ''}`);
+      if ($('yyChal')) { const sc = this.tricks; $('yyChal').onclick = () => chalPick(sc); }
+      return [0, '']; }});
 }
 
 /* 🧩 Puzzles: tap two pieces to swap them until the picture is right. Bigger puzzles have more pieces. */
