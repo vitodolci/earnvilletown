@@ -257,6 +257,7 @@ body:not(.evvisit) .evhsbar{top:64px}
 .evh{margin:12px 0 6px}
 .evrides{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.evrides button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px;border-radius:16px;border:2px solid #e3dccf;background:#fff;font:600 16px Fredoka,Trebuchet MS,sans-serif;color:#1f3550;min-height:96px}.evrides button span{font-size:40px}.evrides button.on{border-color:#1f9a5a;background:#e8f7ee}
 .evart{display:flex;gap:8px;flex-wrap:wrap}.evart img{width:132px;height:69px;border-radius:8px;border:5px solid #c98b4f;box-shadow:0 2px 6px #0003;background:#fff}
+.evhspct{font-weight:800;background:#1f9a5a;color:#fff;border-radius:999px;padding:4px 10px;white-space:nowrap}.evhspct:empty{display:none}.evhspct.low{background:#d9381e}
 .evbook{background:#fffaf0;border:2px solid #ead9b8;border-radius:16px;padding:18px 20px;margin-bottom:10px;min-height:150px}.evbook small{color:var(--muted);font-weight:700}.evbook h3{margin:6px 0 8px;font-size:22px}.evbook p{font-size:18px;line-height:1.45;margin:0}
 .evbearin{font:600 18px inherit;font-family:inherit;padding:12px;border:2px solid #dbe4ec;border-radius:12px;width:min(280px,100%);text-align:center}.evbearck{display:flex;gap:8px;justify-content:center;align-items:center;margin:12px 0;font-weight:700}.evbearck input{width:22px;height:22px}
 .evstickdone{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:30;border:0;border-radius:999px;padding:14px 26px;background:#1f9a5a;color:#fff;font:700 18px Fredoka,Trebuchet MS,sans-serif;box-shadow:0 6px 18px #0004}.evstickdone[hidden]{display:none}
@@ -10012,6 +10013,7 @@ window.__evBldXY = n => { const b = S.map.bld[n]; if (!b) return null; const [w,
 window.__evMe = () => { if (!evMe) return null; const r = cv.getBoundingClientRect(), s = toScreen(P(evMe.rob.x, evMe.rob.y, 6)), m = toScreen(P(evMe.x, evMe.y, 6)); return {me: [evMe.x, evMe.y], rob: [evMe.rob.x, evMe.rob.y], robScreen: [r.left + s[0], r.top + s[1]], meScreen: [r.left + m[0], r.top + m[1]], task: evMe.rob.task}; };
 window.__evHider = () => { if (!hsVisit || !hsVisit.pos) return null; const r = cv.getBoundingClientRect(), [x, y] = toScreen(P(hsVisit.pos.x, hsVisit.pos.y)); return [r.left + x, r.top + y - 8 * SC]; };
 window.__evVisit = () => startVisit(JSON.parse(JSON.stringify(S)), {familyUid: "f", townUid: "t", townName: "Test Town", who: "friend@example.com"});
+window.__evSetHider = (x, y) => { if (hsVisit) { hsVisit.pos = {x, y}; hsVisit.target = null; } };
 window.__evFree = () => { buildOcc(); const M = S.map, out = []; for (const k of Object.keys(M.land)) if (!occ[k] && !M.road[k] && !(M.lake && M.lake[k]) && !(M.fence && M.fence[k]) && !(M.trees && M.trees[k]) && !(M.play && M.play[k])) out.push(k); return out; };
 window.__evTileXY = k => { const [x, y] = unK(k), r = cv.getBoundingClientRect(), s = toScreen(P(x + .5, y + .5, 4)); return [r.left + s[0], r.top + s[1]]; };
 window.__evPeek = () => { const r = cv.getBoundingClientRect(); return hidesHere().map(h => { const [x, y] = h.bld === 'drag' ? toScreen(P(h.x, h.y, 8)) : toScreen(peekPos(h)); return [r.left + x, r.top + y]; }); };   // lets automated tests read the game
@@ -10426,9 +10428,31 @@ function startVisit(town, info){
   const mh = (S.map.bld && S.map.bld.myhouse) || [6, 6];
   hsVisit.pos = {x: mh[0] + 2.4, y: mh[1] + .5};
   $('evHsBar').hidden = false;
-  $('evHsBar').innerHTML = `<span>🙈 You're in <b>${esc(info.townName)}</b>. Tap anywhere to walk there, then find a sneaky spot.</span><button type="button" id="evHsDone" class="go">✅ Done hiding</button><button type="button" id="evHsCancel">Cancel</button>`;
+  $('evHsBar').innerHTML = `<span>🙈 You're in <b>${esc(info.townName)}</b>. Tap to walk. 25% of you must show.</span><span id="evHsPct" class="evhspct"></span><button type="button" id="evHsDone" class="go">✅ Done hiding</button><button type="button" id="evHsCancel">Cancel</button>`;
   $('evHsCancel').onclick = () => endVisit();
-  $('evHsDone').onclick = () => { const p = hsVisit && hsVisit.pos; if (p) saveHide({x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100, bld: 'drag'}); };
+  $('evHsDone').onclick = () => {
+    const p = hsVisit && hsVisit.pos; if (!p) return;
+    const f = hiderShowing();
+    if (f !== null && f < .25) { toast(`Only ${Math.round(f * 100)}% of you is showing. At least 25% has to be seen, so move out a little!`, 'warn'); return; }
+    saveHide({x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100, bld: 'drag'});
+  };
+  clearInterval(hsShowTimer); hsShowTimer = setInterval(() => { if (!hsVisit) { clearInterval(hsShowTimer); return; } const p = hsVisit.pos; if (p && !p.moving) { const f = hiderShowing(), el = $('evHsPct'); if (el && f !== null) { el.textContent = `👀 ${Math.round(f * 100)}% showing`; el.className = 'evhspct' + (f < .25 ? ' low' : ''); } } }, 700);
+}
+let hsShowTimer = null;
+/* How much of the hider can be seen: draw the town with the hider, without, and with the hider on top, then compare pixels */
+function hiderShowing(){
+  if (!hsVisit || !hsVisit.pos) return null;
+  try {
+    const p = hsVisit.pos, n = last, [sx, sy] = toScreen(P(p.x, p.y)), half = Math.max(12, 16 * SC);
+    const rx = Math.max(0, Math.floor((sx - half) * dpr)), ry = Math.max(0, Math.floor((sy - half * 1.7) * dpr)), rw = Math.min(cv.width - rx, Math.ceil(half * 2 * dpr)), rh = Math.min(cv.height - ry, Math.ceil(half * 2 * dpr));
+    if (rw < 4 || rh < 4) return 1;
+    const grab = mode => { hsMode = mode; drawFrame(n); return ctx.getImageData(rx, ry, rw, rh).data; };
+    const A = grab('occl'), B = grab('none'), Cc = grab('top'); hsMode = 'normal'; drawFrame(n);
+    let mask = 0, vis = 0;
+    const diff = (X, Y, i) => Math.abs(X[i] - Y[i]) + Math.abs(X[i + 1] - Y[i + 1]) + Math.abs(X[i + 2] - Y[i + 2]) > 30;
+    for (let i = 0; i < Cc.length; i += 4) if (diff(Cc, B, i)) { mask++; if (diff(A, B, i)) vis++; }
+    return mask ? vis / mask : 1;
+  } catch (e) { hsMode = 'normal'; return null; }
 }
 function endVisit(msg){
   if (!hsVisit) return;
@@ -10552,10 +10576,11 @@ function drawHs(now){
       else { const n = {x: p.x + dx / d * s, y: p.y + dy / d * s}; if (onLand(n)) { p.x = n.x; p.y = n.y; p.moving = true; p.ph = (p.ph || 0) + dt * 14; } else { v.target = null; p.moving = false; } }
     } else if (p) p.moving = false;
     if (v.target && now - (v.tapAt || 0) < 600) { const [tx, ty] = P(v.target.x, v.target.y), k = (now - v.tapAt) / 600; ctx.strokeStyle = `rgba(244,180,0,${1 - k})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(tx, ty, 4 + k * 10, (4 + k * 10) * .5, 0, 0, 7); ctx.stroke(); }
-    if (p) drawTiny(p, now, 'drag');
+    if (p && hsMode === 'top') drawTiny(p, now, 'hide');
+    if (p && hsMode === 'normal') { const [x, y] = P(p.x, p.y), r = 13 + Math.sin(now / 200) * 2; ctx.strokeStyle = '#f4b400'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(x, y - 6, r, r * .7, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
     return;
   }
-  for (const h of hidesHere()) { if (h.bld === 'drag') drawTiny(h, now, 'seek'); else drawPeeker(h, now, false); }
+  for (const h of hidesHere()) { if (h.bld !== 'drag') drawPeeker(h, now, false); }
   if (hsShow && hsShow.found) { if (now > hsShow.until) hsShow = null; else if (hsShow.h.bld === 'drag') drawTiny(hsShow.h, now, 'found'); else drawPeeker(hsShow.h, now, true); }
 }
 async function saveHide(sp){
@@ -10884,8 +10909,11 @@ function thBestSpot(){   // the free spot closest to My House, behind it first
   out.sort((a, b) => a[0] - b[0]);
   return out.length ? [out[0][1], out[0][2]] : null;
 }
+let hsMode = 'normal';   // 'none' = leave the hider out, 'top' = draw the hider over everything (both only for the 25% check)
 function evMapObjs(objs, dt, now){
-  if (hsVisit || !S || !S.map || !S.map.bld || !S.map.bld.myhouse) return;
+  if (hsVisit) { const p = hsVisit.pos; if (p && hsMode !== 'none' && hsMode !== 'top') objs.push([p.x + p.y + .02, () => drawTiny(p, now, 'hide')]); return; }
+  for (const h of hidesHere()) if (h.bld === 'drag' && !(hsShow && hsShow.found && hsShow.h.id === h.id)) objs.push([h.x + h.y + .02, () => drawTiny(h, now, 'seek')]);
+  if (!S || !S.map || !S.map.bld || !S.map.bld.myhouse) return;
   evMeInit(); evStep(dt);
   if (S.treehouse && !(thb && thb.mode === 'spot')) { const [x, y] = S.treehouse; objs.push([x + y + 1, () => drawTreehouse(x, y, now, thStage())]); }
   if (thb && thb.mode === 'spot' && thb.spot) { const [x, y] = thb.spot; objs.push([x + y + .5, () => drawThGhost(x, y, now)]); }
