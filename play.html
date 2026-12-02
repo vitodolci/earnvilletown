@@ -303,6 +303,7 @@ body:not(.evvisit) .evhsbar{top:64px}
 .sheet.jobboard{background:#c98b4f;background-image:radial-gradient(#b5763c 1.2px,transparent 1.4px);background-size:14px 14px;border:8px solid #8a5a33;max-width:640px}
 .sheet.jobboard .sheet-head h2{color:#fff;text-shadow:0 2px 0 #0003}.sheet.jobboard .sheet-head .x{background:#ffffffd9}
 .jbtoday{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:15px;margin:0 0 14px}.jbtoday .bar{flex:1;height:10px;border-radius:5px;background:#ffffffaa;overflow:hidden}.jbtoday .bar span{display:block;height:100%;background:#1f9a5a}.jbtoday b{font-size:17px}
+.jbbuild{font-size:11px;font-weight:800;color:#b23f78}
 .jbcap{background:#fff4cf;border-radius:10px;padding:6px 10px;font-weight:700;margin:-6px 0 12px}
 .sheet.jobboard .evbody{container-type:inline-size}
 .jbgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 14px;padding:4px 2px 6px}
@@ -2751,6 +2752,7 @@ function buildOcc(){
   for (const k of Object.keys(S.map.play)) occ[k] = {type:'play', key:k};
   (S.biz || []).forEach((b, i) => { if (b.x !== null) occ[K(b.x, b.y)] = {type:'biz', i}; });
   S.homes.forEach((h, i) => { occ[K(h.x, h.y)] = {type:'home', i}; });
+  for (const [id, pos] of Object.entries(S.jobPlaces || {})) if (pos) occ[K(pos[0], pos[1])] = {type:'job', id};
 }
 const isLand = (x, y) => !!S.map.land[K(x, y)];
 const isRoad = (x, y) => !!S.map.road[K(x, y)];
@@ -7672,8 +7674,8 @@ function pick(sx, sy){
   for (let z = 0; z <= 170; z += 5) {
     const [x, y] = tileAt(sx, sy + z * SC);
     const o = occ[K(x, y)];
-    if (!o) continue;
-    const hgt = o.type === 'home' ? homeTop(S.homes[o.i]) : o.type === 'biz' ? 26 + ((S.biz[o.i] && S.biz[o.i].size) || 1) * 17 : o.type === 'play' ? (isFun(S.map.play[o.key]) || isDrop(S.map.play[o.key]) ? 48 : 24) : BLD[o.name].h;
+    if (!o || (o.type === 'job' && buildOpen)) continue;
+    const hgt = o.type === 'home' ? homeTop(S.homes[o.i]) : o.type === 'biz' ? 26 + ((S.biz[o.i] && S.biz[o.i].size) || 1) * 17 : o.type === 'play' ? (isFun(S.map.play[o.key]) || isDrop(S.map.play[o.key]) ? 48 : 24) : o.type === 'job' ? 44 : BLD[o.name].h;
     if (z <= hgt) return o;
   }
   return null;
@@ -7724,6 +7726,25 @@ function zoomBy(f, ax = cw / 2, ay = ch / 2){
   cam.px = ax - cw / 2 - (ax - cw / 2 - cam.px) * f;
   cam.py = ay - ch / 2 - (ay - ch / 2 - cam.py) * f;
   cam.zoom = nz;
+}
+/* Smoothly zoom the camera onto a spot in town (and back) */
+function focusOn(wx, wy, zoom, ms = 700){
+  const from = {z: cam.zoom, px: cam.px, py: cam.py}, t0 = performance.now();
+  const step = now => {
+    const k = Math.min(1, (now - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    cam.zoom = from.z; cam.px = from.px; cam.py = from.py;
+    zoomBy(1 + (zoom / from.z - 1) * e, cw / 2, ch / 2);
+    const s = toScreen(P(wx, wy)); cam.px += (cw / 2 - s[0]) * e; cam.py += (ch / 2 - s[1]) * e;
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  return from;
+}
+function focusBack(from, ms = 600){
+  if (!from) return; const a = {z: cam.zoom, px: cam.px, py: cam.py}, t0 = performance.now();
+  const step = now => { const k = Math.min(1, (now - t0) / ms), e = k * (2 - k);
+    cam.zoom = a.z + (from.z - a.z) * e; cam.px = a.px + (from.px - a.px) * e; cam.py = a.py + (from.py - a.py) * e; if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
 }
 $('zoomIn').onclick = () => zoomBy(1.25);
 $('zoomOut').onclick = () => zoomBy(1 / 1.25);
@@ -9387,6 +9408,51 @@ function jobTop(){
 const JOB_SHORT = {diner: ['Diner', '$1 a dish'], mowtown: ['Mow My Town', '5–15¢ a patch'], wash: ['Car Wash', '$2 a car'], pizza: ['Pizza Shop', '$1.50 a pizza'], quiz: ['Money Quiz', 'Up to $2'],
   lemon: ['Lemonade', 'Keep your sales'], coins: ['Count Coins', '50¢ a customer'], park: ['Clean the Park', '10¢ a piece'], paper: ['Paper Route', '30¢ a paper']};
 new MutationObserver(() => { if (!$('evJobTitle').textContent.startsWith('📌')) $('evJobDlg').querySelector('.sheet').classList.remove('jobboard'); }).observe($('evJobTitle'), {childList: true, characterData: true, subtree: true});
+/* Every job has a place in town. The first time, you build it; then your kid walks there to work. */
+const JOB_PLACES = {diner: 'Diner', pizza: 'Pizza Shop', wash: 'Car Wash', lemon: 'Lemonade Stand', paper: 'Daily News', quiz: 'Quiz Show Studio', mowtown: 'Lawn Care Shed'};
+let jobPlacing = null;
+function jobDoor(id){
+  if (JOB_PLACES[id]) { const pos = S.jobPlaces && S.jobPlaces[id]; return pos ? [pos[0] + .5, pos[1] + 1.12] : null; }
+  const name = id === 'park' ? 'park' : id === 'coins' ? 'bank' : null, b = name && S.map.bld && S.map.bld[name];
+  if (!b) return null; const dd = DOOR[name] || [1, 2]; return [b[0] + dd[0] + .5, b[1] + dd[1] + .5];
+}
+function startJob(id){
+  if (hsVisit) return;
+  if (JOB_PLACES[id] && !(S.jobPlaces && S.jobPlaces[id])) { beginJobPlacing(id); return; }
+  const door = jobDoor(id);
+  if (!door) { runJob(id); return; }
+  $('evJobDlg').hidden = true; if (inside) closeInside(); closePay(); closeDrawer(); if (buildOpen) setBuild(false);
+  evMeInit();
+  const place = JOB_PLACES[id] || (id === 'park' ? 'the Park' : 'the Bank');
+  let done = false; const go = () => { if (done) return; done = true; evMe.arrive = null; $('evJobDlg').hidden = false; runJob(id); };
+  if (Math.hypot(evMe.x - door[0], evMe.y - door[1]) < .35 || !landAt(door[0], door[1])) { go(); return; }
+  evMe.tx = door[0]; evMe.ty = door[1]; evMe.arrive = go;
+  toast(`🚶 Walking to ${JOB_PLACES[id] ? 'the ' + place : place}…`, 'good');
+  const sp = RIDES[curRide()].speed * (Date.now() < sugarUntil ? 1.8 : 1);
+  setTimeout(go, Math.min(14000, Math.hypot(evMe.x - door[0], evMe.y - door[1]) / sp * 1000 + 2500));
+}
+function beginJobPlacing(id){
+  $('evJobDlg').hidden = true; if (inside) closeInside(); closePay(); closeDrawer(); if (buildOpen) setBuild(false);
+  jobPlacing = id;
+  let bar = $('evMowBar'); if (!bar) { bar = document.createElement('div'); bar.id = 'evMowBar'; bar.className = 'evmowbar'; document.body.appendChild(bar); }
+  bar.hidden = false;
+  bar.innerHTML = `<span>🏗️ Tap a glowing spot to build your <b>${JOB_PLACES[id]}</b></span><button type="button" id="evPlaceCancel" style="background:#9aa7b4">Cancel</button>`;
+  $('evPlaceCancel').onclick = () => { jobPlacing = null; bar.hidden = true; };
+}
+function placeJobAt(sx, sy){
+  const id = jobPlacing, [x, y] = tileAt(sx, sy), k = K(x, y); buildOcc();
+  if (!isFree(x, y) || (S.map.trees && S.map.trees[k])) { toast('Pick an empty glowing spot to build on.', 'warn'); return; }
+  if (!S.jobPlaces) S.jobPlaces = {}; S.jobPlaces[id] = [x, y]; jobPlacing = null; freeCache.t = 0;
+  bornAt.set(k, performance.now()); buildOcc(); save(); playSound('stars');
+  const bar = $('evMowBar'); if (bar) bar.hidden = true;
+  toast(`🎉 You built the ${JOB_PLACES[id]}! Walking there to start work…`, 'good');
+  setTimeout(() => startJob(id), 900);
+}
+function drawJobPlaces(objs, now){
+  const list = Object.entries(S.jobPlaces || {});
+  list.forEach(([id, pos], i) => { if (!pos || !JOB_PLACES[id]) return; const b = {x: pos[0], y: pos[1], name: JOB_PLACES[id], k: 3 + i, size: 1, jobPlace: id}; objs.push([pos[0] + pos[1] + 1, () => drawBiz(b, now, false, false)]); });
+  if (jobPlacing) for (const [x, y] of freeTiles()) { if (S.map.trees && S.map.trees[K(x, y)]) continue; objs.push([x + y - .5, () => poly(tileDiamond(x, y, .08), `rgba(80,220,120,${.25 + Math.sin(now / 250) * .12})`, 'rgba(255,255,255,.8)', 1.2)]); }
+}
 function renderJobList(){
   $('evJobTitle').textContent = '📌 Help Wanted';
   $('evJobDlg').querySelector('.sheet').classList.add('jobboard');
@@ -9394,10 +9460,11 @@ function renderJobList(){
   $('evJobBody').innerHTML = `<div class="jbtoday">Earned today <span class="bar"><span style="width:${pct}%"></span></span><b>${fmt(j.earned, true)}</b> / ${fmt(cap)}</div>
     ${jobLeft() <= 0 ? '<p class="jbcap">You reached today\'s job limit. You can still play for fun!</p>' : ''}
     <div class="jbgrid">${JOBS.map(o => { const [n, pay] = JOB_SHORT[o.id] || [o.name, o.pay];
-      return `<button class="jbnote" type="button" data-job="${o.id}" title="${esc(o.text)}"><span class="e">${o.e}</span><b>${esc(n)}</b><span class="pay">${esc(pay)}</span></button>`; }).join('')}</div>`;
+      const need = JOB_PLACES[o.id] && !(S.jobPlaces && S.jobPlaces[o.id]);
+      return `<button class="jbnote" type="button" data-job="${o.id}" title="${esc(o.text)}"><span class="e">${o.e}</span><b>${esc(n)}</b><span class="pay">${esc(pay)}</span>${need ? '<span class="jbbuild">🏗️ Build it first</span>' : ''}</button>`; }).join('')}</div>`;
   $('evJobBody').querySelectorAll('[data-job]').forEach(b => b.onclick = () => startJob(b.dataset.job));
 }
-function startJob(id){
+function runJob(id){
   stopJob(); $('evJobDlg').querySelector('.sheet').classList.remove('jobboard');
   const o = JOBS.find(x => x.id === id); if (!o) return;
   job = {id, o, i: 0, right: 0, pay: 0};
@@ -10121,6 +10188,7 @@ window.__evBldXY = n => { const b = S.map.bld[n]; if (!b) return null; const [w,
 window.__evMe = () => { if (!evMe) return null; const r = cv.getBoundingClientRect(), s = toScreen(P(evMe.rob.x, evMe.rob.y, 6)), m = toScreen(P(evMe.x, evMe.y, 6)); return {me: [evMe.x, evMe.y], rob: [evMe.rob.x, evMe.rob.y], robScreen: [r.left + s[0], r.top + s[1]], meScreen: [r.left + m[0], r.top + m[1]], task: evMe.rob.task}; };
 window.__evHider = () => { if (!hsVisit || !hsVisit.pos) return null; const r = cv.getBoundingClientRect(), [x, y] = toScreen(P(hsVisit.pos.x, hsVisit.pos.y)); return [r.left + x, r.top + y - 8 * SC]; };
 window.__evVisit = () => startVisit(JSON.parse(JSON.stringify(S)), {familyUid: "f", townUid: "t", townName: "Test Town", who: "friend@example.com"});
+window.__evToScreen = (x, y) => toScreen(P(x, y, 4));
 window.__evClean = () => cleanT ? {items: cleanT.items.map(i => [i.x, i.y, i.bin]), bins: cleanT.bins, held: cleanT.held.map(h => h.bin), started: cleanT.started, right: cleanT.right} : null;
 window.__evWalk = (x, y) => { evMe.tx = x; evMe.ty = y; evMe.arrive = null; };
 window.__evMowNext = () => { if (!mowT || !mowT.tiles.size) return null; const k = [...mowT.tiles].sort((a, b) => { const [ax, ay] = unK(a), [bx, by] = unK(b); return Math.hypot(ax - evMe.x, ay - evMe.y) - Math.hypot(bx - evMe.x, by - evMe.y); })[0]; return window.__evTileXY(k); };
@@ -11002,6 +11070,17 @@ function landAt(x, y){ return !!(S.map.land && S.map.land[K(Math.floor(x), Math.
 function evTap(x, y){
   if (hsVisit) return false;
   if (stickerMode) { placeSticker(x, y); return true; }
+  if (jobPlacing) { placeJobAt(x, y); return true; }
+  if (cleanT || mowT) {   // during an in-town job, a tap walks right to that spot (or the trash you tapped), not to a building's door
+    evMeInit();
+    let best = null, bd = Math.max(26, 16 * SC);
+    if (cleanT) for (const it of cleanT.items) { const s = toScreen(P(it.x, it.y, 4)), d = Math.hypot(s[0] - x, s[1] - y); if (d < bd) { bd = d; best = it; } }
+    if (cleanT && !best) for (const b of Object.values(cleanT.bins)) { const s = toScreen(P(b.x, b.y, 6)), d = Math.hypot(s[0] - x, s[1] - y); if (d < bd) { bd = d; best = b; } }
+    const w = best ? {x: best.x, y: best.y} : screenToWorldTile(x, y);
+    if (landAt(w.x, w.y)) { evMe.tx = w.x; evMe.ty = w.y; evMe.arrive = null; }
+    return true;
+  }
+  { const o0 = pick(x, y); if (o0 && o0.type === 'job') { startJob(o0.id); return true; } }
   evMeInit();
   if (thb && thb.mode === 'spot') { thPickSpot(x, y); return true; }
   if (S.treehouse && thStage() < TH_STEPS.length) { const tt = tileAt(x, y); if (tt[0] === S.treehouse[0] && tt[1] === S.treehouse[1]) { openThBuilder(); return true; } }
@@ -11070,6 +11149,7 @@ function thBestSpot(){   // the free spot closest to My House, behind it first
 let hsMode = 'normal';   // (tall grass for Mow My Town is drawn from evMapObjs too)   // 'none' = leave the hider out, 'top' = draw the hider over everything (both only for the 25% check)
 function evMapObjs(objs, dt, now){
   drawTufts(objs, now);
+  drawJobPlaces(objs, now);
   drawCleanObjs(objs, now);
   if (S && S.washHose && S.map && S.map.bld && S.map.bld.myhouse && !hsVisit) { const b = S.map.bld.myhouse, dd = DOOR.myhouse || [1, 2], hx = b[0] + dd[0] + .9, hy = b[1] + dd[1] + .2;
     objs.push([hx + hy, () => { const g = P(hx, hy, 0); ctx.fillStyle = C('#1f9a5a'); ctx.beginPath(); ctx.arc(g[0], g[1] - 4, 3.4, 0, 7); ctx.fill(); ctx.strokeStyle = C('#157246'); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(g[0], g[1] - 4, 1.6, 0, 7); ctx.stroke(); ctx.fillStyle = C('#5b6b80'); ctx.fillRect(g[0] - .6, g[1] - 4, 1.2, 4); }]); }
@@ -12332,7 +12412,7 @@ function mowStart(){
 const WASH_TOOLS = [{k: 'hose', e: '🚿', n: 'Hose'}, {k: 'towel', e: '🧻', n: 'Towel'}, {k: 'wax', e: '✨', n: 'Wax'}];
 const WASH_BAYS = [{x: 330, y: 396}, {x: 560, y: 396}, {x: 790, y: 396}];
 function washStart(){
-  if (!S.washHose && S.map && S.map.bld && S.map.bld.myhouse) {
+  if (false) {
     // first time: walk home and set up the hose
     $('evJobDlg').hidden = true; evMeInit();
     const b = S.map.bld.myhouse, dd = DOOR.myhouse || [1, 2], tx = b[0] + dd[0] + .5, ty = b[1] + dd[1] + .5;
@@ -12347,7 +12427,7 @@ function washStart(){
 function washGame(){
   const cars = [];
   const COLS = ['#d9381e', '#2f6fd0', '#1f9a5a', '#f4b400', '#8a4fd0', '#ef6c2f', '#e5487f', '#16a3a3'];
-  const g = {title: '🚗 Car Wash at My House', help: 'Tap a tool (🚿 🧻 ✨) to grab it, then tap a car. Every car needs WASH, then DRY, then WAX before it gets tired of waiting!',
+  const g = {title: '🚗 Car Wash', help: 'Tap a tool (🚿 🧻 ✨) to grab it, then tap a car. Every car needs WASH, then DRY, then WAX before it gets tired of waiting!',
     left: 100, washed: 0, tips: 0, lost: 0, next: 1.5, cars, bays: [null, null, null],
     me: {x: 160, y: 430, phase: 0, walking: false, tool: null, target: null, busy: 0, look: myLook()},
     spawnCar(){
@@ -12404,9 +12484,11 @@ function washGame(){
     draw(c2){
       const sky = c2.createLinearGradient(0, 0, 0, 300); sky.addColorStop(0, '#8fd0ff'); sky.addColorStop(1, '#d8f0ff'); c2.fillStyle = sky; c2.fillRect(0, 0, 960, 600);
       // your house
-      c2.fillStyle = '#e9e2d6'; c2.fillRect(360, 90, 420, 190); c2.fillStyle = '#3a4a6a'; c2.beginPath(); c2.moveTo(340, 96); c2.lineTo(570, 20); c2.lineTo(800, 96); c2.closePath(); c2.fill();
-      c2.fillStyle = '#8a5a33'; c2.fillRect(545, 190, 50, 90); c2.fillStyle = '#bfe6ff'; for (const wx of [400, 470, 640, 710]) c2.fillRect(wx, 130, 46, 40);
-      c2.fillStyle = '#fff'; c2.font = 'bold 18px Fredoka, sans-serif'; c2.textAlign = 'center'; c2.fillText('🏠 My House', 570, 80);
+      // the car wash building
+      c2.fillStyle = '#ffffff'; c2.fillRect(340, 70, 460, 210); for (let i = 0; i < 12; i++) { c2.fillStyle = i % 2 ? '#2f8fd8' : '#ffffff'; c2.fillRect(340 + i * 38.3, 70, 38.3, 26); }
+      c2.fillStyle = '#1f3550'; c2.fillRect(430, 140, 280, 140); c2.fillStyle = '#2f8fd8'; for (let i = 0; i < 6; i++) c2.fillRect(440 + i * 45, 150, 8, 120 - (i % 2) * 30);
+      c2.fillStyle = '#7cc4ff88'; for (let i = 0; i < 10; i++) { c2.beginPath(); c2.arc(450 + (i * 61) % 250, 160 + (i * 37) % 100, 10, 0, 7); c2.fill(); }
+      c2.fillStyle = '#fff'; c2.font = 'bold 18px Fredoka, sans-serif'; c2.textAlign = 'center'; c2.fillStyle = '#1f3550'; c2.font = 'bold 22px Fredoka, sans-serif'; c2.fillText('🚗 CAR WASH 🫧', 570, 124);
       c2.fillStyle = '#7cc864'; c2.fillRect(0, 280, 960, 200); c2.fillStyle = '#c9b48f'; c2.fillRect(220, 280, 680, 200);
       WASH_BAYS.forEach((b, i) => { c2.strokeStyle = '#ffffffaa'; c2.lineWidth = 3; c2.setLineDash([12, 10]); c2.strokeRect(b.x - 110, 300, 220, 130); c2.setLineDash([]); c2.fillStyle = '#ffffffcc'; c2.font = 'bold 15px Fredoka, sans-serif'; c2.fillText(`Spot ${i + 1}`, b.x, 322); });
       c2.fillStyle = '#5f6875'; c2.fillRect(0, 480, 960, 120); c2.strokeStyle = '#fff'; c2.setLineDash([26, 20]); c2.lineWidth = 4; c2.beginPath(); c2.moveTo(0, 560); c2.lineTo(960, 560); c2.stroke(); c2.setLineDash([]);
@@ -12693,7 +12775,7 @@ const dayDiff = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000)
 function grassInit(){ if (S && S.grassV !== 2) { S.grassBorn = todayISO(); S.mowed = {}; S.grassV = 2; } }
 function grassAge(k){ grassInit(); const last = (S.mowed && S.mowed[k]) || S.grassBorn; return Math.max(0, dayDiff(last, todayISO())); }
 const GRASS_PAY = [0, .05, .10, .15];
-function freeTiles(){
+function lawnTiles(){
   const now = performance.now(); if (now - freeCache.t < 1500 && freeCache.uid === S.uid) return freeCache.list;
   buildOcc(); const M = S.map, out = [];
   for (const k of Object.keys(M.land)) if (!occ[k] && !M.road[k] && !(M.lake && M.lake[k]) && !(M.fence && M.fence[k]) && !(M.trees && M.trees[k]) && !(M.play && M.play[k])) out.push(k);
@@ -12701,7 +12783,7 @@ function freeTiles(){
   freeCache = {t: now, list: out, uid: S.uid, ages}; return out;
 }
 function mowTownStart(){
-  const grown = freeTiles().filter(k => grassAge(k) >= 1);
+  const grown = lawnTiles().filter(k => grassAge(k) >= 1);
   if (!grown.length) { toast('🌱 Your lawn looks great! The grass grows back tomorrow, so come mow again then.', 'good'); job = null; return; }
   for (let i = grown.length - 1; i > 0; i--) { const j = rnd(0, i); [grown[i], grown[j]] = [grown[j], grown[i]]; }
   const tiles = new Set(grown.slice(0, 40));
@@ -12739,7 +12821,7 @@ function mowTownEnd(quiet){
   jobDone(pay, `You mowed ${m.cut} of ${m.total} patches${all ? ' — the whole town! +$1.00 bonus' : ''}. The grass grows back over the next few days.`);
 }
 function grassTile(x, y, k, now){
-  if (!freeCache.ages || freeCache.uid !== S.uid || performance.now() - freeCache.t > 1500) freeTiles();
+  if (!freeCache.ages || freeCache.uid !== S.uid || performance.now() - freeCache.t > 1500) lawnTiles();
   const age = freeCache.ages && freeCache.ages.get(k); if (age == null) return;
   if (age === 0) {   // freshly mowed: neat light and dark stripes
     for (let i = 0; i < 4; i++) if (i % 2 === 0) poly([P(x + i * .25, y), P(x + (i + 1) * .25, y), P(x + (i + 1) * .25, y + 1), P(x + i * .25, y + 1)], 'rgba(255,255,255,.13)');
@@ -12770,7 +12852,7 @@ function parkStart(){
     items.push({...pickOf(PK_ITEMS), x: px + u, y: py + v, id: i}); }
   const bins = {rec: {x: px + .75, y: py + 1.92, e: '♻️', name: 'Recycling'}, trash: {x: px + W - .45, y: py + 1.92, e: '🗑️', name: 'Trash'}};
   job = {id: 'park', o: {id: 'park', name: 'Clean the Park', e: '🌳'}};
-  cleanT = {items, bins, held: [], right: 0, wrong: 0, left: 75, started: false, px, py, W};
+  cleanT = {items, bins, held: [], right: 0, wrong: 0, left: 75, started: false, px, py, W, cam: focusOn(px + W / 2, py + 1.1, W <= 2 ? 3.2 : 2.5)};
   // walk to the park first
   const go = () => { if (!cleanT || cleanT.started) return; cleanT.started = true; evMe.arrive = null; toast('🌳 Pick up the trash (carry 3), then walk it to ♻️ Recycling or 🗑️ Trash!', 'good'); };
   const tx = px + W / 2, ty = py + 2.15; evMe.tx = tx; evMe.ty = ty; evMe.arrive = go;
@@ -12799,7 +12881,7 @@ function parkStart(){
 }
 function cleanEnd(quiet){
   if (!cleanT) return;
-  const c = cleanT; cleanT = null; const bar = $('evMowBar'); if (bar) bar.hidden = true;
+  const c = cleanT; cleanT = null; const bar = $('evMowBar'); if (bar) bar.hidden = true; focusBack(c.cam);
   if (quiet) return;
   const all = !c.items.length && !c.held.length;
   $('evJobDlg').hidden = false; $('evJobTitle').textContent = '🌳 Clean the Park';
