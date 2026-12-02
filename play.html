@@ -101,6 +101,8 @@ body.nosb .hudmenu,body.nosb .hud{scroll-margin-top:env(safe-area-inset-top,0px)
 .hud{position:absolute;left:10px;right:10px;top:10px;z-index:4;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
 .hud>*{pointer-events:auto}.hudsp{flex:1}
 .hudgrp{display:flex;gap:6px;flex-wrap:wrap}
+.hudhow{flex:none;align-self:center;height:44px;border:0;border-radius:22px;padding:0 16px;background:#fffffff2;box-shadow:0 4px 14px #0002;font:inherit;font-weight:800;font-size:15px;color:#1f3550;cursor:pointer;display:flex;align-items:center;gap:6px}.hudhow:active{transform:scale(.96)}
+@media (max-width:900px){.hudhow span{display:none}.hudhow{width:44px;padding:0;justify-content:center;font-size:20px}}
 .hudmenu{width:50px;height:50px;border:0;border-radius:50%;background:#fffffff2;box-shadow:0 4px 14px #0002;font-size:24px;cursor:pointer;flex:none}
 .hc{border:0;text-align:left;font-family:inherit;cursor:pointer;background:#fffffff2;border-radius:14px;padding:5px 11px;box-shadow:0 4px 14px #0002;display:flex;flex-direction:column;min-width:92px}
 .hc small{font-size:10px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:#5a6b7c;white-space:nowrap}.hc b{font-size:18px;line-height:1.2}
@@ -1510,6 +1512,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
           <button type="button" class="hc hc-church" id="hcChurch" title="Church Account: build church things"><small>Church Account</small><b id="hChurch">$0</b></button>
           <button type="button" class="hc hc-tax" id="hcTax" title="Tax Account: build town things"><small>Tax Account</small><b id="hTax">$0</b></button>
         </div>
+        <button type="button" id="hudHow" class="hudhow">📖<span>How to Play</span></button>
         <div class="hudsp"></div>
         <div class="hudgrp">
           <button type="button" class="hc hc-spend" id="hcSpend"><small>Checking</small><b id="hSpend">$0</b></button>
@@ -6909,6 +6912,13 @@ function nudgeParents(){
   setTimeout(() => spotlight({el: () => $('grownBtn'), title: 'Your town is ready!', text: 'Now add your child\'s earnings for this week. Tap Parents and put in how much your child earned.'}, 'Open Parents', () => $('grownBtn').click()), 450);
 }
 function endNudge(){ $('nudgeTip').hidden = true; $('grownBtn').classList.remove('nudge'); }
+/* As soon as the buildings are down: offer How to play */
+function learnPrompt(){
+  spotlight({el: () => { showPhone('town'); return $('stage'); }, title: '🎉 Your town is ready!',
+    text: 'All your buildings are in place. Want to learn how to play? It only takes a minute.',
+    later: () => { if (!store.tourDone) { store.tourDone = true; if (!store.onboard) store.onboard = 'jobs'; save(); } setTimeout(store.onboard === 'pay' ? promptPayOut : promptJobs, 300); }},
+    '📖 Learn to play', () => setTimeout(startTour, 200));
+}
 function setupTap(x, y){
   const n = setupName(); if (!n) return false;
   if (tourI >= 0) return true;
@@ -6919,11 +6929,11 @@ function setupTap(x, y){
   S.map.bld[n] = [t[0], t[1]];
   S.map.setup.shift();
   playSound('home'); burst();
-  if (!S.map.setup.length) { delete S.map.setup; S.map.setupDone = 1; makeRain('home'); setTimeout(!store.tourDone ? startTour : store.onboard === 'pay' ? promptPayOut : promptJobs, 900); }
+  if (!S.map.setup.length) { delete S.map.setup; S.map.setupDone = 1; makeRain('home'); setTimeout(learnPrompt, 900); }
   buildOcc(); save(); showSetup(); ui();
   return true;
 }
-$('setupSkip').onclick = () => { if (!S.map.setup) return; delete S.map.setup; buildOcc(); save(); showSetup(); ui(); setTimeout(!store.tourDone ? startTour : promptJobs, 300); };
+$('setupSkip').onclick = () => { if (!S.map.setup) return; delete S.map.setup; buildOcc(); save(); showSetup(); ui(); setTimeout(learnPrompt, 300); };
 
 function infoTap(sx, sy){
   buildOcc();
@@ -8996,7 +9006,7 @@ const TOUR = [
   {el: offBuild(() => $('playStuffBtn')), title: 'Play with your stuff', text: 'Tap Play to go inside your house. Everything you buy shows up in your room. Tap a toy to play with it, or tap Fun Stuff in town and your kid walks over to slide, swing and play.'},
   {el: offBuild(() => $('meBtn')), title: 'Me: dress up and ride', text: 'Tap Me to change how you look, pick a hat, and choose how you get around town: walk, or ride a scooter, skateboard, bike, go-kart or pony once you buy one.'},
   {el: offBuild(() => $('hsBtn')), title: 'Hide & Seek and the Bank', text: 'Tap Hide & Seek to hide in another town, or a friend\'s town once your parents say yes. Tap the Bank on the map to move money between accounts. Savings earns interest every Sunday!'},
-  {el: offBuild(() => $('hudMenu')), title: 'You\'re ready to play!', text: 'Tap ☰ for Settings, Undo and How to play to see this again. Tap 📄 Statement to see where your money went. Now go earn your first dollar and start growing your town!'}
+  {el: offBuild(() => $('hudMenu')), title: 'You\'re ready to play!', text: 'Tap 📖 How to Play at the top to see this again. Tap ☰ for Settings and Undo, and 📄 Statement to see where your money went. Now go earn your first dollar and start growing your town!'}
 ];
 let tourI = -1, tourList = null, tourDone = null;   // tourList: the steps being shown (How to play, or a one-step pointer)
 function startTour(){
@@ -9041,8 +9051,9 @@ function promptBuild(){
 }
 function endTour(ok){
   if (tourList && tourList !== TOUR) {   // a one-step pointer, not How to play
+    const later = tourList[0] && tourList[0].later;
     $('tour').hidden = true; tourI = -1; tourList = TOUR;
-    const go = tourDone; tourDone = null; if (ok === true && go) go();
+    const go = tourDone; tourDone = null; if (ok === true && go) go(); else if (ok !== true && later) later();
     return;
   }
   $('tour').hidden = true; tourI = -1;
@@ -9595,6 +9606,7 @@ $('pwAgain').onclick = () => openParentGuide(false);
 $('pgTop').onclick = () => openParentGuide(false);
 $('tourAgain').onclick = () => { closeDlg(); setTimeout(startTour, 200); };
 $('howTop').onclick = () => startTour();
+$('hudHow').onclick = () => { closeDrawer(); if (!$('evJobDlg').hidden) return; startTour(); };
 $('renameForm').addEventListener('submit', e => {
   e.preventDefault();
   const name = $('renameInput').value.trim(); if (!name) return;
