@@ -10,6 +10,7 @@
 .bbx-church{background:#f5eefb}.bbx-church .bt{background:#7a4fa3}.bbx-tax{background:#eef1f5}.bbx-tax .bt{background:#5a6b80}
 .evdone,button.x.evdone,button.thx.evdone{width:auto!important;height:auto!important;min-width:0!important;min-height:36px;padding:7px 16px!important;border:0!important;border-radius:999px!important;background:#2f6fd0!important;color:#fff!important;font-family:Fredoka,Nunito,sans-serif!important;font-weight:700!important;font-size:15px!important;line-height:1.2!important;white-space:nowrap;cursor:pointer;box-shadow:0 3px 0 #1f4f9a;flex:none}
 .evdone:active{transform:translateY(2px);box-shadow:0 1px 0 #1f4f9a}
+.evupd{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:300;border:0;border-radius:999px;padding:12px 22px;background:#2f6fd0;color:#fff;font:700 16px Fredoka,Nunito,sans-serif;box-shadow:0 6px 18px #0003,0 3px 0 #1f4f9a;cursor:pointer;animation:evupdin .4s ease}@keyframes evupdin{from{transform:translate(-50%,30px);opacity:0}}
 .budic{width:1.15em;height:1.15em;vertical-align:-.2em;display:inline-block}.playbar .budic{width:1.3em;height:1.3em}.pstitle{display:inline-flex;align-items:center;gap:6px}.pstitle .budic{width:30px;height:30px}
 /* iPads and computers: the buttons stack down the left side, and what they open sits right beside them */
 @media (min-width:700px){
@@ -11617,6 +11618,49 @@ document.body.classList.add('nosb');
 })();
 /* opened from the Home Screen: push the top bar down below the iPad's status-bar blur */
 try { if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('evapp'); } catch (e) {}
+/* ---------- Updates: when the game comes back to the front, check for a newer version ---------- */
+const evSig = doc => { let h = 0; for (const el of doc.querySelectorAll('script:not([src]), style')) { const t = el.textContent; for (let i = 0; i < t.length; i += 7) h = (h * 31 + t.charCodeAt(i)) | 0; h = (h * 31 + t.length) | 0; } return h; };
+const EV_SIG = evSig(document);   // read before anything adds its own style tags… only page-load styles count
+let evUpd = {ready: false, last: 0, busy: false};
+function evBusy(){
+  const open = sel => { const el = document.querySelector(sel); return el && !el.hidden; };
+  return !!(typeof gm !== 'undefined' && gm) || !!inside || buildOpen || !!evAct || !!(typeof mowT !== 'undefined' && mowT) || !!(typeof cleanT !== 'undefined' && cleanT)
+    || (typeof walkers !== 'undefined' && walkers.length) || open('#evJobDlg') || open('#evMeDlg') || open('#paySheet') || open('#tour') || open('#lemGame') || open('#prGame') || open('#gmGame') || open('#evHsDlg');
+}
+async function evReloadNow(){
+  if (evUpd.busy) return; evUpd.busy = true;
+  try { save(); if (typeof flushPushes === 'function') flushPushes(); } catch (e) {}
+  try { if (evUpd.sig != null) sessionStorage.setItem('evUpdTried', String(evUpd.sig)); } catch (e) {}
+  const t0 = Date.now();
+  while (Date.now() - t0 < 6000 && typeof syncState !== 'undefined' && syncState === 'saving') await new Promise(r => setTimeout(r, 250));
+  location.reload();
+}
+function evShowUpdate(){
+  let b = document.getElementById('evUpdBtn');
+  if (!b) { b = document.createElement('button'); b.id = 'evUpdBtn'; b.type = 'button'; b.className = 'evupd'; b.textContent = '✨ New version ready · tap to update'; b.onclick = evReloadNow; document.body.appendChild(b); }
+  b.hidden = false;
+}
+async function evCheckUpdate(force){
+  if (evUpd.ready) { if (!evBusy() && evIsApp()) evReloadNow(); return; }
+  if (!force && Date.now() - evUpd.last < 60000) return;
+  evUpd.last = Date.now();
+  try {
+    const r = await fetch(location.pathname + '?v=' + Date.now(), {cache: 'no-store'}); if (!r.ok) return;
+    const html = await r.text(); if (!html.includes('evCheckUpdate')) return;   // not the game page (offline, error, etc.)
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const sig = evSig(doc); if (sig === EV_SIG) return;
+    let tried = null; try { tried = sessionStorage.getItem('evUpdTried'); } catch (e) {}
+    if (tried === String(sig)) { evShowUpdate(); return; }   // already reloaded for this one and it didn't take: let them tap
+    evUpd.ready = true; evUpd.sig = sig;
+    if (evIsApp() && !evBusy()) evReloadNow(); else evShowUpdate();
+  } catch (e) {}
+}
+const evIsApp = () => document.documentElement.classList.contains('evapp');
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') evCheckUpdate(true); });
+addEventListener('pageshow', e => { if (e.persisted) evCheckUpdate(true); });
+addEventListener('focus', () => evCheckUpdate(false));
+setInterval(() => { if (document.visibilityState === 'visible') evCheckUpdate(false); }, 15 * 60000);
+setInterval(() => { if (evUpd.ready && evIsApp() && !evBusy()) evReloadNow(); }, 5000);   // update as soon as nothing is going on
 function evTopColor(){
   try { const d = ctx.getImageData(Math.floor(cv.width / 2), 1, 1, 1).data; if (!d[3]) return;
     const c = '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
