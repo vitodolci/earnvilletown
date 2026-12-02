@@ -10716,6 +10716,8 @@ window.__evS = () => S;
 window.__evInside = n => goInside(n);
 window.__evBldXY = n => { const b = S.map.bld[n]; if (!b) return null; const [w, d] = bldSize(n), r = cv.getBoundingClientRect(), s = toScreen(P(b[0] + w / 2, b[1] + d / 2, (BLD[n] && BLD[n].h) || 40)); return [r.left + s[0], r.top + s[1]]; };
 window.__evMe = () => { if (!evMe) return null; const r = cv.getBoundingClientRect(), s = toScreen(P(evMe.rob.x, evMe.rob.y, 6)), m = toScreen(P(evMe.x, evMe.y, 6)); return {me: [evMe.x, evMe.y], rob: [evMe.rob.x, evMe.rob.y], robScreen: [r.left + s[0], r.top + s[1]], meScreen: [r.left + m[0], r.top + m[1]], task: evMe.rob.task}; };
+window.__evBlk = (x, y) => { buildOcc(); return walkBlocked(Math.floor(x), Math.floor(y)); };
+window.__evGo = (x, y) => { evMeInit(); evMe.tx = x; evMe.ty = y; evMe.arrive = null; return [evMe.tx, evMe.ty]; }; window.__evPath = () => evMe && evMe.path;
 window.__evHider = () => { if (!hsVisit || !hsVisit.pos) return null; const r = cv.getBoundingClientRect(), [x, y] = toScreen(P(hsVisit.pos.x, hsVisit.pos.y)); return [r.left + x, r.top + y - 8 * SC]; };
 window.__evVisit = () => startVisit(JSON.parse(JSON.stringify(S)), {familyUid: "f", townUid: "t", townName: "Test Town", who: "friend@example.com"});
 window.__evToScreen = (x, y) => toScreen(P(x, y, 4));
@@ -11888,11 +11890,62 @@ function evTap(x, y){
   if (!S.meHint) { S.meHint = 1; save(); }
   return false;   // still let the tap show what's there
 }
+/* Walking goes around buildings, houses and shops (not through them), and waits for cars to pass */
+const BLOCKS = {bld: 1, home: 1, biz: 1, flip: 1, job: 1};
+function walkBlocked(x, y){
+  const k = K(x, y), M = S.map;
+  if (!M.land || !M.land[k]) return true;
+  if (M.lake && M.lake[k]) return true;
+  if (M.fence && M.fence[k]) return true;
+  const o = occ[k]; return !!(o && BLOCKS[o.type] && !(o.type === 'bld' && o.name === 'park'));
+}
+function walkPath(sx, sy, tx, ty){
+  buildOcc();
+  const s0 = [Math.floor(sx), Math.floor(sy)], g0 = [Math.floor(tx), Math.floor(ty)], gk = K(g0[0], g0[1]);
+  if (K(s0[0], s0[1]) === gk) return [];
+  const open = [[0, s0[0], s0[1]]], from = new Map([[K(s0[0], s0[1]), null]]), cost = new Map([[K(s0[0], s0[1]), 0]]);
+  let n = 0;
+  while (open.length && n++ < 6000) {
+    let bi = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[bi][0]) bi = i;
+    const [, x, y] = open.splice(bi, 1)[0], ck = K(x, y);
+    if (ck === gk) break;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const nx = x + dx, ny = y + dy, nk = K(nx, ny);
+      if (nk !== gk && walkBlocked(nx, ny)) continue;
+      if (dx && dy && (walkBlocked(x + dx, y) || walkBlocked(x, y + dy))) continue;   // no cutting corners of a building
+      const c = cost.get(ck) + (dx && dy ? 1.41 : 1);
+      if (cost.has(nk) && cost.get(nk) <= c) continue;
+      cost.set(nk, c); from.set(nk, ck); open.push([c + Math.hypot(g0[0] - nx, g0[1] - ny), nx, ny]);
+    }
+  }
+  if (!from.has(gk)) return null;
+  const tiles = []; for (let k = gk; k && k !== K(s0[0], s0[1]); k = from.get(k)) tiles.unshift(unK(k));
+  const pts = tiles.slice(0, -1).map(([x, y]) => [x + .5, y + .5]);
+  // shorten: skip waypoints when the straight line between is clear
+  const clear = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n2 = Math.ceil(d / .2); for (let i = 1; i < n2; i++) { const t = i / n2, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; if (walkBlocked(Math.floor(x), Math.floor(y)) && K(Math.floor(x), Math.floor(y)) !== gk) return false; } return true; };
+  const out = []; let cur = [sx, sy], i = 0;
+  const all = [...pts, [tx, ty]];
+  while (i < all.length) { let j = all.length - 1; while (j > i && !clear(cur, all[j])) j--; out.push(all[j]); cur = all[j]; i = j + 1; }
+  return out;
+}
+function carAhead(me, dx, dy){
+  for (const c of cars) { const [cx, cy] = carPos(c), rx = cx - me.x, ry = cy - me.y, d = Math.hypot(rx, ry); if (d < .55 && (rx * dx + ry * dy) > 0) return true; }
+  return false;
+}
 function evStep(dt){
   const me = evMe, speed = mowT && ownsOK('rider') ? 5.5 : RIDES[curRide()].speed * (Date.now() < sugarUntil ? 1.8 : 1);
-  const dx = me.tx - me.x, dy = me.ty - me.y, dist = Math.hypot(dx, dy);
-  if (dist > .03) { const s = Math.min(dist, speed * dt); me.x += dx / dist * s; me.y += dy / dist * s; me.k += s; me.moving = true; }
-  else if (me.moving) { me.moving = false; S.me = {x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100}; save(); if (me.arrive) { const f = me.arrive; me.arrive = null; f(); } }
+  if (me.pathFor !== me.tx + ',' + me.ty) {   // a new place to go: find a way around things
+    me.pathFor = me.tx + ',' + me.ty;
+    const onLand0 = S.map.land && S.map.land[K(Math.floor(me.tx), Math.floor(me.ty))];
+    me.path = onLand0 && !mowT && !cleanT && !hsVisit ? walkPath(me.x, me.y, me.tx, me.ty) : null;
+  }
+  while (me.path && me.path.length > 1 && Math.hypot(me.path[0][0] - me.x, me.path[0][1] - me.y) < .08) me.path.shift();
+  const wp = me.path && me.path.length ? me.path[0] : [me.tx, me.ty];
+  let dx = wp[0] - me.x, dy = wp[1] - me.y, dist = Math.hypot(dx, dy);
+  if (me.path && me.path.length === 1 && dist < .03) me.path = [];
+  if (dist > .03 && carAhead(me, dx / dist, dy / dist)) { me.moving = true; dist = 0; }   // wait for the car to go by
+  else if (dist > .03) { const s = Math.min(dist, speed * dt); me.x += dx / dist * s; me.y += dy / dist * s; me.k += s; me.moving = true; }
+  else if (me.moving && Math.hypot(me.tx - me.x, me.ty - me.y) <= .05) { me.moving = false; S.me = {x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100}; save(); if (me.arrive) { const f = me.arrive; me.arrive = null; f(); } }
   thHammerStep(dt);
   dogStep(dt);
   const r = evMe.rob; if (!owns('robot')) return;
