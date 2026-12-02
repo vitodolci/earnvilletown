@@ -1863,11 +1863,9 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     <label class="ntl" for="newTownName">1 · Name your town</label>
     <input id="newTownName" class="txt" maxlength="24" placeholder="Town name, like Maya's Town" aria-label="Town name" autocomplete="off">
     <input id="startDate" type="hidden">
-    <span class="ntl">2 · Who lives in town?</span>
     <select id="newPerson" aria-label="Boy or girl" hidden><option value="boy">Boy</option><option value="girl">Girl</option></select>
-    <div class="ntpick"><button type="button" data-np="boy" aria-pressed="true"><span aria-hidden="true">👦</span>Boy</button><button type="button" data-np="girl" aria-pressed="false"><span aria-hidden="true">👧</span>Girl</button></div>
-    <span class="ntl">3 · Then</span>
-    <ol class="ntnext"><li>Read the parents' guide</li><li>Put in the first paycheck</li><li>Hand it to your child: they take the tour, place their buildings and pay out</li></ol>
+    <span class="ntl">2 · Then</span>
+    <ol class="ntnext"><li>Make your person: boy or girl, hair, clothes and a hat</li><li>Place your buildings on the map</li><li>Start earning with Town Jobs</li></ol>
     <p class="note" style="margin:0">Your town starts today and follows the real calendar. Your other towns stay just as they are.</p>
     <button class="solid ntgo" type="submit">Next ▸</button>
   </form>
@@ -9523,8 +9521,8 @@ $('newTownForm').addEventListener('submit', e => {
   switchTown(id); closeDlg();
   queuePush(store.list[id].uid);
   showSetup();
-  toast(`Welcome to ${name}! Place your buildings to start. It starts on ${DAY3[sd.getDay()]}, ${MONTHS[sd.getMonth()]} ${sd.getDate()}, ${sd.getFullYear()}, and the first allowance is already in.`, 'good');
-  setTimeout(() => store.tourDone ? showSetup() : firstRun(), 400);   // a new game: pick the parent code, then the parents' guide, then how to play, then place the buildings
+  toast(`Welcome to ${name}! First, make your person. It starts on ${DAY3[sd.getDay()]}, ${MONTHS[sd.getMonth()]} ${sd.getDate()}, ${sd.getFullYear()}, and the first allowance is already in.`, 'good');
+  setTimeout(() => { firstMe = true; openMe.tab = 'kid'; openMe(); }, 400);   // a new town: make your person first, then place the buildings   // a new game: pick the parent code, then the parents' guide, then how to play, then place the buildings
 });
 /* Parents' guide: shown the first time the game opens, before How to play. Settings can show it again. */
 const PW_ENV = [['Church', 'church', '#efe5f6', '#6a3685'], ['Taxes', 'tax', '#e6ebf1', '#3e4c5c'], ['Investing', 'cash', '#fff3c9', '#6b4b00'], ['Savings', 'save', '#e6eefb', '#2f63b8'], ['Checking', 'spend', '#fae6f0', '#b23f78']];
@@ -12318,7 +12316,7 @@ function openMe(){
     S.ride = k; save(); playSound('tap'); toast(`${RIDES[k].e} You're ${k === 'walk' ? 'walking' : 'riding your ' + RIDES[k].n.toLowerCase()} now!`, 'good'); openMe(); });
   if ($('meTrick')) $('meTrick').onclick = () => { $('evMeDlg').hidden = true; doTrick(); };
   $('evMeBody').querySelectorAll('[data-mehat]').forEach(b => b.onclick = () => { const v = b.dataset.mehat || null; S.look = Object.assign({}, S.look || {}, {hat: v, cap: v && !(S.look && S.look.cap) ? (S.person === 'girl' ? '#e5487f' : '#2f6fd0') : (S.look && S.look.cap) || null}); save(); openMe(); });
-  if (firstMe) $('evMeBody').insertAdjacentHTML('afterbegin', '<p class="mefirst">👋 Welcome to EarnVille! First, make your kid. Pick boy or girl, hair, clothes and a hat, then tap <b>Done ✓</b>.</p>');
+  if (firstMe) $('evMeBody').insertAdjacentHTML('afterbegin', '<p class="mefirst">👋 Welcome to EarnVille! First, make your person. Pick boy or girl, hair, clothes and a hat, then tap <b>Done ✓</b>.</p>');
   $('evMeDlg').hidden = false; drawMePreview();
   const setL = (k, v) => { S.look = Object.assign({}, S.look || {}, {[k]: v}); save(); openMe(); };
   $('evMeBody').querySelectorAll('[data-me]').forEach(b => b.onclick = () => setL(b.dataset.me, b.dataset.v || null));
