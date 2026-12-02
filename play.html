@@ -5379,7 +5379,7 @@ function drawFrame(now){
 
   // depth-sorted objects
   const objs = [];
-  (S.flips || []).forEach(h => objs.push([h.x + h.y + 1, () => { drawFlipLot(h, now); drawFlipSign(h, now); }]));
+  (S.flips || []).forEach(h => objs.push([h.x + h.y + 1, () => { drawFlipLot(h, now); }]));
   S.homes.forEach((h, i) => objs.push([h.x + h.y + 1, () => drawHouse(h, now, selected && selected.type === 'home' && selected.i === i, held && held.type === 'home' && held.i === i, i)]));
   (S.biz || []).forEach((b, i) => { if (b.x !== null) objs.push([b.x + b.y + 1, () => drawBiz(b, now, selected && selected.type === 'biz' && selected.i === i, held && held.type === 'biz' && held.i === i)]); });
   for (const [k, arr] of Object.entries(M.trees)) {
@@ -5431,6 +5431,7 @@ function drawFrame(now){
   if (held && held.type === 'biz') { const b = S.biz[held.i]; if (b && b.x !== null) poly(tileDiamond(b.x, b.y), null, '#ef6c2f', 3); }
   if (held && held.type === 'play') { const [x, y] = unK(held.key); poly(tileDiamond(x, y), null, '#ef6c2f', 3); }
 
+  for (const h of (S.flips || [])) { if (flipStage(h) === 'ready') drawFlipBubble(h, now); else drawFlipSign(h, now); }   // signs and bubbles on top, so trees never hide them
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const cb = M.bld.church, ib = M.bld.irs;
   if (!inSetup('church')) mapLabel(P(cb[0] + 1.5, cb[1] + 1, tops.church || 96), 'Church', 'rgba(106,54,133,.92)');
@@ -6029,7 +6030,7 @@ function flipStage(h){
 }
 function drawFlipLot(h, now){
   const st = flipStage(h);
-  if (st === 'listed' || st === 'ready') { drawHouse(h, now, false, false); if (st === 'ready') drawFlipBubble(h, now); return; }
+  if (st === 'listed' || st === 'ready') { drawHouse(h, now, false, false); return; }
   const x = h.x, y = h.y;
   poly(tileDiamond(x, y, .08), C('#8a5a33'), C('#6b4426'), 1);   // dirt
   const mound = P(x + .3, y + .7); ctx.fillStyle = C('#a0703f'); ctx.beginPath(); ctx.ellipse(mound[0], mound[1], 7, 3.5, 0, Math.PI, 0); ctx.fill();
@@ -6090,10 +6091,10 @@ function drawFlipSign(h, now){
   if (!h.listed && !h.sold) return;
   const fresh = h.sold && Date.now() - h.sold < 36 * 3600e3;
   if (h.sold && !fresh) return;
-  const g = P(h.x + .86, h.y + .9, 0);
-  ctx.strokeStyle = C('#6b4426'); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(g[0], g[1]); ctx.lineTo(g[0], g[1] - 14); ctx.stroke();
-  ctx.fillStyle = C(h.sold ? '#1f9a5a' : '#d9381e'); ctx.fillRect(g[0] - 9, g[1] - 19, 18, 8);
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 5px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(h.sold ? 'SOLD!' : 'FOR SALE', g[0], g[1] - 13.3);
+  const c0 = P(h.x + .5, h.y + .5, 0), g = [c0[0], c0[1] - homeTop(h) + 2];   // up on the roof, where trees can't hide it
+  ctx.strokeStyle = C('#6b4426'); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(g[0], g[1]); ctx.lineTo(g[0], g[1] - 12); ctx.stroke();
+  ctx.fillStyle = C(h.sold ? '#1f9a5a' : '#d9381e'); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(g[0] - 18, g[1] - 22, 36, 11, 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 6.5px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(h.sold ? 'SOLD!' : 'FOR SALE', g[0], g[1] - 14.3);
 }
 function invest(amt, nm, size){
   if (amt === null || amt <= 0) return;
