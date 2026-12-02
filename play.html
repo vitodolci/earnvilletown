@@ -8,6 +8,8 @@
 .bbx .bn{font-size:14px;color:#1f3550}.bbx .bph{font-size:30px;line-height:1.15;filter:drop-shadow(0 3px 0 #0002)}
 .bbx .bam{font-size:12px;color:#4a5a6a}.bbx .bam b{font-size:14px;color:#1f7a55}.bbx .bam.zero b{color:#8a96a3}
 .bbx-church{background:#f5eefb}.bbx-church .bt{background:#7a4fa3}.bbx-tax{background:#eef1f5}.bbx-tax .bt{background:#5a6b80}
+.evdone,button.x.evdone,button.thx.evdone{width:auto!important;height:auto!important;min-width:0!important;min-height:36px;padding:7px 16px!important;border:0!important;border-radius:999px!important;background:#2f6fd0!important;color:#fff!important;font-family:Fredoka,Nunito,sans-serif!important;font-weight:700!important;font-size:15px!important;line-height:1.2!important;white-space:nowrap;cursor:pointer;box-shadow:0 3px 0 #1f4f9a;flex:none}
+.evdone:active{transform:translateY(2px);box-shadow:0 1px 0 #1f4f9a}
 .budic{width:1.15em;height:1.15em;vertical-align:-.2em;display:inline-block}.playbar .budic{width:1.3em;height:1.3em}.pstitle{display:inline-flex;align-items:center;gap:6px}.pstitle .budic{width:30px;height:30px}
 /* iPads and computers: the buttons stack down the left side, and what they open sits right beside them */
 @media (min-width:700px){
@@ -206,7 +208,7 @@ html.evtouch .x{min-width:44px;min-height:44px}
 .playbar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;z-index:5;background:#ffffffd9;border-radius:999px;padding:7px;box-shadow:0 6px 20px #0003;max-width:calc(100% - 20px)}.playbar[hidden]{display:none}
 .playbar .buildfab{position:static;transform:none;padding:10px 22px;font-size:18px}
 .playbar button{position:relative;font:700 15px Fredoka,"Trebuchet MS",sans-serif;border:0;border-radius:999px;padding:11px 16px;white-space:nowrap;background:#fff;color:var(--ink);box-shadow:0 3px 0 #0002,0 6px 16px #0002;cursor:pointer}
-.playbar #jobsBtn{background:#f4b400;color:#3a2a00}
+
 .playbar button.glow{animation:evglow 1.2s ease-in-out infinite}
 @keyframes evglow{50%{box-shadow:0 0 0 6px #ffd84d88,0 6px 16px #0002}}
 .evbadge{position:absolute;top:-6px;right:-6px;background:#e5487f;color:#fff;border-radius:99px;font-size:12px;min-width:20px;height:20px;line-height:20px;text-align:center}
@@ -290,7 +292,7 @@ body:not(.evvisit) .evhsbar{top:64px}
 .hroom.moving .htoy{touch-action:none;cursor:grab}.hroom.moving .htoy .he{animation:hwig .5s ease-in-out infinite alternate}@keyframes hwig{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
 .hbar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
 .hbar button{border:0;border-radius:999px;padding:9px 16px;font:700 14px Fredoka,sans-serif;cursor:pointer;background:#1f3550;color:#fff}
-.hbar button.on{background:#1f9a5a}.hbar button.alt{background:#fde7c8;color:#7a5233}
+.hbar .hseg{display:inline-flex;background:#eef1f5;border-radius:999px;padding:3px;gap:3px}.hbar .hseg button{background:transparent;color:#4a5a6a}.hbar .hseg button.on{background:#2f6fd0;color:#fff;box-shadow:0 2px 0 #0002}.hbar button.alt{background:#fde7c8;color:#7a5233}
 @media (max-width:699px){.hwrap{min-width:0;width:900px}.hroom .hsign{font-size:12px}}
 .evinbox[data-in=shop] .evinbody{background:#fff7fb}
 .evbal div{border-left:5px solid #dbe4ec}.evbal div:nth-child(1){border-color:#e5487f}.evbal div:nth-child(2){border-color:#2f6fd0}.evbal div:nth-child(3){border-color:#1f9a5a}
@@ -1127,7 +1129,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .kidbar.picking .kidtools,.kidbar.picking .builddone{display:none}
 .kidbar.picking .buildback{display:flex}
 body.nosb .kidbar.picking{padding-top:12px}
-.builddone{position:absolute;right:10px;top:-40px;border:0;border-radius:999px;padding:7px 16px;background:var(--ink);color:#fff;font-weight:800;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.builddone{position:absolute;right:10px;top:-40px;border:0;border-radius:999px;padding:7px 16px;background:#2f6fd0;color:#fff;font-weight:800;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
 .gsheet{width:min(520px,100%);max-height:calc(100vh - 40px);overflow:auto;display:flex;flex-direction:column;gap:10px}
 .gsec{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
 .gsec h3{margin:0;font-family:var(--display);font-weight:600;font-size:17px;display:flex;align-items:center;gap:8px}
@@ -1649,59 +1651,59 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 
 <div id="evJobDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="evJobTitle">
-  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evJobTitle">💼 Town Jobs</h2><button id="evJobClose" class="x" type="button" aria-label="Close">×</button></div>
+  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evJobTitle">💼 Town Jobs</h2><button id="evJobClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
   <div class="evbody" id="evJobBody"></div></div>
 </div>
 <div id="evMeDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="evMeTitle">
-  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evMeTitle">🧒 Me</h2><button id="evMeClose" class="x" type="button" aria-label="Close">×</button></div>
+  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evMeTitle">🧒 Me</h2><button id="evMeClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
   <div class="evbody evme"><canvas id="evMeCv" width="360" height="440"></canvas><div id="evMeBody"></div></div></div>
 </div>
 <div id="evRideDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="evRideTitle">
-  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evRideTitle">🛞 Get around town</h2><button id="evRideClose" class="x" type="button" aria-label="Close">×</button></div>
+  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evRideTitle">🛞 Get around town</h2><button id="evRideClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
   <div class="evbody" id="evRideBody"></div></div>
 </div>
 <div id="evInDlg" class="evin" hidden role="dialog" aria-modal="true" aria-labelledby="evInTitle">
-  <div class="evinbox" id="evInBox"><div class="evinhead"><h2 id="evInTitle">Inside</h2><button id="evInClose" class="x" type="button" aria-label="Go back outside">×</button></div>
+  <div class="evinbox" id="evInBox"><div class="evinhead"><h2 id="evInTitle">Inside</h2><button id="evInClose" class="x evdone" type="button" aria-label="Go back outside">Done ✓</button></div>
   <div class="evinscene" id="evInScene"></div><div class="evinbody" id="evInBody"></div></div>
 </div>
 <div id="paySheet" class="paysheet" hidden role="dialog" aria-modal="true" aria-label="Budget your job money">
-  <div class="psbox"><div class="psgrab"></div><div class="pshead"><b class="pstitle"><svg class="budic" viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="4" width="36" height="30" rx="3" fill="#7fc96b" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(-10 32 20)"/><circle cx="32" cy="19" r="7" fill="#b9e3a8" stroke="#2f7a3a" stroke-width="2" transform="rotate(-10 32 20)"/><text x="32" y="24" text-anchor="middle" font-size="12" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(-10 32 20)">$</text><rect x="20" y="10" width="34" height="26" rx="3" fill="#a5dc8e" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(8 37 23)"/><text x="37" y="28" text-anchor="middle" font-size="13" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(8 37 23)">$</text><path d="M6 28 h52 v30 a3 3 0 0 1 -3 3 h-46 a3 3 0 0 1 -3 -3z" fill="#f6d9a6" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 30 L32 47 L58 30" fill="none" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 58 L25 42 M58 58 L39 42" stroke="#d6a868" stroke-width="2"/></svg> Budget</b><span><button type="button" class="thx" id="payGear" aria-label="Change the percents (parents)" title="Change the percents">⚙️</button><button type="button" class="thx" id="payClose" aria-label="Close">✕</button></span></div><div id="payEnv"></div><div id="payHolder" hidden></div></div>
+  <div class="psbox"><div class="psgrab"></div><div class="pshead"><b class="pstitle"><svg class="budic" viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="4" width="36" height="30" rx="3" fill="#7fc96b" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(-10 32 20)"/><circle cx="32" cy="19" r="7" fill="#b9e3a8" stroke="#2f7a3a" stroke-width="2" transform="rotate(-10 32 20)"/><text x="32" y="24" text-anchor="middle" font-size="12" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(-10 32 20)">$</text><rect x="20" y="10" width="34" height="26" rx="3" fill="#a5dc8e" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(8 37 23)"/><text x="37" y="28" text-anchor="middle" font-size="13" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(8 37 23)">$</text><path d="M6 28 h52 v30 a3 3 0 0 1 -3 3 h-46 a3 3 0 0 1 -3 -3z" fill="#f6d9a6" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 30 L32 47 L58 30" fill="none" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 58 L25 42 M58 58 L39 42" stroke="#d6a868" stroke-width="2"/></svg> Budget</b><span><button type="button" class="thx" id="payGear" aria-label="Change the percents (parents)" title="Change the percents">⚙️</button><button type="button" class="thx evdone" id="payClose" aria-label="Close">Done ✓</button></span></div><div id="payEnv"></div><div id="payHolder" hidden></div></div>
 </div>
 <div id="drawerDim" class="drawerdim" hidden></div>
 <div id="stmtSheet" class="paysheet" hidden role="dialog" aria-modal="true" aria-label="Statement">
-  <div class="psbox stmtbox"><div class="psgrab"></div><div class="pshead"><b>📄 Statement</b><button type="button" class="thx" id="stmtClose" aria-label="Close">✕</button></div><div id="stmtBody"></div></div>
+  <div class="psbox stmtbox"><div class="psgrab"></div><div class="pshead"><b>📄 Statement</b><button type="button" class="thx evdone" id="stmtClose" aria-label="Close">Done ✓</button></div><div id="stmtBody"></div></div>
 </div>
 <div id="evFixDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-label="Something broke">
-  <div class="sheet evsheet"><div class="sheet-head"><h2>⛈️ Uh oh!</h2><button id="evFixClose" class="x" type="button" aria-label="Close">×</button></div><div class="evbody" id="evFixBody"></div></div>
+  <div class="sheet evsheet"><div class="sheet-head"><h2>⛈️ Uh oh!</h2><button id="evFixClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div><div class="evbody" id="evFixBody"></div></div>
 </div>
 <div id="evHsDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="evHsTitle">
-  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evHsTitle">🙈 Hide &amp; Seek</h2><button id="evHsClose" class="x" type="button" aria-label="Close">×</button></div>
+  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evHsTitle">🙈 Hide &amp; Seek</h2><button id="evHsClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
   <div class="evbody" id="evHsBody"></div></div>
 </div>
 <div id="evFrDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="evFrTitle">
-  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evFrTitle">👪 Friends (parents)</h2><button id="evFrClose" class="x" type="button" aria-label="Close">×</button></div>
+  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evFrTitle">👪 Friends (parents)</h2><button id="evFrClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
   <div class="evbody" id="evFrBody"></div></div>
 </div>
 <div id="lemGame" class="lgwrap" hidden role="dialog" aria-modal="true" aria-label="Lemonade Stand">
-  <div class="lgbox" id="lgBox"><div class="lghead"><b id="lgName">Lemonade</b><span>👥 <b id="lgCount">0 of 8</b></span><span>💵 <b id="lgCash">$0.00</b></span><button type="button" id="lgQuit">✕ Close stand</button></div>
+  <div class="lgbox" id="lgBox"><div class="lghead"><b id="lgName">Lemonade</b><span>👥 <b id="lgCount">0 of 8</b></span><span>💵 <b id="lgCash">$0.00</b></span><button type="button" id="lgQuit" class="evdone">Done ✓</button></div>
   <div class="lgstage"><canvas id="lgCanvas" aria-label="Lemonade stand. Tap cups, lemonade and ice to make drinks, then tap a customer to hand it over."></canvas><div id="lgPay" class="lgpay" hidden></div></div>
   <p class="lgrot">📱↻ Turn your phone sideways for a bigger stand.</p><p class="lghelp">Tap a cup → tap a lemonade → tap ice if they want it → tap the customer. When they put money down, tap it to make change.</p></div>
 </div>
 <div id="prGame" class="lgwrap" hidden role="dialog" aria-modal="true" aria-label="Paper Route">
-  <div class="lgbox"><div class="lghead"><b class="lgtitle">📰 Paper Route</b><span>Bag: <b id="prPapers">10</b></span><span>Delivered: <b id="prGot">0</b></span><button type="button" id="prQuit">✕ Stop &amp; get paid</button></div>
+  <div class="lgbox"><div class="lghead"><b class="lgtitle">📰 Paper Route</b><span>Bag: <b id="prPapers">10</b></span><span>Delivered: <b id="prGot">0</b></span><button type="button" id="prQuit" class="evdone">Done ✓</button></div>
   <div class="prroute"><span>Papers go to:</span><span id="prRoute"></span></div>
-  <div class="lgstage"><div class="prpad"><button type="button" id="prUp" aria-label="Move up toward the houses">▲</button><button type="button" id="prDown" aria-label="Move down toward the road">▼</button></div><button type="button" id="prX" class="prx" aria-label="Stop the route and get paid">✕</button><button type="button" id="prThrowBtn" class="prthrow">📰 Throw</button><canvas id="prCanvas" aria-label="Paper route. Tap a house to throw a paper. Tap the sidewalk or road to move."></canvas></div>
+  <div class="lgstage"><div class="prpad"><button type="button" id="prUp" aria-label="Move up toward the houses">▲</button><button type="button" id="prDown" aria-label="Move down toward the road">▼</button></div><button type="button" id="prX" class="prx" hidden aria-label="Stop the route and get paid">✕</button><button type="button" id="prThrowBtn" class="prthrow">📰 Throw</button><canvas id="prCanvas" aria-label="Paper route. Tap a house to throw a paper. Tap the sidewalk or road to move."></canvas></div>
   <p class="lgrot">📱↻ Turn your phone sideways for a bigger street.</p>
-  <p class="lghelp">Line up with the house and tap 📰 Throw. Close to the house (sidewalk) your paper hits high and breaks windows. The middle lane reaches the porch and the far lane the mailbox. Use ▲ ▼ (or tap the street) to steer around things. Tap ✕ to stop and get paid for what you delivered. Keyboard: ↑ ↓ to steer, space to throw.</p></div>
+  <p class="lghelp">Line up with the house and tap 📰 Throw. Close to the house (sidewalk) your paper hits high and breaks windows. The middle lane reaches the porch and the far lane the mailbox. Use ▲ ▼ (or tap the street) to steer around things. Tap Done to stop and get paid for what you delivered. Keyboard: ↑ ↓ to steer, space to throw.</p></div>
 </div>
 <div id="gmGame" class="lgwrap" hidden role="dialog" aria-modal="true" aria-labelledby="gmTitle">
-  <div class="lgbox"><div class="lghead"><b class="lgtitle" id="gmTitle"></b><span id="gmStats"></span><button type="button" id="gmQuit">✕ Stop</button></div>
+  <div class="lgbox"><div class="lghead"><b class="lgtitle" id="gmTitle"></b><span id="gmStats"></span><button type="button" id="gmQuit" class="evdone">Done ✓</button></div>
   <div class="lgstage"><canvas id="gmCanvas"></canvas><div id="gmPanel" class="lgpay" hidden></div></div><div id="gmHtml" hidden></div>
   <p class="lgrot">📱↻ Turn your phone sideways for a bigger game.</p><p class="lghelp" id="gmHelp"></p></div>
 </div>
 <div id="grownDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="grTitle">
   <div class="sheet gsheet">
-    <div class="sheet-head"><h2 id="grTitle">Parents</h2><button id="grClose" class="x" type="button" aria-label="Close">×</button></div>
+    <div class="sheet-head"><h2 id="grTitle">Parents</h2><button id="grClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
     <div class="pwelcome" id="pcWelcome" hidden><b>👋 Welcome to Parents!</b>Each Payday you put in the paycheck and your child pays it out. The next time you pay, type the new paycheck and save it: that starts a new Payday. The calendar follows today's date by itself.</div>
     <div class="pwk"><span>Today</span><b id="gWeek">Today</b></div>
     <p class="note pwksub" id="gWeekSub"></p>
@@ -1748,7 +1750,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <button type="button" id="restartWeekBtn">↺<span>Restart this payday<small>Undo everything paid and bought since payday</small></span></button>
         <div class="pmrow" hidden><button id="backBtn" type="button">◀<span>Back a week<small>Moves the calendar only</small></span></button>
           <label class="jumprow"><span>Jump to week</span><select id="jumpSel" aria-label="Jump to a specific week"></select></label></div>
-        <div class="evcap">💼 Daily job limit $<input id="evCapIn" type="number" min="1" max="100" step="1" inputmode="numeric"><button id="evCapSave" type="button">Save</button></div>
+        <div class="evcap" hidden>💼 Daily job limit $<input id="evCapIn" type="number" min="1" max="100" step="1" inputmode="numeric"><button id="evCapSave" type="button">Save</button></div>
         <button type="button" id="evFriends2">👪<span>Friends for Hide &amp; Seek<small>Invite a family by email, or answer an invite</small></span></button>
         <button type="button" id="pctBtn">％<span>Change the percents<small id="pcPctNow">Savings, Checking and Investing</small></span></button>
         <button type="button" id="grTowns">🏘️<span>Towns and backups<small>Switch or add towns, or delete one</small></span></button>
@@ -1779,14 +1781,14 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="learnDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="lnTitle">
   <div class="sheet lnsheet">
-    <div class="sheet-head"><h2 id="lnTitle">How it works</h2><button id="lnClose" class="x" type="button" aria-label="Close">×</button></div>
+    <div class="sheet-head"><h2 id="lnTitle">How it works</h2><button id="lnClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
     <div id="lnBody"></div>
   </div>
 </div>
 
 <div id="newTownDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="ntTitle">
   <form class="sheet ntsheet" id="newTownForm">
-    <div class="sheet-head"><h2 id="ntTitle">✨ Start a new town</h2><button id="ntClose" class="x" type="button" aria-label="Close">×</button></div>
+    <div class="sheet-head"><h2 id="ntTitle">✨ Start a new town</h2><button id="ntClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
     <label class="ntl" for="newTownName">1 · Name your town</label>
     <input id="newTownName" class="txt" maxlength="24" placeholder="Town name, like Maya's Town" aria-label="Town name" autocomplete="off">
     <input id="startDate" type="hidden">
@@ -1802,7 +1804,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="townDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
   <div class="sheet">
-    <div class="sheet-head"><h2 id="dlgTitle">⚙️ Settings</h2><button id="dlgClose" class="x" type="button" aria-label="Close">×</button></div>
+    <div class="sheet-head"><h2 id="dlgTitle">⚙️ Settings</h2><button id="dlgClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
     <div class="setrow">
       <button id="tourAgain" class="undobtn" type="button"><span aria-hidden="true">❓</span>How to play</button>
       <button id="pwAgain" class="undobtn" type="button"><span aria-hidden="true">👪</span>Parents' Guide</button>
@@ -1873,7 +1875,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="bizPickDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="bpTitle">
   <div class="sheet bpsheet">
-    <div class="sheet-head"><h2 id="bpTitle">Pick a business</h2><button id="bpClose" class="x" type="button" aria-label="Close">×</button></div>
+    <div class="sheet-head"><h2 id="bpTitle">Pick a business</h2><button id="bpClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
     <p class="hint" style="margin:0" id="bpText">Which business do you want to invest in?</p>
     <div class="bpgrid" id="bpGrid"></div>
   </div>
@@ -1881,7 +1883,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="didDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="didTitle">
   <div class="sheet didsheet">
-    <div class="sheet-head"><h2 id="didTitle">What I have done this week</h2><button id="didClose" class="x" type="button" aria-label="Close">×</button></div>
+    <div class="sheet-head"><h2 id="didTitle">What I have done this week</h2><button id="didClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
     <p class="hint" style="margin:0" id="didWeek"></p>
     <div id="didBody"></div>
   </div>
@@ -1889,7 +1891,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="homePickDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="hpTitle">
   <div class="sheet hpsheet">
-    <div class="sheet-head"><h2 id="hpTitle">Pick a home</h2><button id="hpClose" class="x" type="button" aria-label="Close">×</button></div>
+    <div class="sheet-head"><h2 id="hpTitle">Pick a home</h2><button id="hpClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
     <p class="hint" style="margin:0" id="hpText"></p>
     <div class="hpgrid" id="hpGrid"></div>
   </div>
@@ -1897,7 +1899,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="bigBuyDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="bbTitle">
   <div class="sheet bigbuy">
-    <div class="sheet-head"><h2 id="bbTitle">Buy</h2><button id="bbClose" class="x" type="button" aria-label="Close">×</button></div>
+    <div class="sheet-head"><h2 id="bbTitle">Buy</h2><button id="bbClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
     <p class="hint" style="margin:0" id="bbText"></p>
     <div id="bbBody"></div>
   </div>
@@ -1905,7 +1907,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="allDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="allTitle">
   <div class="sheet allsheet">
-    <div class="sheet-head"><h2 id="allTitle">All my businesses</h2><button id="allClose" class="x" type="button" aria-label="Close">×</button></div>
+    <div class="sheet-head"><h2 id="allTitle">All my businesses</h2><button id="allClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
     <p class="hint" style="margin:0" id="allSub"></p>
     <ul class="alllist" id="allList"></ul>
   </div>
@@ -1913,7 +1915,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="pinDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="pinTitle">
   <form class="sheet pinsheet" id="pinForm">
-    <div class="sheet-head"><h2 id="pinTitle">Type the code</h2><button id="pinClose" class="x" type="button" aria-label="Close">×</button></div>
+    <div class="sheet-head"><h2 id="pinTitle">Type the code</h2><button id="pinClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
     <p class="hint" style="margin:0" id="pinText">Type the 4-digit code.</p>
     <input id="pinInput" class="pinbox" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Code">
     <p class="err" id="pinErr" hidden>That code isn't right. Try again.</p>
@@ -1924,8 +1926,8 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="codeDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="cdTitle">
   <form class="sheet codesheet" id="codeForm" autocomplete="off">
-    <div class="sheet-head"><h2 id="cdTitle">Pick your parent code</h2><button id="cdClose" class="x" type="button" aria-label="Close">×</button></div>
-    <p class="hint" style="margin:0" id="cdText">This 4-digit code is for grown-ups. It's needed to change settings, the daily job limit and friends.</p>
+    <div class="sheet-head"><h2 id="cdTitle">Pick your parent code</h2><button id="cdClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
+    <p class="hint" style="margin:0" id="cdText">This 4-digit code is for grown-ups. It's needed to change settings and friends.</p>
     <label class="cdrow"><span>New 4-digit code</span><input id="cdPin" class="pinbox" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></label>
     <label class="cdrow"><span>Type it again</span><input id="cdPin2" class="pinbox" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></label>
     <div id="cdQwrap" class="cdq">
@@ -1940,7 +1942,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="fgDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="fgTitle">
   <form class="sheet codesheet" id="fgForm" autocomplete="off">
-    <div class="sheet-head"><h2 id="fgTitle">Forgot the code?</h2><button id="fgClose" class="x" type="button" aria-label="Close">×</button></div>
+    <div class="sheet-head"><h2 id="fgTitle">Forgot the code?</h2><button id="fgClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
     <p class="hint" style="margin:0" id="fgText">Answer your secret question to pick a new code.</p>
     <b id="fgQ" class="fgq"></b>
     <input id="fgA" class="txt" type="password" maxlength="40" autocomplete="off" aria-label="Your answer">
@@ -1979,7 +1981,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="delDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="delTitle">
   <form class="sheet pinsheet" id="delForm">
-    <div class="sheet-head"><h2 id="delTitle">Delete town?</h2><button id="delClose" class="x" type="button" aria-label="Close">×</button></div>
+    <div class="sheet-head"><h2 id="delTitle">Delete town?</h2><button id="delClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
     <p class="hint" style="margin:0" id="delText">This deletes the town and everything in it. It can't be undone.</p>
     <input id="delInput" class="pinbox" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Parent code">
     <p class="err" id="delErr" hidden>That code isn't right. Try again.</p>
@@ -6986,7 +6988,7 @@ function kidHint(){
   const kb = document.querySelector('.ktool[data-tool="' + tool + '"]');
   $('buildBack').innerHTML = '← Back' + (picking && kb ? '<small>' + esc([...kb.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim()) + '</small>' : '');
 }
-document.querySelectorAll('.ktool[data-tool]').forEach(b => b.onclick = () => { tool = b.dataset.tool; held = null; kidHint(); });
+document.querySelectorAll('.ktool[data-tool]').forEach(b => b.onclick = () => { tool = b.dataset.tool; held = null; kidHint(); if (tool === 'move') toast('✋ Tap anything in your town to pick it up, then tap where it should go.', 'good'); });
 /* Party! button: a dance song, fireworks and confetti, and everyone comes out to dance in the street */
 $('partyBtn').onclick = () => {
   if (performance.now() / 1000 < partyEnd) { fireworks(); return; }   // the party is already going: just more fireworks
@@ -7633,7 +7635,7 @@ function renderInfo(){
   const el = $('infoCard');
   if (!selected || KIDS) { el.hidden = true; return; }
   el.hidden = false;
-  const close = '<button class="x" type="button" aria-label="Close" data-close>×</button>';
+  const close = '<button class="x evdone" type="button" aria-label="Close" data-close>Done ✓</button>';
   if (selected.type === 'home') {
     const h = S.homes[selected.i];
     if (!h) { selected = null; el.hidden = true; return; }
@@ -9383,7 +9385,7 @@ const EV_SCENES = {
 const JOB_CAP = 10;
 const jobCap = () => (S && S.jobCap > 0 ? S.jobCap : JOB_CAP);
 function jobDay(){ const t = todayISO(); if (!S.jobs || S.jobs.day !== t) S.jobs = {day: t, earned: 0}; return S.jobs; }
-const jobLeft = () => r2(Math.max(0, jobCap() - jobDay().earned));
+const jobLeft = () => Infinity;   // no daily limit: kids can keep earning
 function earnJob(amt, label){
   if (hsVisit) return 0;
   amt = r2(Math.min(amt, jobLeft()));
@@ -9461,7 +9463,7 @@ function closeJobs(){ stopJob(); $('evJobDlg').hidden = true; ui(); }
 function stopJob(){ if (jobTimer) { clearInterval(jobTimer); jobTimer = null; } if (typeof lgRaf !== 'undefined') cancelAnimationFrame(lgRaf); const lgw = $('lemGame'); if (lgw) lgw.hidden = true; if (typeof prRaf !== 'undefined') cancelAnimationFrame(prRaf); const prw = $('prGame'); if (prw) prw.hidden = true; if (typeof gmRaf !== 'undefined') cancelAnimationFrame(gmRaf); const gmw = $('gmGame'); if (gmw) gmw.hidden = true; job = null; const sh = $('evJobDlg').querySelector('.sheet'); if (sh) sh.classList.remove('evwide'); }
 function jobTop(){
   const j = jobDay(), cap = jobCap(), pct = Math.min(100, j.earned / cap * 100);
-  return `<div class="evtoday"><span>Earned today</span><b>${fmt(j.earned, true)} <small>of ${fmt(cap, true)}</small></b></div><div class="bar green evbar"><span style="width:${pct}%"></span></div>`
+  return `<div class="evtoday"><span>Earned today</span><b>${fmt(j.earned, true)}</b></div>`
     + (jobLeft() <= 0 ? `<p class="evnote warn">You reached today's job limit. You can still play for fun, and tomorrow you can earn more!</p>` : '');
 }
 const JOB_SHORT = {diner: ['Diner', '$1 a dish'], mowtown: ['Mow My Town', '5–15¢ a patch'], wash: ['Car Wash', '$2 a car'], pizza: ['Pizza Shop', '$1.50 a pizza'], quiz: ['Money Quiz', 'Up to $2'],
@@ -9534,7 +9536,7 @@ function renderJobList(){
   $('evJobTitle').textContent = '📌 Help Wanted';
   $('evJobDlg').querySelector('.sheet').classList.add('jobboard');
   const j = jobDay(), cap = jobCap(), pct = Math.min(100, j.earned / cap * 100);
-  $('evJobBody').innerHTML = `<div class="jbtoday">Earned today <span class="bar"><span style="width:${pct}%"></span></span><b>${fmt(j.earned, true)}</b> / ${fmt(cap)}</div>
+  $('evJobBody').innerHTML = `<div class="jbtoday">💵 Earned today <b>${fmt(j.earned, true)}</b></div>
     ${jobLeft() <= 0 ? '<p class="jbcap">You reached today\'s job limit. You can still play for fun!</p>' : ''}
     <div class="jbgrid">${JOBS.map(o => { const [n, pay] = JOB_SHORT[o.id] || [o.name, o.pay];
       const need = JOB_PLACES[o.id] && !(S.jobPlaces && S.jobPlaces[o.id]);
@@ -10594,7 +10596,7 @@ function renderInside(){
   } else if (n === 'shop') {
     h = shopAppHTML();
   } else if (n === 'myhouse') {
-    h = `<div class="hbar">${(S.owned || []).length ? `<button type="button" id="hMove" class="${hMoving ? 'on' : ''}">${hMoving ? '✓ Done moving' : '✋ Move things'}</button><button type="button" id="hTidy" class="alt">🧹 Tidy up</button>` : ''}<button type="button" id="hShop" class="alt">🛍️ Go shopping</button></div>`;
+    h = `<div class="hbar">${(S.owned || []).length ? `<div class="hseg"><button type="button" id="hPlay" class="${hMoving ? '' : 'on'}">👆 Tap to play</button><button type="button" id="hMove" class="${hMoving ? 'on' : ''}">✋ Move things</button></div>` : ''}<button type="button" id="hShop" class="alt">🛍️ Go shopping</button></div>`;
   } else {
     const mine = (S.owned || []).map(id => [...SHOP, ...BIG].find(x => x.id === id)).filter(Boolean);
     const next = (S.goalDefs || []).filter(g => !g.done).slice(0, 3);
@@ -10610,8 +10612,8 @@ function renderInside(){
   if (n === 'myhouse') {
     hroomBind();
     { const sc = $('evInScene'); if (sc.scrollWidth > sc.clientWidth && !sc.dataset.cx) { sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2; } }
-    if ($('hMove')) $('hMove').onclick = () => { hMoving = !hMoving; renderInside(); };
-    if ($('hTidy')) $('hTidy').onclick = () => { S.housePos2 = {}; save(); renderInside(); toast('🧹 All tidied up!', 'good'); };
+    if ($('hMove')) $('hMove').onclick = () => { if (!hMoving) { hMoving = true; renderInside(); } };
+    if ($('hPlay')) $('hPlay').onclick = () => { if (hMoving) { hMoving = false; renderInside(); } };
     if ($('hShop')) $('hShop').onclick = () => { closeInside(); typeof walkInto === 'function' ? walkInto('shop') : goInside('shop'); };
   }
   $('evInBody').querySelectorAll('[data-jobgo]').forEach(b => b.onclick = () => { closeInside(); openJobs(); startJob(b.dataset.jobgo); });
@@ -11438,7 +11440,7 @@ function thPanel(){
   const P2 = $('thPanel'); if (!thb) { P2.hidden = true; return; }
   P2.hidden = false;
   if (thb.mode === 'spot') {
-    P2.innerHTML = `<div class="thtop"><b>🏡 ${thb.move ? 'Move your treehouse' : 'Where should your treehouse go?'}</b><button type="button" class="thx" id="thLater" aria-label="Later">✕</button></div>
+    P2.innerHTML = `<div class="thtop"><b>🏡 ${thb.move ? 'Move your treehouse' : 'Where should your treehouse go?'}</b><button type="button" class="thx evdone" id="thLater" aria-label="Later">Done ✓</button></div>
       <p class="evnote">The dotted square shows the spot. Tap a different grassy spot near My House to change it.</p>
       <div class="evbtns"><button class="evgo" type="button" id="thHere" ${thb.spot ? '' : 'disabled'}>📍 Build it here</button></div>`;
     $('thHere').onclick = () => {
@@ -11454,12 +11456,12 @@ function thPanel(){
     const st = S.th.stage, step = TH_STEPS[st];
     const dots = TH_STEPS.map((s, i) => `<span class="${i < st ? 'done' : i === st ? 'now' : ''}" title="${s.t}">${s.e}</span>`).join('');
     if (!step) {
-      P2.innerHTML = `<div class="thtop"><b>🎉 Your treehouse is finished!</b><button type="button" class="thx" id="thLater" aria-label="Close">✕</button></div><div class="thdots">${dots}</div>
+      P2.innerHTML = `<div class="thtop"><b>🎉 Your treehouse is finished!</b><button type="button" class="thx evdone" id="thLater" aria-label="Close">Done ✓</button></div><div class="thdots">${dots}</div>
         <p class="evnote">You saved up for it and built it yourself. Nice work!</p><div class="evbtns"><button class="evgo" type="button" id="thDone">Yay! 🏡</button></div>`;
       $('thDone').onclick = thClose;
     } else {
       const pick = step.pick ? `<div class="thsw">${step.colors.map(c => `<button type="button" data-thc="${c}" class="${S.th[step.pick] === c ? 'on' : ''}" style="background:${c}" aria-label="Color"></button>`).join('')}</div>` : '';
-      P2.innerHTML = `<div class="thtop"><b>🔨 Build your treehouse</b><button type="button" class="thx" id="thLater" aria-label="Later">✕</button></div><div class="thdots">${dots}</div>
+      P2.innerHTML = `<div class="thtop"><b>🔨 Build your treehouse</b><button type="button" class="thx evdone" id="thLater" aria-label="Later">Done ✓</button></div><div class="thdots">${dots}</div>
         <div class="thstep"><span class="e">${step.e}</span><div><b>Step ${st + 1} of ${TH_STEPS.length}: ${step.t}</b><small>${step.say}</small></div></div>${pick}
         <div class="evbtns"><button class="evgo" type="button" id="thGo" ${thb.pending ? 'disabled' : ''}>${thb.pending ? '🔨 Building…' : '🔨 Build it!'}</button></div>`;
       P2.querySelectorAll('[data-thc]').forEach(b => b.onclick = () => { S.th[step.pick] = b.dataset.thc; save(); thPanel(); });
@@ -12966,7 +12968,7 @@ function houseRoom(){
   const toys = items.map(({id, n, it}, i) => { const [x, y] = hroomSpot(id, i), sz = (HOUSE_SPOTS[id] || [0, 0, BIG.some(b => b.id === id) ? 70 : 42])[2];
     return `<button type="button" class="htoy" data-hid="${id}" style="left:${x}%;top:${y}%;z-index:${Math.round(y * 5)};--s:${sz}">${n > 1 ? `<span class="hn">×${n}</span>` : ''}<span class="he">${it.e}</span><span class="hl">${esc(HROOM_NAMES[id] || it.n)}</span></button>`; }).join('');
   return `<div class="hwrap"><div class="hroom${hMoving ? ' moving' : ''}" id="hRoom">${houseScene(true)}
-    <div class="hsign">${!items.length ? '🛍️ Buy toys at the Shopping Center and they show up here!' : hMoving ? '✋ Drag your stuff anywhere · tap Done when finished' : '👆 Tap your stuff to play!'}</div>${toys}</div></div>`;
+    ${!items.length ? '<div class="hsign">🛍️ Buy toys at the Shopping Center and they show up here!</div>' : hMoving ? '<div class="hsign">✋ Drag your stuff anywhere · tap 👆 Tap to play when finished</div>' : ''}${toys}</div></div>`;
 }
 function hroomBind(){
   const room = $('hRoom'); if (!room) return;
