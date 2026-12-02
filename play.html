@@ -9457,9 +9457,27 @@ function placeJobAt(sx, sy){
   toast(`🎉 You built the ${JOB_PLACES[id]}! Walking there to start work…`, 'good');
   setTimeout(() => startJob(id), 900);
 }
+function drawShed(x, y, now){
+  const born = bornAt.get(K(x, y)); let sc = 1; if (born !== undefined && !reduce) { const t = Math.min(1, (now - born) / 700); sc = Math.max(.02, easeBack(t)); }
+  const H = 20 * sc;
+  poly([P(x + .16, y + .96), P(x + 1.02, y + .96), P(x + 1.02, y + .2), P(x + .88, y + .12)], C('#1c3d1c', 1, .16));
+  box(x + .12, y + .12, x + .88, y + .88, 0, H, '#d9c7a3');
+  // a big striped garage door on the front
+  const door = (u0, u1, v0, v1) => poly([P(x + u0, y + .881, v0), P(x + u1, y + .881, v0), P(x + u1, y + .881, v1), P(x + u0, y + .881, v1)], C('#ffffff'));
+  door(.24, .76, 0, H * .7);
+  for (let i = 1; i < 5; i++) line(P(x + .24, y + .882, H * .7 * i / 5), P(x + .76, y + .882, H * .7 * i / 5), C('#9aa7b4'), .8);
+  // roof edge and a sign
+  box(x + .08, y + .08, x + .92, y + .92, H, H + 3 * sc, '#2f7d2c');
+  const sg = P(x + .89, y + .5, H * .62); ctx.save(); ctx.font = `bold ${5.5 * sc}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = C('#1f3550'); ctx.fillText('LAWN', sg[0] + 4, sg[1] - 2); ctx.fillText('CARE', sg[0] + 4, sg[1] + 4); ctx.restore();
+  // the lawn mower on the roof
+  const m = P(x + .5, y + .5, H + 3 * sc), s = sc;
+  ctx.fillStyle = C('#d9381e'); ctx.fillRect(m[0] - 7 * s, m[1] - 9 * s, 14 * s, 6 * s); ctx.fillStyle = C('#b52d17'); ctx.fillRect(m[0] - 5 * s, m[1] - 12 * s, 10 * s, 3 * s);
+  ctx.fillStyle = C('#2b2b2b'); ctx.beginPath(); ctx.arc(m[0] - 5 * s, m[1] - 2.5 * s, 2.4 * s, 0, 7); ctx.arc(m[0] + 5 * s, m[1] - 2.5 * s, 2.4 * s, 0, 7); ctx.fill();
+  ctx.strokeStyle = C('#2b2b2b'); ctx.lineWidth = 1.3 * s; ctx.beginPath(); ctx.moveTo(m[0] + 6 * s, m[1] - 9 * s); ctx.lineTo(m[0] + 12 * s, m[1] - 20 * s); ctx.lineTo(m[0] + 7 * s, m[1] - 22 * s); ctx.stroke();
+}
 function drawJobPlaces(objs, now){
   const list = Object.entries(S.jobPlaces || {});
-  list.forEach(([id, pos], i) => { if (!pos || !JOB_PLACES[id]) return; const b = {x: pos[0], y: pos[1], name: JOB_PLACES[id], k: 3 + i, size: 1, jobPlace: id}; objs.push([pos[0] + pos[1] + 1, () => drawBiz(b, now, false, false)]); });
+  list.forEach(([id, pos], i) => { if (!pos || !JOB_PLACES[id]) return; if (id === 'mowtown') { objs.push([pos[0] + pos[1] + 1, () => drawShed(pos[0], pos[1], now)]); return; } const b = {x: pos[0], y: pos[1], name: JOB_PLACES[id], k: 3 + i, size: 1, jobPlace: id}; objs.push([pos[0] + pos[1] + 1, () => drawBiz(b, now, false, false)]); });
   if (jobPlacing) for (const [x, y] of freeTiles()) { if (S.map.trees && S.map.trees[K(x, y)]) continue; objs.push([x + y - .5, () => poly(tileDiamond(x, y, .08), `rgba(80,220,120,${.25 + Math.sin(now / 250) * .12})`, 'rgba(255,255,255,.8)', 1.2)]); }
 }
 function renderJobList(){
@@ -10946,7 +10964,7 @@ async function hsInviteCheck(){
 
 /* ---------- Savings has a job: big things, weekly interest, rainy-day surprises ---------- */
 const SAVE_RATE = 0.02;   // the bank pays 2% of Savings every week
-const BIG = [{id: 'game', e: '🎮', n: 'Video game', p: 12}, {id: 'skate', e: '🛹', n: 'Skateboard', p: 15}, {id: 'scooter', e: '🛴', n: 'Scooter', p: 20},
+const BIG = [{id: 'game', e: '🎮', n: 'Video game', p: 12}, {id: 'rider', e: '🚜', n: 'Riding mower', p: 45}, {id: 'skate', e: '🛹', n: 'Skateboard', p: 15}, {id: 'scooter', e: '🛴', n: 'Scooter', p: 20},
   {id: 'bike', e: '🚲', n: 'Bike', p: 25}, {id: 'robot', e: '🤖', n: 'Robot kit', p: 30}, {id: 'scope', e: '🔭', n: 'Telescope', p: 35},
   {id: 'guitar', e: '🎸', n: 'Guitar', p: 40}, {id: 'treehouse', e: '🏡', n: 'Treehouse', p: 60}, {id: 'kart', e: '🏎️', n: 'Go-kart', p: 80}];
 function evInterest(){
@@ -10999,7 +11017,7 @@ function bigBuy(id){
   logEvent({w: S.week, t: 'spent', amt: it.p, name: it.n + ' (from Savings)'});
   act('spent', `Bought a ${it.n} with Savings`, it.p);
   burst(); playSound('stars');
-  const extra = {bike: ' Now you ride your bike around town! Tap yourself to switch rides.', scooter: ' Tap yourself in town to ride your scooter!', skate: ' Tap yourself in town to ride your skateboard and do tricks!', robot: ' Your robot follows you around town. Tap it to send it to do a job!', treehouse: '', game: ' Play it inside My House!', scope: ' Look at the stars from My House!', guitar: ' Play park concerts from My House to earn tips!', kart: ' Race it around the track from My House!'}[it.id] || ' It\'s in your room at home.';
+  const extra = {bike: ' Now you ride your bike around town! Tap yourself to switch rides.', scooter: ' Tap yourself in town to ride your scooter!', skate: ' Tap yourself in town to ride your skateboard and do tricks!', robot: ' Your robot follows you around town. Tap it to send it to do a job!', treehouse: '', game: ' Play it inside My House!', scope: ' Look at the stars from My House!', guitar: ' Play park concerts from My House to earn tips!', kart: ' Race it around the track from My House!', rider: ' Use it in Mow My Town to mow twice as fast!'}[it.id] || ' It\'s in your room at home.';
   toast(`🎉 You saved up and bought a ${it.n} ${it.e}!${extra}`, 'good');
   afterChange();
   if (it.id === 'treehouse') { openThBuilder(); return; }
@@ -11100,7 +11118,7 @@ function evTap(x, y){
   return false;   // still let the tap show what's there
 }
 function evStep(dt){
-  const me = evMe, speed = RIDES[curRide()].speed * (Date.now() < sugarUntil ? 1.8 : 1);
+  const me = evMe, speed = mowT && owns('rider') ? 5.5 : RIDES[curRide()].speed * (Date.now() < sugarUntil ? 1.8 : 1);
   const dx = me.tx - me.x, dy = me.ty - me.y, dist = Math.hypot(dx, dy);
   if (dist > .03) { const s = Math.min(dist, speed * dt); me.x += dx / dist * s; me.y += dy / dist * s; me.k += s; me.moving = true; }
   else if (me.moving) { me.moving = false; S.me = {x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100}; save(); if (me.arrive) { const f = me.arrive; me.arrive = null; f(); } }
@@ -12331,7 +12349,10 @@ function drawStickers(now){
 /* things that go with you in town: kite, bear, cookie speed */
 function drawCompanions(me, now){
   if (cleanT && cleanT.held.length) { const g = P(me.x, me.y, 26); ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(cleanT.held.map(h => h.e).join(''), g[0], g[1]); }
-  if (mowT) { const r = me.rob || {}, hx = r.hx == null ? .7 : r.hx, hy = r.hy == null ? .7 : r.hy, g = P(me.x + hx * .32, me.y + hy * .32, 0);
+  if (mowT && owns('rider')) { const g = P(me.x, me.y, 0);
+    ctx.fillStyle = C('#2f9a3a'); ctx.fillRect(g[0] - 7, g[1] - 7, 14, 6); ctx.fillStyle = C('#f4b400'); ctx.fillRect(g[0] - 3, g[1] - 11, 6, 4);
+    ctx.fillStyle = C('#2b2b2b'); ctx.beginPath(); ctx.arc(g[0] - 5, g[1] - .5, 2.6, 0, 7); ctx.arc(g[0] + 5, g[1] - .5, 2.6, 0, 7); ctx.fill(); }
+  else if (mowT) { const r = me.rob || {}, hx = r.hx == null ? .7 : r.hx, hy = r.hy == null ? .7 : r.hy, g = P(me.x + hx * .32, me.y + hy * .32, 0);
     ctx.fillStyle = C('#d9381e'); ctx.fillRect(g[0] - 4, g[1] - 4, 8, 4); ctx.fillStyle = C('#2b2b2b'); ctx.fillRect(g[0] - 4, g[1], 2, 1.5); ctx.fillRect(g[0] + 2, g[1], 2, 1.5);
     const h = P(me.x, me.y, 6); ctx.strokeStyle = C('#2b2b2b'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(g[0], g[1] - 3); ctx.lineTo(h[0], h[1]); ctx.stroke(); }
   if (owns('bear') && S.bearWalk !== false) { const [x, y] = P(me.x - .45, me.y + .35); ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText('🧸', x, y - 1 - (me.moving ? Math.abs(Math.sin(now / 120)) * 2 : 0)); }
@@ -12803,7 +12824,8 @@ function mowTownStart(){
     if (!job || job.id !== 'mowtown') { mowTownEnd(true); return; }
     mowT.left -= .1;
     const me = evMe, now = performance.now();
-    for (const k of [...mowT.tiles]) { const [x, y] = unK(k); if (Math.abs(me.x - (x + .5)) < .62 && Math.abs(me.y - (y + .5)) < .62) {
+    const reach = owns('rider') ? .95 : .62;
+    for (const k of [...mowT.tiles]) { const [x, y] = unK(k); if (Math.abs(me.x - (x + .5)) < reach && Math.abs(me.y - (y + .5)) < reach) {
       const age = Math.min(3, grassAge(k)), v = GRASS_PAY[age];
       mowT.tiles.delete(k); mowT.cut++; mowT.earned = r2(mowT.earned + v); playSound('tap');
       if (!S.mowed) S.mowed = {}; S.mowed[k] = todayISO(); freeCache.t = 0;
