@@ -1,7 +1,8 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#4fb6d8" id="evTheme"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><meta name="apple-mobile-web-app-title" content="EarnVille"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* ---- Town Jobs, Go inside, Hide & Seek ---- */
 .playbar button .ic{margin-right:5px}
-.bldboxes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}.bldboxes .bbx-biz{grid-column:1/-1}.bldboxes[hidden]{display:none}
+.bldboxes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 4px}.bldboxes .bbx-flip,.bldboxes .bbx-home,.bldboxes .bbx-biz{grid-column:span 2}.bldboxes .bbx-church,.bldboxes .bbx-tax{grid-column:span 3}
+.bbx{padding-top:6px!important}.bbx .bn{font-size:12px!important;line-height:1.15}.bbx .bph{font-size:26px!important}.bldboxes[hidden]{display:none}
 .bbx{display:flex;flex-direction:column;align-items:center;border:0;border-radius:14px;padding:0 4px 7px;overflow:hidden;cursor:pointer;font:inherit;background:#eef7f8;box-shadow:0 2px 0 #0001;transition:transform .12s}
 .bbx:hover{transform:translateY(-2px)}
 .bbx .bt{align-self:stretch;margin:0 -4px 3px;padding:4px 2px;font-size:9.5px;white-space:nowrap;font-weight:800;letter-spacing:.01em;text-transform:uppercase;color:#fff;background:#1f9a8a}
@@ -39,7 +40,10 @@
   body.nosb #paySheet .psbox{border-radius:22px;width:470px;max-width:calc(100vw - 160px);max-height:none;height:100%}
   body.nosb #paySheet .psgrab{display:none}
   body.nosb .kidbar{left:12px;right:auto;top:76px;bottom:auto;transform:none;width:236px;max-height:calc(100% - 92px);overflow:auto;padding:58px 10px 12px;border-radius:24px}
-  body.nosb .kidtools{grid-template-columns:repeat(2,1fr)}
+  body.nosb .kidtools{grid-template-columns:repeat(4,1fr);gap:5px}
+  body.nosb .kidtools .ktool{font-size:11px;padding:6px 2px;min-height:0}
+  body.nosb .kidtools .ktool svg{width:22px;height:22px}
+  body.nosb .kidtools .ktool.party{grid-column:1/-1}
   body.nosb .ktool{padding:10px 2px 8px}
   body.nosb .buypick{grid-template-columns:repeat(2,minmax(0,1fr))}
   body.nosb .funpick{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1149,6 +1153,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .buildback small{font-weight:700;font-size:13px;color:#b9c8d8}.buildback small::before{content:'· ';}
 .kidbar.picking .kidtools,.kidbar.picking .builddone{display:none}
 .kidbar.picking .buildback{display:flex}
+.ksec{grid-column:1/-1;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#7a8a99;margin:4px 2px -1px}
 .kidbar:not(.expanding) .ktool.xtool{display:none}.kidbar.expanding .kidtools>.ktool:not(.xtool){display:none}.kidbar.expanding .buildback{display:flex}.kidbar.expanding .builddone{display:none}.kidbar.expanding .bldboxes{display:none}
 .ktool.xbtn{grid-column:1/-1;background:#e8f4ee}.ktool.xbtn .bic{font-size:26px}
 .xhead{grid-column:1/-1;font-weight:800;color:#1f3550;text-align:center;font-size:15px;padding:2px 0 4px}
@@ -1499,11 +1504,13 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <div class="bldboxes" id="bldBoxes"></div>
         <div class="kidtools" role="toolbar" aria-label="Building tools">
           <button hidden class="ktool buytool" type="button" data-tool="buy" aria-pressed="false"><span class="dbadge" aria-hidden="true">$</span><span class="bic" aria-hidden="true">🏢</span>Buildings</button>
-          <button class="ktool landtool xtool" type="button" data-tool="land" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 16c3-1 5 1 8 0s5-2 8-1 4 1 4 1v6H2z" fill="#4fb3d9"/><path d="M5 15l7-9 7 9z" fill="#83c465"/><path d="M5 15h14l-2 3H7z" fill="#b98454"/></svg>Add Land</button>
-          <button class="ktool xtool" type="button" data-tool="bulldoze" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="12" height="7" rx="1.5" fill="#f4b400"/><rect x="6" y="5" width="6" height="5" rx="1" fill="#f4b400"/><path d="M15 11h3l3 6h-6" fill="#8d98a4"/><circle cx="6" cy="18" r="2.5" fill="#17283a"/><circle cx="12" cy="18" r="2.5" fill="#17283a"/></svg>Bulldoze</button>
-          <button class="ktool xtool" type="button" data-tool="move" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Move</button>
-          <button class="ktool xbtn" type="button" id="expandBtn"><span class="bic" aria-hidden="true">🗺️</span>Town Expansion</button>
-          <button class="ktool xtool" type="button" data-tool="road" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 2h10l3 20H4z" fill="#5f6875"/><path d="M12 4v3M12 10v3M12 16v3" stroke="#ffe680" stroke-width="2" stroke-linecap="round"/></svg>Road</button>
+          <button hidden class="ktool xbtn" type="button" id="expandBtn"><span class="bic" aria-hidden="true">🗺️</span>Town Expansion</button>
+          <div class="ksec">🗺️ Grow my town · free</div>
+          <button class="ktool landtool" type="button" data-tool="land" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 16c3-1 5 1 8 0s5-2 8-1 4 1 4 1v6H2z" fill="#4fb3d9"/><path d="M5 15l7-9 7 9z" fill="#83c465"/><path d="M5 15h14l-2 3H7z" fill="#b98454"/></svg>Add Land</button>
+          <button class="ktool" type="button" data-tool="road" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 2h10l3 20H4z" fill="#5f6875"/><path d="M12 4v3M12 10v3M12 16v3" stroke="#ffe680" stroke-width="2" stroke-linecap="round"/></svg>Road</button>
+          <button class="ktool" type="button" data-tool="move" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Move</button>
+          <button class="ktool" type="button" data-tool="bulldoze" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="12" height="7" rx="1.5" fill="#f4b400"/><rect x="6" y="5" width="6" height="5" rx="1" fill="#f4b400"/><path d="M15 11h3l3 6h-6" fill="#8d98a4"/><circle cx="6" cy="18" r="2.5" fill="#17283a"/><circle cx="12" cy="18" r="2.5" fill="#17283a"/></svg>Bulldoze</button>
+          <div class="ksec">🎨 Decorate · free</div>
           <button class="ktool" type="button" data-tool="trees" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="10.5" y="14" width="3" height="8" rx="1" fill="#7a5233"/><circle cx="12" cy="10" r="7" fill="#3f9a52"/><circle cx="10" cy="8" r="3.5" fill="#62b558"/></svg>Trees</button>
           <button hidden class="ktool" type="button" data-tool="play" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V6h5v15" stroke="#c63f32" stroke-width="2.2"/><path d="M9 7l11 13" stroke="#f4b400" stroke-width="3.2"/><path d="M4 11h5M4 16h5" stroke="#c63f32" stroke-width="2"/></svg>Playground</button>
           <button class="ktool" type="button" data-tool="fun" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="11" r="8" fill="none" stroke="#e5487f" stroke-width="2"/><path d="M12 3v16M4 11h16M6.5 5.5l11 11M17.5 5.5l-11 11" stroke="#e5487f" stroke-width="1.2"/><path d="M8 22l4-11 4 11" fill="none" stroke="#5b6b80" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="3" r="2" fill="#f4b400"/><circle cx="20" cy="11" r="2" fill="#2f6fd0"/><circle cx="4" cy="11" r="2" fill="#2f8f6b"/></svg>Fun Stuff</button>
@@ -6901,8 +6908,10 @@ const BLD_TOP = {flip: 'Investments', home: 'Investments', biz: 'Investments', c
 function renderBldBoxes(picking){
   const el = $('bldBoxes'); if (!el) return;
   el.hidden = picking; if (picking) return;
-  el.innerHTML = townStrip() + Object.entries(BUY_KINDS).map(([k, b]) => { const have = b.left() || 0;
-    return `<button type="button" class="bbx bbx-${k}" data-bbx="${k}"><span class="bt">${BLD_TOP[k]}</span><b class="bn">${b.name}</b><span class="bph" aria-hidden="true">${b.icon}</span><span class="bam${have > 0 ? '' : ' zero'}">I have <b>${fmt(have, true)}</b></span></button>`; }).join('');
+  const box = k => { const b = BUY_KINDS[k], have = b.left() || 0, nm = {flip: 'House to Sell', home: 'Rental Home', biz: 'Business', church: 'Church', tax: 'Town'}[k];
+    return `<button type="button" class="bbx bbx-${k}" data-bbx="${k}"><b class="bn">${nm}</b><span class="bph" aria-hidden="true">${b.icon}</span><span class="bam${have > 0 ? '' : ' zero'}"><b>${fmt(have, true)}</b></span></button>`; };
+  el.innerHTML = townStrip() + `<div class="ksec">💰 Make money · Investments</div>` + ['flip', 'home', 'biz'].map(box).join('')
+    + `<div class="ksec">🤝 Give back</div>` + ['church', 'tax'].map(box).join('');
   el.querySelectorAll('[data-bbx]').forEach(x => x.onclick = () => openBigBuy(x.dataset.bbx));
 }
 function renderBuyPick(){
