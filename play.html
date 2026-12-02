@@ -9522,7 +9522,8 @@ $('newTownForm').addEventListener('submit', e => {
   queuePush(store.list[id].uid);
   showSetup();
   toast(`Welcome to ${name}! First, make your person. It starts on ${DAY3[sd.getDay()]}, ${MONTHS[sd.getMonth()]} ${sd.getDate()}, ${sd.getFullYear()}, and the first allowance is already in.`, 'good');
-  setTimeout(() => { firstMe = true; openMe.tab = 'kid'; openMe(); }, 400);   // a new town: make your person first, then place the buildings   // a new game: pick the parent code, then the parents' guide, then how to play, then place the buildings
+  firstMe = true; showSetup();
+  setTimeout(() => { openMe.tab = 'kid'; openMe(); }, 400);   // a new town: make your person first, then place the buildings   // a new game: pick the parent code, then the parents' guide, then how to play, then place the buildings
 });
 /* Parents' guide: shown the first time the game opens, before How to play. Settings can show it again. */
 const PW_ENV = [['Church', 'church', '#efe5f6', '#6a3685'], ['Taxes', 'tax', '#e6ebf1', '#3e4c5c'], ['Investing', 'cash', '#fff3c9', '#6b4b00'], ['Savings', 'save', '#e6eefb', '#2f63b8'], ['Checking', 'spend', '#fae6f0', '#b23f78']];
