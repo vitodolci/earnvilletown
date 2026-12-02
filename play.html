@@ -1478,7 +1478,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
           <button class="ktool" type="button" data-tool="move" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Move</button>
           <button class="ktool" type="button" data-tool="road" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 2h10l3 20H4z" fill="#5f6875"/><path d="M12 4v3M12 10v3M12 16v3" stroke="#ffe680" stroke-width="2" stroke-linecap="round"/></svg>Road</button>
           <button class="ktool" type="button" data-tool="trees" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="10.5" y="14" width="3" height="8" rx="1" fill="#7a5233"/><circle cx="12" cy="10" r="7" fill="#3f9a52"/><circle cx="10" cy="8" r="3.5" fill="#62b558"/></svg>Trees</button>
-          <button class="ktool" type="button" data-tool="play" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V6h5v15" stroke="#c63f32" stroke-width="2.2"/><path d="M9 7l11 13" stroke="#f4b400" stroke-width="3.2"/><path d="M4 11h5M4 16h5" stroke="#c63f32" stroke-width="2"/></svg>Playground</button>
+          <button hidden class="ktool" type="button" data-tool="play" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V6h5v15" stroke="#c63f32" stroke-width="2.2"/><path d="M9 7l11 13" stroke="#f4b400" stroke-width="3.2"/><path d="M4 11h5M4 16h5" stroke="#c63f32" stroke-width="2"/></svg>Playground</button>
           <button class="ktool" type="button" data-tool="fun" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="11" r="8" fill="none" stroke="#e5487f" stroke-width="2"/><path d="M12 3v16M4 11h16M6.5 5.5l11 11M17.5 5.5l-11 11" stroke="#e5487f" stroke-width="1.2"/><path d="M8 22l4-11 4 11" fill="none" stroke="#5b6b80" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="3" r="2" fill="#f4b400"/><circle cx="20" cy="11" r="2" fill="#2f6fd0"/><circle cx="4" cy="11" r="2" fill="#2f8f6b"/></svg>Fun Stuff</button>
           <button class="ktool" type="button" data-tool="animals" aria-pressed="false"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="15.5" rx="5" ry="4.2" fill="#8a5a33"/><circle cx="6" cy="10" r="2.2" fill="#8a5a33"/><circle cx="9.5" cy="6.3" r="2.2" fill="#8a5a33"/><circle cx="14.5" cy="6.3" r="2.2" fill="#8a5a33"/><circle cx="18" cy="10" r="2.2" fill="#8a5a33"/></svg>Animals</button>
           <button class="ktool" type="button" data-tool="fence" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 8l2-3 2 3v13H4zM10 8l2-3 2 3v13h-4zM16 8l2-3 2 3v13h-4z" fill="#c98a4b"/><path d="M2 11h20M2 17h20" stroke="#8a5a33" stroke-width="2.2"/></svg>Fence</button>
@@ -3769,7 +3769,7 @@ const DROPS = [
 ];
 const isDrop = v => typeof v === 'number' && v >= DROP_BASE && v < DROP_BASE + DROPS.length;
 const dropKind = v => v - DROP_BASE;
-const FUN_PICK = [...FUN, ...DROPS];
+const FUN_PICK = [...FUN, ...DROPS, ...PLAYS];
 const pokes = {};          // tile key → {t0, n}
 let funFx = [];            // particles drawn over the town
 function funPoke(key){
@@ -3859,7 +3859,7 @@ function drawDrop(x, y, now, kind){
     for (let i = 0; i < 8; i++) { const a = P(x + .5 + Math.cos(i * .785) * .4, y + .5 + Math.sin(i * .785) * .4, 5); line(a, [a[0], a[1] - 10], C('#9aa7b4'), .8); }
     const big = since < 1600 ? Math.min(3, p.n) : 0, ph = (t / 380) % 1, hgt = (6 + big * 9) * 4 * ph * (1 - ph);
     const flip = big >= 2 && since < 1600 ? ph * Math.PI * 2 : 0;
-    kidAt(m[0], m[1] - hgt, '#e5487f', flip);
+    if (!(evAct && evAct.key === k)) kidAt(m[0], m[1] - hgt, '#e5487f', flip);
     void c; return;
   }
   if (kind === 1) {   // basketball hoop on a little court
@@ -3888,7 +3888,7 @@ function drawDrop(x, y, now, kind){
     const cols = ['#d9381e', '#f4b400', '#2f6fd0', '#f4b400', '#d9381e'];
     for (let i = 0; i < 5; i++) { ctx.fillStyle = C(cols[i]); ctx.beginPath(); ctx.ellipse(env[0], env[1] - 4, 14 - Math.abs(i - 2) * 5, 16, 0, 0, 7); ctx.fill(); }
     ctx.fillStyle = '#ffffff44'; ctx.beginPath(); ctx.ellipse(env[0] - 5, env[1] - 10, 3, 6, -.3, 0, 7); ctx.fill();
-    if (fly > .05) kidAt(bk[0], bk[1] - 4, '#1f9a5a', 0);
+    if (fly > .05 && !(evAct && evAct.key === k)) kidAt(bk[0], bk[1] - 4, '#1f9a5a', 0);
     return;
   }
   if (kind === 3) {   // fireworks launcher
@@ -6596,7 +6596,10 @@ function applyTool(x, y, first){
     case 'fun':
       if (!land || road || lake || fence || o) { if (first) toast('Fun stuff goes on empty grass.', 'warn'); return false; }
       {   // one of 4 versions, at random, never the same one twice in a row
-        if (picks.fun >= FUN.length) { delete M.trees[k]; M.play[k] = DROP_BASE + picks.fun - FUN.length; buildOcc(); }
+        if (picks.fun >= FUN.length + DROPS.length) {   // playgrounds live in Fun Stuff now
+          const pk = picks.fun - FUN.length - DROPS.length; let vr; do { vr = (Math.random() * 4) | 0; } while (vr === lastPlayVar[pk]);
+          lastPlayVar[pk] = vr; delete M.trees[k]; M.play[k] = 2 + pk + 5 * vr; buildOcc(); }
+        else if (picks.fun >= FUN.length) { delete M.trees[k]; M.play[k] = DROP_BASE + picks.fun - FUN.length; buildOcc(); }
         else {
         let vr; do { vr = (Math.random() * 4) | 0; } while (vr === lastFunVar[picks.fun]);
         lastFunVar[picks.fun] = vr;
@@ -7779,21 +7782,25 @@ function zoomBy(f, ax = cw / 2, ay = ch / 2){
   cam.zoom = nz;
 }
 /* Smoothly zoom the camera onto a spot in town (and back) */
+let camAnim = 0;
 function focusOn(wx, wy, zoom, ms = 700){
-  const from = {z: cam.zoom, px: cam.px, py: cam.py}, t0 = performance.now();
+  const from = {z: cam.zoom, px: cam.px, py: cam.py}, t0 = performance.now(), id = ++camAnim;
   const step = now => {
+    if (id !== camAnim) return;
     const k = Math.min(1, (now - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
     cam.zoom = from.z; cam.px = from.px; cam.py = from.py;
     zoomBy(1 + (zoom / from.z - 1) * e, cw / 2, ch / 2);
-    const s = toScreen(P(wx, wy)); cam.px += (cw / 2 - s[0]) * e; cam.py += (ch / 2 - s[1]) * e;
+    const s = toScreen(P(wx, wy)); cam.px += 1; cam.py += 1; const s1 = toScreen(P(wx, wy)); cam.px -= 1; cam.py -= 1;
+    const fx = (s1[0] - s[0]) || 1, fy = (s1[1] - s[1]) || 1;
+    cam.px += (cw / 2 - s[0]) * e / fx; cam.py += (ch / 2 - s[1]) * e / fy;
     if (k < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
   return from;
 }
 function focusBack(from, ms = 600){
-  if (!from) return; const a = {z: cam.zoom, px: cam.px, py: cam.py}, t0 = performance.now();
-  const step = now => { const k = Math.min(1, (now - t0) / ms), e = k * (2 - k);
+  if (!from) return; const a = {z: cam.zoom, px: cam.px, py: cam.py}, t0 = performance.now(), id = ++camAnim;
+  const step = now => { if (id !== camAnim) return; const k = Math.min(1, (now - t0) / ms), e = k * (2 - k);
     cam.zoom = a.z + (from.z - a.z) * e; cam.px = a.px + (from.px - a.px) * e; cam.py = a.py + (from.py - a.py) * e; if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
@@ -10252,6 +10259,8 @@ function prObs(c, o, x, y){
 /* ---------- Shared game window for Clean the Park, Count the Coins and the Money Quiz ---------- */
 let gm = null, gmRaf = 0;
 window.__evGm = () => gm;
+window.__evAct = () => evAct;
+window.__evCam = () => ({...cam, cw, ch});
 window.__evItemAct = id => itemAct(id);
 window.__evS = () => S;
 window.__evInside = n => goInside(n);
@@ -11160,8 +11169,9 @@ function evTap(x, y){
   if (owns('robot')) { const [rx, ry] = toScreen(P(r.x, r.y, 6)); if (Math.hypot(rx - x, ry - y) < Math.max(22, 14 * SC)) { robotJob(); return true; } }
   if (['bike', 'scooter', 'skate'].some(owns)) { const [mx, my] = toScreen(P(evMe.x, evMe.y, 8)); if (Math.hypot(mx - x, my - y) < Math.max(20, 12 * SC)) { openRides(); return true; } }
   const o = pick(x, y);
-  if (o && o.type === 'play' && S.map.play[o.key] != null && (isFun(S.map.play[o.key]) || isDrop(S.map.play[o.key]))) funPoke(o.key);
-  else if (!o || o.type === 'play') townPoke(x, y);
+  if (o && o.type === 'play' && S.map.play[o.key] != null) { actGo(o.key); return true; }
+  if (evAct) actEnd();
+  if (!o) townPoke(x, y);
   let tx, ty;
   if (o && o.type === 'bld' && S.map.bld[o.name]) { const b = S.map.bld[o.name], dd = DOOR[o.name] || [1, 2]; tx = b[0] + dd[0] + .5; ty = b[1] + dd[1] + .5; }
   else { const w = screenToWorldTile(x, y); tx = w.x; ty = w.y; }
@@ -11219,6 +11229,133 @@ function thBestSpot(){   // the free spot closest to My House, behind it first
   return out.length ? [out[0][1], out[0][2]] : null;
 }
 let hsMode = 'normal';   // (tall grass for Mow My Town is drawn from evMapObjs too)   // 'none' = leave the hider out, 'top' = draw the hider over everything (both only for the 25% check)
+
+/* ---------- Fun stuff you can DO: tap a slide, fort, balloon, trampoline... your kid walks over and plays on it ---------- */
+let evAct = null;   // {key, x, y, v, kind, t0, dur, said}
+function actKind(v){ return isDrop(v) ? 'd' + dropKind(v) : isFun(v) ? 'f' + funKind(v) + (funKind(v) === 3 ? (funVar(v) === 1 || funVar(v) === 3 ? 'c' : 'w') : '') : 'p' + playKind(0, 0, v); }
+const ACT_DUR = {p0: 7500, p1: 6500, p2: 6500, p3: 7000, p4: 5000, f0: 5000, f1: 5000, f2: 6500, f3w: 8000, f3c: 6000, f4: 5500, d0: 6000, d1: 6000, d2: 10000, d3: 6000, d4: 5500};
+const ACT_GO = {p0: 'the slide', p1: 'the dome', p2: 'the spinner', p3: 'the fort', p4: 'the bouncy riders', f0: 'the flowers', f1: 'the fountain', f2: 'the pool', f3w: 'the Ferris wheel', f3c: 'the ride', f4: 'the ice cream cart', d0: 'the trampoline', d1: 'the hoop', d2: 'the balloon', d3: 'the fireworks', d4: 'the bubbles'};
+function actGo(key){
+  const v = S.map.play[key]; if (v == null) return;
+  const [x, y] = unK(key), kind = actKind(v);
+  if (evAct && evAct.key === key && evAct.t0) return;    // already playing there
+  actEnd();
+  evAct = {key, x, y, v, kind, t0: 0, dur: ACT_DUR[kind] || 5000, said: {}};
+  evMe.tx = x + .5; evMe.ty = y + 1.15; playSound('tap');
+  const a = evAct, begin = () => { if (evAct !== a) return; a.t0 = performance.now(); const home = actHome || {z: cam.zoom, px: cam.px, py: cam.py}; actHome = home; clearTimeout(actHomeT); focusOn(x + .5, y + .6, Math.max(home.z, kind === 'd2' ? 1.5 : kind === 'f3w' ? 2 : 2.6)); a.cam = home; };
+  evMe.arrive = begin;
+  if (Math.hypot(evMe.tx - evMe.x, evMe.ty - evMe.y) < .05) begin();
+  toast(`🏃 Off to ${ACT_GO[kind] || 'play'}!`, 'good');
+}
+let actHome = null, actHomeT = 0;
+function actEnd(){ const a = evAct; evAct = null; if (a && a.cam) { focusBack(a.cam); clearTimeout(actHomeT); actHomeT = setTimeout(() => { actHome = null; }, 650); } }
+function actSay(a, id, txt, col, u, w, z){ if (a.said[id]) return; a.said[id] = 1; funFx.push({k: 'txt', x: a.x + (u == null ? .5 : u), y: a.y + (w == null ? .5 : w), z: z == null ? 34 : z, t: txt, col: col || '#1f3550', t0: performance.now(), life: 1700}); }
+function actOnce(a, id, fn){ if (a.said[id]) return; a.said[id] = 1; fn(); }
+const aLerp = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k));
+function actPose(now){
+  const a = evAct, x = a.x, y = a.y, t = (now - a.t0) / 1000, T = a.dur / 1000;
+  if (S.map.play[a.key] !== a.v) { actEnd(); return null; }
+  if (t > T) { actEnd(); evMe.x = x + .5; evMe.y = y + 1.15; evMe.tx = evMe.x; evMe.ty = evMe.y; return null; }
+  let u = .5, w = 1.15, z = 0, rot = 0, sit = false, arms = '', hide = false, swim = false, hold = '', dx = 0, dy = 0, ball = null, front = true;
+  const walk = (u0, w0, u1, w1, k) => { u = aLerp(u0, u1, k); w = aLerp(w0, w1, k); };
+  const k = a.kind;
+  if (k === 'p0') {          // climb the ladder, slide down, then swing
+    if (t < 1.2) { walk(.5, 1.15, .3, .4, t / .5); z = t < .5 ? 0 : aLerp(0, 16, (t - .5) / .7); }
+    else if (t < 2.4) { const q = (t - 1.2) / 1.2; walk(.3, .4, .78, .78, q); z = aLerp(16, 0, q); sit = true; rot = -.25; actSay(a, 'w', '🛝 Wheee!', '#e5487f'); }
+    else if (t < 2.9) walk(.78, .78, .7, .3, (t - 2.4) / .5);
+    else { const ph = Math.sin((t - 2.9) * 3.2) * Math.min(1, (t - 2.9) / 1.5); u = .7; w = .3; z = 8; sit = true; dx = ph * 7; dy = -Math.abs(ph) * 2; rot = ph * .35; if (t > 4) actSay(a, 'h', 'Higher! Higher!', '#2f6fd0'); }
+  } else if (k === 'p1') {   // climb over the dome, then the seesaw
+    if (t < 2.6) { const q = t / 2.6; walk(.5, 1.15, .45, .2, q); z = Math.sin(Math.min(1, q * 1.2) * Math.PI) * 16; if (q > .4) actSay(a, 't', '🧗 Top of the dome!', '#1f9a5a'); }
+    else { u = .75; w = .6; sit = true; z = 4 + Math.sin((t - 2.6) * 4) * 4; rot = Math.sin((t - 2.6) * 4) * .2; actSay(a, 's', 'Up and down!', '#8a4fd0'); }
+  } else if (k === 'p2') {   // ride the spinner, then dig in the sandbox
+    if (t < .6) walk(.5, 1.15, .65, .55, t / .6);
+    else if (t < 3.8) { const an = (t - .6) * 5; u = .65 + Math.cos(an) * .17; w = .35 + Math.sin(an) * .17; z = 3; sit = true; actSay(a, 's', '🌀 Spinning!', '#ef6c2f'); }
+    else { u = .3; w = .72; sit = true; arms = Math.sin(t * 10) > 0 ? 'dig' : ''; if (t > 4.5) actSay(a, 'c', '🏰 Sand castle!', '#b07a35'); }
+  } else if (k === 'p3') {   // climb into the fort, peek out, then the tube slide
+    if (t < 1.4) { walk(.5, 1.15, .35, .35, t / .6); z = t < .6 ? 0 : aLerp(0, 18, (t - .6) / .8); }
+    else if (t < 3.2) { hide = true; actSay(a, 'f', '🏰 In my fort!', '#8a4fd0', .35, .35, 40); }
+    else if (t < 4.2) { u = .35; w = .35; z = 18; arms = 'up'; actSay(a, 'p', 'Peekaboo!', '#e5487f', .35, .35, 44); }
+    else if (t < 5.2) { hide = true; actSay(a, 'z', 'Whoosh!', '#2f6fd0', .7, .7, 20); }
+    else { const q = (t - 5.2) / 1.8; walk(.85, .85, .7, 1.2, q); sit = q < .3; arms = q > .3 ? 'up' : ''; }
+  } else if (k === 'p4') {   // bouncy riders
+    u = .5; w = .55; sit = true; z = 5 + Math.abs(Math.sin(t * 6)) * 2; rot = Math.sin(t * 6) * .35; actSay(a, 'g', '🐴 Giddy-up!', '#ef6c2f');
+  } else if (k === 'f0') {   // stroll through the flowers
+    const an = t * 1.3; u = .5 + Math.cos(an) * .3; w = .55 + Math.sin(an) * .25; if (Math.sin(t * 2.2) > .7) { sit = true; actSay(a, 's', '🌷 Smells nice!', '#e5487f'); }
+    actOnce(a, 'b', () => funPoke(a.key));
+  } else if (k === 'f1') {   // make a wish, then splash
+    u = .5; w = .9; if (t < 1.5) { arms = t > .5 ? 'up' : ''; actOnce(a, 'c', () => funPoke(a.key)); actSay(a, 'w', '🪙 I made a wish!', '#c99400'); }
+    else { z = Math.abs(Math.sin((t - 1.5) * 6)) * 7; arms = 'up'; actSay(a, 's', '💦 Splash!', '#2f6fd0'); }
+  } else if (k === 'f2') {   // cannonball into the pool and swim across
+    if (t < .8) walk(.5, 1.15, .15, .55, t / .8);
+    else if (t < 1.6) { const q = (t - .8) / .8; walk(.15, .55, .45, .5, q); z = Math.sin(q * Math.PI) * 18 - q * 3; sit = true; rot = q * 3; actSay(a, 'c', 'Cannonball!', '#2f6fd0');
+      if (q > .9) actOnce(a, 'sp', () => { const n = performance.now(); for (let i = 0; i < 14; i++) funFx.push({k: 'drop', x: x + .45, y: y + .5, z: 2, vx: (Math.random() - .5) * 1.2, vy: (Math.random() - .5) * 1.2, vz: 30 + Math.random() * 30, t0: n, life: 1200}); }); }
+    else if (t < 5.4) { const q = (t - 1.6) / 3.8; walk(.45, .5, .85, .45, q); swim = true; z = -2 + Math.sin(t * 6) * .6; if (t > 3) actSay(a, 'sw', '🏊 Swimming!', '#1f9a8a'); }
+    else walk(.85, .45, .7, 1.15, (t - 5.4) / 1.1);
+  } else if (k === 'f3w') {  // ride all the way around the Ferris wheel
+    if (t < .7) walk(.5, 1.15, .5, .6, t / .7);
+    else if (t < 7.3) { const an = Math.PI / 2 + (t - .7) / 6.6 * Math.PI * 2, R = 21; u = .5; w = .5; z = 30; dx = Math.cos(an) * R; dy = Math.sin(an) * R; sit = true; front = true; if (t > 2.5) actSay(a, 'w', '🎡 I can see my house!', '#e5487f', .5, .5, 70); }
+    else walk(.5, .6, .5, 1.15, (t - 7.3) / .7);
+  } else if (k === 'f3c') {  // carousel or teacups: round and round
+    if (t < .6) walk(.5, 1.15, .5, .8, t / .6);
+    else { const an = (t - .6) * 2.4; u = .5 + Math.cos(an) * .3; w = .5 + Math.sin(an) * .3; z = 4 + Math.sin(t * 5) * 1.5; sit = true; actSay(a, 'w', '🎠 Round and round!', '#8a4fd0'); }
+  } else if (k === 'f4') {   // get a cone and eat it
+    if (t < .8) walk(.5, 1.15, .8, .9, t / .8);
+    else if (t < 2) { u = .8; w = .9; actSay(a, 'o', '🍦 One scoop, please!', '#ef6c2f'); }
+    else { walk(.8, .9, .45, 1.2, (t - 2) / 1.5); hold = '🍦'; if (t > 3.5) actSay(a, 'y', 'Yum!', '#e5487f'); }
+  } else if (k === 'd0') {   // bounce higher and higher, then flips
+    u = .5; w = .5; const n = Math.floor(t / .7), ph = (t % .7) / .7, h = Math.min(46, 12 + n * 6); z = 5 + h * 4 * ph * (1 - ph); arms = 'up';
+    if (n >= 4) { rot = ph * Math.PI * 2; actSay(a, 'f' + n, n >= 6 ? '🤸 Double flip!' : '🤸 Flip!', '#1f9a5a'); } else if (n === 1) actSay(a, 'b', 'Boing!', '#2f6fd0');
+  } else if (k === 'd1') {   // shoot three baskets
+    u = .5; w = .95; const n = Math.floor(t / 1.8), q = (t % 1.8) / 1.8;
+    if (n < 3) {
+      a.makes = a.makes || [Math.random() < .65, Math.random() < .65, Math.random() < .65];
+      z = q < .25 ? Math.sin(q / .25 * Math.PI) * 6 : 0; arms = q < .3 ? 'up' : '';
+      const s0 = P(x + .5, y + .95, 14), hp = P(x + .5, y + .2, 30), make = a.makes[n];
+      if (q > .2) { const r = Math.min(1, (q - .2) / .5), tx = hp[0] + (make ? 0 : 9), ty = hp[1] + (make ? 0 : -2); ball = [aLerp(s0[0], tx, r), aLerp(s0[1], ty, r) - Math.sin(r * Math.PI) * 26]; if (r >= 1 && make) ball[1] += (q - .7) * 40; }
+      if (q > .72) actSay(a, 's' + n, make ? (a.makes.slice(0, n + 1).every(Boolean) && n === 2 ? '🔥 3 in a row!' : '🏀 Swish!') : '😬 Missed!', make ? '#ef6c2f' : '#5a6b7c', .5, .2, 40);
+    } else { arms = 'up'; z = Math.abs(Math.sin(t * 7)) * 4; }
+  } else if (k === 'd2') {   // climb in the balloon and float up over town
+    if (t < .8) walk(.5, 1.15, .5, .6, t / .8);
+    else { actOnce(a, 'go', () => { pokes[a.key] = {t0: performance.now(), n: 1, hit: 0}; });
+      const p = pokes[a.key], since = p ? now - p.t0 : 0, fly = since < 9000 ? Math.sin(Math.min(1, since / 9000) * Math.PI) : 0, bz = fly * 120 + Math.sin(now / 900) * 1.5;
+      u = .5; w = .5; z = 4 + bz; arms = fly > .3 ? 'up' : ''; if (since > 1500) actSay(a, 'u', '🎈 Up, up and away!', '#d9381e', .5, .5, 60); if (since > 4000) actSay(a, 'v', 'Hi, town! 👋', '#2f6fd0', .5, .5, 150); }
+  } else if (k === 'd3') {   // light the fuse, run back, watch
+    if (t < .7) walk(.5, 1.15, .5, .8, t / .7);
+    else if (t < 1.6) { u = .5; w = .8; sit = true; actSay(a, 'l', '🔥 Lighting the fuse…', '#ef6c2f'); }
+    else { actOnce(a, 'go', () => funPoke(a.key)); walk(.5, .8, .5, 1.5, (t - 1.6) / .5); if (t > 2.4) { arms = 'up'; z = Math.abs(Math.sin(t * 6)) * 4; actSay(a, 'o', 'Ooooh! Aaaah!', '#8a4fd0', .5, 1.5, 30); } }
+  } else if (k === 'd4') {   // bubbles! pop them
+    actOnce(a, 'go', () => funPoke(a.key));
+    u = .6 + Math.sin(t * 1.6) * .25; w = .8 + Math.cos(t * 1.3) * .15; z = Math.abs(Math.sin(t * 5)) * 6; arms = 'up';
+    if (t > 1.5) actSay(a, 'p', 'Pop! Pop! Pop!', '#2f6fd0');
+  }
+  const g = P(x + u, y + w, z);
+  return {g: [g[0] + dx, g[1] + dy], rot, sit, arms, hide, swim, hold, ball, d: front ? x + y + 1.05 + (w > 1 ? w - 1 : 0) : x + u + y + w};
+}
+function drawKidPose(r, now){
+  const L = myLook();
+  ctx.save(); ctx.translate(r.g[0], r.g[1]); ctx.scale(.62, .62);
+  if (!r.swim && r.g) { ctx.fillStyle = C('#1c3d1c', 1, .16); ctx.beginPath(); ctx.ellipse(0, 0, 4, 1.6, 0, 0, Math.PI * 2); ctx.fill(); }
+  ctx.translate(0, -8); ctx.rotate(r.rot || 0); ctx.translate(0, 8);
+  ctx.lineCap = 'round';
+  if (L.long) { ctx.fillStyle = C(L.hair); roundRect(-4.6, -21.5, 9.2, 11.5, 3.5); ctx.fill(); }
+  if (!r.swim) {
+    const legCol = C(L.dress ? L.skin : L.pants), legW = L.dress ? 1.8 : 2.4;
+    if (r.sit) { line([-1.5, -6], [3.5, -6.5], legCol, legW); line([1.5, -6], [5.5, -6], legCol, legW); line([3.5, -6.5], [3.8, -3], legCol, legW); line([5.5, -6], [5.8, -2.5], legCol, legW); }
+    else { line([-1.5, -6], [-1.5, -.5], legCol, legW); line([1.5, -6], [1.5, -.5], legCol, legW); }
+  }
+  const up = r.arms === 'up', dig = r.arms === 'dig';
+  line([-3.3, -12.5], up ? [-5.5, -20] : [-4, -7], C(L.skin), 1.8);
+  line([3.3, -12.5], up ? [5.5, -20] : dig ? [6.5, -6] : [4, -7], C(L.skin), 1.8);
+  if (!r.swim) { if (L.dress) { ctx.fillStyle = C(L.shirt); ctx.beginPath(); ctx.moveTo(-3.2, -14.5); ctx.lineTo(3.2, -14.5); ctx.lineTo(5.8, -5); ctx.lineTo(-5.8, -5); ctx.closePath(); ctx.fill(); } else { ctx.fillStyle = C(L.shirt); roundRect(-3.6, -14.5, 7.2, 9, 2.4); ctx.fill(); } }
+  else { ctx.fillStyle = C(L.shirt); roundRect(-3.6, -14.5, 7.2, 4, 2); ctx.fill(); }
+  ctx.fillStyle = C(L.skin); ctx.beginPath(); ctx.arc(0, -18, 3.6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = C(L.hair); ctx.beginPath(); ctx.arc(0, -18.8, 3.7, Math.PI, 0); ctx.fill();
+  if (hatStyle(L)) drawHat(ctx, 0, -18, 3.6, L);
+  if (r.hold) { ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(r.hold, 6.5, -8); }
+  if (r.swim) { ctx.fillStyle = 'rgba(120,200,255,.55)'; ctx.beginPath(); ctx.ellipse(0, -10, 8, 2.6, 0, 0, Math.PI * 2); ctx.fill(); }
+  ctx.lineCap = 'butt';
+  ctx.restore();
+}
 function evMapObjs(objs, dt, now){
   drawTufts(objs, now);
   drawJobPlaces(objs, now);
@@ -11233,7 +11370,8 @@ function evMapObjs(objs, dt, now){
   if (thb && thb.mode === 'spot' && thb.spot) { const [x, y] = thb.spot; objs.push([x + y + .5, () => drawThGhost(x, y, now)]); }
   if (walkers.length) return;   // while paying out, the usual walker is your person
   const me = evMe;
-  objs.push([me.x + me.y + .02, () => drawMe(me, now)]);
+  if (evAct && evAct.t0) { const r = actPose(now); if (r) { if (!r.hide) objs.push([r.d, () => drawKidPose(r, now)]); if (r.ball) objs.push([r.d + .01, () => { circ(r.ball[0], r.ball[1], 2.4, C('#ef6c2f')); }]); } }
+  else objs.push([me.x + me.y + .02, () => drawMe(me, now)]);
   if (owns('robot')) objs.push([me.rob.x + me.rob.y + .02, () => drawRobot(me.rob, now)]);
 }
 function drawMe(me, now){
