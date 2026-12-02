@@ -9863,6 +9863,7 @@ window.__evInside = n => goInside(n);
 window.__evBldXY = n => { const b = S.map.bld[n]; if (!b) return null; const [w, d] = bldSize(n), r = cv.getBoundingClientRect(), s = toScreen(P(b[0] + w / 2, b[1] + d / 2, (BLD[n] && BLD[n].h) || 40)); return [r.left + s[0], r.top + s[1]]; };
 window.__evMe = () => { if (!evMe) return null; const r = cv.getBoundingClientRect(), s = toScreen(P(evMe.rob.x, evMe.rob.y, 6)), m = toScreen(P(evMe.x, evMe.y, 6)); return {me: [evMe.x, evMe.y], rob: [evMe.rob.x, evMe.rob.y], robScreen: [r.left + s[0], r.top + s[1]], meScreen: [r.left + m[0], r.top + m[1]], task: evMe.rob.task}; };
 window.__evHider = () => { if (!hsVisit || !hsVisit.pos) return null; const r = cv.getBoundingClientRect(), [x, y] = toScreen(P(hsVisit.pos.x, hsVisit.pos.y)); return [r.left + x, r.top + y - 8 * SC]; };
+window.__evVisit = () => startVisit(JSON.parse(JSON.stringify(S)), {familyUid: "f", townUid: "t", townName: "Test Town", who: "friend@example.com"});
 window.__evPeek = () => { const r = cv.getBoundingClientRect(); return hidesHere().map(h => { const [x, y] = h.bld === 'drag' ? toScreen(P(h.x, h.y, 8)) : toScreen(peekPos(h)); return [r.left + x, r.top + y]; }); };   // lets automated tests read the game
 function gmOpen(o){
   gm = Object.assign({t: 0, last: 0, over: false, pops: []}, o);
@@ -10274,7 +10275,7 @@ function startVisit(town, info){
   const mh = (S.map.bld && S.map.bld.myhouse) || [6, 6];
   hsVisit.pos = {x: mh[0] + 2.4, y: mh[1] + .5};
   $('evHsBar').hidden = false;
-  $('evHsBar').innerHTML = `<span>🙈 You're in <b>${esc(info.townName)}</b>. Drag your little person to a sneaky spot.</span><button type="button" id="evHsDone" class="go">✅ Done hiding</button><button type="button" id="evHsCancel">Cancel</button>`;
+  $('evHsBar').innerHTML = `<span>🙈 You're in <b>${esc(info.townName)}</b>. Tap anywhere to walk there, then find a sneaky spot.</span><button type="button" id="evHsDone" class="go">✅ Done hiding</button><button type="button" id="evHsCancel">Cancel</button>`;
   $('evHsCancel').onclick = () => endVisit();
   $('evHsDone').onclick = () => { const p = hsVisit && hsVisit.pos; if (p) saveHide({x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100, bld: 'drag'}); };
 }
@@ -10311,7 +10312,7 @@ function drawTiny(p, now, mode){
   const show = 'all'; void covered;
   if (show === 'all') {
     ctx.fillStyle = '#0000002a'; ctx.beginPath(); ctx.ellipse(0, 0, 4, 1.6, 0, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#3a4a6a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-1.2, -4); ctx.lineTo(-1.6, 0); ctx.moveTo(1.2, -4); ctx.lineTo(1.6, 0); ctx.stroke();
+    const sw = p.moving ? Math.sin(p.ph || 0) * 1.8 : 0; ctx.strokeStyle = '#3a4a6a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-1.2, -4); ctx.lineTo(-1.6 + sw, 0); ctx.moveTo(1.2, -4); ctx.lineTo(1.6 - sw, 0); ctx.stroke();
     ctx.fillStyle = '#e5487f'; ctx.fillRect(-2.4, -8.5, 4.8, 5);
   }
   ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(0, -10.5, 2.4, 0, 7); ctx.fill();
@@ -10328,7 +10329,7 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => {
   if (!hsDrag || !hsVisit) return;
   const [x, y] = localXY(e), w = screenToWorldTile(x, y + 6 * SC);
-  if (onLand(w)) hsVisit.pos = w;
+  if (onLand(w)) { hsVisit.pos = w; hsVisit.target = null; }
   e.stopImmediatePropagation(); e.preventDefault();
 }, true);
 cv.addEventListener('pointerup', e => { if (!hsDrag) return; hsDrag = false; down = null; e.stopImmediatePropagation(); }, true);
@@ -10343,7 +10344,7 @@ function peekPos(h){   // world point of the peeking head, at the edge of what t
   const c = P(h.x + .5, h.y + .5); return [c[0] + side * 15, c[1] - 30];
 }
 function hsTap(x, y){
-  if (hsVisit) { const w = screenToWorldTile(x, y); if (onLand(w)) hsVisit.pos = w; return true; }
+  if (hsVisit) { const w = screenToWorldTile(x, y + 6 * SC); if (onLand(w)) { hsVisit.target = w; hsVisit.tapAt = performance.now(); } return true; }
   for (const h of hidesHere()) {
     const [sx, sy] = h.bld === 'drag' ? toScreen(P(h.x, h.y, 8)) : toScreen(peekPos(h));
     if (Math.hypot(sx - x, sy - y) < (h.bld === 'drag' ? Math.max(18, 12 * SC) : Math.max(28, 22 * SC))) { foundHider(h); return true; }
@@ -10392,7 +10393,17 @@ function drawPeeker(h, now, full){
   ctx.restore();
 }
 function drawHs(now){
-  if (hsVisit) { if (hsVisit.pos) drawTiny(hsVisit.pos, now, 'drag'); return; }
+  if (hsVisit) {
+    const v = hsVisit, p = v.pos, dt = Math.min(.05, v.lastT ? (now - v.lastT) / 1000 : 0); v.lastT = now;
+    if (p && v.target && !hsDrag) {
+      const dx = v.target.x - p.x, dy = v.target.y - p.y, d = Math.hypot(dx, dy), s = Math.min(d, 2.6 * dt);
+      if (d < .03) { v.target = null; p.moving = false; }
+      else { const n = {x: p.x + dx / d * s, y: p.y + dy / d * s}; if (onLand(n)) { p.x = n.x; p.y = n.y; p.moving = true; p.ph = (p.ph || 0) + dt * 14; } else { v.target = null; p.moving = false; } }
+    } else if (p) p.moving = false;
+    if (v.target && now - (v.tapAt || 0) < 600) { const [tx, ty] = P(v.target.x, v.target.y), k = (now - v.tapAt) / 600; ctx.strokeStyle = `rgba(244,180,0,${1 - k})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(tx, ty, 4 + k * 10, (4 + k * 10) * .5, 0, 0, 7); ctx.stroke(); }
+    if (p) drawTiny(p, now, 'drag');
+    return;
+  }
   for (const h of hidesHere()) { if (h.bld === 'drag') drawTiny(h, now, 'seek'); else drawPeeker(h, now, false); }
   if (hsShow && hsShow.found) { if (now > hsShow.until) hsShow = null; else if (hsShow.h.bld === 'drag') drawTiny(hsShow.h, now, 'found'); else drawPeeker(hsShow.h, now, true); }
 }
