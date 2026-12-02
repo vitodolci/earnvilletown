@@ -6544,12 +6544,13 @@ const PICKS = {road: ROADS, trees: TREES, play: PLAYS, fun: FUN_PICK, animals: A
 const lastFunVar = [-1, -1, -1, -1, -1], lastPlayVar = [-1, -1, -1, -1, -1], lastTreeVar = [-1, -1, -1, -1, -1];
 const TOOL_UNDO = {road:'changing roads', trees:'changing trees', play:'building a playground', fun:'adding fun stuff', animals:'adding animals', fence:'building fences', land:'adding land', bulldoze:'bulldozing'};
 const playName = key => { const v = S.map.play[key]; return isDrop(v) ? DROPS[dropKind(v)].name.toLowerCase() : isFun(v) ? funName(v).toLowerCase() : 'playground'; };
-const itemName = it => it.type === 'animal' ? ANIMALS[it.a.k].name.toLowerCase() : it.type === 'home' ? 'house' : it.type === 'biz' ? (S.biz[it.i] && S.biz[it.i].civ ? 'building' : 'business') : it.type === 'play' ? playName(it.key) : BLD[it.name].name;
+const itemName = it => it.type === 'job' ? (JOB_PLACES[it.id] || 'job building').toLowerCase() : it.type === 'animal' ? ANIMALS[it.a.k].name.toLowerCase() : it.type === 'home' ? 'house' : it.type === 'biz' ? (S.biz[it.i] && S.biz[it.i].civ ? 'building' : 'business') : it.type === 'play' ? playName(it.key) : BLD[it.name].name;
 const theName = it => it.type === 'bld' && it.name === 'myhouse' ? 'your house' : 'the ' + itemName(it);
 function sameItem(o, it){
   if (!o || o.type !== it.type) return false;
   if (it.type === 'home' || it.type === 'biz') return o.i === it.i;
   if (it.type === 'bld') return o.name === it.name;
+  if (it.type === 'job') return o.id === it.id;
   return o.key === it.key;
 }
 function footprint(it, x, y){
@@ -6573,6 +6574,7 @@ function tryPlace(it, x, y){
   if (it.type === 'home') { const h = S.homes[it.i]; h.x = x; h.y = y; }
   else if (it.type === 'biz') { const b = S.biz[it.i]; b.x = x; b.y = y; }
   else if (it.type === 'bld') S.map.bld[it.name] = [x, y];
+  else if (it.type === 'job') { S.jobPlaces = S.jobPlaces || {}; S.jobPlaces[it.id] = [x, y]; }
   else { const v = S.map.play[it.key]; delete S.map.play[it.key]; S.map.play[K(x, y)] = v; }
   buildOcc();
   return true;
@@ -6774,7 +6776,7 @@ function kidMoveTap(x, y, picked){
       if (an) { held = {type:'animal', a:an}; animalSound(an.k); kidHint(); return; }
       toast('Tap a house, building, playground or animal to pick it up.'); return;
     }
-    held = o; selected = o.type === 'play' ? null : o; renderInfo(); kidHint(); return;
+    held = o; selected = o.type === 'play' || o.type === 'job' ? null : o; renderInfo(); kidHint(); return;
   }
   if (held.type === 'animal') {
     const a = held.a;
@@ -7780,7 +7782,7 @@ function pick(sx, sy){
   for (let z = 0; z <= 170; z += 5) {
     const [x, y] = tileAt(sx, sy + z * SC);
     const o = occ[K(x, y)];
-    if (!o || (o.type === 'job' && buildOpen)) continue;
+    if (!o || (o.type === 'job' && buildOpen && tool !== 'move')) continue;   // job buildings can be moved with Move
     const hgt = o.type === 'home' ? homeTop(S.homes[o.i]) : o.type === 'biz' ? 26 + ((S.biz[o.i] && S.biz[o.i].size) || 1) * 17 : o.type === 'play' ? (isFun(S.map.play[o.key]) || isDrop(S.map.play[o.key]) ? 48 : 24) : o.type === 'job' ? 44 : BLD[o.name].h;
     if (z <= hgt) best = o;
   }
