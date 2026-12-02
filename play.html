@@ -11713,7 +11713,7 @@ const KART_BTNS = [{k: 'left', x: 20, y: 498, w: 92, h: 88, e: '◀'}, {k: 'righ
 function kartStart(){
   const path = kartPath(), N = path.length, HW = 44;
   const a0 = Math.atan2(path[2][1] - path[0][1], path[2][0] - path[0][0]);
-  gmOpen({title: '🏎️ Go-Kart Race', help: 'Steer with ◀ ▶ and drive with ▲ (▼ to brake). Keyboard arrows work too. Stay on the road: grass slows you down!',
+  gmOpen({title: '🏎️ Go-Kart Race', help: 'Steer with ◀ ▶ and drive with ▲ (▼ to brake). Drive past all 3 🚩 flags, then cross the finish line to count a lap. Grass slows you down!',
     kx: path[N - 6][0], ky: path[N - 6][1], ka: a0, kv: 0, idx: N - 6, lap: 0, laps: 3, quarters: {}, held: {}, keys: {}, count: 3.5, ready: false, race: 0, lapT: 0, laps_t: [], dust: [], done: false, onGrass: false,
     nearest(){ let best = this.idx, bd = 1e9; for (let d = -30; d <= 30; d++) { const i = (this.idx + d + N) % N, p = path[i], dd = (p[0] - this.kx) ** 2 + (p[1] - this.ky) ** 2; if (dd < bd) { bd = dd; best = i; } } return [best, Math.sqrt(bd)]; },
     press(k){ return Object.values(this.held).includes(k) || this.keys[k]; },
@@ -11723,22 +11723,24 @@ function kartStart(){
       if (this.done) return;
       this.race += dt;
       const up = this.press('up'), down = this.press('down'), L = this.press('left'), R = this.press('right');
-      const [i] = this.nearest(); let gd = 1e9; for (const q of path) { const d2 = (q[0] - this.kx) ** 2 + (q[1] - this.ky) ** 2; if (d2 < gd) gd = d2; }
-      this.onGrass = Math.sqrt(gd) > HW + 4;
-      const max = this.onGrass ? 75 : 480;
-      if (up) this.kv += (this.onGrass ? 160 : 440) * dt; else if (down) this.kv -= 560 * dt; else this.kv -= Math.sign(this.kv) * Math.min(Math.abs(this.kv), 200 * dt);
+      let [i, wd] = this.nearest(), gd = 1e9, gi = i; path.forEach((q, k) => { const d2 = (q[0] - this.kx) ** 2 + (q[1] - this.ky) ** 2; if (d2 < gd) { gd = d2; gi = k; } });
+      gd = Math.sqrt(gd); this.onGrass = gd > HW + 4;
+      if (wd > HW + 4 && !this.onGrass) i = gi;   // lost track (after a spin or a trip on the grass): find your spot on the road again
+      const max = this.onGrass ? 70 : 432;
+      if (up) this.kv += (this.onGrass ? 150 : 396) * dt; else if (down) this.kv -= 560 * dt; else this.kv -= Math.sign(this.kv) * Math.min(Math.abs(this.kv), 200 * dt);
       if (this.onGrass && this.kv > max) this.kv -= (this.kv - max) * Math.min(1, 5 * dt) + 120 * dt;   // grass grabs the wheels
-      this.kv = Math.max(-110, Math.min(480, this.kv));
+      this.kv = Math.max(-110, Math.min(432, this.kv));
       const steer = (R ? 1 : 0) - (L ? 1 : 0); this.ka += steer * 3.3 * dt * Math.max(-1, Math.min(1, this.kv / 160));
       if (this.onGrass && Math.abs(this.kv) > 20) this.ka += (Math.random() - .5) * .06;
       this.kx = Math.max(12, Math.min(948, this.kx + Math.cos(this.ka) * this.kv * dt)); this.ky = Math.max(12, Math.min(588, this.ky + Math.sin(this.ka) * this.kv * dt));
       if (this.onGrass && Math.abs(this.kv) > 30 && Math.random() < .5) this.dust.push({x: this.kx, y: this.ky, l: .6});
       this.dust = this.dust.filter(d => (d.l -= dt) > 0);
       const q = Math.floor(i / N * 4); if (q > 0) this.quarters[q] = 1;
+      if (this.idx > N * .85 && i < N * .15 && !(this.quarters[1] && this.quarters[2] && this.quarters[3]) && this.lapT !== this.race && Object.keys(this.quarters).length) { gmPop(480, 120, '🚩 Drive past all 3 flags for a lap!', '#d9381e'); this.quarters = {}; }
       if (this.idx > N * .85 && i < N * .15 && this.quarters[1] && this.quarters[2] && this.quarters[3]) {
         this.lap++; this.quarters = {}; this.laps_t.push(this.race - this.lapT); this.lapT = this.race;
         if (this.lap >= this.laps) { this.done = true; playSound('stars'); setTimeout(() => { if (gm) this.over = true; }, 1300); }
-        else { gmPop(480, 260, `Lap ${this.lap + 1}!`, '#1f7a55'); playSound('jar'); }
+        else { gmPop(480, 120, `Lap ${this.lap + 1}!`, '#1f7a55'); playSound('jar'); }
       }
       this.idx = i;
       gmStats(`Lap <b>${Math.min(this.lap + 1, this.laps)}</b> of ${this.laps} · ⏱ <b>${this.race.toFixed(1)}</b> s${S.kartBest2 ? ` · Best <b>${S.kartBest2.toFixed(1)}</b> s` : ''}`);
@@ -11760,6 +11762,7 @@ function kartStart(){
       c.font = '30px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#000';
       for (const [tx, ty] of [[470, 175], [530, 365], [250, 290], [930, 420], [40, 60], [930, 40]]) c.fillText('🌳', tx, ty);
       for (const d of this.dust) { c.globalAlpha = d.l; c.fillStyle = '#b08a5a'; c.beginPath(); c.arc(d.x, d.y, 8 * (1 - d.l) + 3, 0, 7); c.fill(); c.globalAlpha = 1; }
+      for (let q = 1; q <= 3; q++) { const fp = path[Math.floor(N * q / 4)]; const got = this.quarters[q]; c.font = '30px sans-serif'; c.fillStyle = '#000'; c.globalAlpha = got ? 1 : .85; c.fillText(got ? '✅' : '🚩', fp[0], fp[1] + 10); c.globalAlpha = 1; }
       // kart
       c.save(); c.translate(this.kx, this.ky); c.rotate(this.ka);
       c.fillStyle = '#2b2b2b'; for (const [wx, wy] of [[-13, -12], [7, -12], [-13, 8], [7, 8]]) c.fillRect(wx, wy, 8, 4);
