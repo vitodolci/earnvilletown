@@ -125,7 +125,9 @@ body.nosb .hudmenu,body.nosb .hud{scroll-margin-top:env(safe-area-inset-top,0px)
   .hc small{display:block;color:#fff!important;background:var(--hcc);padding:4px 10px;letter-spacing:.06em}
   .hc b{display:block;padding:3px 12px 6px;color:#1f3550!important}
 }
-.hc-church{--hcc:#7a4fa3}.hc-tax{--hcc:#5a6b80}.hc-spend{--hcc:#e5487f}.hc-save{--hcc:#2f6fd0}.hc-inv{--hcc:#1f9a8a}.hc-worth{--hcc:#1f3550}.hc-how{--hcc:#e08a00;min-width:0}.hc-how b{text-align:center;font-size:18px!important;line-height:1.2;height:1.2em;display:flex!important;align-items:center;justify-content:center;box-sizing:content-box}
+.hc-church{--hcc:#7a4fa3}.hc-tax{--hcc:#5a6b80}.hc-spend{--hcc:#e5487f}.hc-save{--hcc:#2f6fd0}.hc-inv{--hcc:#1f9a8a}.hc-worth{--hcc:#1f3550}.hc-hol{--hcc:#1f9a5a;cursor:default;text-align:center}.hc-hol b{white-space:nowrap}
+#hud .hudgrp{flex-wrap:nowrap}#hud .hc{min-width:0;flex:none}#hud .hc b{white-space:nowrap}
+@media (max-width:1300px){#hud .hc small{padding:4px 8px;font-size:9.5px;letter-spacing:.04em}#hud .hc b{padding:3px 9px 6px;font-size:17px}.hudlogo .game{font-size:22px}.hudlogo .logo{width:32px;height:32px}.hudlogo{padding:6px 12px 6px 8px}#hud{gap:6px}}.hc-hol[hidden]{display:none}.hc-how{--hcc:#e08a00;min-width:0}.hc-how b{text-align:center;font-size:18px!important;line-height:1.2;height:1.2em;display:flex!important;align-items:center;justify-content:center;box-sizing:content-box}
 @media (max-width:640px){.hc{border-top:4px solid var(--hcc)}}
 @media (max-width:640px){.hud{flex-wrap:wrap}.hudsp{display:none}.hc small{display:none}.hc b{font-size:14px}.hc b::before{content:attr(data-e) " "}.hudmenu{width:42px;height:42px;font-size:20px}}
 
@@ -1543,16 +1545,16 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <div class="hud" id="hud">
         <button type="button" id="hudMenu" class="hudmenu" aria-label="Menu">☰</button>
         <div class="hudlogo" aria-label="EarnVille"><span class="logo"><svg viewBox="0 0 28 28" width="22" height="22"><path d="M5 20l5.5-5.5 4 4L23 10" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.5 10H23v5.5" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="game"><span class="g1">Earn</span><span class="g2">Ville</span></span></div>
-        <div class="hudgrp">
-          <button type="button" class="hc hc-church" id="hcChurch" title="Church Account: build church things"><small>Church Account</small><b id="hChurch">$0</b></button>
-          <button type="button" class="hc hc-tax" id="hcTax" title="Tax Account: build town things"><small>Tax Account</small><b id="hTax">$0</b></button>
-        </div>
         <button type="button" id="hudHow" class="hc hc-how" aria-label="How to Play"><small>How to Play</small><b>📖</b></button>
+        <div class="hudsp"></div>
+        <div class="hc hc-hol" id="hcHol" hidden><small id="hHolName">Holiday</small><b id="hHol"></b></div>
         <div class="hudsp"></div>
         <div class="hudgrp">
           <button type="button" class="hc hc-spend" id="hcSpend"><small>Checking</small><b id="hSpend">$0</b></button>
           <button type="button" class="hc hc-save" id="hcSave"><small>Savings</small><b id="hSave">$0</b></button>
           <button type="button" class="hc hc-inv" id="hcInv"><small>Investments</small><b id="hInv">$0</b></button>
+          <button type="button" class="hc hc-church" id="hcChurch" title="Church Account: build church things"><small>Church</small><b id="hChurch">$0</b></button>
+          <button type="button" class="hc hc-tax" id="hcTax" title="Tax Account: build town things"><small>Tax</small><b id="hTax">$0</b></button>
           <button type="button" class="hc hc-worth" id="hcWorth"><small>Statement</small><b id="hWorth">📄 View</b></button>
         </div>
       </div>
@@ -3416,6 +3418,12 @@ function drawHolidaySky(dt, now){
 }
 /* A banner at the top of the map counting down to the holiday. */
 function drawHolidayBanner(){
+  { const box = $('hcHol'); if (box) { let show = false;
+      if (HOL.id && HOL.info && HOL.w >= .02) { const H = HOLIDAYS[HOL.id], td = gameToday(S); td.setHours(12, 0, 0); const days = Math.round((HOL.info.d - td) / 864e5), nm = H.name.charAt(0).toUpperCase() + H.name.slice(1);
+        const t1 = nm.length > 14 ? 'Holiday' : nm, t2 = days <= 0 ? `${H.emoji} Today!` : days === 1 ? `${H.emoji} Tomorrow` : `${H.emoji} ${days} days`;
+        if ($('hHolName').textContent !== t1) $('hHolName').textContent = t1; if ($('hHol').textContent !== t2) $('hHol').textContent = t2; box.title = days <= 0 ? H.happy : `${nm} is in ${days} days`; show = true; }
+      if (box.hidden === show) box.hidden = !show; }
+    return; }   // the countdown lives in the top bar now
   if (!HOL.id || !HOL.info || HOL.w < .02) return;
   // count down from today's real date
   const H = HOLIDAYS[HOL.id], td = gameToday(S); td.setHours(12, 0, 0);
