@@ -8719,7 +8719,7 @@ const CIVIC_ITEMS = {
     CIV('City Library','📖','book'), CIV('Police Headquarters','👮','police'), CIV('Fire Headquarters','🧯','fire'), CIV('Seaport','🚢','boat'), CIV('Zoo','🦁','pet'), CIV('Performing Arts Center','🎭','movie')
   ]
 };
-const civItemsFor = (k, i) => CIVIC_ITEMS[k].slice(i * 18, i * 18 + 10);   // 10 choices for each price
+const civItemsFor = (k, i) => CIVIC_ITEMS[k].slice(i * 18, i * 18 + 9);   // 9 choices for each price, one row
 let civPick = null;
 const CIV_NAME = {church: 'Church Giving', tax: 'Taxes'};
 const civLeft = k => r2(Math.max(0, (k === 'church' ? S.churchTotal : S.taxTotal) - (S[k + 'Spent'] || 0)));
