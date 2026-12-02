@@ -7777,6 +7777,26 @@ cv.addEventListener('pointerup', e => {
   down = null;
 });
 cv.addEventListener('pointercancel', () => { if (down && down.paint) endStroke(); down = null; });
+/* Two fingers: pinch to zoom, and drag to move the map. One finger works as before. */
+const touchPts = new Map(); let pinch = null;
+function pinchStart(){
+  const [a, b] = [...touchPts.values()];
+  pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2, z: cam.zoom, px: cam.px, py: cam.py};
+  if (down && down.paint) endStroke();
+  down = null;   // the first finger is no longer a tap
+}
+cv.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; touchPts.set(e.pointerId, localXY(e)); if (touchPts.size === 2) pinchStart(); }, true);
+cv.addEventListener('pointermove', e => {
+  if (!touchPts.has(e.pointerId)) return; touchPts.set(e.pointerId, localXY(e));
+  if (!pinch || touchPts.size < 2) return;
+  e.stopImmediatePropagation();
+  const [a, b] = [...touchPts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+  cam.zoom = pinch.z; cam.px = pinch.px; cam.py = pinch.py;
+  zoomBy(d / pinch.d, pinch.mx, pinch.my);
+  cam.px += mx - pinch.mx; cam.py += my - pinch.my;
+}, true);
+const pinchEnd = e => { touchPts.delete(e.pointerId); if (pinch) { if (touchPts.size < 2) { pinch = null; down = null; } e.stopImmediatePropagation(); } };
+cv.addEventListener('pointerup', pinchEnd, true); cv.addEventListener('pointercancel', pinchEnd, true);
 cv.addEventListener('wheel', e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.12 : 1 / 1.12, ...localXY(e)); }, {passive:false});
 function zoomBy(f, ax = cw / 2, ay = ch / 2){
   const nz = Math.max(.6, Math.min(5, cam.zoom * f)); f = nz / cam.zoom;
@@ -11173,6 +11193,7 @@ function evTap(x, y){
   if (['bike', 'scooter', 'skate'].some(owns)) { const [mx, my] = toScreen(P(evMe.x, evMe.y, 8)); if (Math.hypot(mx - x, my - y) < Math.max(20, 12 * SC)) { openRides(); return true; } }
   const o = pick(x, y);
   if (o && o.type === 'play' && S.map.play[o.key] != null) { actGo(o.key); return true; }
+  if (o && o.type === 'bld' && o.name === 'park' && S.map.bld.park) { actGoPark(); return true; }
   if (evAct) actEnd();
   if (!o) townPoke(x, y);
   let tx, ty;
@@ -11251,18 +11272,47 @@ function actGo(key){
   toast(`🏃 Off to ${ACT_GO[kind] || 'play'}!`, 'good');
 }
 let actHome = null, actHomeT = 0;
+function actGoPark(){
+  const [x, y] = S.map.bld.park, W = bldSize('park')[0];
+  if (evAct && evAct.park && evAct.t0) return;
+  actEnd();
+  evAct = {key: 'park', park: true, W, x, y, kind: 'park', t0: 0, dur: W > 2 ? 15000 : 10000, said: {}};
+  evMe.tx = x + W / 2; evMe.ty = y + 2.15; playSound('tap');
+  const a = evAct, begin = () => { if (evAct !== a) return; a.t0 = performance.now(); const home = actHome || {z: cam.zoom, px: cam.px, py: cam.py}; actHome = home; clearTimeout(actHomeT); focusOn(x + W / 2, y + 1, Math.max(home.z, W > 2 ? 1.9 : 2.6)); a.cam = home; };
+  evMe.arrive = begin;
+  if (Math.hypot(evMe.tx - evMe.x, evMe.ty - evMe.y) < .05) begin();
+  toast('🏃 Off to the park!', 'good');
+}
 function actEnd(){ const a = evAct; evAct = null; if (a && a.cam) { focusBack(a.cam); clearTimeout(actHomeT); actHomeT = setTimeout(() => { actHome = null; }, 650); } }
 function actSay(a, id, txt, col, u, w, z){ if (a.said[id]) return; a.said[id] = 1; funFx.push({k: 'txt', x: a.x + (u == null ? .5 : u), y: a.y + (w == null ? .5 : w), z: z == null ? 34 : z, t: txt, col: col || '#1f3550', t0: performance.now(), life: 1700}); }
 function actOnce(a, id, fn){ if (a.said[id]) return; a.said[id] = 1; fn(); }
 const aLerp = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k));
 function actPose(now){
   const a = evAct, x = a.x, y = a.y, t = (now - a.t0) / 1000, T = a.dur / 1000;
-  if (S.map.play[a.key] !== a.v) { actEnd(); return null; }
-  if (t > T) { actEnd(); evMe.x = x + .5; evMe.y = y + 1.15; evMe.tx = evMe.x; evMe.ty = evMe.y; return null; }
+  if (!a.park && S.map.play[a.key] !== a.v) { actEnd(); return null; }
+  if (a.park && !(S.map.bld.park && S.map.bld.park[0] === x && S.map.bld.park[1] === y)) { actEnd(); return null; }
+  if (t > T) { actEnd(); if (a.park) { evMe.x = x + a.W / 2; evMe.y = y + 2.15; evMe.tx = evMe.x; evMe.ty = evMe.y; return null; } evMe.x = x + .5; evMe.y = y + 1.15; evMe.tx = evMe.x; evMe.ty = evMe.y; return null; }
   let u = .5, w = 1.15, z = 0, rot = 0, sit = false, arms = '', hide = false, swim = false, hold = '', dx = 0, dy = 0, ball = null, front = true;
   const walk = (u0, w0, u1, w1, k) => { u = aLerp(u0, u1, k); w = aLerp(w0, w1, k); };
   const k = a.kind;
-  if (k === 'p0') {          // climb the ladder, slide down, then swing
+  if (k === 'park' && a.W > 2) {   // the big park: swings, then the slide, then say hi to the ducks
+    const W = a.W; front = false;
+    if (t < 1.2) walk(W / 2, 2.15, 1.0, 1.75, t / 1.2);
+    else if (t < 5) { const q = t - 1.2, ph = Math.sin(q * 3.2) * Math.min(1, q / 1.2); u = 1.0; w = 1.55; z = 7; sit = true; dx = ph * 7; dy = -Math.abs(ph) * 2; rot = ph * .35; actSay(a, 's', '😄 Swinging!', '#2f6fd0', 1.0, 1.55, 34); }
+    else if (t < 6.6) walk(1.0, 1.75, 3.62, 1.68, (t - 5) / 1.6);
+    else if (t < 7.6) { u = 3.62; w = 1.58; z = aLerp(0, 16, (t - 6.6) / 1.0); }
+    else if (t < 8.6) { const q = (t - 7.6); u = aLerp(3.62, 3.95, q); w = aLerp(1.58, 1.9, q); z = aLerp(16, 0, q); sit = true; rot = -.25; actSay(a, 'w', '🛝 Wheee!', '#e5487f', 3.75, 1.55, 34); }
+    else if (t < 10.4) walk(3.95, 1.9, 2.5, 1.62, (t - 8.6) / 1.8);
+    else if (t < 13.5) { u = 2.5; w = 1.62; arms = Math.sin(t * 4) > 0 ? 'up' : ''; actSay(a, 'd', '🦆 Hi, ducks!', '#1f9a8a', 2.5, 1.2, 26);
+      actOnce(a, 'r', () => { const n = performance.now(); for (let i = 0; i < 10; i++) funFx.push({k: 'drop', x: x + 2.5, y: y + 1.05, z: 1, vx: (Math.random() - .5) * .8, vy: (Math.random() - .5) * .5, vz: 20 + Math.random() * 20, t0: n + 400, life: 1100}); }); }
+    else walk(2.5, 1.62, W / 2, 2.15, (t - 13.5) / 1.5);
+  } else if (k === 'park') {      // the small park: skip around the pond and wave at the ducks
+    const W = a.W; front = false;
+    if (t < 1) walk(W / 2, 2.15, .4, 1.6, t);
+    else if (t < 7) { const an = (t - 1) * 1.05 + Math.PI * .75; u = 1 + Math.cos(an) * .78; w = 1 + Math.sin(an) * .66; z = Math.abs(Math.sin(t * 7)) * 3; actSay(a, 's', '🌳 I love the park!', '#1f9a5a', 1, 1, 34); if (t > 3.5) actSay(a, 'd', '🦆 Hi, ducks!', '#1f9a8a', 1, 1, 26); }
+    else if (t < 8.5) { u = 1; w = 1.8; arms = 'up'; z = Math.abs(Math.sin(t * 6)) * 5; }
+    else walk(1, 1.8, W / 2, 2.15, (t - 8.5) / 1.5);
+  } else if (k === 'p0') {          // climb the ladder, slide down, then swing
     if (t < 1.2) { walk(.5, 1.15, .3, .4, t / .5); z = t < .5 ? 0 : aLerp(0, 16, (t - .5) / .7); }
     else if (t < 2.4) { const q = (t - 1.2) / 1.2; walk(.3, .4, .78, .78, q); z = aLerp(16, 0, q); sit = true; rot = -.25; actSay(a, 'w', '🛝 Wheee!', '#e5487f'); }
     else if (t < 2.9) walk(.78, .78, .7, .3, (t - 2.4) / .5);
