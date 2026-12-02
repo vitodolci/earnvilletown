@@ -10891,6 +10891,22 @@ document.body.classList.add('nosb');
   // the budget moves into the Pay Out panel
   const bud = document.querySelector('.c-budget'); if (bud) $('payHolder').appendChild(bud);
 })();
+/* Tester money: only shows for the owner's account */
+(function(){
+  const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'evTestMoney'; btn.hidden = true;
+  btn.style.cssText = 'margin:10px 14px;padding:12px;border-radius:14px;border:2px dashed #e5487f;background:#fff4f8;color:#b0245a;font:600 15px Fredoka,Trebuchet MS,sans-serif;width:calc(100% - 28px)';
+  btn.textContent = '🧪 Tester: add $100 to Checking + Savings';
+  { const pn = document.querySelector('.panel'); pn.insertBefore(btn, pn.children[1] || null); }
+  const isOwner = () => { const u = meUser(); return !!(u && (u.email || '').toLowerCase() === 'vito@dolcigroup.com'); };
+  setInterval(() => { btn.hidden = !isOwner(); }, 1500);
+  btn.onclick = () => {
+    if (!isOwner() || hsVisit) return;
+    checkpoint('adding tester money');
+    S.spending = r2((S.spending || 0) + 100); S.savings = r2((S.savings || 0) + 100);
+    act('earned', 'Tester money (Checking)', 100); act('earned', 'Tester money (Savings)', 100);
+    toast('🧪 Added $100 to Checking and $100 to Savings. Have fun testing!', 'good'); afterChange(); closeDrawer();
+  };
+})();
 function openDrawer(){ document.body.classList.add('drawer'); $('drawerDim').hidden = false; }
 function closeDrawer(){ document.body.classList.remove('drawer'); $('drawerDim').hidden = true; }
 showPhone = function(which){
