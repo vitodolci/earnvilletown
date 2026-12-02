@@ -104,7 +104,7 @@ body.nosb .hudmenu,body.nosb .hud{scroll-margin-top:env(safe-area-inset-top,0px)
 .penv .nm .pct{display:block;font-size:11px;font-weight:700;opacity:.7;line-height:1.1;margin-top:1px}
 .hudhow{flex:none;align-self:center;height:44px;border:0;border-radius:22px;padding:0 16px;background:#fffffff2;box-shadow:0 4px 14px #0002;font:inherit;font-weight:800;font-size:15px;color:#1f3550;cursor:pointer;display:flex;align-items:center;gap:6px}.hudhow:active{transform:scale(.96)}
 @media (max-width:1300px){.hudhow span{display:none}.hudhow{width:44px;padding:0;justify-content:center;font-size:20px}}
-.hudlogo{flex:none;align-self:center;display:flex;align-items:center;gap:8px;background:#fffffff2;border-radius:14px;padding:6px 14px 6px 8px;box-shadow:0 4px 14px #0002;height:44px;box-sizing:border-box}.hudlogo .logo{width:32px;height:32px;border-radius:10px}.hudlogo .game{font-size:24px}
+.hudlogo{flex:none;align-self:stretch;display:flex;align-items:center;gap:10px;background:#fffffff2;border-radius:14px;padding:6px 16px 6px 10px;box-shadow:0 4px 14px #0002;box-sizing:border-box}.hudlogo .logo{width:38px;height:38px;border-radius:11px}.hudlogo .logo svg{width:26px;height:26px}.hudlogo .game{font-size:28px}
 @media (max-width:1100px){.hudlogo .game{display:none}.hudlogo{padding:6px}}@media (max-width:640px){.hudlogo{display:none}}
 .hudmenu{width:50px;height:50px;border:0;border-radius:50%;background:#fffffff2;box-shadow:0 4px 14px #0002;font-size:24px;cursor:pointer;flex:none}
 .hc{border:0;text-align:left;font-family:inherit;cursor:pointer;background:#fffffff2;border-radius:14px;padding:5px 11px;box-shadow:0 4px 14px #0002;display:flex;flex-direction:column;min-width:92px}
@@ -617,6 +617,7 @@ body.evvisit .hstab{display:none}
 .hiderpic{display:block;margin:0 auto 6px;border-radius:18px}.hstab .hiderpic{display:inline-block;vertical-align:middle;margin:-8px 4px -8px -8px;border-radius:50%;background:#fff}.hstab .hstime{font-variant-numeric:tabular-nums}
 .chaltab{background:#e5487f;box-shadow:0 6px 18px rgba(150,30,80,.35)}.chaltab span{color:#e5487f}.chaltab.two{top:calc(var(--hudh,84px) + 56px)}
 .challist{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;max-height:46vh;overflow:auto}.challist button{border:2px solid #e2d6f3;background:#f6f0ff;border-radius:14px;padding:12px;font:inherit;font-weight:800;font-size:16px;color:#4a2a7a;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px}.challist small{font-weight:600;font-size:12px;color:#7a6a99}
+#townDlg[data-only="towns"] .tsec-bk{display:none}#townDlg[data-only="backup"] .tsec-this,#townDlg[data-only="backup"] .tsec-open,#townDlg[data-only="backup"] .tsec-new{display:none}#townDlg[data-only="backup"] .tsec-bk>h3{display:none}
 .menusheet{max-width:640px}.menugrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
 .menugrid button{border:2px solid #e3e9f0;background:#fff;border-radius:16px;padding:14px;text-align:left;font:inherit;cursor:pointer;display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center}
 .menugrid button span{grid-row:1/3;font-size:32px;text-align:center}.menugrid button b{font-size:17px;color:#1f3550}.menugrid button small{font-size:12.5px;color:#6a7a8a;font-weight:600}
@@ -9487,6 +9488,7 @@ async function initBackup(){
 /* ---------- Towns dialog ---------- */
 function openDlg(){
   if (KIDS) return;
+  townDlgOnly('towns');
   $('renameInput').value = S.name;
   $('personSel').value = S.person || 'boy';
   const t = today();
@@ -12676,6 +12678,12 @@ function firstMeDone(){
 }
 function openPay(){ closeDrawer(); if (buildOpen) setBuild(false); $('payHolder').hidden = true; $('payGear').classList.remove('on'); $('paySheet').hidden = false; ui(); }
 function closePay(){ $('paySheet').hidden = true; }
+/* My Towns and Back Up share one window: show only the part that was picked */
+function townDlgOnly(m){
+  const d = $('townDlg'); d.dataset.only = m;
+  $('dlgTitle').textContent = m === 'backup' ? '💾 Back Up & Restore' : '🏡 My Towns';
+  d.querySelector('.sheet').scrollTop = 0;
+}
 /* ☰ Menu: one clean window instead of the old side panel */
 function openMenu(){
   closeDrawer();
@@ -12688,13 +12696,13 @@ $('menuClose').onclick = () => { $('menuDlg').hidden = true; };
 $('menuDlg').addEventListener('click', e => { if (e.target === $('menuDlg')) $('menuDlg').hidden = true; });
 $('menuDlg').querySelectorAll('[data-menu]').forEach(b => b.onclick = () => {
   const k = b.dataset.menu; $('menuDlg').hidden = true;
-  if (k === 'towns') openDlg();
+  if (k === 'towns') { openDlg(); townDlgOnly('towns'); }
   else if (k === 'parents') $('grownBtn').click();
   else if (k === 'how') startTour();
   else if (k === 'undo') $('undoBtn').click();
   else if (k === 'stmt') openStatement();
   else if (k === 'hs') openHS();
-  else if (k === 'backup') { openDlg(); setTimeout(() => { const el = [...document.querySelectorAll('#townDlg h3, #townDlg h2, #townDlg .card-head')].find(h => /back up/i.test(h.textContent)); if (el) el.scrollIntoView({block: 'start', behavior: 'smooth'}); }, 150); }
+  else if (k === 'backup') { openDlg(); townDlgOnly('backup'); }
   else if (k === 'out') $('evOut').click();
 });
 $('drawerDim').onclick = closeDrawer;
