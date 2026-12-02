@@ -279,6 +279,7 @@ body:not(.evvisit) .evhsbar{top:64px}
 .evtb{margin-top:auto;border:0;border-radius:999px;padding:7px 8px;width:100%;font:800 14px inherit;font-family:inherit;color:#fff;background:#e5487f}.evtb.blue{background:#2f6fd0}.evtb.gray{background:#e9edf2;color:#5a6b7c}.evtb.green{background:#1f9a5a}
 .evneed{font-size:11px;font-weight:800;color:#b23f78}
 @media (max-width:620px){.evhero{flex-wrap:wrap;gap:10px}.evhero .e{font-size:44px}.evhero .t{flex:1 1 calc(100% - 60px)}.evhero h3{font-size:19px}.evherobtn{width:100%}.evpills{display:flex;margin:4px 0 0}.evrow{font-size:17px}}
+.evmowbar{position:fixed;left:50%;top:calc(var(--hudh,84px) + 8px);transform:translateX(-50%);z-index:20;display:flex;gap:14px;align-items:center;background:#1f3550;color:#fff;border-radius:999px;padding:8px 10px 8px 20px;font:600 18px Fredoka,Trebuchet MS,sans-serif;box-shadow:0 6px 18px #0004}.evmowbar[hidden]{display:none}.evmowbar button{border:0;border-radius:999px;background:#1f9a5a;color:#fff;font:800 16px inherit;font-family:inherit;padding:8px 16px}
 .evbook{background:#fffaf0;border:2px solid #ead9b8;border-radius:16px;padding:18px 20px;margin-bottom:10px;min-height:150px}.evbook small{color:var(--muted);font-weight:700}.evbook h3{margin:6px 0 8px;font-size:22px}.evbook p{font-size:18px;line-height:1.45;margin:0}
 .evbearin{font:600 18px inherit;font-family:inherit;padding:12px;border:2px solid #dbe4ec;border-radius:12px;width:min(280px,100%);text-align:center}.evbearck{display:flex;gap:8px;justify-content:center;align-items:center;margin:12px 0;font-weight:700}.evbearck input{width:22px;height:22px}
 .evstickdone{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:30;border:0;border-radius:999px;padding:14px 26px;background:#1f9a5a;color:#fff;font:700 18px Fredoka,Trebuchet MS,sans-serif;box-shadow:0 6px 18px #0004}.evstickdone[hidden]{display:none}
@@ -9297,6 +9298,7 @@ ACT_ICON.job = '💼'; ACT_GROUP.job = 'Earned';
 /* ---------- The jobs ---------- */
 const JOBS = [
   {id: 'diner', e: '🍔', name: 'Diner', pay: '$1 a dish + tips', text: 'Be the waiter: carry food from the kitchen to hungry customers.'},
+  {id: 'mowtown', e: '🏡', name: 'Mow My Town', pay: '10¢ a patch + $1 bonus', text: 'Walk around your own town and mow the tall grass.'},
   {id: 'mow', e: '🌱', name: 'Lawn Mowing', pay: '$3 a lawn', text: 'Drag the mower over every bit of grass. Skip the flowers!'},
   {id: 'wash', e: '🚗', name: 'Car Wash', pay: '$2 a car + tips', text: 'Scrub the mud, rinse the soap and dry each car.'},
   {id: 'pizza', e: '🍕', name: 'Pizza Shop', pay: '$1.50 a pizza + tips', text: 'Make each order, bake it and box it up.'},
@@ -9356,7 +9358,7 @@ function startJob(id){
   const o = JOBS.find(x => x.id === id); if (!o) return;
   job = {id, o, i: 0, right: 0, pay: 0};
   $('evJobTitle').textContent = o.e + ' ' + o.name;
-  ({diner: dinerStart, mow: mowStart, wash: washStart, pizza: pizzaStart, quiz: quizStart, lemon: lemonStart, coins: coinsStart, park: parkStart, paper: paperStart})[id]();
+  ({mowtown: mowTownStart, diner: dinerStart, mow: mowStart, wash: washStart, pizza: pizzaStart, quiz: quizStart, lemon: lemonStart, coins: coinsStart, park: parkStart, paper: paperStart})[id]();
 }
 function jobDone(pay, line){
   const o = job.o; stopJob();
@@ -10052,6 +10054,7 @@ window.__evBldXY = n => { const b = S.map.bld[n]; if (!b) return null; const [w,
 window.__evMe = () => { if (!evMe) return null; const r = cv.getBoundingClientRect(), s = toScreen(P(evMe.rob.x, evMe.rob.y, 6)), m = toScreen(P(evMe.x, evMe.y, 6)); return {me: [evMe.x, evMe.y], rob: [evMe.rob.x, evMe.rob.y], robScreen: [r.left + s[0], r.top + s[1]], meScreen: [r.left + m[0], r.top + m[1]], task: evMe.rob.task}; };
 window.__evHider = () => { if (!hsVisit || !hsVisit.pos) return null; const r = cv.getBoundingClientRect(), [x, y] = toScreen(P(hsVisit.pos.x, hsVisit.pos.y)); return [r.left + x, r.top + y - 8 * SC]; };
 window.__evVisit = () => startVisit(JSON.parse(JSON.stringify(S)), {familyUid: "f", townUid: "t", townName: "Test Town", who: "friend@example.com"});
+window.__evMowNext = () => { if (!mowT || !mowT.tiles.size) return null; const k = [...mowT.tiles].sort((a, b) => { const [ax, ay] = unK(a), [bx, by] = unK(b); return Math.hypot(ax - evMe.x, ay - evMe.y) - Math.hypot(bx - evMe.x, by - evMe.y); })[0]; return window.__evTileXY(k); };
 window.__evStore = () => store;
 window.kartPath = () => kartPath();
 window.__evSetHider = (x, y) => { if (hsVisit) { hsVisit.pos = {x, y}; hsVisit.target = null; } };
@@ -10995,8 +10998,9 @@ function thBestSpot(){   // the free spot closest to My House, behind it first
   out.sort((a, b) => a[0] - b[0]);
   return out.length ? [out[0][1], out[0][2]] : null;
 }
-let hsMode = 'normal';   // 'none' = leave the hider out, 'top' = draw the hider over everything (both only for the 25% check)
+let hsMode = 'normal';   // (tall grass for Mow My Town is drawn from evMapObjs too)   // 'none' = leave the hider out, 'top' = draw the hider over everything (both only for the 25% check)
 function evMapObjs(objs, dt, now){
+  drawTufts(objs, now);
   if (hsVisit) { const p = hsVisit.pos; if (p && hsMode !== 'none' && hsMode !== 'top') objs.push([p.x + p.y + .02, () => drawTiny(p, now, 'hide')]); return; }
   for (const h of hidesHere()) if (h.bld === 'drag' && !(hsShow && hsShow.found && hsShow.h.id === h.id)) objs.push([h.x + h.y + .02, () => drawTiny(h, now, 'seek')]);
   if (!S || !S.map || !S.map.bld || !S.map.bld.myhouse) return;
@@ -12114,6 +12118,9 @@ function drawStickers(now){
 }
 /* things that go with you in town: kite, bear, cookie speed */
 function drawCompanions(me, now){
+  if (mowT) { const r = me.rob || {}, hx = r.hx == null ? .7 : r.hx, hy = r.hy == null ? .7 : r.hy, g = P(me.x + hx * .32, me.y + hy * .32, 0);
+    ctx.fillStyle = C('#d9381e'); ctx.fillRect(g[0] - 4, g[1] - 4, 8, 4); ctx.fillStyle = C('#2b2b2b'); ctx.fillRect(g[0] - 4, g[1], 2, 1.5); ctx.fillRect(g[0] + 2, g[1], 2, 1.5);
+    const h = P(me.x, me.y, 6); ctx.strokeStyle = C('#2b2b2b'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(g[0], g[1] - 3); ctx.lineTo(h[0], h[1]); ctx.stroke(); }
   if (owns('bear') && S.bearWalk !== false) { const [x, y] = P(me.x - .45, me.y + .35); ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText('🧸', x, y - 1 - (me.moving ? Math.abs(Math.sin(now / 120)) * 2 : 0)); }
   if (kiteOn && owns('kite')) {
     const [hx, hy] = P(me.x, me.y, 9), kx = hx + 26 + Math.sin(now / 700) * 6, ky = hy - 46 + Math.cos(now / 500) * 5;
@@ -12447,6 +12454,55 @@ function shopScene(){
   </svg>`;
 }
 
+
+/* 🏡 Mow My Town: tall grass grows on empty patches of your own town. Walk over it to mow. 10¢ a patch, +$1 bonus for all of it. */
+let mowT = null;
+function mowTownStart(){
+  buildOcc(); const M = S.map, free = [];
+  for (const k of Object.keys(M.land)) if (!occ[k] && !M.road[k] && !(M.lake && M.lake[k]) && !(M.fence && M.fence[k]) && !(M.trees && M.trees[k]) && !(M.play && M.play[k])) free.push(k);
+  if (free.length < 3) { toast('Your town has no empty grass to mow right now. Try the Lawn Mowing job instead!', 'warn'); return; }
+  for (let i = free.length - 1; i > 0; i--) { const j = rnd(0, i); [free[i], free[j]] = [free[j], free[i]]; }
+  const tiles = new Set(free.slice(0, 40));
+  job = {id: 'mowtown', o: {id: 'mowtown', name: 'Mow My Town', e: '🏡'}};
+  $('evJobDlg').hidden = true; if (inside) closeInside(); closePay(); closeDrawer(); if (buildOpen) setBuild(false);
+  evMeInit();
+  mowT = {tiles, total: tiles.size, cut: 0, left: 90};
+  let bar = $('evMowBar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'evMowBar'; bar.className = 'evmowbar'; document.body.appendChild(bar); }
+  bar.hidden = false;
+  const paint = () => { if (!mowT) return; bar.innerHTML = `<span>🌱 <b>${mowT.cut}</b> of ${mowT.total}</span><span>⏱ <b>${Math.ceil(mowT.left)}</b> s</span><span>💰 <b>${fmt(r2(mowT.cut * .1), true)}</b></span><button type="button" id="evMowDone">✓ Done</button>`; $('evMowDone').onclick = () => mowTownEnd(); };
+  paint();
+  toast('🌱 Tap the tall grass to walk there. Walk over it to mow it!', 'good');
+  jobTimer = setInterval(() => {
+    if (!mowT) return;
+    if (!job || job.id !== 'mowtown') { mowTownEnd(true); return; }
+    mowT.left -= .1;
+    const me = evMe, now = performance.now();
+    for (const k of [...mowT.tiles]) { const [x, y] = unK(k); if (Math.abs(me.x - (x + .5)) < .62 && Math.abs(me.y - (y + .5)) < .62) {
+      mowT.tiles.delete(k); mowT.cut++; playSound('tap');
+      for (let i = 0; i < 7; i++) funFx.push({k: 'leaf', x: x + .2 + Math.random() * .6, y: y + .2 + Math.random() * .6, z: 4 + Math.random() * 8, col: pickOf(['#3f9a3a', '#7cc864', '#2f7d2c']), t0: now + i * 30, life: 900});
+      funFx.push({k: 'txt', x: x + .5, y: y + .5, z: 14, t: '+10¢', col: '#1f7a55', t0: now, life: 900}); } }
+    paint();
+    if (mowT.left <= 0 || !mowT.tiles.size) mowTownEnd();
+  }, 100);
+}
+function mowTownEnd(quiet){
+  if (!mowT) return;
+  const m = mowT; mowT = null; const bar = $('evMowBar'); if (bar) bar.hidden = true;
+  if (quiet) return;
+  const all = m.cut >= m.total, pay = r2(m.cut * .1 + (all ? 1 : 0));
+  $('evJobDlg').hidden = false; $('evJobTitle').textContent = '🏡 Mow My Town';
+  jobDone(pay, `You mowed ${m.cut} of ${m.total} patches${all ? ' — the whole town! +$1.00 bonus' : ''}.`);
+}
+function drawTufts(objs, now){
+  if (!mowT) return;
+  for (const k of mowT.tiles) { const [x, y] = unK(k); objs.push([x + y + .3, () => {
+    for (const [u, w] of [[.3, .35], [.65, .3], [.5, .6], [.25, .7], [.75, .7]]) { const g = P(x + u, y + w, 0), sw = Math.sin(now / 400 + u * 9) * 1.2;
+      ctx.strokeStyle = C('#2f7d2c'); ctx.lineWidth = 1.3; ctx.beginPath();
+      for (const d of [-2.2, 0, 2.2]) { ctx.moveTo(g[0] + d, g[1]); ctx.lineTo(g[0] + d * 1.4 + sw, g[1] - 7); }
+      ctx.stroke(); }
+  }]); }
+}
 function start(data){
   store = (data && data.store) ? data.store : loadStore();
   prepareStore(); evPrep();
