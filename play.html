@@ -13100,7 +13100,7 @@ function smallButtons(){
   add('kite', '🪁', kiteOn ? 'Put my kite away' : 'Fly my kite', 'It flies over you in town');
   add('bear', '🧸', S.bearName ? `${esc(S.bearName)} the bear` : 'Name my teddy bear', S.bearWalk === false ? 'Take them for a walk' : 'Walking with you in town');
   add('paint', '🎨', 'Paint a picture', `${(S.paintings || []).length} on my wall`);
-  add('car', '🚗', 'Toy car race', S.carBest ? `Best: ${S.carBest.toFixed(1)} s` : 'Tap fast to win');
+  add('car', '🚗', 'Toy Car Drop', S.carRun ? `Best: ${S.carRun} of ${CAR_LVLS.length} levels` : 'Build a ramp run');
   add('yoyo', '🪀', 'Yo-yo tricks', S.yoyoBest ? `Best: ${S.yoyoBest} tricks` : 'Tap at the bottom');
   add('stickers', '🌟', 'Put stickers in town', `${stickersLeft()} left`);
   add('puzzle', '🧩', 'Do my puzzle', S.puzzleBest ? `Best: ${S.puzzleBest} moves` : '9 pieces');
@@ -13116,7 +13116,7 @@ function smallGo(id){
   else if (id === 'kite') { kiteOn = !kiteOn; closeInside(); toast(kiteOn ? '🪁 Your kite is up! Walk around town and watch it fly.' : 'You rolled up your kite.', 'good'); }
   else if (id === 'bear') bearOpen();
   else if (id === 'paint') funStart('paint', 'Paint a Picture', '🎨', paintStart);
-  else if (id === 'car') funStart('car', 'Toy Car Race', '🚗', carStart);
+  else if (id === 'car') funStart('car', 'Toy Car Drop', '🚗', carStart);
   else if (id === 'yoyo') funStart('yoyo', 'Yo-Yo Tricks', '🪀', yoyoStart);
   else if (id === 'stickers') { if (!stickersLeft()) { toast('You used all your stickers. Buy another pack at the Shopping Center!', 'warn'); return; } stickerMode = 1; closeInside(); stickBtn(); toast(`🌟 Tap anywhere in your town to stick a sticker. ${stickersLeft()} left!`, 'good'); }
   else if (PUZZLES[id]) funStart(id, PUZZLES[id].name, '🧩', () => puzzleStart(id));
@@ -13240,37 +13240,94 @@ function paintStart(){
     }});
 }
 
-/* 🚗 Toy car race: tap as fast as you can */
+/* 🚗 Toy Car Drop: the car starts on a high shelf. Put boards across the room so it rolls, drops and zig-zags down into the garage. */
+const CAR_LVLS = [
+  {gx: 870, walls: [], max: 4, tip: 'Tap the room to put a board down. Tap a board to flip it. Drag to move it. Then press GO!'},
+  {gx: 90, walls: [], max: 5, tip: 'The garage moved! Make the car zig-zag back the other way.'},
+  {gx: 520, walls: [[330, 300, 330, 600], [700, 300, 700, 600]], max: 6, tip: 'Two walls! Drop the car right between them.'},
+  {gx: 870, walls: [[520, 220, 720, 220], [420, 400, 420, 600]], max: 6, tip: 'Last one! Get around the shelf and over the wall.'}];
 function carStart(){
-  gmOpen({title: '🚗 Toy Car Race', help: 'Tap as fast as you can to make your car go! Beat the blue car to the finish.',
-    me: 0, them: 0, go: -3, fin: null, win: null,
+  const R = 15, START = [[30, 92], [210, 128]];
+  const g = {title: '🚗 Toy Car Drop', help: 'Tap to put boards down, tap a board to flip it, drag to move it. Press GO and watch the car roll down into the garage!',
+    lvl: 0, boards: [], car: null, run: false, msg: '', msgT: 0, drag: null, stuck: 0, tries: 0, done: false,
+    L(){ return CAR_LVLS[this.lvl]; },
+    segs(){ const out = [START]; for (const b of this.boards) { const dx = Math.cos(b.a) * 70, dy = Math.sin(b.a) * 70; out.push([[b.x - dx, b.y - dy], [b.x + dx, b.y + dy]]); }
+      for (const w of this.L().walls) out.push([[w[0], w[1]], [w[2], w[3]]]); return out; },
+    reset(){ this.car = {x: 50, y: 70, vx: 40, vy: 0, rot: 0}; this.run = false; this.stuck = 0; this.floorT = 0; },
+    say(t){ this.msg = t; this.msgT = 2.6; },
     step(dt){
-      if (this.go < 0) { this.go += dt; if (this.go >= 0) playSound('tap'); }
-      else if (this.win === null) {
-        this.them += dt * 72;
-        this.time = (this.time || 0) + dt;
-        if (this.me >= 800 || this.them >= 800) { this.win = this.me >= 800; this.fin = this.time; setTimeout(() => { if (gm) this.over = true; }, 1000); }
+      if (!this.car) this.reset();
+      this.msgT = Math.max(0, this.msgT - dt);
+      gmStats(`Level <b>${this.lvl + 1}</b> of ${CAR_LVLS.length} · 🪵 ${this.boards.length}/${this.L().max} boards`);
+      if (!this.run) return;
+      const c = this.car, segs = this.segs();
+      for (let k = 0; k < 5; k++) {
+        const h = dt / 5; c.vy += 900 * h; c.x += c.vx * h; c.y += c.vy * h;
+        for (const [a, b] of segs) {
+          const ex = b[0] - a[0], ey = b[1] - a[1], L2 = ex * ex + ey * ey, t = Math.max(0, Math.min(1, ((c.x - a[0]) * ex + (c.y - a[1]) * ey) / L2));
+          const px = a[0] + ex * t, py = a[1] + ey * t, dx = c.x - px, dy = c.y - py, d = Math.hypot(dx, dy);
+          if (d < R && d > .001) { const nx = dx / d, ny = dy / d; c.x = px + nx * R; c.y = py + ny * R; const vn = c.vx * nx + c.vy * ny; if (vn < 0) { c.vx -= 1.2 * vn * nx; c.vy -= 1.2 * vn * ny; } c.vx *= .998; c.vy *= .998; }
+        }
+        if (c.x < R) { c.x = R; c.vx = Math.abs(c.vx) * .5; } if (c.x > 960 - R) { c.x = 960 - R; c.vx = -Math.abs(c.vx) * .5; }
+        if (c.y > 560 - R) { c.y = 560 - R; if (c.vy > 0) c.vy = -c.vy * .25; c.vx *= .992; }   // the floor: it rolls along and slows down
       }
-      gmStats(this.go < 0 ? 'Get ready…' : `⏱ <b>${(this.time || 0).toFixed(1)}</b> s`);
+      c.rot = Math.atan2(c.vy, Math.abs(c.vx) + .01) * (c.vx < 0 ? -1 : 1);
+      this.stuck = Math.hypot(c.vx, c.vy) < 18 ? this.stuck + dt : 0;
+      const gx = this.L().gx;
+      if (c.y >= 560 - R - 2) this.floorT = (this.floorT || 0) + dt; else this.floorT = 0;
+      if (c.y >= 560 - R - 2 && (Math.abs(c.x - gx) < 45 || this.floorT > 2.2 || this.stuck > .8)) {
+        if (Math.abs(c.x - gx) < 45) {
+          this.run = false; this.tries++; playSound('stars'); gmPop(gx, 470, '🏁 Parked!', '#1f7a55');
+          if (this.lvl < CAR_LVLS.length - 1) { this.say('🎉 You did it! Next level…'); setTimeout(() => { if (gm !== this) return; this.lvl++; this.boards = []; this.reset(); this.say(this.L().tip); }, 1600); }
+          else { this.done = true; this.say('🏆 You beat every level!'); setTimeout(() => { if (gm === this) this.over = true; }, 1600); }
+        } else { this.tries++; this.say('Missed the garage! Move a board and try again.'); playSound('tap'); this.reset(); }
+      } else if (this.stuck > 1.4) { this.tries++; this.say('The car got stuck! Tilt a board and try again.'); this.reset(); }
     },
+    hitBoard(x, y){ for (let i = this.boards.length - 1; i >= 0; i--) { const b = this.boards[i], dx = x - b.x, dy = y - b.y, along = dx * Math.cos(b.a) + dy * Math.sin(b.a), off = -dx * Math.sin(b.a) + dy * Math.cos(b.a); if (Math.abs(along) < 76 && Math.abs(off) < 22) return i; } return -1; },
+    tap(e){
+      const [x, y] = gmXY(e);
+      if (x > 800 && y < 76) { if (this.run) this.reset(); else { this.reset(); this.run = true; playSound('tap'); } return; }   // GO / Stop
+      if (x > 640 && x < 790 && y < 76) { this.boards = []; this.reset(); return; }   // Clear
+      if (this.run) return;
+      const i = this.hitBoard(x, y);
+      if (i >= 0) { this.drag = {i, ox: x - this.boards[i].x, oy: y - this.boards[i].y, sx: x, sy: y, moved: false}; return; }
+      if (y > 540 || y < 150 && x < 240) return;
+      if (this.boards.length >= this.L().max) { this.say(`That's all ${this.L().max} boards! Move or flip the ones you have.`); return; }
+      this.boards.push({x: Math.max(76, Math.min(884, x)), y, a: x < this.L().gx ? .32 : -.32}); playSound('tap');
+    },
+    move(e){ if (!this.drag || this.run) return; const [x, y] = gmXY(e), d = this.drag, b = this.boards[d.i]; if (!b) return; if (Math.hypot(x - d.sx, y - d.sy) > 8) d.moved = true; b.x = Math.max(76, Math.min(884, x - d.ox)); b.y = Math.max(150, Math.min(530, y - d.oy)); },
+    up(){ const d = this.drag; this.drag = null; if (!d || d.moved) return; const b = this.boards[d.i]; if (b) { b.a = b.a > .1 ? -.32 : b.a < -.1 ? 0 : .32; playSound('tap'); } },
     draw(c){
-      c.fillStyle = '#c9b48f'; c.fillRect(0, 0, 960, 600);
-      for (const [i, y] of [200, 360].entries()) { c.fillStyle = '#5f6875'; c.fillRect(40, y - 50, 880, 100); c.strokeStyle = '#fff'; c.setLineDash([20, 16]); c.lineWidth = 3; c.beginPath(); c.moveTo(40, y); c.lineTo(920, y); c.stroke(); c.setLineDash([]); }
-      for (let i = 0; i < 10; i++) { c.fillStyle = i % 2 ? '#1f3550' : '#fff'; c.fillRect(880, 150 + i * 26, 20, 26); }
-      c.font = '64px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#000';
-      c.save(); c.translate(80 + this.them, 220); c.scale(-1, 1); c.fillText('🚙', 0, 0); c.restore();
-      c.save(); c.translate(80 + this.me, 380); c.scale(-1, 1); c.fillText('🚗', 0, 0); c.restore();
-      c.font = 'bold 40px Fredoka, sans-serif'; c.fillStyle = '#1f3550';
-      if (this.go < 0) c.fillText(Math.ceil(-this.go), 480, 520);
-      else if (this.win === null) c.fillText('TAP! TAP! TAP!', 480, 520);
-      else c.fillText(this.win ? '🏆 You win!' : 'So close!', 480, 520);
+      c.fillStyle = '#fdf1dc'; c.fillRect(0, 0, 960, 600);
+      c.fillStyle = '#f6e3c3'; for (let x = 0; x < 960; x += 48) c.fillRect(x, 0, 24, 560);
+      c.fillStyle = '#c98b4f'; c.fillRect(0, 560, 960, 40); c.fillStyle = '#b37a43'; for (let x = 0; x < 960; x += 80) c.fillRect(x, 560, 3, 40);
+      // the high shelf where the car starts
+      c.strokeStyle = '#8a5a33'; c.lineWidth = 10; c.lineCap = 'round'; c.beginPath(); c.moveTo(START[0][0], START[0][1]); c.lineTo(START[1][0], START[1][1]); c.stroke();
+      c.fillStyle = '#8a5a33'; c.fillRect(24, 92, 8, 468);
+      // the garage
+      const gx = this.L().gx; c.fillStyle = '#e5487f'; c.fillRect(gx - 50, 488, 100, 72); c.fillStyle = '#fff'; c.fillRect(gx - 38, 506, 76, 54);
+      c.fillStyle = '#b23f78'; c.beginPath(); c.moveTo(gx - 60, 490); c.lineTo(gx, 452); c.lineTo(gx + 60, 490); c.fill();
+      c.font = 'bold 15px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('GARAGE', gx, 482);
+      c.font = '26px sans-serif'; c.fillText('🏁', gx, 545);
+      // walls and boards
+      for (const w of this.L().walls) { c.strokeStyle = '#5f6875'; c.lineWidth = 12; c.beginPath(); c.moveTo(w[0], w[1]); c.lineTo(w[2], w[3]); c.stroke(); }
+      for (const b of this.boards) { c.save(); c.translate(b.x, b.y); c.rotate(b.a); c.fillStyle = '#d9a66b'; c.strokeStyle = '#a0703f'; c.lineWidth = 2; c.beginPath(); c.roundRect(-72, -7, 144, 14, 6); c.fill(); c.stroke(); c.fillStyle = '#a0703f'; c.fillRect(-44, -2, 22, 2); c.fillRect(14, 1, 26, 2); c.restore(); }
+      // the car
+      const car = this.car || {x: 50, y: 70, rot: 0, vx: 1};
+      c.save(); c.translate(car.x, car.y + 4); c.rotate(car.rot); if ((car.vx || 1) > 0) c.scale(-1, 1); c.font = '38px sans-serif'; c.textAlign = 'center'; c.fillText('🚗', 0, 8); c.restore();
+      // buttons
+      c.fillStyle = this.run ? '#d9381e' : '#1f9d6b'; c.beginPath(); c.roundRect(808, 14, 136, 56, 16); c.fill();
+      c.fillStyle = '#fff'; c.font = 'bold 26px Fredoka, sans-serif'; c.fillText(this.run ? '■ Stop' : '▶ GO!', 876, 51);
+      c.fillStyle = '#eef3f8'; c.beginPath(); c.roundRect(648, 14, 144, 56, 16); c.fill(); c.fillStyle = '#1f3550'; c.font = 'bold 20px Fredoka, sans-serif'; c.fillText('🧹 Clear', 720, 49);
+      const m = this.msgT > 0 ? this.msg : (!this.run && !this.boards.length ? this.L().tip : '');
+      if (m) { c.font = 'bold 19px Fredoka, sans-serif'; const w = Math.min(900, c.measureText(m).width + 34); c.fillStyle = 'rgba(31,53,80,.88)'; c.beginPath(); c.roundRect(480 - w / 2, 92, w, 38, 19); c.fill(); c.fillStyle = '#fff'; c.fillText(m, 480, 118); }
     },
-    tap(){ if (this.go >= 0 && this.win === null) this.me += 16; },
     result(){
-      const t = this.fin || 0, win = !!this.win, rec = win && (!S.carBest || t < S.carBest); if (rec) S.carBest = t; save(); job = null;
-      funDone(win ? `You won in ${t.toFixed(1)} seconds!` : 'The blue car won this time!', `<p>${rec ? '🏆 New record!' : win ? `Your record is ${S.carBest.toFixed(1)} s.` : 'Tap faster and try again!'}</p>`);
+      const lv = this.done ? CAR_LVLS.length : this.lvl, rec = lv > (S.carRun || 0); if (rec) S.carRun = lv; save(); job = null;
+      funDone(this.done ? '🏆 You parked the car in every garage!' : `You beat ${lv} level${lv === 1 ? '' : 's'}!`, `<p>${rec ? '🏆 New record!' : `Your best: ${S.carRun || 0} of ${CAR_LVLS.length} levels.`}</p>`);
       return [0, ''];
-    }});
+    }};
+  gmOpen(g); gm.say(CAR_LVLS[0].tip);
 }
 
 /* 🪀 Yo-yo: tap when the yo-yo reaches the bottom to send it back up */
