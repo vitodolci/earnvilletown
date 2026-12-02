@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#4fb6d8" id="evTheme"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><meta name="apple-mobile-web-app-title" content="EarnVille"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* ---- Town Jobs, Go inside, Hide & Seek ---- */
 .playbar button .ic{margin-right:5px}
-.bldboxes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}.bldboxes[hidden]{display:none}
+.bldboxes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}.bldboxes .bbx-biz{grid-column:1/-1}.bldboxes[hidden]{display:none}
 .bbx{display:flex;flex-direction:column;align-items:center;border:0;border-radius:14px;padding:0 4px 7px;overflow:hidden;cursor:pointer;font:inherit;background:#eef7f8;box-shadow:0 2px 0 #0001;transition:transform .12s}
 .bbx:hover{transform:translateY(-2px)}
 .bbx .bt{align-self:stretch;margin:0 -4px 3px;padding:4px 2px;font-size:9.5px;white-space:nowrap;font-weight:800;letter-spacing:.01em;text-transform:uppercase;color:#fff;background:#1f9a8a}
@@ -1149,6 +1149,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .buildback small{font-weight:700;font-size:13px;color:#b9c8d8}.buildback small::before{content:'· ';}
 .kidbar.picking .kidtools,.kidbar.picking .builddone{display:none}
 .kidbar.picking .buildback{display:flex}
+.kidbar:not(.expanding) .ktool.xtool{display:none}.kidbar.expanding .kidtools>.ktool:not(.xtool){display:none}.kidbar.expanding .buildback{display:flex}.kidbar.expanding .builddone{display:none}.kidbar.expanding .bldboxes{display:none}
+.ktool.xbtn{grid-column:1/-1;background:#e8f4ee}.ktool.xbtn .bic{font-size:26px}
+.xhead{grid-column:1/-1;font-weight:800;color:#1f3550;text-align:center;font-size:15px;padding:2px 0 4px}
 body.nosb .kidbar.picking{padding-top:12px}
 .builddone{position:absolute;right:10px;top:-40px;border:0;border-radius:999px;padding:7px 16px;background:#2f6fd0;color:#fff;font-weight:800;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
 .gsheet{width:min(520px,100%);max-height:calc(100vh - 40px);overflow:auto;display:flex;flex-direction:column;gap:10px}
@@ -1496,10 +1499,11 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <div class="bldboxes" id="bldBoxes"></div>
         <div class="kidtools" role="toolbar" aria-label="Building tools">
           <button hidden class="ktool buytool" type="button" data-tool="buy" aria-pressed="false"><span class="dbadge" aria-hidden="true">$</span><span class="bic" aria-hidden="true">🏢</span>Buildings</button>
-          <button class="ktool landtool" type="button" data-tool="land" aria-pressed="false"><span class="dbadge" aria-hidden="true">$</span><svg viewBox="0 0 24 24"><path d="M2 16c3-1 5 1 8 0s5-2 8-1 4 1 4 1v6H2z" fill="#4fb3d9"/><path d="M5 15l7-9 7 9z" fill="#83c465"/><path d="M5 15h14l-2 3H7z" fill="#b98454"/></svg>Add Land</button>
-          <button class="ktool" type="button" data-tool="bulldoze" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="12" height="7" rx="1.5" fill="#f4b400"/><rect x="6" y="5" width="6" height="5" rx="1" fill="#f4b400"/><path d="M15 11h3l3 6h-6" fill="#8d98a4"/><circle cx="6" cy="18" r="2.5" fill="#17283a"/><circle cx="12" cy="18" r="2.5" fill="#17283a"/></svg>Bulldoze</button>
-          <button class="ktool" type="button" data-tool="move" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Move</button>
-          <button class="ktool" type="button" data-tool="road" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 2h10l3 20H4z" fill="#5f6875"/><path d="M12 4v3M12 10v3M12 16v3" stroke="#ffe680" stroke-width="2" stroke-linecap="round"/></svg>Road</button>
+          <button class="ktool landtool xtool" type="button" data-tool="land" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 16c3-1 5 1 8 0s5-2 8-1 4 1 4 1v6H2z" fill="#4fb3d9"/><path d="M5 15l7-9 7 9z" fill="#83c465"/><path d="M5 15h14l-2 3H7z" fill="#b98454"/></svg>Add Land</button>
+          <button class="ktool xtool" type="button" data-tool="bulldoze" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="12" height="7" rx="1.5" fill="#f4b400"/><rect x="6" y="5" width="6" height="5" rx="1" fill="#f4b400"/><path d="M15 11h3l3 6h-6" fill="#8d98a4"/><circle cx="6" cy="18" r="2.5" fill="#17283a"/><circle cx="12" cy="18" r="2.5" fill="#17283a"/></svg>Bulldoze</button>
+          <button class="ktool xtool" type="button" data-tool="move" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Move</button>
+          <button class="ktool xbtn" type="button" id="expandBtn"><span class="bic" aria-hidden="true">🗺️</span>Town Expansion</button>
+          <button class="ktool xtool" type="button" data-tool="road" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 2h10l3 20H4z" fill="#5f6875"/><path d="M12 4v3M12 10v3M12 16v3" stroke="#ffe680" stroke-width="2" stroke-linecap="round"/></svg>Road</button>
           <button class="ktool" type="button" data-tool="trees" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="10.5" y="14" width="3" height="8" rx="1" fill="#7a5233"/><circle cx="12" cy="10" r="7" fill="#3f9a52"/><circle cx="10" cy="8" r="3.5" fill="#62b558"/></svg>Trees</button>
           <button hidden class="ktool" type="button" data-tool="play" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V6h5v15" stroke="#c63f32" stroke-width="2.2"/><path d="M9 7l11 13" stroke="#f4b400" stroke-width="3.2"/><path d="M4 11h5M4 16h5" stroke="#c63f32" stroke-width="2"/></svg>Playground</button>
           <button class="ktool" type="button" data-tool="fun" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="11" r="8" fill="none" stroke="#e5487f" stroke-width="2"/><path d="M12 3v16M4 11h16M6.5 5.5l11 11M17.5 5.5l-11 11" stroke="#e5487f" stroke-width="1.2"/><path d="M8 22l4-11 4 11" fill="none" stroke="#5b6b80" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="3" r="2" fill="#f4b400"/><circle cx="20" cy="11" r="2" fill="#2f6fd0"/><circle cx="4" cy="11" r="2" fill="#2f8f6b"/></svg>Fun Stuff</button>
@@ -2486,7 +2490,7 @@ const wishSaved = s => r2((s.wishes || []).filter(w => !w.bought).reduce((a, w) 
 /* Net worth adds the top boxes, but not Set Aside Cash, because that money is already spoken for */
 /* Land you add costs $0.01 a square from Investment Cash, up to 40 squares a day. The starting land is free.
    Bulldozing a square you bought, or putting a road on it, gives the $0.01 back. */
-const LAND_PRICE = 0.01, LAND_DAY = 40, LAND_MONTH = 0.01;   // land appreciates 1% a month, a little every day
+const LAND_PRICE = 0, LAND_DAY = 40, LAND_MONTH = 0.01;   // land appreciates 1% a month, a little every day
 const landOwned = s => Object.keys((s.map && s.map.lp) || {}).length;
 const landValue = s => r2(s.landVal != null ? s.landVal : landOwned(s) * LAND_PRICE);
 const landPut = s => r2(landOwned(s) * LAND_PRICE);
@@ -2816,6 +2820,7 @@ function buildOcc(){
   for (const k of Object.keys(S.map.play)) occ[k] = {type:'play', key:k};
   (S.biz || []).forEach((b, i) => { if (b.x !== null) occ[K(b.x, b.y)] = {type:'biz', i}; });
   S.homes.forEach((h, i) => { occ[K(h.x, h.y)] = {type:'home', i}; });
+  (S.flips || []).forEach((h, i) => { occ[K(h.x, h.y)] = {type:'flip', i}; });
   for (const [id, pos] of Object.entries(S.jobPlaces || {})) if (pos) occ[K(pos[0], pos[1])] = {type:'job', id};
 }
 const isLand = (x, y) => !!S.map.land[K(x, y)];
@@ -5295,6 +5300,7 @@ function drawFrame(now){
 
   // depth-sorted objects
   const objs = [];
+  (S.flips || []).forEach(h => objs.push([h.x + h.y + 1, () => { drawHouse(h, now, false, false); drawFlipSign(h, now); }]));
   S.homes.forEach((h, i) => objs.push([h.x + h.y + 1, () => drawHouse(h, now, selected && selected.type === 'home' && selected.i === i, held && held.type === 'home' && held.i === i, i)]));
   (S.biz || []).forEach((b, i) => { if (b.x !== null) objs.push([b.x + b.y + 1, () => drawBiz(b, now, selected && selected.type === 'biz' && selected.i === i, held && held.type === 'biz' && held.i === i)]); });
   for (const [k, arr] of Object.entries(M.trees)) {
@@ -5882,11 +5888,15 @@ function newHomeLook(T){
   }
   return {s, r, w};
 }
+let buyFlip = false;
+const FLIP_PROFIT = .1;   // a house you build to sell brings back 10% more
+const flipSell = p => r2(p * (1 + FLIP_PROFIT));
 function buyAt(x, y){
   const price = buyPrice, T = HOME_TIERS[price];
   if (KIDS || !T || S.cash < price) return;
   buildOcc();
   if (!isFree(x, y)) return;
+  if (buyFlip) { buyFlip = false; return flipBuild(x, y, price, T); }
   checkpoint('buying a home');
   const look = buyLook && buyLook.p === price ? buyLook : newHomeLook(T);
   buyLook = null;
@@ -5902,6 +5912,42 @@ function buyAt(x, y){
   toast(`You bought a ${T.name} on ${address(h)}! It earns ${fmt(homeRent(h), true)} rent every month.`, 'good');
   playSound('home'); makeRain('home'); burst();
   afterChange();
+}
+
+/* 🪧 Houses to sell: build one with Investment Cash, put a For Sale sign out front, and a family buys it
+   (usually later today or tomorrow) for 10% more. The money goes back to Investment Cash, and the family stays in town. */
+function flipBuild(x, y, price, T){
+  checkpoint('building a house to sell');
+  const look = buyLook && buyLook.p === price ? buyLook : newHomeLook(T); buyLook = null;
+  const h = {x, y, s: look.s, r: look.r, w: look.w, ...(look.dz ? {dz: look.dz} : {}), tier: T.tier, price, sell: flipSell(price), listed: Date.now(), sellAt: Date.now() + (3 + Math.random() * 15) * 3600e3, sold: 0};
+  if (!Array.isArray(S.flips)) S.flips = [];
+  S.flips.push(h);
+  delete S.map.trees[K(x, y)]; bornAt.set(K(x, y), performance.now());
+  S.cash = r2(S.cash - price);
+  popText(x + .5, y + .5, 44, '−' + fmt(price), '#c63f32');
+  setPlacing(false);
+  act('home', `Built a house to sell on ${address(h)}`, price);
+  toast(`🪧 Your ${T.name} is up for sale! A family will buy it for ${fmt(h.sell, true)} soon. Check back later today or tomorrow.`, 'good');
+  playSound('home'); burst(); afterChange();
+}
+function flipCheck(){
+  if (!S || hsVisit || !Array.isArray(S.flips)) return;
+  const now = Date.now(); let n = 0, got = 0;
+  for (const h of S.flips) if (!h.sold && now >= h.sellAt) {
+    h.sold = now; n++; got = r2(got + h.sell);
+    S.cash = r2(S.cash + h.sell);
+    act('home', `Sold the house on ${address(h)} for ${fmt(h.sell, true)} (+${fmt(r2(h.sell - h.price), true)} profit)`, h.sell);
+  }
+  if (n) { save(); setTimeout(() => { toast(`🎉 SOLD! A family bought ${n === 1 ? 'your house' : n + ' of your houses'}. ${fmt(got, true)} went back to Investment Cash.`, 'good'); try { burst(); playSound('register'); } catch (e) {} }, 800); }
+}
+setInterval(() => { try { const before = (S && S.flips || []).filter(h => !h.sold).length; flipCheck(); if (S && S.flips && S.flips.filter(h => !h.sold).length !== before) ui(); } catch (e) {} }, 30000);
+function drawFlipSign(h, now){
+  const fresh = h.sold && Date.now() - h.sold < 36 * 3600e3;
+  if (h.sold && !fresh) return;
+  const g = P(h.x + .86, h.y + .9, 0);
+  ctx.strokeStyle = C('#6b4426'); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(g[0], g[1]); ctx.lineTo(g[0], g[1] - 14); ctx.stroke();
+  ctx.fillStyle = C(h.sold ? '#1f9a5a' : '#d9381e'); ctx.fillRect(g[0] - 9, g[1] - 19, 18, 8);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 5px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(h.sold ? 'SOLD!' : 'FOR SALE', g[0], g[1] - 13.3);
 }
 function invest(amt, nm, size){
   if (amt === null || amt <= 0) return;
@@ -6544,11 +6590,11 @@ const PICKS = {road: ROADS, trees: TREES, play: PLAYS, fun: FUN_PICK, animals: A
 const lastFunVar = [-1, -1, -1, -1, -1], lastPlayVar = [-1, -1, -1, -1, -1], lastTreeVar = [-1, -1, -1, -1, -1];
 const TOOL_UNDO = {road:'changing roads', trees:'changing trees', play:'building a playground', fun:'adding fun stuff', animals:'adding animals', fence:'building fences', land:'adding land', bulldoze:'bulldozing'};
 const playName = key => { const v = S.map.play[key]; return isDrop(v) ? DROPS[dropKind(v)].name.toLowerCase() : isFun(v) ? funName(v).toLowerCase() : 'playground'; };
-const itemName = it => it.type === 'job' ? (JOB_PLACES[it.id] || 'job building').toLowerCase() : it.type === 'animal' ? ANIMALS[it.a.k].name.toLowerCase() : it.type === 'home' ? 'house' : it.type === 'biz' ? (S.biz[it.i] && S.biz[it.i].civ ? 'building' : 'business') : it.type === 'play' ? playName(it.key) : BLD[it.name].name;
+const itemName = it => it.type === 'flip' ? 'house' : it.type === 'job' ? (JOB_PLACES[it.id] || 'job building').toLowerCase() : it.type === 'animal' ? ANIMALS[it.a.k].name.toLowerCase() : it.type === 'home' ? 'house' : it.type === 'biz' ? (S.biz[it.i] && S.biz[it.i].civ ? 'building' : 'business') : it.type === 'play' ? playName(it.key) : BLD[it.name].name;
 const theName = it => it.type === 'bld' && it.name === 'myhouse' ? 'your house' : 'the ' + itemName(it);
 function sameItem(o, it){
   if (!o || o.type !== it.type) return false;
-  if (it.type === 'home' || it.type === 'biz') return o.i === it.i;
+  if (it.type === 'home' || it.type === 'biz' || it.type === 'flip') return o.i === it.i;
   if (it.type === 'bld') return o.name === it.name;
   if (it.type === 'job') return o.id === it.id;
   return o.key === it.key;
@@ -6574,6 +6620,7 @@ function tryPlace(it, x, y){
   if (it.type === 'home') { const h = S.homes[it.i]; h.x = x; h.y = y; }
   else if (it.type === 'biz') { const b = S.biz[it.i]; b.x = x; b.y = y; }
   else if (it.type === 'bld') S.map.bld[it.name] = [x, y];
+  else if (it.type === 'flip') { const h = S.flips[it.i]; h.x = x; h.y = y; }
   else if (it.type === 'job') { S.jobPlaces = S.jobPlaces || {}; S.jobPlaces[it.id] = [x, y]; }
   else { const v = S.map.play[it.key]; delete S.map.play[it.key]; S.map.play[K(x, y)] = v; }
   buildOcc();
@@ -6600,7 +6647,7 @@ function applyTool(x, y, first){
       if (o || fence) return false;
       if (road && M.road[k] === want) return false;
       delete M.trees[k]; delete M.lake[k]; M.road[k] = want;
-      if (M.lp && M.lp[k]) { giveLandBack(k); popText(x + .5, y + .5, 30, '+' + fmt(LAND_PRICE, true), '#138552'); }   // roads are for everyone: the land money comes back
+      if (M.lp && M.lp[k]) { giveLandBack(k); if (LAND_PRICE > 0) popText(x + .5, y + .5, 30, '+' + fmt(LAND_PRICE, true), '#138552'); }   // roads are for everyone: the land money comes back
       return true;
     }
     case 'trees': {
@@ -6659,7 +6706,7 @@ function applyTool(x, y, first){
       S.cash = r2(S.cash - LAND_PRICE); S.landDay = {d: todayISO(), n: used + 1};
       M.land[k] = 1; (M.lp || (M.lp = {}))[k] = 1; strokeLand++;
       S.landVal = (S.landVal != null ? S.landVal : (landOwned(S) - 1) * LAND_PRICE) + LAND_PRICE;
-      popText(x + .5, y + .5, 30, '−' + fmt(LAND_PRICE, true), '#c63f32');
+      if (LAND_PRICE > 0) popText(x + .5, y + .5, 30, '−' + fmt(LAND_PRICE, true), '#c63f32');
       return true;
     }
     case 'bulldoze':
@@ -6673,7 +6720,7 @@ function applyTool(x, y, first){
       if (M.trees[k]) { delete M.trees[k]; return true; }
       if (M.play[k]) { delete M.play[k]; buildOcc(); return true; }
       if (land && Object.keys(M.land).length > 1) {
-        if (M.lp && M.lp[k]) { giveLandBack(k); popText(x + .5, y + .5, 30, '+' + fmt(LAND_PRICE, true), '#138552'); }
+        if (M.lp && M.lp[k]) { giveLandBack(k); if (LAND_PRICE > 0) popText(x + .5, y + .5, 30, '+' + fmt(LAND_PRICE, true), '#138552'); }
         delete M.land[k]; return true;
       }
       return false;
@@ -6697,8 +6744,9 @@ function endStroke(){
     save(); recalcBounds(); pushUndo(strokePre, TOOL_UNDO[tool] || 'changing the map', true);
     if (tool === 'fence' && pens().count > strokePens) { toast('You closed the fence! Animals inside it will stay in the pen.', 'good'); playSound('cash'); burst(); }
   }
-  if (strokeLand) { toast(`You bought ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'} for ${fmt(r2(strokeLand * LAND_PRICE), true)}. You can add ${LAND_DAY - landToday(S)} more today.`, 'good'); act('land', `Bought ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'}`, r2(strokeLand * LAND_PRICE)); }
-  if (landBack) toast(`${fmt(r2(landBack * LAND_PRICE), true)} went back to Investment Cash for the land.`, 'good');
+  if (strokeLand && !LAND_PRICE) toast(`🏝️ You added ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'}! You can add ${LAND_DAY - landToday(S)} more today.`, 'good');
+  else if (strokeLand) { toast(`You bought ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'} for ${fmt(r2(strokeLand * LAND_PRICE), true)}. You can add ${LAND_DAY - landToday(S)} more today.`, 'good'); act('land', `Bought ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'}`, r2(strokeLand * LAND_PRICE)); }
+  if (landBack && LAND_PRICE) toast(`${fmt(r2(landBack * LAND_PRICE), true)} went back to Investment Cash for the land.`, 'good');
   if (strokeLand || landBack) { save(); ui(); }
   strokeLand = 0; landBack = 0;
   if (tool === 'animals' || tool === 'bulldoze' || tool === 'land') kidHint();
@@ -6776,7 +6824,7 @@ function kidMoveTap(x, y, picked){
       if (an) { held = {type:'animal', a:an}; animalSound(an.k); kidHint(); return; }
       toast('Tap a house, building, playground or animal to pick it up.'); return;
     }
-    held = o; selected = o.type === 'play' || o.type === 'job' ? null : o; renderInfo(); kidHint(); return;
+    held = o; selected = o.type === 'play' || o.type === 'job' || o.type === 'flip' ? null : o; renderInfo(); kidHint(); return;
   }
   if (held.type === 'animal') {
     const a = held.a;
@@ -6803,13 +6851,15 @@ const HINTS = {
   fun: 'Pick something above, then tap empty grass to put it there. It\'s free!',
   animals: () => `Pick an animal, then tap grass to let it out. Put it inside a closed fence and it stays there! (${farm(S.map).animals.length} ${farm(S.map).animals.length === 1 ? 'animal' : 'animals'} in town)`,
   fence: 'Pick a fence, then tap or drag on grass. Close it all the way around to make a pen. Tap the same kind again to remove it.',
-  land: () => `Tap or drag on the water to add land. Each square costs ${fmt(LAND_PRICE, true)} of Investment Cash (you have ${fmt(S.cash, true)}). ${LAND_DAY - landToday(S)} of ${LAND_DAY} left today. Bulldoze it or put a road on it to get the money back.`,
+  land: () => `Tap or drag on the water next to your island to add land. It's free! ${LAND_DAY - landToday(S)} of ${LAND_DAY} squares left today.`,
   buy: () => buyStage ? 'Pick a size. Sizes you can\'t afford yet are grey.' : 'Pick what to buy. It\'s paid with the money shown, then you place it on the map.',
   bulldoze: 'Tap or drag to clear roads, trees, playgrounds, fun stuff, fences, animals or empty land.'
 };
 /* Buy: pick what to buy, then a size and price, then the same picker as the side panel, then a spot on the map */
 let buyStage = null;   // null = the 4 choices; 'home' / 'biz' / 'church' / 'tax' = that choice's sizes
 const BUY_KINDS = {
+  flip:   {icon: '🪧', name: 'House to Sell', money: 'Investment Cash', bg: '#ddf0f2', left: () => S.cash,
+           sizes: () => HOME_PRICES.map(p => ({p, label: HOME_TIERS[p].name.replace(/^./, c => c.toUpperCase()) + ' · a family buys it for ' + fmt(flipSell(p), true)}))},
   home:   {icon: '🏠', name: 'Rental Home', money: 'Investment Cash', bg: '#ddf0f2', left: () => S.cash,
            sizes: () => HOME_PRICES.map(p => ({p, label: HOME_TIERS[p].name.replace(/^./, c => c.toUpperCase()) + ' · earns ' + fmt(r2(RENT * p / HOME_PRICE), true) + ' a month'}))},
   biz:    {icon: '🏪', name: 'Business', money: 'Investment Cash', bg: '#ddf0f2', left: () => S.cash,
@@ -6825,7 +6875,7 @@ const TOWN_LVLS = [{n: 'Village', e: '🏘️', min: 0, tier: 1}, {n: 'Town', e:
 function townPeople(){
   if (!S) return 0;
   let n = 0;
-  for (const h of S.homes || []) n += (h.price >= 5 ? 6 : h.price >= 3 ? 4 : 2);
+  for (const h of [...(S.homes || []), ...(S.flips || [])]) n += (h.price >= 5 ? 6 : h.price >= 3 ? 4 : 2);
   for (const b of S.biz || []) n += b.civ ? 2 : (b.size || 1) * 3;
   return n;
 }
@@ -6847,7 +6897,7 @@ function townCheck(){
   }
 }
 /* The four things you can buy sit right on the Build panel: account on top, name, picture, and how much you have */
-const BLD_TOP = {home: 'Investments', biz: 'Investments', church: 'Church Account', tax: 'Tax Account'};
+const BLD_TOP = {flip: 'Investments', home: 'Investments', biz: 'Investments', church: 'Church Account', tax: 'Tax Account'};
 function renderBldBoxes(picking){
   const el = $('bldBoxes'); if (!el) return;
   el.hidden = picking; if (picking) return;
@@ -6895,7 +6945,7 @@ function openBigBuy(kind){
   if (placing || placingBiz) { toast('Place what you bought on the map first.', 'warn'); return; }
   const b = BUY_KINDS[kind]; if (!b) return;
   bbKind = kind; const left = b.left();
-  $('bbTitle').textContent = `${b.icon} Buy a ${b.name}`;
+  $('bbTitle').textContent = {biz: '🏪 Open a Business', tax: '🏛️ Invest in Your Town', church: '⛪ Build for Your Church', flip: '🪧 Build a House to Sell', home: '🏠 Buy a Rental Home'}[kind] || `${b.icon} Buy a ${b.name}`;
   $('bbText').textContent = `${b.money} has ${fmt(left, true)}. Pick one, then put it on your map.`;
   const body = $('bbBody'); body.innerHTML = '';
   b.sizes().forEach((z, i) => {
@@ -6903,7 +6953,7 @@ function openBigBuy(kind){
     sec.className = 'bbtier' + (off ? ' off' : '') + (z.lock ? ' locked' : ''); sec.style.background = b.bg;
     sec.innerHTML = `<h3><span class="pr">${fmt(z.p, true)}</span>${esc(z.label.split(' · ')[0])}<small>${esc(z.label.split(' · ').slice(1).join(' · '))}</small>${z.lock ? `<span class="bbneed bblock">🔒 ${esc(z.lock)}</span>` : off ? `<span class="bbneed">Need ${fmt(r2(z.p - left), true)} more</span>` : ''}</h3>`;
     const grid = document.createElement('div'); grid.className = 'bbgrid';
-    if (kind === 'home') {
+    if (kind === 'home' || kind === 'flip') {
       // same small tiles as the businesses, with a little picture of the house in place of the emoji
       const T = HOME_TIERS[z.p], sc = z.p >= 5 ? .5 : z.p >= 3 ? .6 : .75;
       HOME_PICKS[z.p].forEach((pk, j) => {
@@ -6927,11 +6977,12 @@ $('bbBody').addEventListener('click', e => {
   if (BUY_KINDS[kind].left() < p - .001) return;
   if (kind !== 'home' && openBizLand() <= 0) { toast('There is no empty land for a new building. Add more land, or move things around, then try again.', 'warn'); return; }
   $('bigBuyDlg').hidden = true;
-  if (kind === 'home') {
+  if (kind === 'home' || kind === 'flip') {
+    buyFlip = kind === 'flip';
     const pk = HOME_PICKS[p][j];
     hpPrice = p; buyLook = {p, s: HOME_TIERS[p].styles[pk.st], r: pk.r, w: pk.w, name: pk.name, dz: pk.dz};
     buyPrice = p; setPlacing(true); ui();
-    toast(`Now tap a glowing lot to build your ${pk.name}.`);
+    toast(buyFlip ? `Now tap a glowing lot to build your ${pk.name}. You'll put it up for sale!` : `Now tap a glowing lot to build your ${pk.name}.`);
   } else if (kind === 'biz') invest(p, bizChoicesFor(p)[j][0], BIZ_SIZES[bizTier(p)].size);
   else civBuy(kind, i, civItemsFor(kind, i)[j]);
   kidHint();
@@ -7033,13 +7084,19 @@ function kidHint(){
     fp.innerHTML = `<div class="fplabel"><span>${PICK_LBL[tool] || 'Pick one'}</span></div>` + list.map((f, i) => `<button type="button" data-pick="${i}" aria-pressed="${i === picks[tool]}"><span aria-hidden="true">${f.icon}</span>${esc(f.name)}</button>`).join('');
     fp.style.setProperty('--n', Math.max(5, list.length));   // one row of choices, so the tools box stays the same size
     fp.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { picks[tool] = +b.dataset.pick; kidHint(); });
-  }  const picking = !!list || tool === 'buy';
+  }  const picking = (!!list && !(expandOpen && tool === 'road')) || tool === 'buy';
   $('kidBar').classList.toggle('picking', picking);
+  $('kidBar').classList.toggle('expanding', expandOpen && !picking);
+  if (expandOpen && tool === 'road') { fp.hidden = false; $('kidBar').classList.add('expanding'); }
   renderBldBoxes(picking);
   const kb = document.querySelector('.ktool[data-tool="' + tool + '"]');
+  if (expandOpen) { $('buildBack').innerHTML = '← Back<small>Town Expansion</small>'; return; }
   $('buildBack').innerHTML = '← Back' + (picking && kb ? '<small>' + esc([...kb.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim()) + '</small>' : '');
 }
-document.querySelectorAll('.ktool[data-tool]').forEach(b => b.onclick = () => { tool = b.dataset.tool; held = null; kidHint(); if (tool === 'move') toast('✋ Tap anything in your town to pick it up, then tap where it should go.', 'good'); });
+/* 🗺️ Town Expansion: Add Land, Bulldoze, Move and Road live together behind one button */
+let expandOpen = false;
+$('expandBtn').onclick = () => { expandOpen = true; tool = 'land'; held = null; kidHint(); toast('🗺️ Town Expansion: add land, build roads, move things or bulldoze. Land is free!', 'good'); };
+document.querySelectorAll('.ktool[data-tool]').forEach(b => b.onclick = () => { if (!b.classList.contains('xtool')) expandOpen = false; tool = b.dataset.tool; held = null; kidHint(); if (tool === 'move') toast('✋ Tap anything in your town to pick it up, then tap where it should go.', 'good'); });
 /* Party! button: a dance song, fireworks and confetti, and everyone comes out to dance in the street */
 $('partyBtn').onclick = () => {
   if (performance.now() / 1000 < partyEnd) { fireworks(); return; }   // the party is already going: just more fireworks
@@ -7783,7 +7840,7 @@ function pick(sx, sy){
     const [x, y] = tileAt(sx, sy + z * SC);
     const o = occ[K(x, y)];
     if (!o || (o.type === 'job' && buildOpen && tool !== 'move')) continue;   // job buildings can be moved with Move
-    const hgt = o.type === 'home' ? homeTop(S.homes[o.i]) : o.type === 'biz' ? 26 + ((S.biz[o.i] && S.biz[o.i].size) || 1) * 17 : o.type === 'play' ? (isFun(S.map.play[o.key]) || isDrop(S.map.play[o.key]) ? 48 : 24) : o.type === 'job' ? 44 : BLD[o.name].h;
+    const hgt = o.type === 'flip' ? homeTop(S.flips[o.i]) : o.type === 'home' ? homeTop(S.homes[o.i]) : o.type === 'biz' ? 26 + ((S.biz[o.i] && S.biz[o.i].size) || 1) * 17 : o.type === 'play' ? (isFun(S.map.play[o.key]) || isDrop(S.map.play[o.key]) ? 48 : 24) : o.type === 'job' ? 44 : BLD[o.name].h;
     if (z <= hgt) best = o;
   }
   return best;
@@ -8119,6 +8176,7 @@ $('chToggle').onclick = () => { store.chOpen = document.querySelector('.c-goals'
 /* Build: one button opens the tools; Done closes them */
 let buildWasFull = null;   // building hides the side panel; Done brings it back
 function setBuild(open){
+  expandOpen = false;
   document.body.classList.toggle('building', !!open);
   if (open && !buildOpen) { buildWasFull = isFull(); if (!buildWasFull) setFull(true, false); }
   if (!open && buildOpen) { if (buildWasFull === false && isFull()) setFull(false, false); buildWasFull = null; }
@@ -8129,7 +8187,7 @@ function setBuild(open){
 }
 $('buildBtn').onclick = () => { if (!viewingPast()) setBuild(true); };
 $('buildDone').onclick = () => setBuild(false);
-$('buildBack').onclick = () => { if (tool === 'buy' && buyStage) buyStage = null; else tool = 'move'; held = null; kidHint(); };
+$('buildBack').onclick = () => { if (tool === 'buy' && buyStage) buyStage = null; else { tool = 'move'; expandOpen = false; } held = null; kidHint(); };
 /* Phones: Town and Money tabs */
 function showPhone(which){
   document.body.classList.toggle('show-money', which === 'money');
@@ -8392,16 +8450,10 @@ const BIZ_CHOICES = [
 const BIZ_MORE_MED = [['Art Studio','🎨'], ['Surf Shop','🏄'], ['Bike Shop','🚲'], ['Game Shop','🎮'], ['Hardware Store','🔨']];
 const BIZ_MORE_LARGE = BIZ_MORE_MED.concat([['Airport','✈️'], ['Space Center','🚀'], ['Factory','🏭'], ['Marina','⛵'], ['Jewel Shop','💎']]);
 /* 18 different businesses at each price: little stands for $1, shops for $3, big places for $5 */
-const BIZ_BY_PRICE = {
-  1: [['Lemonade Stand','🍋'], ['Ice Cream Shop','🍦'], ['Cupcake Bakery','🧁'], ['Candy Store','🍬'], ['Coffee Cart','☕'], ['Hot Dog Stand','🌭'],
-      ['Flower Shop','🌷'], ['Pet Groomer','🐩'], ['Car Wash','🚗'], ['Book Nook','📚'], ['Toy Store','🧸'], ['Taco Truck','🌮'],
-      ['Smoothie Bar','🥤'], ['Donut Shop','🍩'], ['Hair Salon','💇'], ['Art Studio','🎨'], ['Bike Shop','🚲'], ['Snow Cone Stand','🍧']],
-  3: [['Pizza Palace','🍕'], ['Burger Diner','🍔'], ['Sushi & Noodles','🍜'], ['Grocery Market','🛒'], ['Pet Shop','🐶'], ['Gas Station','⛽'],
-      ['Doctor\'s Office','🩺'], ['Clothing Store','👕'], ['Music Store','🎸'], ['Bowling Alley','🎳'], ['Game Shop','🎮'], ['Sports Shop','⚽'],
-      ['Surf Shop','🏄'], ['Hardware Store','🔨'], ['Farm','🐄'], ['Dentist','🦷'], ['Shoe Store','👟'], ['Dance Studio','💃']],
-  5: [['Hotel','🏨'], ['Movie Theater','🎬'], ['Airport','✈️'], ['Space Center','🚀'], ['Factory','🏭'], ['Marina','⛵'],
-      ['Jewel Shop','💎'], ['Tech Store','💻'], ['Bank','🏦'], ['Car Dealer','🚘'], ['Supermarket','🏬'], ['Science Lab','🔬'],
-      ['Concert Hall','🎤'], ['Ski Resort','🎿'], ['Fun Center','🎡'], ['Fitness Gym','🏋️'], ['Steak House','🥩'], ['Fashion Mall','🛍️']]
+const BIZ_BY_PRICE = {   // 5 of each size, and every one opens a different kind of job
+  1: [['Cupcake Bakery','🧁'], ['Ice Cream Shop','🍦'], ['Coffee Cart','☕'], ['Car Wash','🚗'], ['Pet Groomer','🐩']],
+  3: [['Burger Diner','🍔'], ['Pizza Palace','🍕'], ['Taco Truck','🌮'], ['Toy Store','🧸'], ['Flower Shop','🌷']],
+  5: [['Movie Theater','🎬'], ['Bank','🏦'], ['Science Lab','🔬'], ['Big Farm','🐄'], ['Gas Station','⛽']]
 };
 const BIZ_PRICE = {1: 10, 3: 25, 5: 50};   // small, medium and large businesses
 const bizTier = p => p >= 50 ? 5 : p >= 25 ? 3 : p >= 10 ? 1 : p >= 5 ? 5 : p >= 3 ? 3 : 1;
@@ -9641,12 +9693,12 @@ function jobsAll(){
 const jobById = id => jobsAll().find(o => o.id === id) || JOBS.find(o => o.id === id);
 const isJobId = id => JOBS.some(j => j.id === id) || String(id).startsWith('b:');
 const JOB_LOCKED = [
-  {key: 'diner:burger', e: '🍔', n: 'Diner', need: 'Open a Burger Diner'}, {key: 'diner:bakery', e: '🧁', n: 'Bakery', need: 'Open a Cupcake Bakery'},
+  {key: 'diner:burger', e: '🍔', n: 'Diner', need: 'Open a Burger Diner (a Town business)'}, {key: 'diner:bakery', e: '🧁', n: 'Bakery', need: 'Open a Cupcake Bakery'},
   {key: 'diner:icecream', e: '🍦', n: 'Ice Cream Shop', need: 'Open an Ice Cream Shop'}, {key: 'wash:car', e: '🚗', n: 'Car Wash', need: 'Open a Car Wash'},
   {key: 'wash:pet', e: '🐩', n: 'Pet Wash', need: 'Open a Pet Groomer'}, {key: 'diner:coffee', e: '☕', n: 'Coffee Shop', need: 'Open a Coffee Cart'},
-  {key: 'pizza', e: '🍕', n: 'Pizza Shop', need: 'Open a Pizza Palace (a Town business)'}, {key: 'coins', e: '🏦', n: 'Cashier', need: 'Open a Toy Store or Grocery'},
-  {key: 'quiz', e: '🧠', n: 'Quiz Show', need: 'Open a Book Nook'}, {key: 'mowtown', e: '🌱', n: 'Lawn Care', need: 'Open a Flower Shop or Farm'},
-  {key: 'diner:world', e: '🌮', n: 'Taco Truck', need: 'Open a Taco Truck'}, {key: 'diner:snack', e: '🍿', n: 'Snack Bar', need: 'Open a Movie Theater (a City business)'}];
+  {key: 'pizza', e: '🍕', n: 'Pizza Shop', need: 'Open a Pizza Palace (a Town business)'}, {key: 'coins', e: '🏦', n: 'Cashier', need: 'Open a Toy Store (a Town business)'},
+  {key: 'quiz', e: '🧠', n: 'Quiz Show', need: 'Open a Science Lab (a City business)'}, {key: 'mowtown', e: '🌱', n: 'Lawn Care', need: 'Open a Flower Shop (a Town business)'},
+  {key: 'diner:world', e: '🌮', n: 'Taco Truck', need: 'Open a Taco Truck (a Town business)'}, {key: 'diner:snack', e: '🍿', n: 'Snack Bar', need: 'Open a Movie Theater (a City business)'}];
 function jobsLocked(){
   const have = new Set(jobsAll().map(o => o.game ? o.game + (o.theme ? ':' + o.theme : '') : o.id === 'diner' ? 'diner:burger' : o.id === 'wash' ? 'wash:car' : o.id));
   return JOB_LOCKED.filter(l => !have.has(l.key)).slice(0, 6);
@@ -11324,6 +11376,7 @@ function evTap(x, y){
   const o = pick(x, y);
   if (o && o.type === 'play' && S.map.play[o.key] != null) { actGo(o.key); return true; }
   if (o && o.type === 'bld' && o.name === 'park' && S.map.bld.park) { actGoPark(); return true; }
+  if (o && o.type === 'flip') { const h = S.flips[o.i]; toast(h.sold ? `🏡 A family lives here now. You sold it for ${fmt(h.sell, true)}.` : `🪧 For sale! A family will buy it for ${fmt(h.sell, true)} ${Date.now() > h.sellAt - 6 * 3600e3 ? 'very soon' : 'later today or tomorrow'}.`, 'good'); return true; }
   if (evAct) actEnd();
   if (!o) townPoke(x, y);
   let tx, ty;
@@ -12035,7 +12088,7 @@ function hudUpdate(){
 }
 for (const [id, e] of [['hSpend', '🛍️'], ['hSave', '🏦'], ['hInv', '📈'], ['hChurch', '⛪'], ['hTax', '🏛️'], ['hWorth', '⭐']]) $(id).dataset.e = e;
 const _evUi = ui;
-ui = function(){ _evUi.apply(this, arguments); try { hudUpdate(); noteWorth(); renderPayEnv(); townCheck(); if (buildOpen) renderBldBoxes($('kidBar').classList.contains('picking')); } catch (e) {} };
+ui = function(){ _evUi.apply(this, arguments); try { hudUpdate(); noteWorth(); renderPayEnv(); townCheck(); flipCheck(); if (buildOpen) renderBldBoxes($('kidBar').classList.contains('picking')); } catch (e) {} };
 setTimeout(resize, 50);
 
 /* ---------- Statement: everything that happened between any two dates ---------- */
