@@ -10039,6 +10039,7 @@ window.__evBldXY = n => { const b = S.map.bld[n]; if (!b) return null; const [w,
 window.__evMe = () => { if (!evMe) return null; const r = cv.getBoundingClientRect(), s = toScreen(P(evMe.rob.x, evMe.rob.y, 6)), m = toScreen(P(evMe.x, evMe.y, 6)); return {me: [evMe.x, evMe.y], rob: [evMe.rob.x, evMe.rob.y], robScreen: [r.left + s[0], r.top + s[1]], meScreen: [r.left + m[0], r.top + m[1]], task: evMe.rob.task}; };
 window.__evHider = () => { if (!hsVisit || !hsVisit.pos) return null; const r = cv.getBoundingClientRect(), [x, y] = toScreen(P(hsVisit.pos.x, hsVisit.pos.y)); return [r.left + x, r.top + y - 8 * SC]; };
 window.__evVisit = () => startVisit(JSON.parse(JSON.stringify(S)), {familyUid: "f", townUid: "t", townName: "Test Town", who: "friend@example.com"});
+window.kartPath = () => kartPath();
 window.__evSetHider = (x, y) => { if (hsVisit) { hsVisit.pos = {x, y}; hsVisit.target = null; } };
 window.__evFree = () => { buildOcc(); const M = S.map, out = []; for (const k of Object.keys(M.land)) if (!occ[k] && !M.road[k] && !(M.lake && M.lake[k]) && !(M.fence && M.fence[k]) && !(M.trees && M.trees[k]) && !(M.play && M.play[k])) out.push(k); return out; };
 window.__evTileXY = k => { const [x, y] = unK(k), r = cv.getBoundingClientRect(), s = toScreen(P(x + .5, y + .5, 4)); return [r.left + s[0], r.top + s[1]]; };
@@ -10386,7 +10387,7 @@ function renderInside(){
     else if (f === 'game') funStart('game', 'Coin Catcher', '🎮', arcadeStart);
     else if (f === 'scope') funStart('scope', 'Star Gazing', '🔭', scopeStart);
     else if (f === 'guitar') { if (S.stringsBroken) buyStrings(); else funStart('guitar', 'Park Concert', '🎸', guitarStart); }
-    else if (f === 'kart') { if ((S.spending || 0) + .001 < .5) { toast('Gas for the go-kart costs 50¢ from your Checking Account. Do a job and pay out to Checking first!', 'warn'); return; } funStart('kart', 'Go-Kart Race', '🏎️', kartStart); }
+    else if (f === 'kart') { funStart('kart', 'Go-Kart Race', '🏎️', kartStart); }
   });
   if ($('evThMove')) $('evThMove').onclick = () => openThBuilder(true);
   if ($('evMoveGo')) $('evMoveGo').onclick = () => {
@@ -10809,7 +10810,7 @@ function bigBuy(id){
   logEvent({w: S.week, t: 'spent', amt: it.p, name: it.n + ' (from Savings)'});
   act('spent', `Bought a ${it.n} with Savings`, it.p);
   burst(); playSound('stars');
-  const extra = {bike: ' Now you ride your bike around town! Tap yourself to switch rides.', scooter: ' Tap yourself in town to ride your scooter!', skate: ' Tap yourself in town to ride your skateboard and do tricks!', robot: ' Your robot follows you around town. Tap it to send it to do a job!', treehouse: '', game: ' Play it inside My House!', scope: ' Look at the stars from My House!', guitar: ' Play park concerts from My House to earn tips!', kart: ' Race it from My House (gas is 50¢ a race)!'}[it.id] || ' It\'s in your room at home.';
+  const extra = {bike: ' Now you ride your bike around town! Tap yourself to switch rides.', scooter: ' Tap yourself in town to ride your scooter!', skate: ' Tap yourself in town to ride your skateboard and do tricks!', robot: ' Your robot follows you around town. Tap it to send it to do a job!', treehouse: '', game: ' Play it inside My House!', scope: ' Look at the stars from My House!', guitar: ' Play park concerts from My House to earn tips!', kart: ' Race it around the track from My House!'}[it.id] || ' It\'s in your room at home.';
   toast(`🎉 You saved up and bought a ${it.n} ${it.e}!${extra}`, 'good');
   afterChange();
   if (it.id === 'treehouse') { openThBuilder(); return; }
@@ -11430,7 +11431,7 @@ function funButtons(){
   if (owns('game')) b.push(`<button type="button" data-fun="game"><span>🎮</span><div>Play Coin Catcher<small>${S.arcadeBest ? 'Best: ' + S.arcadeBest : 'Just for fun'}</small></div></button>`);
   if (owns('scope')) b.push(`<button type="button" data-fun="scope"><span>🔭</span><div>Look at the stars<small>${(S.consts || []).length} of ${CONSTS.length} found</small></div></button>`);
   if (owns('guitar')) b.push(S.stringsBroken ? `<button type="button" data-fun="guitar" class="warn"><span>🎸</span><div>Fix my strings<small>$1.00 from Checking</small></div></button>` : `<button type="button" data-fun="guitar"><span>🎸</span><div>Play a park concert<small>${S.concertDay === todayISO() ? 'Tips again tomorrow' : 'Earn tips up to 50¢'}</small></div></button>`);
-  if (owns('kart')) b.push(`<button type="button" data-fun="kart"><span>🏎️</span><div>Race my go-kart<small>Gas 50¢${S.kartBest ? ' · Record ' + S.kartBest.toFixed(1) + 's' : ''}</small></div></button>`);
+  if (owns('kart')) b.push(`<button type="button" data-fun="kart"><span>🏎️</span><div>Race my go-kart<small>${S.kartBest2 ? 'Best: ' + S.kartBest2.toFixed(1) + ' s' : 'Drive the track with arrows'}</small></div></button>`);
   const sm = smallButtons();
   return `<h4 class="evh" id="evPlayH">🎉 Play with your stuff</h4>` + (b.length || sm ? `${b.length ? `<div class="evfun">${b.join('')}</div>` : ''}${sm}` : '<p class="evnote">Nothing to play with yet. Tap 🛍️ Shop to buy something fun!</p>');
 }
@@ -11596,57 +11597,95 @@ function buyStrings(){
   toast('🎸 New strings! Your guitar is ready to play.', 'good'); afterChange(); renderInside();
 }
 
-/* 🏎️ Go-kart: 3 laps around the track. Hold to go, let go before the turns or you'll spin out. Gas costs 50¢. */
+/* 🏎️ Go-kart: drive the track with the arrows. Grass slows you down. 3 laps, best time saved. */
+const KART_CTRL = [[150, 130], [330, 70], [560, 90], [780, 70], [880, 170], [840, 290], [690, 300], [560, 230], [430, 300], [520, 400], [700, 420], [600, 470], [330, 460], [150, 400], [90, 260]];
+function kartPath(){
+  const P0 = KART_CTRL, n = P0.length, out = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = P0[(i - 1 + n) % n], p1 = P0[i], p2 = P0[(i + 1) % n], p3 = P0[(i + 2) % n];
+    for (let k = 0; k < 24; k++) { const t = k / 24, t2 = t * t, t3 = t2 * t;
+      out.push([.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+                .5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)]); }
+  }
+  return out;
+}
+const KART_BTNS = [{k: 'left', x: 20, y: 498, w: 92, h: 88, e: '◀'}, {k: 'right', x: 122, y: 498, w: 92, h: 88, e: '▶'}, {k: 'down', x: 746, y: 498, w: 92, h: 88, e: '▼'}, {k: 'up', x: 848, y: 498, w: 92, h: 88, e: '▲'}];
 function kartStart(){
-  if ((S.spending || 0) + .001 < .5) { toast('Gas for the go-kart costs 50¢ from your Checking Account. Do a job and pay out to Checking first!', 'warn'); return; }
-  checkpoint('buying go-kart gas');
-  S.spending = r2(S.spending - .5); S.spentTotal = r2(S.spentTotal + .5);
-  logEvent({w: S.week, t: 'spent', amt: .5, name: 'Go-kart gas'}); act('spent', 'Gas for the go-kart', .5); afterChange();
-  gmOpen({title: '🏎️ Go-Kart Race', help: 'Hold down (or the space bar) to go fast. Let go before the turns at each end, or you\'ll spin out!',
-    a: Math.PI / 2, v: 0, gas: false, lap: 0, laps: 3, spin: 0, time: 0, lapStart: 0, best: null, trail: [],
+  const path = kartPath(), N = path.length, HW = 44;
+  const a0 = Math.atan2(path[2][1] - path[0][1], path[2][0] - path[0][0]);
+  gmOpen({title: '🏎️ Go-Kart Race', help: 'Steer with ◀ ▶ and drive with ▲ (▼ to brake). Keyboard arrows work too. Stay on the road: grass slows you down!',
+    kx: path[N - 6][0], ky: path[N - 6][1], ka: a0, kv: 0, idx: N - 6, lap: 0, laps: 3, quarters: {}, held: {}, keys: {}, count: 3.5, race: 0, lapT: 0, laps_t: [], dust: [], done: false, onGrass: false,
+    nearest(){ let best = this.idx, bd = 1e9; for (let d = -30; d <= 30; d++) { const i = (this.idx + d + N) % N, p = path[i], dd = (p[0] - this.kx) ** 2 + (p[1] - this.ky) ** 2; if (dd < bd) { bd = dd; best = i; } } return [best, Math.sqrt(bd)]; },
+    press(k){ return Object.values(this.held).includes(k) || this.keys[k]; },
     step(dt){
-      this.time += dt;
-      if (this.spin > 0) { this.spin -= dt; this.v = Math.max(.2, this.v * .9); }
-      else this.v += (this.gas ? 1.3 : -1.0) * dt;
-      this.v = Math.max(.25, Math.min(2.4, this.v));
-      const corner = Math.abs(Math.cos(this.a)) > .82;
-      if (corner && this.v > 1.55 && this.spin <= 0) { this.spin = 1; gmPop(this.px || 480, (this.py || 300) - 40, 'Spin out!', '#d9381e'); playSound('tap'); }
-      const before = this.a; this.a += this.v * dt * .9;
-      if (Math.floor((before - Math.PI / 2) / (2 * Math.PI)) !== Math.floor((this.a - Math.PI / 2) / (2 * Math.PI))) {
-        this.lap++; const lt = this.time - this.lapStart; this.lapStart = this.time; this.best = this.best == null ? lt : Math.min(this.best, lt);
-        if (this.lap >= this.laps) this.over = true; else gmPop(480, 300, `Lap ${this.lap + 1}!`, '#1f7a55');
+      if (this.count > 0) { const c0 = Math.ceil(this.count); this.count -= dt; if (Math.ceil(this.count) !== c0) playSound(this.count <= 0 ? 'stars' : 'tap'); gmStats(this.count > 0 ? 'Get ready…' : 'GO!'); return; }
+      if (this.done) return;
+      this.race += dt;
+      const up = this.press('up'), down = this.press('down'), L = this.press('left'), R = this.press('right');
+      const [i, dist] = this.nearest(); this.onGrass = dist > HW;
+      const max = this.onGrass ? 95 : 330;
+      if (up) this.kv += 300 * dt; else if (down) this.kv -= 420 * dt; else this.kv -= Math.sign(this.kv) * Math.min(Math.abs(this.kv), 160 * dt);
+      if (this.kv > max) this.kv = Math.max(max, this.kv - 500 * dt);
+      this.kv = Math.max(-90, this.kv);
+      const steer = (R ? 1 : 0) - (L ? 1 : 0); this.ka += steer * 2.9 * dt * Math.max(-1, Math.min(1, this.kv / 140));
+      this.kx = Math.max(12, Math.min(948, this.kx + Math.cos(this.ka) * this.kv * dt)); this.ky = Math.max(12, Math.min(588, this.ky + Math.sin(this.ka) * this.kv * dt));
+      if (this.onGrass && Math.abs(this.kv) > 30 && Math.random() < .5) this.dust.push({x: this.kx, y: this.ky, l: .6});
+      this.dust = this.dust.filter(d => (d.l -= dt) > 0);
+      const q = Math.floor(i / N * 4); if (q > 0) this.quarters[q] = 1;
+      if (this.idx > N * .85 && i < N * .15 && this.quarters[1] && this.quarters[2] && this.quarters[3]) {
+        this.lap++; this.quarters = {}; this.laps_t.push(this.race - this.lapT); this.lapT = this.race;
+        if (this.lap >= this.laps) { this.done = true; playSound('stars'); setTimeout(() => { if (gm) this.over = true; }, 1300); }
+        else { gmPop(480, 260, `Lap ${this.lap + 1}!`, '#1f7a55'); playSound('jar'); }
       }
-      gmStats(`Lap <b>${Math.min(this.lap + 1, this.laps)}</b> of ${this.laps} · ⏱ <b>${this.time.toFixed(1)}</b> s${S.kartBest ? ` · Record <b>${S.kartBest.toFixed(1)}</b> s` : ''}`);
+      this.idx = i;
+      gmStats(`Lap <b>${Math.min(this.lap + 1, this.laps)}</b> of ${this.laps} · ⏱ <b>${this.race.toFixed(1)}</b> s${S.kartBest2 ? ` · Best <b>${S.kartBest2.toFixed(1)}</b> s` : ''}`);
     },
     draw(c){
-      c.fillStyle = '#8fd06e'; c.fillRect(0, 0, 960, 600);
-      c.fillStyle = '#5f6875'; c.beginPath(); c.ellipse(480, 320, 400, 230, 0, 0, 7); c.fill();
-      c.fillStyle = '#8fd06e'; c.beginPath(); c.ellipse(480, 320, 270, 110, 0, 0, 7); c.fill();
-      c.strokeStyle = '#fff'; c.setLineDash([18, 14]); c.lineWidth = 3; c.beginPath(); c.ellipse(480, 320, 335, 170, 0, 0, 7); c.stroke(); c.setLineDash([]);
-      for (const sx of [80, 880]) { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#d9381e' : '#fff'; c.fillRect(sx - 6, 250 + i * 18, 12, 18); } }
-      for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#1f3550' : '#fff'; c.fillRect(470, 490 + i * 10, 20, 10); }
-      c.fillStyle = '#ffffffcc'; c.font = 'bold 18px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText('⚠️ Slow down for the turns', 480, 310);
-      const px = 480 + Math.cos(this.a) * 335, py = 320 + Math.sin(this.a) * 170; this.px = px; this.py = py;
-      const ang = Math.atan2(Math.cos(this.a) * 170, -Math.sin(this.a) * 335);
-      c.save(); c.translate(px, py); c.rotate(ang + (this.spin > 0 ? this.spin * 12 : 0));
-      c.fillStyle = '#2b2b2b'; c.fillRect(-18, -16, 10, 6); c.fillRect(8, -16, 10, 6); c.fillRect(-18, 10, 10, 6); c.fillRect(8, 10, 10, 6);
-      c.fillStyle = '#e5487f'; lgRound(c, -22, -11, 44, 22, 7); c.fill(); c.fillStyle = '#f4b400'; c.beginPath(); c.arc(-2, 0, 7, 0, 7); c.fill();
+      c.fillStyle = '#7cc864'; c.fillRect(0, 0, 960, 600);
+      for (let y = 0; y < 600; y += 40) { c.fillStyle = (y / 40) % 2 ? '#76c05e' : '#7cc864'; c.fillRect(0, y, 960, 40); }
+      const trace = () => { c.beginPath(); path.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); };
+      c.lineJoin = 'round'; c.lineCap = 'round';
+      trace(); c.strokeStyle = '#d9381e'; c.lineWidth = HW * 2 + 14; c.stroke();
+      trace(); c.strokeStyle = '#ffffff'; c.setLineDash([16, 16]); c.lineWidth = HW * 2 + 14; c.stroke(); c.setLineDash([]);
+      trace(); c.strokeStyle = '#5f6875'; c.lineWidth = HW * 2; c.stroke();
+      trace(); c.strokeStyle = '#ffffffaa'; c.setLineDash([14, 18]); c.lineWidth = 3; c.stroke(); c.setLineDash([]);
+      // start line
+      const s0 = path[0], s1 = path[1], ang = Math.atan2(s1[1] - s0[1], s1[0] - s0[0]);
+      c.save(); c.translate(s0[0], s0[1]); c.rotate(ang);
+      for (let j = -HW; j < HW; j += 11) for (let r = 0; r < 2; r++) { c.fillStyle = ((j / 11 | 0) + r) % 2 ? '#1f3550' : '#fff'; c.fillRect(-11 + r * 11, j, 11, 11); }
       c.restore();
-      c.fillStyle = '#1f3550'; c.font = 'bold 15px Fredoka, sans-serif'; c.fillText(this.gas ? '🔥 GO!' : 'Hold to go', 480, 580);
-      const sp = Math.round(this.v / 2.4 * 100); c.fillStyle = '#ffffffcc'; lgRound(c, 20, 20, 200, 18, 9); c.fill(); c.fillStyle = sp > 64 ? '#d9381e' : '#1f9a5a'; lgRound(c, 20, 20, 2 * sp, 18, 9); c.fill();
+      c.font = '30px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#000';
+      for (const [tx, ty] of [[470, 175], [530, 365], [250, 290], [930, 420], [40, 60], [930, 40]]) c.fillText('🌳', tx, ty);
+      for (const d of this.dust) { c.globalAlpha = d.l; c.fillStyle = '#b08a5a'; c.beginPath(); c.arc(d.x, d.y, 8 * (1 - d.l) + 3, 0, 7); c.fill(); c.globalAlpha = 1; }
+      // kart
+      c.save(); c.translate(this.kx, this.ky); c.rotate(this.ka);
+      c.fillStyle = '#2b2b2b'; for (const [wx, wy] of [[-13, -12], [7, -12], [-13, 8], [7, 8]]) c.fillRect(wx, wy, 8, 4);
+      c.fillStyle = '#e5487f'; lgRound(c, -15, -9, 30, 18, 6); c.fill(); c.fillStyle = '#f4b400'; c.fillRect(10, -7, 5, 14);
+      c.fillStyle = '#1f3550'; c.beginPath(); c.arc(-3, 0, 6, 0, 7); c.fill(); c.fillStyle = '#fff'; c.fillRect(-2, -2, 5, 4);
+      c.restore();
+      if (this.onGrass && this.count <= 0 && !this.done) { c.fillStyle = '#1f3550'; c.font = 'bold 18px Fredoka, sans-serif'; c.fillText('🌱 Grass slows you down!', this.kx, this.ky - 26); }
+      // buttons
+      for (const b of KART_BTNS) { const on = this.press(b.k); c.fillStyle = on ? '#1f3550' : '#ffffffd9'; lgRound(c, b.x, b.y, b.w, b.h, 20); c.fill(); c.fillStyle = on ? '#fff' : '#1f3550'; c.font = 'bold 40px sans-serif'; c.fillText(b.e, b.x + b.w / 2, b.y + b.h / 2 + 14); }
+      if (this.count > 0) { c.fillStyle = '#00000055'; c.fillRect(0, 0, 960, 600); c.fillStyle = '#fff'; c.font = 'bold 120px Fredoka, sans-serif'; c.fillText(this.count > .5 ? Math.ceil(this.count - .5) : 'GO!', 480, 330); }
+      if (this.done) { c.fillStyle = '#1f3550cc'; lgRound(c, 300, 230, 360, 110, 24); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 44px Fredoka, sans-serif'; c.fillText(`🏁 ${this.race.toFixed(1)} s`, 480, 300); }
     },
-    tap(){ this.gas = true; }, up(){ this.gas = false; },
-    key(e){ if (e.key === ' ') this.gas = e.type === 'keydown'; },
+    btnAt(ev){ const [x, y] = gmXY(ev); const b = KART_BTNS.find(q => x > q.x - 10 && x < q.x + q.w + 10 && y > q.y - 10 && y < q.y + q.h + 10); return b && b.k; },
+    tap(ev){ const k = this.btnAt(ev); if (k) this.held[ev.pointerId] = k; },
+    move(ev){ if (this.held[ev.pointerId] === undefined) return; const k = this.btnAt(ev); if (k) this.held[ev.pointerId] = k; else delete this.held[ev.pointerId]; },
+    up(ev){ if (ev && ev.pointerId !== undefined) delete this.held[ev.pointerId]; else this.held = {}; },
+    key(e){ const m = {ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down'}[e.key]; if (m) { this.keys[m] = e.type === 'keydown'; e.preventDefault(); } },
     result(){
-      const tt = this.time, rec = !S.kartBest || tt < S.kartBest; if (rec) S.kartBest = tt; save();
-      job = null; funDone(`You finished in ${tt.toFixed(1)} seconds!`, `<p>${rec ? '🏆 New track record!' : `Your record is ${S.kartBest.toFixed(1)} seconds.`}</p><p class="evnote">⛽ The race used 50¢ of gas from Checking.</p>`);
+      if (!this.done) { job = null; funDone('Race stopped.', '<p>Finish all 3 laps to set a best time!</p>'); return [0, '']; }
+      const tt = this.race, rec = !S.kartBest2 || tt < S.kartBest2; if (rec) S.kartBest2 = tt; save();
+      const fast = Math.min(...this.laps_t);
+      job = null; funDone(`You finished in ${tt.toFixed(1)} seconds!`, `<p>${rec ? '🏆 New best time!' : `Your best is ${S.kartBest2.toFixed(1)} seconds.`}</p><p class="evnote">Fastest lap: ${fast.toFixed(1)} s</p>`);
       return [0, ''];
     }});
 }
 $('gmCanvas').addEventListener('pointermove', e => { if (gm && gm.move && e.buttons) gm.move(e); });
-for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('gmCanvas').addEventListener(ev, () => { if (gm && gm.up) gm.up(); });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('gmCanvas').addEventListener(ev, e => { if (gm && gm.up) gm.up(e); });
 document.addEventListener('keydown', e => { if (gm && gm.key && !$('gmGame').hidden) { gm.key(e); if (e.key === ' ') e.preventDefault(); } });
-document.addEventListener('keyup', e => { if (gm && gm.key && !$('gmGame').hidden && e.key === ' ') gm.key(e); });
+document.addEventListener('keyup', e => { if (gm && gm.key && !$('gmGame').hidden && (e.key === ' ' || e.key.startsWith('Arrow'))) gm.key(e); });
 $('evRideClose').onclick = () => { $('evRideDlg').hidden = true; };
 
 
@@ -12184,7 +12223,7 @@ function itemAct(id){
   if (id === 'game') return funStart('game', 'Coin Catcher', '🎮', arcadeStart);
   if (id === 'scope') return funStart('scope', 'Star Gazing', '🔭', scopeStart);
   if (id === 'guitar') { if (S.stringsBroken) buyStrings(); else funStart('guitar', 'Park Concert', '🎸', guitarStart); return; }
-  if (id === 'kart') { if ((S.spending || 0) + .001 < .5) { toast('Gas for the go-kart costs 50¢ from your Checking Account. Do a job and pay out to Checking first!', 'warn'); return; } return funStart('kart', 'Go-Kart Race', '🏎️', kartStart); }
+  if (id === 'kart') { return funStart('kart', 'Go-Kart Race', '🏎️', kartStart); }
   if (id === 'robot') { closeInside(); robotJob(); return; }
   if (id === 'treehouse') { openThBuilder(); return; }
   smallGo(id);
