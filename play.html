@@ -11,9 +11,10 @@
 .evdone,button.x.evdone,button.thx.evdone{width:auto!important;height:auto!important;min-width:0!important;min-height:36px;padding:7px 16px!important;border:0!important;border-radius:999px!important;background:#2f6fd0!important;color:#fff!important;font-family:Fredoka,Nunito,sans-serif!important;font-weight:700!important;font-size:15px!important;line-height:1.2!important;white-space:nowrap;cursor:pointer;box-shadow:0 3px 0 #1f4f9a;flex:none}
 .evdone:active{transform:translateY(2px);box-shadow:0 1px 0 #1f4f9a}
 .evupd{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:300;border:0;border-radius:999px;padding:12px 22px;background:#2f6fd0;color:#fff;font:700 16px Fredoka,Nunito,sans-serif;box-shadow:0 6px 18px #0003,0 3px 0 #1f4f9a;cursor:pointer;animation:evupdin .4s ease}@keyframes evupdin{from{transform:translate(-50%,30px);opacity:0}}
-.penv .st{width:auto!important;min-width:46px;flex:none}
+.penv{gap:10px!important}.penv .ic{width:38px!important;font-size:30px!important}.penv .nm{font-size:20px!important}.penv .am{width:84px!important;font-size:24px!important;flex:none;text-align:right;font-variant-numeric:tabular-nums}.penv .st{width:96px!important;flex:none;text-align:center}
+.penv .envact{width:100%;box-sizing:border-box;text-align:center}
 .penv .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (max-width:520px){.penv{gap:8px!important;padding:14px 10px 10px!important}.penv .nm{font-size:16px!important}.penv .am{font-size:18px!important}.penv .ic{display:none!important}.penv .envact{font-size:13px;padding:6px 10px}}
+@media (max-width:520px){.penv{gap:8px!important;padding:14px 10px 10px!important}.penv .nm{font-size:16px!important}.penv .am{font-size:18px!important}.penv .ic{display:none!important}.penv .am{width:66px!important}.penv .st{width:84px!important}.penv .envact{font-size:13px;padding:6px 10px}}
 .penv .envact{display:inline-block;font-style:normal;background:var(--c);color:#fff;font-weight:800;font-size:15px;padding:7px 14px;border-radius:999px;box-shadow:0 3px 0 #0002;white-space:nowrap}
 .budic{width:1.15em;height:1.15em;vertical-align:-.2em;display:inline-block}.playbar .budic{width:1.3em;height:1.3em}.pstitle{display:inline-flex;align-items:center;gap:6px}.pstitle .budic{width:30px;height:30px}
 /* iPads and computers: the buttons stack down the left side, and what they open sits right beside them */
