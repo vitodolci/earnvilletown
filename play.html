@@ -1,5 +1,28 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* ---- Town Jobs, Go inside, Hide & Seek ---- */
+.playbar button .ic{margin-right:5px}
+/* iPads and computers: the buttons stack down the left side, and what they open sits right beside them */
+@media (min-width:700px){
+  body.nosb .playbar{left:12px;right:auto;top:76px;bottom:16px;transform:none;flex-direction:column;justify-content:center;gap:12px;border-radius:28px;padding:10px;width:108px;max-width:none}
+  body.nosb .playbar button,body.nosb .playbar .buildfab{width:88px;min-height:0;padding:12px 4px;border-radius:20px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13.5px;white-space:normal;line-height:1.15;text-align:center}
+  body.nosb .playbar button .ic{font-size:30px;line-height:1;margin:0}
+  body.nosb .playbar .paybtn.due{font-size:13.5px}
+  body.nosb .playbar .paybtn b{display:block;font-size:15px}
+  body.nosb .playbar .evbadge{top:4px;right:4px}
+  body.nosb #evJobDlg,body.nosb #evHsDlg{background:transparent;justify-content:flex-start;align-items:stretch;padding:76px 0 16px 136px}
+  body.nosb #evJobDlg .sheet,body.nosb #evHsDlg .sheet{width:440px;max-width:calc(100vw - 160px);max-height:none;height:100%;overflow:auto;border-radius:22px;box-shadow:0 10px 40px #0005;margin:0}
+  body.nosb #paySheet{background:transparent;justify-content:flex-start;align-items:stretch;padding:76px 0 16px 136px}
+  body.nosb #paySheet .psbox{border-radius:22px;width:470px;max-width:calc(100vw - 160px);max-height:none;height:100%}
+  body.nosb #paySheet .psgrab{display:none}
+  body.nosb .kidbar{left:12px;right:auto;top:76px;bottom:16px;transform:none;width:300px;overflow:auto;padding:58px 10px 12px;border-radius:24px}
+  body.nosb .kidtools{grid-template-columns:repeat(3,1fr)}
+  body.nosb .ktool{padding:10px 2px 8px}
+  body.nosb .buypick{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.nosb .funpick{grid-template-columns:repeat(3,minmax(0,1fr))}
+  body.nosb .builddone{top:10px;left:10px;right:10px;padding:11px 16px;font-size:16px}
+  body.nosb .stmtbtn{bottom:18px;right:14px}
+}
+
 .stpick{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}.stpick[hidden]{display:none}.stpick label{display:flex;gap:6px;align-items:center;font-weight:700;color:#5a6b7c}.stpick input{font:inherit;padding:7px;border:2px solid #dbe4ec;border-radius:10px}
 .sthero{background:#17283a;color:#fff;border-radius:18px;padding:14px 16px;margin:12px 0;text-align:center}
 .stper{font-weight:700;color:#9fb3c8;font-size:14px}.stbig small{display:block;color:#9fb3c8;font-weight:800;font-size:12px;text-transform:uppercase;margin-top:6px}.stbig b{font-size:36px;line-height:1.1}
@@ -1301,7 +1324,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
         <button id="zoomFit" type="button" aria-label="Show whole town" style="font-size:14px">⤢</button>
       </div>
-      <div class="playbar" id="playBar"><button id="jobsBtn" type="button">💼 Town Jobs</button><button id="payBtn" type="button" class="paybtn">💰 Pay Out</button><button id="buildBtn" class="buildfab" type="button"><span aria-hidden="true">🛠️</span> Build</button><button id="hsBtn" type="button">🙈 Hide &amp; Seek<span class="evbadge" hidden>0</span></button><button id="fixBtn" type="button" class="fixbtn" hidden>🔧 Fix it</button></div>
+      <div class="playbar" id="playBar"><button id="jobsBtn" type="button"><span class="ic" aria-hidden="true">💼</span><span class="lb">Town Jobs</span></button><button id="payBtn" type="button" class="paybtn"><span class="ic" aria-hidden="true">💰</span><span class="lb">Pay Out</span></button><button id="buildBtn" class="buildfab" type="button"><span class="ic" aria-hidden="true">🛠️</span><span class="lb">Build</span></button><button id="hsBtn" type="button"><span class="ic" aria-hidden="true">🙈</span><span class="lb">Hide &amp; Seek</span><span class="evbadge" hidden>0</span></button><button id="fixBtn" type="button" class="fixbtn" hidden>🔧 Fix it</button></div>
       <button type="button" id="stmtBtn" class="stmtbtn">📄 Statement</button>
       <div class="hud" id="hud">
         <button type="button" id="hudMenu" class="hudmenu" aria-label="Menu">☰</button>
@@ -10886,8 +10909,8 @@ function hudUpdate(){
   set('hChurch', fmt(civLeft('church'), true)); set('hTax', fmt(civLeft('tax'), true));
   const due = S.wk && !allPaid(S.wk) ? r2(PKEYS.reduce((a, k) => a + (S.wk.paid[k] ? 0 : oweOf(S.wk, k)), 0)) : 0;
   const b = $('payBtn'); b.classList.toggle('due', due > 0);
-  const txt = due > 0 ? `💰 Pay Out ${fmt(due, true)}` : '💰 Pay Out';
-  if (b.textContent !== txt) b.textContent = txt;
+  const html = `<span class="ic" aria-hidden="true">💰</span><span class="lb">Pay Out${due > 0 ? ` <b>${fmt(due, true)}</b>` : ''}</span>`;
+  if (b.dataset.h !== html) { b.dataset.h = html; b.innerHTML = html; }
   if (!due && !$('paySheet').hidden && S.wk && S.wk.paid && allPaid(S.wk) && !hudUpdate.closing) { hudUpdate.closing = true; setTimeout(() => { closePay(); hudUpdate.closing = false; }, 1400); }
 }
 for (const [id, e] of [['hSpend', '🛍️'], ['hSave', '🏦'], ['hInv', '📈'], ['hChurch', '⛪'], ['hTax', '🏛️'], ['hWorth', '⭐']]) $(id).dataset.e = e;
