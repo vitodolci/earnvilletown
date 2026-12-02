@@ -125,7 +125,7 @@ body.nosb .hudmenu,body.nosb .hud{scroll-margin-top:env(safe-area-inset-top,0px)
   .hc small{display:block;color:#fff!important;background:var(--hcc);padding:4px 10px;letter-spacing:.06em}
   .hc b{display:block;padding:3px 12px 6px;color:#1f3550!important}
 }
-.hc-church{--hcc:#7a4fa3}.hc-tax{--hcc:#5a6b80}.hc-spend{--hcc:#e5487f}.hc-save{--hcc:#2f6fd0}.hc-inv{--hcc:#1f9a8a}.hc-worth{--hcc:#1f3550}
+.hc-church{--hcc:#7a4fa3}.hc-tax{--hcc:#5a6b80}.hc-spend{--hcc:#e5487f}.hc-save{--hcc:#2f6fd0}.hc-inv{--hcc:#1f9a8a}.hc-worth{--hcc:#1f3550}.hc-how{--hcc:#e08a00;min-width:0}.hc-how b{text-align:center;font-size:18px!important;line-height:1.2;height:1.2em;display:flex!important;align-items:center;justify-content:center;box-sizing:content-box}
 @media (max-width:640px){.hc{border-top:4px solid var(--hcc)}}
 @media (max-width:640px){.hud{flex-wrap:wrap}.hudsp{display:none}.hc small{display:none}.hc b{font-size:14px}.hc b::before{content:attr(data-e) " "}.hudmenu{width:42px;height:42px;font-size:20px}}
 
@@ -945,7 +945,7 @@ body.evvisit .hstab{display:none}
 .tsec-this h3{color:#6b3d8f}
 .tsec-bk{background:#f1f4f7;border-color:#c5cfdb}
 .tsec-bk h3{color:#3e4c5c}
-.tsub{display:flex;flex-direction:column;gap:6px}
+.tsub[hidden]{display:none}.tsub{display:flex;flex-direction:column;gap:6px}
 .tsec .row{display:flex;gap:6px}
 .tsec .row .txt{flex:1;min-width:0}
 /* Parents' guide: 5 screens on using EarnVille with real money */
@@ -1547,7 +1547,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
           <button type="button" class="hc hc-church" id="hcChurch" title="Church Account: build church things"><small>Church Account</small><b id="hChurch">$0</b></button>
           <button type="button" class="hc hc-tax" id="hcTax" title="Tax Account: build town things"><small>Tax Account</small><b id="hTax">$0</b></button>
         </div>
-        <button type="button" id="hudHow" class="hudhow">📖<span>How to Play</span></button>
+        <button type="button" id="hudHow" class="hc hc-how" aria-label="How to Play"><small>How to Play</small><b>📖</b></button>
         <div class="hudsp"></div>
         <div class="hudgrp">
           <button type="button" class="hc hc-spend" id="hcSpend"><small>Checking</small><b id="hSpend">$0</b></button>
@@ -1940,7 +1940,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <label class="sm" for="renameInput">Rename this town</label>
         <div class="row"><input id="renameInput" class="txt" maxlength="24" autocomplete="off"><button class="solid" type="submit" style="flex:none">Save</button></div>
       </form>
-      <div class="tsub">
+      <div class="tsub" hidden>
         <label class="sm" for="personSel">Your person in this town</label>
         <div class="row"><select id="personSel"><option value="boy">Boy</option><option value="girl">Girl</option></select></div>
       </div>
