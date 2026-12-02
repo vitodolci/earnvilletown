@@ -1712,7 +1712,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   <div class="prroute"><span>Papers go to:</span><span id="prRoute"></span></div>
   <div class="lgstage"><div class="prpad"><button type="button" id="prUp" aria-label="Move up toward the houses">▲</button><button type="button" id="prDown" aria-label="Move down toward the road">▼</button></div><button type="button" id="prX" class="prx" hidden aria-label="Stop the route and get paid">✕</button><button type="button" id="prThrowBtn" class="prthrow">📰 Throw</button><canvas id="prCanvas" aria-label="Paper route. Tap a house to throw a paper. Tap the sidewalk or road to move."></canvas></div>
   <p class="lgrot">📱↻ Turn your phone sideways for a bigger street.</p>
-  <p class="lghelp">Line up with the house and tap 📰 Throw. Close to the house (sidewalk) your paper hits high and breaks windows. The middle lane reaches the porch and the far lane the mailbox. Use ▲ ▼ (or tap the street) to steer around things. Tap Done to stop and get paid for what you delivered. Keyboard: ↑ ↓ to steer, space to throw.</p></div>
+  <p class="lghelp">Watch the target circle on the lawns. When it turns green over a porch or mailbox, tap 📰 Throw! Too early or too late and it lands on the lawn. Use ▲ ▼ to dodge things in the street. Tap Done to stop and get paid for what you delivered. Keyboard: ↑ ↓ to steer, space to throw.</p></div>
 </div>
 <div id="gmGame" class="lgwrap" hidden role="dialog" aria-modal="true" aria-labelledby="gmTitle">
   <div class="lgbox"><div class="lghead"><b class="lgtitle" id="gmTitle"></b><span id="gmStats"></span><button type="button" id="gmQuit" class="evdonebtn">Done ✓</button></div>
@@ -10150,18 +10150,18 @@ function prLand(f){
   const h = prHouseAt(f.tx), x = f.tx, y = f.ty;
   if (!h) { pr.missed++; prPop(x, y - 20, 'Missed', '#7a8a99'); return; }
   const hx = h.x;
-  const inBox = Math.abs(x - (hx + 95)) < 24 && Math.abs(y - 318) < 20;                       // mailbox by the sidewalk
-  const onMat = Math.abs(x - hx) < 32 && Math.abs(y - 282) < 20;                    // porch mat
-  const win = (Math.abs(x - (hx - 52)) < 24 || Math.abs(x - (hx + 52)) < 24) && y > 150 && y < 200;
-  if (win) { if (!h.broke) { h.broke = true; pr.broken++; } prPop(x, y - 20, 'CRASH! A window!', '#d9381e'); prSay('Oops! Sorry!'); playSound('tap'); return; }
+  // it's all about timing: from any spot on the street, a well-timed throw lands on the porch or in the mailbox
+  const inBox = Math.abs(x - (hx + 95)) < 26;                       // mailbox by the sidewalk
+  const onMat = Math.abs(x - hx) < 38;                              // porch mat
+  const perfect = Math.abs(x - hx) < 12 || Math.abs(x - (hx + 95)) < 9;
   if (!h.sub) { pr.missed++; prPop(x, y - 20, 'They don\'t get the paper', '#7a8a99'); return; }
   if (h.got) { pr.missed++; prPop(x, y - 20, 'Already delivered', '#7a8a99'); return; }
   if (inBox || onMat) {
     h.got = true; pr.delivered++; playSound('register');
-    prPop(x, y - 20, inBox ? 'In the mailbox! ✓' : 'On the porch! ✓', '#1f7a55');
+    prPop(x, y - 20, (perfect ? '🎯 Perfect! ' : '') + (inBox ? 'In the mailbox! ✓' : 'On the porch! ✓'), '#1f7a55');
     $('prGot').textContent = `${pr.delivered} of ${pr.houses.filter(q => q.sub).length}`;
     const tag = $('prRoute').querySelector(`[data-h="${h.i}"]`); if (tag) tag.classList.add('done');
-  } else { pr.missed++; prPop(x, y - 20, 'Landed on the lawn', '#7a8a99'); }
+  } else { pr.missed++; prPop(x, y - 20, x < hx ? 'Too early! Landed on the lawn' : 'Too late! Landed on the lawn', '#7a8a99'); }
 }
 function prTap(ev){
   if (!pr || pr.over) return;
@@ -10170,18 +10170,18 @@ function prTap(ev){
   let best = 0; PR.LANES.forEach((ly, i) => { if (Math.abs(ly - y) < Math.abs(PR.LANES[best] - y)) best = i; });
   if (y >= 352) pr.lane = best;
 }
-/* Throws go straight toward the houses. The closer you ride to a house, the higher the paper hits it: from the sidewalk it
-   flies into the windows, from the near road lane it lands on the porch mat, from the far lane it drops in the mailbox. It keeps a little of your forward speed. */
+/* Throws land on the lawn line at the same spot from every lane: aim by timing. The green target circle shows where it'll land. */
 const PR_REACH = [178, 282, 318];
+const PR_DUR = .6;
+const prAimX = () => pr.x + 30 + PR.SPEED * PR_DUR * .5;   // where a paper thrown right now lands
 function prThrow(){
   if (!pr || pr.over || pr.stun > 0) return;
   if (pr.papers <= 0) { prSay('Out of papers! Grab a bundle 📦'); return; }
   if (pr.cool > 0) return;
   pr.cool = .35;
-  const lane = PR.LANES.reduce((b, l, i) => Math.abs(l - pr.y) < Math.abs(PR.LANES[b] - pr.y) ? i : b, 0);
   pr.papers--; $('prPapers').textContent = pr.papers;
-  const dur = .5 + lane * .12;
-  pr.flying.push({sx: pr.x + 30, sy: pr.y - 80, tx: pr.x + 30 + PR.SPEED * dur * .5, ty: PR_REACH[lane], t: 0, dur, spin: Math.random() * 6});
+  const dur = PR_DUR;   // the same from every lane: it's all about when you throw
+  pr.flying.push({sx: pr.x + 30, sy: pr.y - 80, tx: prAimX(), ty: 296, t: 0, dur, spin: Math.random() * 6});
 }
 function prKey(e){
   if (!pr || $('prGame').hidden) return;
@@ -10222,6 +10222,12 @@ function prDraw(){
   const draw = lane => { for (const o of pr.obs) if (o.lane === lane && !(o.hit && o.kind === 'bundle')) { const x = o.x - cam; if (x > -60 && x < W + 60) prObs(c, o, x, PR.LANES[o.lane]); } };
   const myLane = PR.LANES.reduce((b, l, i) => Math.abs(l - pr.y) < Math.abs(PR.LANES[b] - pr.y) ? i : b, 0);
   for (let l = 0; l < 3; l++) { draw(l); if (l === myLane) prWalker(c, PR.CAMX, pr.y); }
+  // aim marker: shows where a paper thrown right now would land
+  if (pr.papers > 0 && !pr.over) { const ax = prAimX() - cam, h = prHouseAt(prAimX()), good = h && h.sub && !h.got && (Math.abs(prAimX() - h.x) < 38 || Math.abs(prAimX() - (h.x + 95)) < 26);
+    c.save(); c.strokeStyle = good ? '#1f9a5a' : '#ffffffcc'; c.fillStyle = good ? '#1f9a5a44' : '#ffffff22'; c.lineWidth = 3; c.setLineDash([6, 5]);
+    c.beginPath(); c.ellipse(ax, 296, 26, 9, 0, 0, 7); c.fill(); c.stroke(); c.setLineDash([]);
+    if (good) { c.font = 'bold 14px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#1f7a55'; c.fillText('NOW!', ax, 278); }
+    c.restore(); }
   // papers
   for (const f of pr.flying) {
     const t = Math.min(1, f.t), x = f.sx + (f.tx - f.sx) * t - cam, y = f.sy + (f.ty - f.sy) * t - Math.sin(t * Math.PI) * 90;
@@ -10268,8 +10274,10 @@ function prWalker(c, x, y){
   c.fillStyle = '#e8d9b0'; c.strokeStyle = '#9a8350'; lgRound(c, hip[0] - 22, hip[1] - 24, 16, 20, 3); c.fill(); c.stroke();
   c.strokeStyle = L.skin; c.lineWidth = 6; c.beginPath(); c.moveTo(sh[0], sh[1] + 2); c.lineTo(sh[0] + 14, sh[1] + 14); c.lineTo(bar[0], bar[1]); c.stroke();
   const hx = sh[0] + 6, hy = sh[1] - 18, hr = 15 * s * .85;
+  if (L.long) { c.fillStyle = L.hair; lgRound(c, hx - hr - 2, hy - 4, hr * 1.4, hr * 2, 6); c.fill(); }   // your kid: your hair and your hat
   c.fillStyle = L.skin; c.beginPath(); c.arc(hx, hy, hr, 0, 7); c.fill();
-  c.fillStyle = '#d9381e'; c.beginPath(); c.arc(hx, hy - 3, hr + 1, Math.PI, 0); c.fill(); c.fillRect(hx, hy - 6, hr + 10, 4);
+  c.fillStyle = L.hair; c.beginPath(); c.arc(hx, hy - 3, hr + 1, Math.PI, 0); c.fill();
+  drawHat(c, hx, hy, hr, L);
   c.fillStyle = '#2b2b2b'; c.beginPath(); c.arc(hx + 6, hy + 1, 2, 0, 7); c.fill();
   c.strokeStyle = '#2b2b2b'; c.lineWidth = 1.8; c.beginPath();
   if (pr.stun > 0) { c.moveTo(hx + 3, hy + 8); c.lineTo(hx + 11, hy + 8); } else c.arc(hx + 7, hy + 4, 5, Math.PI * .2, Math.PI * .8);
@@ -10319,6 +10327,8 @@ function prObs(c, o, x, y){
 let gm = null, gmRaf = 0;
 window.__evGm = () => gm;
 window.__evAct = () => evAct;
+window.__evPr = () => pr;
+window.__evPrThrow = () => prThrow();
 window.__evFinish = (id, pay) => { $('evJobDlg').hidden = false; job = {id, o: JOBS.find(j => j.id === id)}; jobDone(pay, 'test'); return $('evJobBody').innerText; };
 window.__evEarn = a => { const g = earnJob(a, 'Test'); ui(); return g; };
 window.__evRunJob = id => runJob(id);
