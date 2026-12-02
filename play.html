@@ -6763,9 +6763,9 @@ function applyTool(x, y, first){
         delete M.trees[k]; delete M.road[k]; M.lake[k] = 1; return true;
       }
       const want = picks.road + 1;   // 1 street, 2 brick, 3 dirt, 4 stone
-      // tapping a road of the same kind removes it; tapping a different kind swaps it
-      if (first) paintMode = road && (M.road[k] === want || (want === 1 && M.road[k] === true)) ? 'remove' : 'add';
-      if (paintMode === 'remove') { if (road) { delete M.road[k]; return true; } return false; }
+      // tapping a road that's already there does nothing (use Bulldoze to remove roads)
+      if (first) paintMode = 'add';
+      if (road) return false;
       if (!land) { if (first) toast('Roads go on land. Use the Land tool to add land first.', 'warn'); return false; }
       if (o || fence) return false;
       if (road && M.road[k] === want) return false;
@@ -6976,7 +6976,7 @@ function kidMoveTap(x, y, picked){
   kidHint();
 }
 const HINTS = {
-  road: 'Pick a kind of road or a lake, then tap or drag on grass. Tap the same kind again to remove it.',
+  road: 'Pick a kind of road or a lake, then tap or drag on grass. Tapping a road that\'s already there does nothing. Use Bulldoze to remove a road.',
   trees: 'Pick a kind of tree, then tap or drag to plant. Tap the same kind again to remove it.',
   play: 'Pick a playground, then tap an empty grass square. It\'s free!',
   fun: 'Pick something above, then tap empty grass to put it there. It\'s free!',
