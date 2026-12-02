@@ -255,6 +255,10 @@ body:not(.evvisit) .evhsbar{top:64px}
 .evnw{display:flex;justify-content:space-between;font-weight:800;background:#eef7f1;border-radius:12px;padding:8px 10px}
 .evh{margin:12px 0 6px}
 .evrides{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.evrides button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px;border-radius:16px;border:2px solid #e3dccf;background:#fff;font:600 16px Fredoka,Trebuchet MS,sans-serif;color:#1f3550;min-height:96px}.evrides button span{font-size:40px}.evrides button.on{border-color:#1f9a5a;background:#e8f7ee}
+.evart{display:flex;gap:8px;flex-wrap:wrap}.evart img{width:132px;height:69px;border-radius:8px;border:5px solid #c98b4f;box-shadow:0 2px 6px #0003;background:#fff}
+.evbook{background:#fffaf0;border:2px solid #ead9b8;border-radius:16px;padding:18px 20px;margin-bottom:10px;min-height:150px}.evbook small{color:var(--muted);font-weight:700}.evbook h3{margin:6px 0 8px;font-size:22px}.evbook p{font-size:18px;line-height:1.45;margin:0}
+.evbearin{font:600 18px inherit;font-family:inherit;padding:12px;border:2px solid #dbe4ec;border-radius:12px;width:min(280px,100%);text-align:center}.evbearck{display:flex;gap:8px;justify-content:center;align-items:center;margin:12px 0;font-weight:700}.evbearck input{width:22px;height:22px}
+.evstickdone{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:30;border:0;border-radius:999px;padding:14px 26px;background:#1f9a5a;color:#fff;font:700 18px Fredoka,Trebuchet MS,sans-serif;box-shadow:0 6px 18px #0004}.evstickdone[hidden]{display:none}
 .evfun{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:6px 0 4px}.evfun button{display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border-radius:16px;border:2px solid #e3dccf;background:#fff;font:600 15px Fredoka,Trebuchet MS,sans-serif;color:#1f3550;min-height:64px}.evfun button span{font-size:32px}.evfun button small{display:block;font:500 12px Trebuchet MS,sans-serif;color:var(--muted)}.evfun button.warn{border-color:#f0b4a6;background:#fff4f1}
 .evshelf{display:flex;flex-wrap:wrap;gap:6px;font-size:34px;background:#f6efe6;border-radius:12px;padding:8px;min-height:44px}.evshelf i{font-size:14px;color:var(--muted)}
 .evgoals{margin:0;padding-left:20px;font-weight:700}
@@ -5059,6 +5063,7 @@ function drawFrame(now){
   if (held && held.type === 'bld' && M.bld[held.name]) { const b = M.bld[held.name], [w, h] = bldSize(held.name); poly([P(b[0],b[1]), P(b[0]+w,b[1]), P(b[0]+w,b[1]+h), P(b[0],b[1]+h)], null, '#ef6c2f', 3); }
   // setting up a new town: show the building you're about to place
   if (setupName()) drawSetupGhost(now);
+  drawStickers(now);
   drawHs(now);
   if (held && held.type === 'home') { const h = S.homes[held.i]; if (h) poly(tileDiamond(h.x, h.y), null, '#ef6c2f', 3); }
   if (held && held.type === 'biz') { const b = S.biz[held.i]; if (b && b.x !== null) poly(tileDiamond(b.x, b.y), null, '#ef6c2f', 3); }
@@ -10195,6 +10200,7 @@ function renderInside(){
   $('evInBody').querySelectorAll('[data-bigbuy]').forEach(b => b.onclick = () => bigBuy(b.dataset.bigbuy));
   $('evInBody').querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { S.goal = S.goal === b.dataset.goal ? null : b.dataset.goal; save(); ui(); renderInside(); });
   if ($('evThBuild')) $('evThBuild').onclick = () => openThBuilder();
+  $('evInBody').querySelectorAll('[data-small]').forEach(b => b.onclick = () => smallGo(b.dataset.small));
   $('evInBody').querySelectorAll('[data-fun]').forEach(b => b.onclick = () => {
     const f = b.dataset.fun;
     if (f === 'ride') { closeInside(); openRides(); }
@@ -10227,7 +10233,7 @@ function shopBuy(id){
   logEvent({w: S.week, t: 'spent', amt: it.p, name: it.n});
   act('spent', `Bought a ${it.n}`, it.p);
   playSound('register');
-  toast(`You bought a ${it.n} ${it.e}! It's on the shelf in your room.`, 'good');
+  toast(`You bought a ${it.n} ${it.e}! Play with it in My House under \"Play with your stuff.\"`, 'good');
   afterChange(); renderInside();
 }
 
@@ -10672,6 +10678,7 @@ function evMeInit(){
 function landAt(x, y){ return !!(S.map.land && S.map.land[K(Math.floor(x), Math.floor(y))]); }
 function evTap(x, y){
   if (hsVisit) return false;
+  if (stickerMode) { placeSticker(x, y); return true; }
   evMeInit();
   if (thb && thb.mode === 'spot') { thPickSpot(x, y); return true; }
   if (S.treehouse && thStage() < TH_STEPS.length) { const tt = tileAt(x, y); if (tt[0] === S.treehouse[0] && tt[1] === S.treehouse[1]) { openThBuilder(); return true; } }
@@ -10688,7 +10695,7 @@ function evTap(x, y){
   return false;   // still let the tap show what's there
 }
 function evStep(dt){
-  const me = evMe, speed = RIDES[curRide()].speed;
+  const me = evMe, speed = RIDES[curRide()].speed * (Date.now() < sugarUntil ? 1.8 : 1);
   const dx = me.tx - me.x, dy = me.ty - me.y, dist = Math.hypot(dx, dy);
   if (dist > .03) { const s = Math.min(dist, speed * dt); me.x += dx / dist * s; me.y += dy / dist * s; me.k += s; me.moving = true; }
   else if (me.moving) { me.moving = false; S.me = {x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100}; save(); }
@@ -10745,6 +10752,7 @@ function drawMe(me, now){
   const w = {pts: [[me.x - me.k, me.y], [me.x + 1000, me.y]], d: me.k, phase: me.moving ? 'walk' : 'wait'};
   if (trickT > 0) trickT = Math.max(0, trickT - 1 / 50);
   drawRide(me, now, w);
+  drawCompanions(me, now);
   if (thb && thb.pending && thb.hammer > 0) drawHammer(me, now);
   if (!S.meHint) { const g = P(me.x, me.y, 22); ctx.font = 'bold 9px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText('That\'s you! Tap to walk', g[0], g[1]); ctx.fillStyle = '#1f3550'; ctx.fillText('That\'s you! Tap to walk', g[0], g[1]); }
 }
@@ -11200,7 +11208,8 @@ function funButtons(){
   if (owns('scope')) b.push(`<button type="button" data-fun="scope"><span>🔭</span><div>Look at the stars<small>${(S.consts || []).length} of ${CONSTS.length} found</small></div></button>`);
   if (owns('guitar')) b.push(S.stringsBroken ? `<button type="button" data-fun="guitar" class="warn"><span>🎸</span><div>Fix my strings<small>$1.00 from Checking</small></div></button>` : `<button type="button" data-fun="guitar"><span>🎸</span><div>Play a park concert<small>${S.concertDay === todayISO() ? 'Tips again tomorrow' : 'Earn tips up to 50¢'}</small></div></button>`);
   if (owns('kart')) b.push(`<button type="button" data-fun="kart"><span>🏎️</span><div>Race my go-kart<small>Gas 50¢${S.kartBest ? ' · Record ' + S.kartBest.toFixed(1) + 's' : ''}</small></div></button>`);
-  return b.length ? `<h4 class="evh">🎉 Play with your stuff</h4><div class="evfun">${b.join('')}</div>` : '';
+  const sm = smallButtons();
+  return b.length || sm ? `<h4 class="evh">🎉 Play with your stuff</h4>${b.length ? `<div class="evfun">${b.join('')}</div>` : ''}${sm}` : '';
 }
 /* Fun games you unlock by saving up. Results show in the Town Jobs window. */
 function funStart(id, name, e, fn){
@@ -11416,6 +11425,288 @@ for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('gmCanvas').a
 document.addEventListener('keydown', e => { if (gm && gm.key && !$('gmGame').hidden) { gm.key(e); if (e.key === ' ') e.preventDefault(); } });
 document.addEventListener('keyup', e => { if (gm && gm.key && !$('gmGame').hidden && e.key === ' ') gm.key(e); });
 $('evRideClose').onclick = () => { $('evRideDlg').hidden = true; };
+
+
+/* ---------- Every small thing you buy does something ---------- */
+let sugarUntil = 0, stickerMode = 0, kiteOn = false;
+const ownsN = id => (S.owned || []).filter(x => x === id).length;
+function smallButtons(){
+  const b = [];
+  const add = (id, e, n, sub) => { if (owns(id)) b.push(`<button type="button" data-small="${id}"><span>${e}</span><div>${n}<small>${sub}</small></div></button>`); };
+  add('ball', '⚽', 'Penalty kicks', S.kickBest ? `Best: ${S.kickBest} of 5` : 'Score on the goalie');
+  add('book', '📚', 'Read my book', `Page ${((S.bookPage || 0) % BOOK.length) + 1} of ${BOOK.length}`);
+  add('snack', '🍪', `Eat a cookie (${ownsN('snack')} left)`, 'Run super fast for a minute');
+  add('kite', '🪁', kiteOn ? 'Put my kite away' : 'Fly my kite', 'It flies over you in town');
+  add('bear', '🧸', S.bearName ? `${esc(S.bearName)} the bear` : 'Name my teddy bear', S.bearWalk === false ? 'Take them for a walk' : 'Walking with you in town');
+  add('paint', '🎨', 'Paint a picture', `${(S.paintings || []).length} on my wall`);
+  add('car', '🚗', 'Toy car race', S.carBest ? `Best: ${S.carBest.toFixed(1)} s` : 'Tap fast to win');
+  add('yoyo', '🪀', 'Yo-yo tricks', S.yoyoBest ? `Best: ${S.yoyoBest} tricks` : 'Tap at the bottom');
+  add('stickers', '🌟', 'Put stickers in town', `${stickersLeft()} left`);
+  add('puzzle', '🧩', 'Do my puzzle', S.puzzleBest ? `Best: ${S.puzzleBest} moves` : 'Swap the pieces');
+  const art = (S.paintings || []).length ? `<h4 class="evh">🖼️ My paintings</h4><div class="evart">${S.paintings.map(src => `<img alt="My painting" src="${src}">`).join('')}</div>` : '';
+  return (b.length ? `<div class="evfun">${b.join('')}</div>` : '') + art;
+}
+function smallGo(id){
+  if (id === 'ball') funStart('ball', 'Penalty Kicks', '⚽', kickStart);
+  else if (id === 'book') funStart('book', 'My Book', '📚', bookOpen);
+  else if (id === 'snack') eatCookie();
+  else if (id === 'kite') { kiteOn = !kiteOn; closeInside(); toast(kiteOn ? '🪁 Your kite is up! Walk around town and watch it fly.' : 'You rolled up your kite.', 'good'); }
+  else if (id === 'bear') bearOpen();
+  else if (id === 'paint') funStart('paint', 'Paint a Picture', '🎨', paintStart);
+  else if (id === 'car') funStart('car', 'Toy Car Race', '🚗', carStart);
+  else if (id === 'yoyo') funStart('yoyo', 'Yo-Yo Tricks', '🪀', yoyoStart);
+  else if (id === 'stickers') { if (!stickersLeft()) { toast('You used all your stickers. Buy another pack at the Shopping Center!', 'warn'); return; } stickerMode = 1; closeInside(); stickBtn(); toast(`🌟 Tap anywhere in your town to stick a sticker. ${stickersLeft()} left!`, 'good'); }
+  else if (id === 'puzzle') funStart('puzzle', 'Picture Puzzle', '🧩', puzzleStart);
+}
+
+/* 🍪 Cookies get eaten: a minute of super speed, and that cookie is gone */
+function eatCookie(){
+  const i = (S.owned || []).indexOf('snack'); if (i < 0) return;
+  S.owned.splice(i, 1); save();
+  sugarUntil = Date.now() + 60000; closeInside();
+  toast('🍪 Yum! Sugar rush: you can run super fast for one minute. (Cookies get used up, so that one is gone.)', 'good');
+}
+
+/* 🧸 Teddy bear: name it, and it walks with you */
+function bearOpen(){
+  stopJob(); job = {id: 'bear', o: {id: 'bear', name: 'Teddy bear', e: '🧸'}};
+  $('evJobDlg').hidden = false; $('evJobTitle').textContent = '🧸 My Teddy Bear';
+  $('evJobBody').innerHTML = `<div class="evdone"><div class="big">🧸</div><p>What is your bear's name?</p>
+    <input id="evBearName" class="evbearin" maxlength="16" value="${esc(S.bearName || '')}" placeholder="Like Biscuit or Mr. Fluff">
+    <label class="evbearck"><input type="checkbox" id="evBearWalk" ${S.bearWalk === false ? '' : 'checked'}> Walk with me in town</label>
+    <div class="evbtns"><button class="evgo" type="button" id="evBearSave">Save</button></div></div>`;
+  $('evBearSave').onclick = () => {
+    S.bearName = $('evBearName').value.trim().slice(0, 16) || 'Teddy'; S.bearWalk = $('evBearWalk').checked; save();
+    funDone(`${S.bearName} says hi! 🤗`, S.bearWalk ? `<p>${esc(S.bearName)} will walk next to you in town.</p>` : '');
+  };
+}
+
+/* 📚 Book: money facts, one page at a time */
+const BOOK = [
+  ['Saving', 'If you save $1 every week, you will have $52 in one year!'],
+  ['Interest', 'A bank pays you interest for keeping your money there. Your money earns money while you sleep.'],
+  ['Needs and wants', 'Needs are things you must have, like food and a home. Wants are things that are fun to have, like toys.'],
+  ['Giving', 'Giving to your church or helping others is a way to share what you have.'],
+  ['Taxes', 'Taxes pay for things everyone uses, like roads, parks, schools and fire trucks.'],
+  ['Budgets', 'A budget is a plan that gives every dollar a job before you spend it.'],
+  ['Coins', 'A quarter is 25¢, a dime is 10¢, a nickel is 5¢ and a penny is 1¢. Four quarters make a dollar!'],
+  ['Investing', 'When you invest, you buy something that can grow in value, like a business or a rental home.'],
+  ['Patience', 'Waiting to buy something big, instead of spending on little things, is called delayed gratification.'],
+  ['Emergency fund', 'Money saved for surprises, like a broken bike, is called a rainy-day fund.'],
+  ['Prices', 'Before you buy, compare prices. The same thing can cost different amounts at different stores.'],
+  ['Earning', 'You earn money by doing work that helps other people, like delivering papers or selling lemonade.']];
+function bookOpen(){
+  const pg = (S.bookPage || 0) % BOOK.length, [h, t] = BOOK[pg];
+  $('evJobBody').innerHTML = `<div class="evbook"><small>Page ${pg + 1} of ${BOOK.length}</small><h3>${esc(h)}</h3><p>${esc(t)}</p></div>
+    <div class="evbtns"><button class="evsec" type="button" id="evBookBack">⬅ Back a page</button><button class="evgo" type="button" id="evBookNext">Next page ➡</button></div>`;
+  $('evBookNext').onclick = () => { S.bookPage = pg + 1; save(); bookOpen(); };
+  $('evBookBack').onclick = () => { S.bookPage = (pg + BOOK.length - 1) % BOOK.length; save(); bookOpen(); };
+}
+
+/* ⚽ Penalty kicks: tap where to shoot. The goalie dives! */
+function kickStart(){
+  gmOpen({title: '⚽ Penalty Kicks', help: 'Tap a spot in the goal to shoot. Aim away from the goalie!',
+    kick: 0, goals: 0, ball: null, gx: 480, gdir: 1, gsp: 140, msg: '', msgT: 0,
+    step(dt){
+      if (this.msgT > 0) this.msgT -= dt;
+      if (!this.ball || !this.ball.dive) { this.gx += this.gdir * this.gsp * dt; if (this.gx > 640 || this.gx < 320) this.gdir *= -1; }
+      const b = this.ball;
+      if (b) {
+        b.k += dt * 1.6;
+        if (b.dive) this.gx += Math.sign(b.tx - this.gx) * Math.min(Math.abs(b.tx - this.gx), 260 * dt);
+        if (b.k >= 1 && !b.done) {
+          b.done = true; const saved = Math.abs(b.tx - this.gx) < 70 && b.ty > 120;
+          if (b.tx < 280 || b.tx > 680 || b.ty < 110) { this.msg = 'Missed the goal!'; }
+          else if (saved) { this.msg = '🧤 Saved!'; } else { this.goals++; this.msg = '⚽ GOAL!'; playSound('stars'); }
+          this.msgT = 1.3; this.kick++;
+          setTimeout(() => { if (gm && gm.kick === this.kick) { this.ball = null; this.gsp += 30; if (this.kick >= 5) this.over = true; } }, 1200);
+        }
+      }
+      gmStats(`Kick <b>${Math.min(this.kick + 1, 5)}</b> of 5 · ⚽ <b>${this.goals}</b> goals`);
+    },
+    draw(c){
+      c.fillStyle = '#7cc864'; c.fillRect(0, 0, 960, 600);
+      for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#74bd5d' : '#7cc864'; c.fillRect(0, 300 + i * 40, 960, 40); }
+      c.fillStyle = '#ffffff'; c.fillRect(270, 90, 420, 10); c.fillRect(270, 90, 10, 200); c.fillRect(680, 90, 10, 200);
+      c.strokeStyle = '#ffffff66'; c.lineWidth = 1; for (let x = 290; x < 680; x += 20) { c.beginPath(); c.moveTo(x, 100); c.lineTo(x, 290); c.stroke(); } for (let y = 110; y < 290; y += 20) { c.beginPath(); c.moveTo(280, y); c.lineTo(680, y); c.stroke(); }
+      c.font = '90px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#000'; c.fillText('🧤', this.gx, 260);
+      c.fillStyle = '#1f3550'; c.fillRect(this.gx - 22, 200, 44, 70);
+      c.fillStyle = '#e3a982'; c.beginPath(); c.arc(this.gx, 186, 16, 0, 7); c.fill();
+      const b = this.ball, bx = b ? 480 + (b.tx - 480) * Math.min(1, b.k) : 480, by = b ? 520 + (b.ty - 520) * Math.min(1, b.k) : 520, r = b ? 28 - 12 * Math.min(1, b.k) : 28;
+      c.font = `${r * 2}px sans-serif`; c.fillText('⚽', bx, by + r * .7);
+      if (this.msgT > 0) { c.font = 'bold 44px Fredoka, sans-serif'; c.fillStyle = '#fff'; c.strokeStyle = '#1f3550'; c.lineWidth = 6; c.strokeText(this.msg, 480, 380); c.fillText(this.msg, 480, 380); }
+    },
+    tap(ev){ if (this.ball || this.kick >= 5) return; const [x, y] = gmXY(ev); if (y > 330) return; this.ball = {tx: x, ty: Math.max(60, y), k: 0, dive: Math.random() < .55}; playSound('tap'); },
+    result(){ const best = Math.max(S.kickBest || 0, this.goals), nb = this.goals > (S.kickBest || 0); S.kickBest = best; save(); job = null; funDone(`You scored ${this.goals} of 5!`, `<p>${nb ? '🏆 New best!' : `Your best is ${best} of 5.`}</p>`); return [0, '']; }});
+}
+
+/* 🎨 Paint: draw with your finger, then hang it on your wall */
+const PAINT_COLS = ['#1f3550', '#d9381e', '#f4b400', '#1f9a5a', '#2f8fd8', '#8a4fd0', '#e5487f', '#8a5a33', '#ffffff'];
+function paintStart(){
+  const pc = document.createElement('canvas'); pc.width = 960; pc.height = 500; const px = pc.getContext('2d'); px.fillStyle = '#fff'; px.fillRect(0, 0, 960, 500);
+  gmOpen({title: '🎨 Paint a Picture', help: 'Draw with your finger. Pick colors at the bottom. Tap Hang it up when you are done!',
+    col: PAINT_COLS[1], size: 10, prev: null,
+    step(){ gmStats('Draw with your finger'); },
+    draw(c){
+      c.fillStyle = '#e9e2d6'; c.fillRect(0, 0, 960, 600); c.drawImage(pc, 0, 0);
+      PAINT_COLS.forEach((k, i) => { c.fillStyle = k; c.beginPath(); c.arc(40 + i * 56, 550, 22, 0, 7); c.fill(); c.strokeStyle = k === this.col ? '#1f3550' : '#0002'; c.lineWidth = k === this.col ? 5 : 2; c.stroke(); });
+      for (const [i, s] of [6, 12, 24].entries()) { c.fillStyle = this.size === s ? '#1f3550' : '#9aa7b4'; c.beginPath(); c.arc(560 + i * 50, 550, s / 2 + 3, 0, 7); c.fill(); }
+      c.fillStyle = '#e5ecf2'; lgRound(c, 720, 524, 100, 52, 14); c.fill(); c.fillStyle = '#1f3550'; c.font = 'bold 18px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText('🧽 Clear', 770, 556);
+      c.fillStyle = '#1f9a5a'; lgRound(c, 830, 524, 120, 52, 14); c.fill(); c.fillStyle = '#fff'; c.fillText('🖼️ Hang it up', 890, 556);
+    },
+    dot(x, y){ px.strokeStyle = this.col; px.fillStyle = this.col; px.lineWidth = this.size; px.lineCap = 'round'; px.lineJoin = 'round';
+      if (this.prev) { px.beginPath(); px.moveTo(this.prev[0], this.prev[1]); px.lineTo(x, y); px.stroke(); } else { px.beginPath(); px.arc(x, y, this.size / 2, 0, 7); px.fill(); }
+      this.prev = [x, y]; },
+    tap(ev){
+      const [x, y] = gmXY(ev); this.prev = null;
+      if (y < 500) { this.dot(x, y); return; }
+      const ci = PAINT_COLS.findIndex((k, i) => Math.hypot(x - (40 + i * 56), y - 550) < 26); if (ci >= 0) { this.col = PAINT_COLS[ci]; return; }
+      const si = [6, 12, 24].findIndex((s, i) => Math.hypot(x - (560 + i * 50), y - 550) < 22); if (si >= 0) { this.size = [6, 12, 24][si]; return; }
+      if (x > 720 && x < 820) { px.fillStyle = '#fff'; px.fillRect(0, 0, 960, 500); return; }
+      if (x > 830) { this.saveIt = true; this.over = true; }
+    },
+    move(ev){ const [x, y] = gmXY(ev); if (y < 500 && this.prev) this.dot(x, y); },
+    up(){ this.prev = null; },
+    result(){
+      if (this.saveIt) { const sm = document.createElement('canvas'); sm.width = 192; sm.height = 100; sm.getContext('2d').drawImage(pc, 0, 0, 192, 100);
+        if (!Array.isArray(S.paintings)) S.paintings = []; S.paintings.push(sm.toDataURL('image/jpeg', .6)); S.paintings = S.paintings.slice(-4); save();
+        job = null; funDone('Your painting is on your wall!', '<p>🖼️ Look for it in My House. Your wall holds your 4 newest paintings.</p>'); }
+      else { job = null; funDone('Painting put away.', ''); }
+      return [0, ''];
+    }});
+}
+
+/* 🚗 Toy car race: tap as fast as you can */
+function carStart(){
+  gmOpen({title: '🚗 Toy Car Race', help: 'Tap as fast as you can to make your car go! Beat the blue car to the finish.',
+    me: 0, them: 0, go: -3, fin: null, win: null,
+    step(dt){
+      if (this.go < 0) { this.go += dt; if (this.go >= 0) playSound('tap'); }
+      else if (this.win === null) {
+        this.them += dt * 72;
+        this.time = (this.time || 0) + dt;
+        if (this.me >= 800 || this.them >= 800) { this.win = this.me >= 800; this.fin = this.time; setTimeout(() => { if (gm) this.over = true; }, 1000); }
+      }
+      gmStats(this.go < 0 ? 'Get ready…' : `⏱ <b>${(this.time || 0).toFixed(1)}</b> s`);
+    },
+    draw(c){
+      c.fillStyle = '#c9b48f'; c.fillRect(0, 0, 960, 600);
+      for (const [i, y] of [200, 360].entries()) { c.fillStyle = '#5f6875'; c.fillRect(40, y - 50, 880, 100); c.strokeStyle = '#fff'; c.setLineDash([20, 16]); c.lineWidth = 3; c.beginPath(); c.moveTo(40, y); c.lineTo(920, y); c.stroke(); c.setLineDash([]); }
+      for (let i = 0; i < 10; i++) { c.fillStyle = i % 2 ? '#1f3550' : '#fff'; c.fillRect(880, 150 + i * 26, 20, 26); }
+      c.font = '64px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#000';
+      c.save(); c.translate(80 + this.them, 220); c.scale(-1, 1); c.fillText('🚙', 0, 0); c.restore();
+      c.save(); c.translate(80 + this.me, 380); c.scale(-1, 1); c.fillText('🚗', 0, 0); c.restore();
+      c.font = 'bold 40px Fredoka, sans-serif'; c.fillStyle = '#1f3550';
+      if (this.go < 0) c.fillText(Math.ceil(-this.go), 480, 520);
+      else if (this.win === null) c.fillText('TAP! TAP! TAP!', 480, 520);
+      else c.fillText(this.win ? '🏆 You win!' : 'So close!', 480, 520);
+    },
+    tap(){ if (this.go >= 0 && this.win === null) this.me += 16; },
+    result(){
+      const t = this.fin || 0, win = !!this.win, rec = win && (!S.carBest || t < S.carBest); if (rec) S.carBest = t; save(); job = null;
+      funDone(win ? `You won in ${t.toFixed(1)} seconds!` : 'The blue car won this time!', `<p>${rec ? '🏆 New record!' : win ? `Your record is ${S.carBest.toFixed(1)} s.` : 'Tap faster and try again!'}</p>`);
+      return [0, ''];
+    }});
+}
+
+/* 🪀 Yo-yo: tap when the yo-yo reaches the bottom to send it back up */
+function yoyoStart(){
+  gmOpen({title: '🪀 Yo-Yo Tricks', help: 'Tap when the yo-yo is in the green zone at the bottom to keep it going!',
+    k: 0, dir: 1, sp: .9, tricks: 0, fail: false, msg: '', msgT: 0,
+    step(dt){
+      if (this.msgT > 0) this.msgT -= dt;
+      if (this.fail) return;
+      this.k += this.dir * this.sp * dt;
+      if (this.k >= 1.12) { this.fail = true; this.msg = '😵 Tangled!'; this.msgT = 2; setTimeout(() => { if (gm) this.over = true; }, 1400); }
+      if (this.k <= 0) { this.k = 0; this.dir = 1; }
+      gmStats(`🪀 <b>${this.tricks}</b> tricks${S.yoyoBest ? ` · Best <b>${S.yoyoBest}</b>` : ''}`);
+    },
+    draw(c){
+      const g = c.createLinearGradient(0, 0, 0, 600); g.addColorStop(0, '#ffe9c7'); g.addColorStop(1, '#ffd29a'); c.fillStyle = g; c.fillRect(0, 0, 960, 600);
+      c.fillStyle = '#1f9a5a33'; c.fillRect(380, 430, 200, 90); c.fillStyle = '#1f7a55'; c.font = 'bold 16px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText('TAP HERE ZONE', 480, 512);
+      c.font = '60px sans-serif'; c.fillStyle = '#000'; c.fillText('✋', 480, 90);
+      const y = 90 + this.k * 380; c.strokeStyle = '#1f3550'; c.lineWidth = 2; c.beginPath(); c.moveTo(480, 80); c.lineTo(480, y); c.stroke();
+      c.save(); c.translate(480, y + 10); c.rotate(this.k * 30); c.font = '56px sans-serif'; c.fillText('🪀', 0, 20); c.restore();
+      if (this.msgT > 0) { c.font = 'bold 40px Fredoka, sans-serif'; c.fillStyle = '#e5487f'; c.fillText(this.msg, 480, 300); }
+    },
+    tap(){
+      if (this.fail) return;
+      if (this.dir > 0 && this.k > .85) { this.dir = -1; this.tricks++; this.sp = Math.min(2.6, this.sp + .1); this.msg = pickOf(['Nice!', 'Walk the dog!', 'Around the world!', 'Rock the baby!', 'Sleeper!']); this.msgT = .8; playSound('jar'); }
+      else if (this.dir > 0) { this.msg = 'Too early!'; this.msgT = .6; }
+    },
+    result(){ const best = Math.max(S.yoyoBest || 0, this.tricks), nb = this.tricks > (S.yoyoBest || 0); S.yoyoBest = best; save(); job = null; funDone(`You did ${this.tricks} yo-yo tricks!`, `<p>${nb ? '🏆 New best!' : `Your best is ${best}.`}</p>`); return [0, '']; }});
+}
+
+/* 🧩 Puzzle: tap two pieces to swap them until the picture is right */
+function puzzleStart(){
+  const pc = document.createElement('canvas'); pc.width = 540; pc.height = 540; const c = pc.getContext('2d');
+  const g = c.createLinearGradient(0, 0, 0, 540); g.addColorStop(0, '#8fd0ff'); g.addColorStop(1, '#d8f0ff'); c.fillStyle = g; c.fillRect(0, 0, 540, 540);
+  c.fillStyle = '#ffd34d'; c.beginPath(); c.arc(440, 100, 50, 0, 7); c.fill();
+  c.fillStyle = '#7cc864'; c.fillRect(0, 380, 540, 160);
+  c.fillStyle = '#e5487f'; c.fillRect(150, 250, 200, 140); c.fillStyle = '#1f3550'; c.beginPath(); c.moveTo(130, 255); c.lineTo(250, 160); c.lineTo(370, 255); c.fill();
+  c.fillStyle = '#8a5a33'; c.fillRect(230, 320, 40, 70); c.fillStyle = '#bfe6ff'; c.fillRect(170, 280, 40, 36); c.fillRect(290, 280, 40, 36);
+  c.fillStyle = '#7a5233'; c.fillRect(420, 300, 18, 90); c.fillStyle = '#3f9a52'; c.beginPath(); c.arc(429, 280, 46, 0, 7); c.fill();
+  c.font = '50px sans-serif'; c.textAlign = 'center'; c.fillText('🌈', 90, 120); c.fillText('🐕', 80, 460); c.fillText('🌷', 360, 470);
+  const order = [0, 1, 2, 3, 4, 5, 6, 7, 8]; do { for (let i = 8; i > 0; i--) { const j = rnd(0, i); [order[i], order[j]] = [order[j], order[i]]; } } while (order.every((v, i) => v === i));
+  gmOpen({title: '🧩 Picture Puzzle', help: 'Tap one piece, then another, to swap them. Make the picture right!',
+    order, sel: -1, moves: 0, solved: false,
+    step(){ gmStats(`Moves <b>${this.moves}</b>${S.puzzleBest ? ` · Best <b>${S.puzzleBest}</b>` : ''}`); },
+    draw(c2){
+      c2.fillStyle = '#f3ead9'; c2.fillRect(0, 0, 960, 600);
+      for (let i = 0; i < 9; i++) { const s = this.order[i], x = 210 + (i % 3) * 180, y = 30 + Math.floor(i / 3) * 180;
+        c2.drawImage(pc, (s % 3) * 180, Math.floor(s / 3) * 180, 180, 180, x, y, 178, 178);
+        if (i === this.sel) { c2.strokeStyle = '#f4b400'; c2.lineWidth = 6; c2.strokeRect(x + 3, y + 3, 172, 172); } }
+      c2.globalAlpha = .9; c2.drawImage(pc, 40, 40, 130, 130); c2.globalAlpha = 1; c2.fillStyle = '#1f3550'; c2.font = 'bold 14px Fredoka, sans-serif'; c2.textAlign = 'center'; c2.fillText('Make this:', 105, 30);
+      if (this.solved) { c2.font = 'bold 44px Fredoka, sans-serif'; c2.fillStyle = '#1f7a55'; c2.fillText('🎉 You did it!', 480, 300); }
+    },
+    tap(ev){
+      if (this.solved) return;
+      const [x, y] = gmXY(ev), cx = Math.floor((x - 210) / 180), cy = Math.floor((y - 30) / 180); if (cx < 0 || cx > 2 || cy < 0 || cy > 2) return;
+      const i = cy * 3 + cx;
+      if (this.sel < 0) { this.sel = i; return; }
+      if (this.sel !== i) { [this.order[this.sel], this.order[i]] = [this.order[i], this.order[this.sel]]; this.moves++; playSound('tap'); }
+      this.sel = -1;
+      if (this.order.every((v, k) => v === k)) { this.solved = true; playSound('stars'); setTimeout(() => { if (gm) this.over = true; }, 1400); }
+    },
+    result(){
+      if (!this.solved) { job = null; funDone('Puzzle put away.', '<p>Come back and finish it any time!</p>'); return [0, '']; }
+      const rec = !S.puzzleBest || this.moves < S.puzzleBest; if (rec) S.puzzleBest = this.moves; save(); job = null;
+      funDone(`You solved it in ${this.moves} moves!`, `<p>${rec ? '🏆 New best!' : `Your best is ${S.puzzleBest} moves.`}</p>`); return [0, '']; }});
+}
+
+/* 🌟 Stickers: each pack has 10 to stick around your town */
+const stickersLeft = () => ownsN('stickers') * 10 - (S.stickers || []).length;
+const STICKERS = ['⭐', '🌟', '💖', '🌈', '🦄', '🎈', '🍀', '🌻', '🐞', '😀'];
+function placeSticker(x, y){
+  const w = screenToWorldTile(x, y); if (!onLand(w)) { toast('Stick it on your town, not the water!', 'warn'); return; }
+  if (!Array.isArray(S.stickers)) S.stickers = [];
+  S.stickers.push({x: Math.round(w.x * 100) / 100, y: Math.round(w.y * 100) / 100, e: STICKERS[S.stickers.length % STICKERS.length]}); save(); playSound('jar');
+  const left = stickersLeft();
+  if (!left) { stickerMode = 0; stickBtn(); toast('🌟 You used all your stickers!', 'good'); }
+  stickBtn();
+}
+function drawStickers(now){
+  for (const s of (S.stickers || [])) { const [x, y] = P(s.x, s.y); ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(s.e, x, y - 2); }
+}
+/* things that go with you in town: kite, bear, cookie speed */
+function drawCompanions(me, now){
+  if (owns('bear') && S.bearWalk !== false) { const [x, y] = P(me.x - .45, me.y + .35); ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText('🧸', x, y - 1 - (me.moving ? Math.abs(Math.sin(now / 120)) * 2 : 0)); }
+  if (kiteOn && owns('kite')) {
+    const [hx, hy] = P(me.x, me.y, 9), kx = hx + 26 + Math.sin(now / 700) * 6, ky = hy - 46 + Math.cos(now / 500) * 5;
+    ctx.strokeStyle = '#ffffffcc'; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(hx + 2, hy); ctx.quadraticCurveTo(hx + 20, hy - 10, kx, ky + 8); ctx.stroke();
+    ctx.save(); ctx.translate(kx, ky); ctx.rotate(Math.sin(now / 600) * .2);
+    ctx.fillStyle = '#e5487f'; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(6, 0); ctx.lineTo(0, 9); ctx.lineTo(-6, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f4b400'; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(6, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#2f8fd8'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 9); ctx.quadraticCurveTo(-4, 14, 2, 18); ctx.quadraticCurveTo(6, 22, 0, 26); ctx.stroke();
+    ctx.restore();
+  }
+  if (Date.now() < sugarUntil) { const [x, y] = P(me.x, me.y, 24); ctx.font = 'bold 8px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText('🍪 ' + Math.ceil((sugarUntil - Date.now()) / 1000) + 's', x, y); ctx.fillStyle = '#8a5a33'; ctx.fillText('🍪 ' + Math.ceil((sugarUntil - Date.now()) / 1000) + 's', x, y); }
+}
+function stickBtn(){
+  let b = $('evStickDone');
+  if (!b) { b = document.createElement('button'); b.id = 'evStickDone'; b.type = 'button'; b.className = 'evstickdone'; b.textContent = '✓ Done with stickers'; b.onclick = () => { stickerMode = 0; stickBtn(); }; document.body.appendChild(b); }
+  b.hidden = !stickerMode; b.textContent = `✓ Done with stickers (${stickersLeft()} left)`;
+}
 
 function start(data){
   store = (data && data.store) ? data.store : loadStore();
