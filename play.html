@@ -1154,6 +1154,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .kidbar.picking .kidtools,.kidbar.picking .builddone{display:none}
 .kidbar.picking .buildback{display:flex}
 .ksec{grid-column:1/-1;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#7a8a99;margin:4px 2px -1px}
+/* Build menu section headings: a colored band with a line above, so each group stands apart */
+.kidbar .ksec[class*=ks-]{display:block;font-size:13px;letter-spacing:.04em;color:#fff;padding:7px 12px;border-radius:10px;margin:14px 0 2px;box-shadow:0 2px 0 rgba(0,0,0,.12);text-shadow:0 1px 1px rgba(0,0,0,.2)}
+.kidbar .ksec.ks-money{background:#1f9d6b;margin-top:6px}.kidbar .ksec.ks-give{background:#7b4bb8}.kidbar .ksec.ks-grow{background:#2f7fd1}.kidbar .ksec.ks-deco{background:#e0567f}
 .kidbar:not(.expanding) .ktool.xtool{display:none}.kidbar.expanding .kidtools>.ktool:not(.xtool){display:none}.kidbar.expanding .buildback{display:flex}.kidbar.expanding .builddone{display:none}.kidbar.expanding .bldboxes{display:none}
 .ktool.xbtn{grid-column:1/-1;background:#e8f4ee}.ktool.xbtn .bic{font-size:26px}
 .xhead{grid-column:1/-1;font-weight:800;color:#1f3550;text-align:center;font-size:15px;padding:2px 0 4px}
@@ -1505,12 +1508,12 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <div class="kidtools" role="toolbar" aria-label="Building tools">
           <button hidden class="ktool buytool" type="button" data-tool="buy" aria-pressed="false"><span class="dbadge" aria-hidden="true">$</span><span class="bic" aria-hidden="true">🏢</span>Buildings</button>
           <button hidden class="ktool xbtn" type="button" id="expandBtn"><span class="bic" aria-hidden="true">🗺️</span>Town Expansion</button>
-          <div class="ksec">🗺️ Grow my town · free</div>
+          <div class="ksec ks-grow">🗺️ Grow my town · free</div>
           <button class="ktool landtool" type="button" data-tool="land" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 16c3-1 5 1 8 0s5-2 8-1 4 1 4 1v6H2z" fill="#4fb3d9"/><path d="M5 15l7-9 7 9z" fill="#83c465"/><path d="M5 15h14l-2 3H7z" fill="#b98454"/></svg>Add Land</button>
           <button class="ktool" type="button" data-tool="road" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 2h10l3 20H4z" fill="#5f6875"/><path d="M12 4v3M12 10v3M12 16v3" stroke="#ffe680" stroke-width="2" stroke-linecap="round"/></svg>Road</button>
-          <button class="ktool" type="button" data-tool="move" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Move</button>
+          <button class="ktool" type="button" data-tool="move" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Move</button>
           <button class="ktool" type="button" data-tool="bulldoze" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="12" height="7" rx="1.5" fill="#f4b400"/><rect x="6" y="5" width="6" height="5" rx="1" fill="#f4b400"/><path d="M15 11h3l3 6h-6" fill="#8d98a4"/><circle cx="6" cy="18" r="2.5" fill="#17283a"/><circle cx="12" cy="18" r="2.5" fill="#17283a"/></svg>Bulldoze</button>
-          <div class="ksec">🎨 Decorate · free</div>
+          <div class="ksec ks-deco">🎨 Decorate · free</div>
           <button class="ktool" type="button" data-tool="trees" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="10.5" y="14" width="3" height="8" rx="1" fill="#7a5233"/><circle cx="12" cy="10" r="7" fill="#3f9a52"/><circle cx="10" cy="8" r="3.5" fill="#62b558"/></svg>Trees</button>
           <button hidden class="ktool" type="button" data-tool="play" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V6h5v15" stroke="#c63f32" stroke-width="2.2"/><path d="M9 7l11 13" stroke="#f4b400" stroke-width="3.2"/><path d="M4 11h5M4 16h5" stroke="#c63f32" stroke-width="2"/></svg>Playground</button>
           <button class="ktool" type="button" data-tool="fun" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="11" r="8" fill="none" stroke="#e5487f" stroke-width="2"/><path d="M12 3v16M4 11h16M6.5 5.5l11 11M17.5 5.5l-11 11" stroke="#e5487f" stroke-width="1.2"/><path d="M8 22l4-11 4 11" fill="none" stroke="#5b6b80" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="3" r="2" fill="#f4b400"/><circle cx="20" cy="11" r="2" fill="#2f6fd0"/><circle cx="4" cy="11" r="2" fill="#2f8f6b"/></svg>Fun Stuff</button>
@@ -5156,7 +5159,7 @@ function mapLabel(w, text, bg){
 
 /* ---------- Render loop ---------- */
 let placing = false, placingBiz = null, hover = null, selected = null, last = performance.now();
-let KIDS = false, tool = 'move', held = null;
+let KIDS = false, tool = 'look', held = null;
 const t0 = performance.now();
 let drawErrShown = false;
 /* Keep the map animating even if one frame hits a problem. */
@@ -5293,7 +5296,7 @@ function drawFrame(now){
       const tiles = footprint(held, 0, 0);
       const ok = canPlaceAt(held, hover[0], hover[1]);
       for (const [dx, dy] of tiles) poly(tileDiamond(hover[0] + dx, hover[1] + dy, .04), ok ? 'rgba(80,220,120,.6)' : 'rgba(230,70,60,.55)', '#ffffff', 1.5);
-    } else if (tool !== 'move') {
+    } else if (tool !== 'move' && tool !== 'look') {
       poly(tileDiamond(hover[0], hover[1], .03), 'rgba(255,255,255,.25)', '#ffffff', 1.5);
     }
   }
@@ -6908,10 +6911,10 @@ const BLD_TOP = {flip: 'Investments', home: 'Investments', biz: 'Investments', c
 function renderBldBoxes(picking){
   const el = $('bldBoxes'); if (!el) return;
   el.hidden = picking; if (picking) return;
-  const box = k => { const b = BUY_KINDS[k], have = b.left() || 0, nm = {flip: 'House to Sell', home: 'Rental Home', biz: 'Business', church: 'Church', tax: 'Town'}[k];
+  const box = k => { const b = BUY_KINDS[k], have = b.left() || 0, nm = {flip: 'House to Sell', home: 'Rental Home', biz: 'Open a Business', church: 'Church', tax: 'Town'}[k];
     return `<button type="button" class="bbx bbx-${k}" data-bbx="${k}"><b class="bn">${nm}</b><span class="bph" aria-hidden="true">${b.icon}</span><span class="bam${have > 0 ? '' : ' zero'}"><b>${fmt(have, true)}</b></span></button>`; };
-  el.innerHTML = townStrip() + `<div class="ksec">💰 Make money · Investments</div>` + ['flip', 'home', 'biz'].map(box).join('')
-    + `<div class="ksec">🤝 Give back</div>` + ['church', 'tax'].map(box).join('');
+  el.innerHTML = townStrip() + `<div class="ksec ks-money">💰 Make money · Investments</div>` + ['flip', 'home', 'biz'].map(box).join('')
+    + `<div class="ksec ks-give">🤝 Give back</div>` + ['church', 'tax'].map(box).join('');
   el.querySelectorAll('[data-bbx]').forEach(x => x.onclick = () => openBigBuy(x.dataset.bbx));
 }
 function renderBuyPick(){
@@ -6945,7 +6948,7 @@ $('buyPick').addEventListener('click', e => {
 function openBuy(kind){
   if (viewingPast()) return;
   showPhone('town');
-  setBuild(true); tool = 'move'; held = null; buyStage = null; kidHint();   // the main Build screen, with the four building boxes on top
+  setBuild(true); tool = 'look'; held = null; buyStage = null; kidHint();   // the main Build screen, with the four building boxes on top
   if (kind) openBigBuy(kind);
 }
 /* One big window for each kind: every size, grouped by price, with all its choices showing. Tap one to buy it and place it. */
@@ -7082,7 +7085,8 @@ function kidHint(){
   if (tool === 'move') {
     if (held) { el.innerHTML = `Tap where to put ${esc(theName(held))}. <button type="button" id="dropBtn">Put it back</button>`; $('dropBtn').onclick = () => { held = null; kidHint(); }; }
     else el.textContent = 'Tap a house, building, playground, fun stuff or animal to pick it up. Drag to look around.';
-  } else el.textContent = typeof HINTS[tool] === 'function' ? HINTS[tool]() : HINTS[tool];
+  } else if (tool === 'look') el.textContent = 'Pick something to build, or tap ✋ Move to move things around.';
+  else el.textContent = typeof HINTS[tool] === 'function' ? HINTS[tool]() : HINTS[tool];
   document.querySelectorAll('.ktool[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool ? 'true' : 'false'));
   if (tool !== 'buy') buyStage = null;
   renderBuyPick();
@@ -7123,7 +7127,7 @@ function setKids(){
   $('modeBtn').innerHTML = on
     ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Parent Mode'
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10l7-6 7 6v11"/><path d="M10 21v-6h4v6"/></svg>Kids Mode';
-  selected = null; held = null; tool = 'move'; setPlacing(false); stopBizPlacing(); if (selling) setSelling(false);
+  selected = null; held = null; tool = 'look'; setPlacing(false); stopBizPlacing(); if (selling) setSelling(false);
   kidHint();
   ui(); renderInfo();
 }
@@ -7889,6 +7893,7 @@ cv.addEventListener('pointerup', e => {
     else if (selling) { const o = pick(x, y); if (o && o.type === 'biz' && !S.biz[o.i].civ) askSell(S.biz[o.i].id); else toast('Tap one of your businesses to sell it.'); }
     else if (setupName()) setupTap(x, y);
     else if (!buildOpen) infoTap(x, y);   // build tools closed: tapping only shows what something is
+    else if (tool === 'look') infoTap(x, y);   // nothing picked yet: tapping shows what something is
     else if (tool === 'move') { const t = tileAt(x, y); kidMoveTap(t[0], t[1], held ? null : pick(x, y)); }
   }
   down = null;
@@ -8192,11 +8197,11 @@ function setBuild(open){
   buildOpen = open;
   if (open) try { renderBldBoxes($('kidBar').classList.contains('picking')); } catch (e) {}
   $('kidBar').hidden = !open; $('buildBtn').hidden = open; $('playBar').hidden = open;
-  if (!open) { tool = 'move'; held = null; selected = null; renderInfo(); kidHint(); }
+  if (!open) { tool = 'look'; held = null; selected = null; renderInfo(); kidHint(); }
 }
 $('buildBtn').onclick = () => { if (!viewingPast()) setBuild(true); };
 $('buildDone').onclick = () => setBuild(false);
-$('buildBack').onclick = () => { if (tool === 'buy' && buyStage) buyStage = null; else { tool = 'move'; expandOpen = false; } held = null; kidHint(); };
+$('buildBack').onclick = () => { if (tool === 'buy' && buyStage) buyStage = null; else { tool = 'look'; expandOpen = false; } held = null; kidHint(); };
 /* Phones: Town and Money tabs */
 function showPhone(which){
   document.body.classList.toggle('show-money', which === 'money');
