@@ -354,7 +354,8 @@ body:not(.evvisit) .evhsbar{top:64px}
 .mtab.on{background:var(--c);color:#fff}
 .mstore{background:var(--g);border-radius:18px;padding:12px;border:3px solid var(--c)}
 .mhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.mhead b{font-family:var(--display);font-size:22px;color:var(--d);margin-right:auto}
-.shop2.one{grid-template-columns:1fr}
+.mstore .shop2{grid-template-columns:1fr 1fr;align-items:stretch}.mstore .shop2 section{min-height:300px}.mstore .sgrid{grid-template-columns:repeat(4,1fr)}.mempty{color:#7a8a99;font-weight:700;font-size:14px;text-align:center;padding:40px 10px;margin:0}
+@media (max-width:760px){.mstore .shop2{grid-template-columns:1fr}.mstore .shop2 section{min-height:250px}.mstore .sgrid{grid-template-columns:repeat(3,1fr)}}
 .mbar{display:block;width:84%;height:6px;border-radius:3px;background:#dfe6ee;overflow:hidden;margin:3px auto 0}.mbar span{display:block;height:100%;background:#2f7fd1;border-radius:3px}
 @media (max-width:760px){.mtabs{grid-template-columns:1fr 1fr}.mtab{font-size:13px}}
 @media (prefers-reduced-motion:reduce){.mallwalk,.mallme.walking{animation:none}.mallme{transition:none}}
@@ -11523,9 +11524,9 @@ function shopAppHTML(){
     <div class="mstore" style="--c:${m.col};--d:${m.dark};--g:${m.glass}">
       <div class="mhead"><b>${m.e} ${m.n}</b><span class="spill pink">💳 Checking ${fmt(ck, true)}</span><span class="spill blue">🐷 Savings ${fmt(sv, true)}</span></div>
       ${goalLine}
-      <div class="shop2${small.length && big.length ? '' : ' one'}">
-      ${small.length ? `<section><h4 class="shrow"><span>🛒 Buy now · Checking</span></h4><div class="sgrid">${smallCards}</div></section>` : ''}
-      ${big.length ? `<section id="evSaveRow"><h4 class="shrow"><span>⭐ Save up · Savings</span></h4><div class="sgrid">${bigCards}</div></section>` : ''}
+      <div class="shop2">
+      <section><h4 class="shrow"><span>🛒 Buy now · Checking</span></h4>${small.length ? `<div class="sgrid">${smallCards}</div>` : '<p class="mempty">Nothing to buy now here. Everything in this store is a Save Up item!</p>'}</section>
+      <section id="evSaveRow"><h4 class="shrow"><span>⭐ Save up · Savings</span></h4>${big.length ? `<div class="sgrid">${bigCards}</div>` : '<p class="mempty">No Save Up items here. Visit 🌟 Big Dreams or ⚽ Sports & Wheels!</p>'}</section>
       </div>
     </div></div>`;
 }
@@ -11803,7 +11804,7 @@ function actGo(key){
   actEnd();
   evAct = {key, x, y, v, kind, t0: 0, dur: ACT_DUR[kind] || 5000, said: {}};
   evMe.tx = x + .5; evMe.ty = y + 1.15; playSound('tap');
-  const a = evAct, begin = () => { if (evAct !== a) return; a.t0 = performance.now(); const home = actHome || {z: cam.zoom, px: cam.px, py: cam.py}; actHome = home; clearTimeout(actHomeT); focusOn(x + .5, y + .6, Math.max(home.z, kind === 'd2' ? 1.5 : kind === 'f3w' ? 2 : 2.6)); a.cam = home; };
+  const a = evAct, begin = () => { if (evAct !== a) return; a.t0 = performance.now(); const home = actHome || {z: cam.zoom, px: cam.px, py: cam.py}; actHome = home; clearTimeout(actHomeT); };   // play right where it is: the camera stays put
   evMe.arrive = begin;
   if (Math.hypot(evMe.tx - evMe.x, evMe.ty - evMe.y) < .05) begin();
   toast(`🏃 Off to ${ACT_GO[kind] || 'play'}!`, 'good');
@@ -11815,7 +11816,7 @@ function actGoPark(){
   actEnd();
   evAct = {key: 'park', park: true, W, x, y, kind: 'park', t0: 0, dur: W > 2 ? 15000 : 10000, said: {}};
   evMe.tx = x + W / 2; evMe.ty = y + 2.15; playSound('tap');
-  const a = evAct, begin = () => { if (evAct !== a) return; a.t0 = performance.now(); const home = actHome || {z: cam.zoom, px: cam.px, py: cam.py}; actHome = home; clearTimeout(actHomeT); focusOn(x + W / 2, y + 1, Math.max(home.z, W > 2 ? 1.9 : 2.6)); a.cam = home; };
+  const a = evAct, begin = () => { if (evAct !== a) return; a.t0 = performance.now(); const home = actHome || {z: cam.zoom, px: cam.px, py: cam.py}; actHome = home; clearTimeout(actHomeT); };   // play right where it is: the camera stays put
   evMe.arrive = begin;
   if (Math.hypot(evMe.tx - evMe.x, evMe.ty - evMe.y) < .05) begin();
   toast('🏃 Off to the park!', 'good');
