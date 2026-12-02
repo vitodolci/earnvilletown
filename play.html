@@ -4,7 +4,7 @@
 .bldboxes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 4px}.bldboxes .bbx-flip,.bldboxes .bbx-home,.bldboxes .bbx-biz{grid-column:span 2}.bldboxes .bbx-church,.bldboxes .bbx-tax{grid-column:span 3}
 .bbx{padding-top:6px!important}.bbx .bn{font-size:12px!important;line-height:1.15}.bbx .bph{font-size:26px!important}.bldboxes[hidden]{display:none}
 /* the three Make money boxes line up straight across: same height, names in a two-line slot, pictures and amounts on one line */
-.bldboxes{align-items:stretch}.bbx{vertical-align:top;margin:0}.bbx .bn{display:flex;align-items:center;justify-content:center;min-height:2.3em;width:100%}.bbx .bph{line-height:1.15;margin-top:2px}.bbx .bam{margin-top:auto}
+.bldboxes{align-items:stretch}.bbx{vertical-align:top;margin:0}.bbx .bn{display:flex;align-items:center;justify-content:center;width:100%;font-size:9px!important;white-space:nowrap;letter-spacing:-.02em;min-height:1.5em;margin:0;letter-spacing:-.03em}.bldboxes .bbx{padding-left:1px!important;padding-right:1px!important}.bbx .bph{line-height:1.15;margin-top:2px}.bbx .bam{margin-top:auto}
 .bbx{display:flex;flex-direction:column;align-items:center;border:0;border-radius:14px;padding:0 4px 7px;overflow:hidden;cursor:pointer;font:inherit;background:#eef7f8;box-shadow:0 2px 0 #0001;transition:transform .12s}
 @media (hover:hover){.bbx:hover{transform:translateY(-2px)}}
 .bbx .bt{align-self:stretch;margin:0 -4px 3px;padding:4px 2px;font-size:9.5px;white-space:nowrap;font-weight:800;letter-spacing:.01em;text-transform:uppercase;color:#fff;background:#1f9a8a}
@@ -1808,7 +1808,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <button type="button" id="evFriends2">👪<span>Friends for Hide &amp; Seek<small>Invite a family by email, or answer an invite</small></span></button>
         <button type="button" id="pctBtn">％<span>Change the percents<small id="pcPctNow">Savings, Checking and Investing</small></span></button>
         <button type="button" id="grTowns">🏘️<span>Towns and backups<small>Switch or add towns, or delete one</small></span></button>
-        <button type="button" id="grCode">🔒<span>Change parent code</span></button>
+        <button type="button" id="grCode" hidden>🔒<span>Change parent code</span></button>
       </div>
     </div>
     <div hidden aria-hidden="true"><div class="gsec gstar starcard c-star"><details id="starCard" open>
@@ -1850,9 +1850,9 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     <select id="newPerson" aria-label="Boy or girl" hidden><option value="boy">Boy</option><option value="girl">Girl</option></select>
     <div class="ntpick"><button type="button" data-np="boy" aria-pressed="true"><span aria-hidden="true">👦</span>Boy</button><button type="button" data-np="girl" aria-pressed="false"><span aria-hidden="true">👧</span>Girl</button></div>
     <span class="ntl">3 · Then</span>
-    <ol class="ntnext"><li>Pick a 4-digit parent code</li><li>Read the parents' guide</li><li>Put in the first paycheck</li><li>Hand it to your child: they take the tour, place their buildings and pay out</li></ol>
+    <ol class="ntnext"><li>Read the parents' guide</li><li>Put in the first paycheck</li><li>Hand it to your child: they take the tour, place their buildings and pay out</li></ol>
     <p class="note" style="margin:0">Your town starts today and follows the real calendar. Your other towns stay just as they are.</p>
-    <button class="solid ntgo" type="submit">Next: pick a parent code ▸</button>
+    <button class="solid ntgo" type="submit">Next ▸</button>
   </form>
 </div>
 
@@ -6817,7 +6817,7 @@ function nudgeParents(){
   $('nudgeTip').hidden = false; $('grownBtn').classList.add('nudge');
   showPhone('money');
   $('grownBtn').scrollIntoView({block: 'center', behavior: 'auto'});
-  setTimeout(() => spotlight({el: () => $('grownBtn'), title: 'Your town is ready!', text: 'Now add your child\'s earnings for this week. Tap Parents, type your parent code, and put in how much your child earned.'}, 'Open Parents', () => $('grownBtn').click()), 450);
+  setTimeout(() => spotlight({el: () => $('grownBtn'), title: 'Your town is ready!', text: 'Now add your child\'s earnings for this week. Tap Parents and put in how much your child earned.'}, 'Open Parents', () => $('grownBtn').click()), 450);
 }
 function endNudge(){ $('nudgeTip').hidden = true; $('grownBtn').classList.remove('nudge'); }
 function setupTap(x, y){
@@ -7153,7 +7153,7 @@ function setKids(){
 /* The 4-digit code box: Next week and changing a locked budget ask for it */
 let pinThen = null;
 function askCode(title, text, then){
-  if (grownOK) { if (then) then(); return; }   // the Parents panel is open, so the code was already typed
+  if (then) then(); return;   // no parent code needed any more
   $('pinTitle').textContent = title; $('pinText').textContent = text;
   pinThen = then;
   $('pinInput').value = ''; $('pinErr').hidden = true; $('pinDlg').hidden = false;
@@ -8835,23 +8835,22 @@ document.addEventListener('keydown', e => {
   }
 });
 
-/* ---------- How to play: 13 steps that point at each part of the game, in the order a family uses it ---------- */
+/* ---------- How to play: 11 steps that point at each part of the game, in the order a kid plays it ---------- */
 const onMoney = sel => () => { if (buildOpen) setBuild(false); showPhone('money'); return typeof sel === 'function' ? sel() : document.querySelector(sel); };
 const onTown = get => () => { showPhone('town'); return get(); };
+const offBuild = get => onTown(() => { if (buildOpen) setBuild(false); return get(); });
 const TOUR = [
-  {el: onTown(() => $('stage')), title: 'Welcome to Earnville!', text: 'This is your town. Play Town Jobs to earn money, then decide where it goes. Watch your town grow as you give, save, spend and invest. Your character walks to the Bank, Church, City Hall and the stores when you use your money.'},
-  {el: onTown(() => $('hud')), title: 'Your money at a glance', text: 'On the left, your Church Account and Tax Account are money you gave and paid: tap them to build things for the town. On the right are your Checking, Savings, Investments and Net Worth. Checking Account is money to spend. Savings Account is money in the bank. Total Investments adds up your Investment Cash, businesses and rental homes you are invested in. Net Worth is everything you own added together.'},
-  {el: onMoney('.c-week'), title: 'Today', text: 'The game follows the real calendar. Your investments keep growing every day, even when you are not playing. When you come back, "While you were away" shows what grew.'},
-  {el: onTown(() => $('jobsBtn')), title: 'Town Jobs: earn money', text: 'Tap Town Jobs to play a job: the Lemonade Stand, the Money Quiz, Count the Coins, Clean the Park or the Paper Route. Each job pays game money. A parent can set how much you can earn each day.'},
-  {el: onTown(() => $('payBtn')), title: 'Budget: give every dollar a job', text: 'Money from jobs splits five ways: Church giving, Taxes, Investing, Savings and Checking. Tap each envelope to send that money where it goes, or tap Pay out everything. Left to budget shows $0.00 ✓ when every dollar has a job. A parent can change the percents.'},
-  {el: onMoney('.c-civic'), title: 'Church & Taxes', text: 'Church giving and taxes help everyone in town. The big number is what is left to build with. Use it to build things like a Food Pantry, a Library or a Fire Station on your map. These don\'t grow or sell. They are your gift to the town.'},
-  {el: onMoney('.c-invest'), title: 'Investments: money that grows', text: 'Ready to invest is your Investment Cash. Buy businesses ($1, $3 or $5). They grow most weeks, but 8 weeks a year they dip a little. Buy rental homes ($1, $3 or $5). Renters pay you on the 1st of each month, and homes gain 5% a year.'},
-  {el: onTown(() => $('hsBtn')), title: 'Hide & Seek and going inside', text: 'Tap Hide & Seek to hide in another of your towns, or in a friend\'s town after your parents say yes. Tap the Bank, the Shopping Center or your house on the map, then Go inside to move money, shop and see your room.'},
-  {el: onMoney('.c-exp'), title: 'Expenses: spending money', text: 'Your Checking Account is money you can spend. Type what you bought and how much, then tap Spend it. Need to move money between accounts? Use Move money between accounts.'},
-  {el: onMoney('#reportCard'), title: 'Reports: how did you do?', text: 'Since Last Job Day shows what you earned, how much your investments grew, what you spent and your Net Income. Tap Profit/Loss Statement for the details and a Year End Investment Projection. Pick a month to look back.'},
-  {el: onMoney('.c-goals'), title: 'Challenges', text: 'Take on challenges, like saving $5 or giving $3 to church. Your next challenges show at the top. When you reach one, tap Celebrate! for fireworks and a party song. Parents can add their own.'},
-  {el: onTown(() => { setBuild(true); return $('kidBar'); }), title: 'Build your town', text: 'Tap Build to buy rental homes, businesses, and church and town buildings from the boxes at the top. Each one opens a big window with 18 choices at each price. Use the other tools to move things, draw roads, plant trees, add playgrounds, animals, fences and land. Tap Party! for fireworks.'},
-  {el: onMoney(() => $('undoBtn')), title: 'You\'re ready to play!', text: 'Made a mistake? Tap Undo to take back the last thing you did. Tap Settings at the top to switch towns or make a backup, and How to play to see this again. Have fun growing your town!'}
+  {el: offBuild(() => $('stage')), title: 'Welcome to EarnVille!', text: 'This is your town, and that\'s you walking around in it! Work town jobs to earn money, give every dollar a job, and use your money to grow from a little Village into a Big City.'},
+  {el: offBuild(() => $('hud')), title: 'Your money at a glance', text: 'The top bar shows every account. Church Account and Tax Account are money you gave and paid. Checking is for toys and bills, Savings is for big dreams and surprise repairs, Investments is money to build with, and Net Worth is everything you own.'},
+  {el: offBuild(() => $('jobsBtn')), title: 'Town Jobs: earn money', text: 'Tap Town Jobs to play a job, like the Lemonade Stand, Paper Route, Car Wash or Clean the Park. You can tap up to 3 things at once to stay busy! Every 5 rounds your job levels up and pays 10% more. After 3 rounds of the same job in a day it pays half, so try a different one. Parents set a daily limit (it starts at $50).'},
+  {el: offBuild(() => $('payBtn')), title: 'Budget: give every dollar a job', text: 'Job money goes into five envelopes: Church 10%, Taxes 15%, Investments 40%, Savings 25% and Checking 10%. Tap Donate, Pay or Deposit on each one. When every dollar has a job, you head to Build. Parents can change the percents with ⚙️.'},
+  {el: onTown(() => { setBuild(true); return $('kidBar'); }), title: 'Build: make money', text: 'Under 💰 Make Money · Invest: build a House to Sell (it sells for 10% more in 45 minutes to 3 hours), a Rental Home (renters pay you every month), or Open a Business. Every new business opens a new town job!'},
+  {el: onTown(() => { setBuild(true); return $('kidBar'); }), title: 'Build: give back and grow', text: '🤝 Give Back uses your Church and Tax money for churches, parks, a library and more. 🗺️ Grow My Town lets you add land (75 squares a day), roads, move things or bulldoze. 🎨 Decorate adds trees, fun stuff, animals and fences. More people moving in turns your Village into a Town, a City, then a Big City, and unlocks bigger businesses.'},
+  {el: offBuild(() => $('shopBtn')), title: 'Shop at the mall', text: 'Walk to the Shopping Center and visit the Toy Box, Corner Store, Sports & Wheels and Big Dreams. Small things are paid with Checking. Big things like a bike, a dog or a pony need Savings, so pick one as your goal! Some big things have weekly bills, like dog food.'},
+  {el: offBuild(() => $('playStuffBtn')), title: 'Play with your stuff', text: 'Tap Play to go inside your house. Everything you buy shows up in your room. Tap a toy to play with it, or tap Fun Stuff in town and your kid walks over to slide, swing and play.'},
+  {el: offBuild(() => $('meBtn')), title: 'Me: dress up and ride', text: 'Tap Me to change how you look, pick a hat, and choose how you get around town: walk, or ride a scooter, skateboard, bike, go-kart or pony once you buy one.'},
+  {el: offBuild(() => $('hsBtn')), title: 'Hide & Seek and the Bank', text: 'Tap Hide & Seek to hide in another town, or a friend\'s town once your parents say yes. Tap the Bank on the map to move money between accounts. Savings earns interest every Sunday!'},
+  {el: offBuild(() => $('hudMenu')), title: 'You\'re ready to play!', text: 'Tap ☰ for Settings, Undo and How to play to see this again. Tap 📄 Statement to see where your money went. Now go earn your first dollar and start growing your town!'}
 ];
 let tourI = -1, tourList = null, tourDone = null;   // tourList: the steps being shown (How to play, or a one-step pointer)
 function startTour(){
@@ -9257,17 +9256,16 @@ function askDelete(id){
   const s = store.list[id]; if (!s) return;
   delId = id;
   $('delTitle').textContent = `Delete ${s.name}?`;
-  $('delText').textContent = `This deletes ${s.name} and everything in it: money, homes, businesses and reports. It can't be undone. Type the 4-digit parent code to delete it.`;
-  $('delInput').value = ''; $('delErr').hidden = true;
+  $('delText').textContent = `This deletes ${s.name} and everything in it: money, homes, businesses and reports. It can't be undone.`;
+  $('delInput').value = ''; $('delErr').hidden = true; $('delInput').hidden = true;
   closeDlg(); $('delDlg').hidden = false;
-  setTimeout(() => $('delInput').focus(), 30);
 }
 function cancelDelete(){ $('delDlg').hidden = true; delId = null; openDlg(); }
 $('delClose').onclick = cancelDelete;
 $('delDlg').addEventListener('click', e => { if (e.target === $('delDlg')) cancelDelete(); });
 $('delForm').addEventListener('submit', e => {
   e.preventDefault();
-  if (!pinOk(store.list[delId], $('delInput').value)) {
+  if (false) {
     $('delErr').hidden = false; $('delInput').value = '';
     const f = $('delForm'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); $('delInput').focus();
     return;
@@ -9377,8 +9375,8 @@ $('newTownForm').addEventListener('submit', e => {
   switchTown(id); closeDlg();
   queuePush(store.list[id].uid);
   showSetup();
-  toast(`Welcome to ${name}! First, pick a parent code. Then you'll place your buildings. It starts on ${DAY3[sd.getDay()]}, ${MONTHS[sd.getMonth()]} ${sd.getDate()}, ${sd.getFullYear()}, and the first allowance is already in.`, 'good');
-  setTimeout(() => openCodeDlg('new', () => setTimeout(() => store.tourDone ? showSetup() : startTour(), 300)), 400);   // a new game: pick the parent code, then the parents' guide, then how to play, then place the buildings
+  toast(`Welcome to ${name}! Place your buildings to start. It starts on ${DAY3[sd.getDay()]}, ${MONTHS[sd.getMonth()]} ${sd.getDate()}, ${sd.getFullYear()}, and the first allowance is already in.`, 'good');
+  setTimeout(() => store.tourDone ? showSetup() : startTour(), 400);   // a new game: pick the parent code, then the parents' guide, then how to play, then place the buildings
 });
 /* Parents' guide: shown the first time the game opens, before How to play. Settings can show it again. */
 const PW_ENV = [['Church', 'church', '#efe5f6', '#6a3685'], ['Taxes', 'tax', '#e6ebf1', '#3e4c5c'], ['Investing', 'cash', '#fff3c9', '#6b4b00'], ['Savings', 'save', '#e6eefb', '#2f63b8'], ['Checking', 'spend', '#fae6f0', '#b23f78']];
