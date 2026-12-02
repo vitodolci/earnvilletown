@@ -11,6 +11,7 @@
   body.nosb .playbar .evbadge{top:4px;right:4px}
   body.nosb #evJobDlg,body.nosb #evHsDlg{background:transparent;justify-content:flex-start;align-items:stretch;padding:76px 0 16px 136px}
   body.nosb #evJobDlg .sheet,body.nosb #evHsDlg .sheet{width:440px;max-width:calc(100vw - 160px);max-height:none;height:100%;overflow:auto;border-radius:22px;box-shadow:0 10px 40px #0005;margin:0}
+  body.nosb #evJobDlg .sheet.jobboard{height:auto;align-self:flex-start;max-height:100%}
   body.nosb #paySheet{background:transparent;justify-content:flex-start;align-items:stretch;padding:76px 0 16px 136px}
   body.nosb #paySheet .psbox{border-radius:22px;width:470px;max-width:calc(100vw - 160px);max-height:none;height:100%}
   body.nosb #paySheet .psgrab{display:none}
@@ -299,6 +300,18 @@ body:not(.evvisit) .evhsbar{top:64px}
 .evme h4{margin:12px 0 6px;font-size:16px}.mesw{display:flex;flex-wrap:wrap;gap:7px}.mesw button{width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #dbe4ec;cursor:pointer;background:#f3f6f9;font-size:16px}.mesw button.on{box-shadow:0 0 0 3px #1f3550}
 .metog{display:inline-flex;background:#eef2f6;border-radius:999px;padding:4px;gap:4px;margin:2px 0 6px}.metog button{border:0;border-radius:999px;padding:8px 14px;font-weight:800;font-size:15px;font-family:inherit;background:transparent;color:#5a6b7c;cursor:pointer}.metog button.on{background:#fff;color:#1f3550;box-shadow:0 2px 6px #0002}
 @media (max-width:620px){.evme{grid-template-columns:96px 1fr;gap:10px}.mesw button{width:30px;height:30px}}
+.sheet.jobboard{background:#c98b4f;background-image:radial-gradient(#b5763c 1.2px,transparent 1.4px);background-size:14px 14px;border:8px solid #8a5a33;max-width:640px}
+.sheet.jobboard .sheet-head h2{color:#fff;text-shadow:0 2px 0 #0003}.sheet.jobboard .sheet-head .x{background:#ffffffd9}
+.jbtoday{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:15px;margin:0 0 14px}.jbtoday .bar{flex:1;height:10px;border-radius:5px;background:#ffffffaa;overflow:hidden}.jbtoday .bar span{display:block;height:100%;background:#1f9a5a}.jbtoday b{font-size:17px}
+.jbcap{background:#fff4cf;border-radius:10px;padding:6px 10px;font-weight:700;margin:-6px 0 12px}
+.sheet.jobboard .evbody{container-type:inline-size}
+.jbgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 14px;padding:4px 2px 6px}
+.jbnote{position:relative;border:0;border-radius:3px;padding:18px 8px 12px;background:#fffbe6;box-shadow:0 6px 10px #0003;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:inherit;color:#1f3550;cursor:pointer;transition:transform .15s}
+.jbnote:nth-child(3n+1){transform:rotate(-2.5deg);background:#fff4f8}.jbnote:nth-child(3n+2){transform:rotate(1.5deg);background:#eef7ff}.jbnote:nth-child(3n){transform:rotate(-1deg);background:#effaf0}
+.jbnote:hover,.jbnote:active{transform:rotate(0) scale(1.04)}
+.jbnote::before{content:'';position:absolute;top:-7px;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#e5487f;box-shadow:inset -3px -3px 0 #0003}
+.jbnote .e{font-size:40px;line-height:1.1}.jbnote b{font-size:16px}.jbnote .pay{background:#e3f3e8;color:#1f7a55;border-radius:999px;padding:3px 10px;font-weight:800;font-size:13px}
+@container (max-width:520px){.jbgrid{gap:14px 8px}.jbnote{padding:14px 4px 8px}.jbnote .e{font-size:30px}.jbnote b{font-size:13px}.jbnote .pay{font-size:11px;padding:2px 6px}}
 .evbook{background:#fffaf0;border:2px solid #ead9b8;border-radius:16px;padding:18px 20px;margin-bottom:10px;min-height:150px}.evbook small{color:var(--muted);font-weight:700}.evbook h3{margin:6px 0 8px;font-size:22px}.evbook p{font-size:18px;line-height:1.45;margin:0}
 .evbearin{font-weight:600;font-size:18px;font-family:inherit;padding:12px;border:2px solid #dbe4ec;border-radius:12px;width:min(280px,100%);text-align:center}.evbearck{display:flex;gap:8px;justify-content:center;align-items:center;margin:12px 0;font-weight:700}.evbearck input{width:22px;height:22px}
 .evstickdone{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:30;border:0;border-radius:999px;padding:14px 26px;background:#1f9a5a;color:#fff;font:700 18px Fredoka,Trebuchet MS,sans-serif;box-shadow:0 6px 18px #0004}.evstickdone[hidden]{display:none}
@@ -9371,14 +9384,21 @@ function jobTop(){
   return `<div class="evtoday"><span>Earned today</span><b>${fmt(j.earned, true)} <small>of ${fmt(cap, true)}</small></b></div><div class="bar green evbar"><span style="width:${pct}%"></span></div>`
     + (jobLeft() <= 0 ? `<p class="evnote warn">You reached today's job limit. You can still play for fun, and tomorrow you can earn more!</p>` : '');
 }
+const JOB_SHORT = {diner: ['Diner', '$1 a dish'], mowtown: ['Mow My Town', '5–15¢ a patch'], wash: ['Car Wash', '$2 a car'], pizza: ['Pizza Shop', '$1.50 a pizza'], quiz: ['Money Quiz', 'Up to $2'],
+  lemon: ['Lemonade', 'Keep your sales'], coins: ['Count Coins', '50¢ a customer'], park: ['Clean the Park', '10¢ a piece'], paper: ['Paper Route', '30¢ a paper']};
+new MutationObserver(() => { if (!$('evJobTitle').textContent.startsWith('📌')) $('evJobDlg').querySelector('.sheet').classList.remove('jobboard'); }).observe($('evJobTitle'), {childList: true, characterData: true, subtree: true});
 function renderJobList(){
-  $('evJobTitle').textContent = '💼 Town Jobs';
-  $('evJobBody').innerHTML = jobTop() + `<p class="evnote">Pick a job to earn money. What you earn goes in your Job Money Budget, where you give every dollar a job.</p>
-    <div class="evjobs">${JOBS.map(o => `<button class="evjob" type="button" data-job="${o.id}"><span class="e">${o.e}</span><span class="t"><b>${o.name}</b><small>${o.text}</small><i>${o.pay}</i></span></button>`).join('')}</div>`;
+  $('evJobTitle').textContent = '📌 Help Wanted';
+  $('evJobDlg').querySelector('.sheet').classList.add('jobboard');
+  const j = jobDay(), cap = jobCap(), pct = Math.min(100, j.earned / cap * 100);
+  $('evJobBody').innerHTML = `<div class="jbtoday">Earned today <span class="bar"><span style="width:${pct}%"></span></span><b>${fmt(j.earned, true)}</b> / ${fmt(cap)}</div>
+    ${jobLeft() <= 0 ? '<p class="jbcap">You reached today\'s job limit. You can still play for fun!</p>' : ''}
+    <div class="jbgrid">${JOBS.map(o => { const [n, pay] = JOB_SHORT[o.id] || [o.name, o.pay];
+      return `<button class="jbnote" type="button" data-job="${o.id}" title="${esc(o.text)}"><span class="e">${o.e}</span><b>${esc(n)}</b><span class="pay">${esc(pay)}</span></button>`; }).join('')}</div>`;
   $('evJobBody').querySelectorAll('[data-job]').forEach(b => b.onclick = () => startJob(b.dataset.job));
 }
 function startJob(id){
-  stopJob();
+  stopJob(); $('evJobDlg').querySelector('.sheet').classList.remove('jobboard');
   const o = JOBS.find(x => x.id === id); if (!o) return;
   job = {id, o, i: 0, right: 0, pay: 0};
   $('evJobTitle').textContent = o.e + ' ' + o.name;
