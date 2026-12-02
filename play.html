@@ -293,10 +293,12 @@ body:not(.evvisit) .evhsbar{top:64px}
 .penv .stamp{font-style:normal;display:inline-block;border:3px solid #1f9a5a;color:#1f9a5a;border-radius:8px;padding:2px 6px;font-size:13px;font-weight:900;transform:rotate(-12deg);background:#ffffffcc}
 .penv.none{opacity:.4;cursor:default}
 .penvall{margin-top:14px;width:100%;border:0;border-radius:999px;padding:16px;font-weight:800;font-size:22px;font-family:inherit;color:#fff;background:#1f9a5a;box-shadow:0 5px 0 #157246}
-.evme{display:grid;grid-template-columns:minmax(150px,200px) 1fr;gap:16px;align-items:start}.evme canvas{width:100%;height:auto;border-radius:24px;position:sticky;top:0}
-.evme h4{margin:12px 0 6px;font-size:16px}.mesw{display:flex;flex-wrap:wrap;gap:8px}.mesw button{width:38px;height:38px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #dbe4ec;cursor:pointer;background:#f3f6f9;font-size:16px}.mesw button.on{box-shadow:0 0 0 3px #1f3550}
+.evme{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:start}.evme canvas{width:100%;height:auto;border-radius:18px}
+.metabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;border-bottom:2px solid #eef2f6}.metabs button{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;border:0;border-radius:12px;padding:6px 10px;background:#f3f6f9;font-weight:800;font-size:12px;font-family:inherit;color:#5a6b7c;cursor:pointer}.metabs button span{font-size:20px}.metabs button.on{background:#1f3550;color:#fff}
+.mepane{min-height:96px}.melbl{display:block;font-weight:800;color:#5a6b7c;margin:2px 0 4px}
+.evme h4{margin:12px 0 6px;font-size:16px}.mesw{display:flex;flex-wrap:wrap;gap:7px}.mesw button{width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #dbe4ec;cursor:pointer;background:#f3f6f9;font-size:16px}.mesw button.on{box-shadow:0 0 0 3px #1f3550}
 .metog{display:inline-flex;background:#eef2f6;border-radius:999px;padding:4px;gap:4px;margin:2px 0 6px}.metog button{border:0;border-radius:999px;padding:8px 14px;font-weight:800;font-size:15px;font-family:inherit;background:transparent;color:#5a6b7c;cursor:pointer}.metog button.on{background:#fff;color:#1f3550;box-shadow:0 2px 6px #0002}
-@media (max-width:620px){.evme{grid-template-columns:1fr}.evme canvas{max-width:180px;margin:0 auto;position:static}}
+@media (max-width:620px){.evme{grid-template-columns:96px 1fr;gap:10px}.mesw button{width:30px;height:30px}}
 .evbook{background:#fffaf0;border:2px solid #ead9b8;border-radius:16px;padding:18px 20px;margin-bottom:10px;min-height:150px}.evbook small{color:var(--muted);font-weight:700}.evbook h3{margin:6px 0 8px;font-size:22px}.evbook p{font-size:18px;line-height:1.45;margin:0}
 .evbearin{font-weight:600;font-size:18px;font-family:inherit;padding:12px;border:2px solid #dbe4ec;border-radius:12px;width:min(280px,100%);text-align:center}.evbearck{display:flex;gap:8px;justify-content:center;align-items:center;margin:12px 0;font-weight:700}.evbearck input{width:22px;height:22px}
 .evstickdone{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:30;border:0;border-radius:999px;padding:14px 26px;background:#1f9a5a;color:#fff;font:700 18px Fredoka,Trebuchet MS,sans-serif;box-shadow:0 6px 18px #0004}.evstickdone[hidden]{display:none}
@@ -9698,6 +9700,8 @@ function lgPerson(c, x, feet, look, o){
   c.strokeStyle = look.dress ? look.skin : look.pants; c.lineWidth = (look.dress ? 7 : 9) * s;
   for (const k of [-1, 1]) { const a = sw * .55 * k; c.beginPath(); c.moveTo(x + 6 * s * k, hip); c.lineTo(x + 6 * s * k + Math.sin(a) * leg, hip + Math.cos(a) * leg - 3); c.stroke();
     c.fillStyle = look.dress ? look.pants : '#2b2b2b'; c.beginPath(); c.ellipse(x + 6 * s * k + Math.sin(a) * leg, hip + Math.cos(a) * leg, 6 * s, 3.5 * s, 0, 0, 7); c.fill(); }
+  // long hair hangs down the back, behind the head and shoulders
+  if (look.long) { const hy0 = sh - head + 2 * s; c.fillStyle = look.hair; lgRound(c, x - head - 3 * s, hy0 - head - 1 * s, (head + 3 * s) * 2, head + (sh - hy0) + 22 * s, head); c.fill(); }
   // body
   c.fillStyle = look.shirt; if (look.dress) { c.beginPath(); c.moveTo(x - 13 * s, sh); c.lineTo(x + 13 * s, sh); c.lineTo(x + 24 * s, hip + 12 * s); c.lineTo(x - 24 * s, hip + 12 * s); c.closePath(); c.fill(); } else { lgRound(c, x - 15 * s, sh, 30 * s, body + 4 * s, 9 * s); c.fill(); }
   if (look.apron) { c.fillStyle = look.apron; lgRound(c, x - 11 * s, sh + 12 * s, 22 * s, body - 6 * s, 5 * s); c.fill(); c.fillStyle = '#ffffffaa'; c.font = `${12 * s}px sans-serif`; c.textAlign = 'center'; c.fillText('🍋', x, sh + 30 * s); }
@@ -9708,7 +9712,6 @@ function lgPerson(c, x, feet, look, o){
   c.beginPath(); c.moveTo(x + 14 * s, sh + 6 * s); if (hold) c.lineTo(x + 26 * s, sh + 20 * s); else c.lineTo(x + 18 * s + sw * 6, sh + 30 * s); c.stroke();
   // head
   const hy = sh - head + 2 * s;
-  if (look.long) { c.fillStyle = look.hair; c.beginPath(); c.ellipse(x, hy + 4 * s, head + 3 * s, head + 6 * s, 0, 0, 7); c.fill(); }
   c.fillStyle = look.skin; c.beginPath(); c.arc(x, hy, head, 0, 7); c.fill();
   c.fillStyle = look.hair; c.beginPath(); c.arc(x, hy - 3 * s, head + 1, Math.PI * 1.05, Math.PI * 1.95); c.fill();
   if (o.cap) { c.fillStyle = o.cap; c.beginPath(); c.arc(x, hy - 5 * s, head + 1, Math.PI, 0); c.fill(); c.fillRect(x - 2 * s, hy - 7 * s, head + 9 * s, 4 * s); }
@@ -11294,13 +11297,16 @@ function openMe(){
   const L = myLook(), girl = S.person === 'girl';
   const sw = (key, list) => `<div class="mesw">${list.map(c => `<button type="button" data-me="${key}" data-v="${c || ''}" class="${(L[key] || null) === c ? 'on' : ''}" style="${c ? `background:${c}` : ''}" aria-label="${key} ${c || 'none'}">${c ? '' : '🚫'}</button>`).join('')}</div>`;
   const tog = (key, a, b) => `<div class="metog"><button type="button" data-metog="${key}" data-v="0" class="${!L[key] ? 'on' : ''}">${a}</button><button type="button" data-metog="${key}" data-v="1" class="${L[key] ? 'on' : ''}">${b}</button></div>`;
-  $('evMeBody').innerHTML = `
-    <div class="metog"><button type="button" data-kid="boy" class="${!girl ? 'on' : ''}">🧒 Boy</button><button type="button" data-kid="girl" class="${girl ? 'on' : ''}">👧 Girl</button></div>
-    <h4>Skin</h4>${sw('skin', ME_OPTS.skin)}
-    <h4>Hair</h4>${tog('long', 'Short', 'Long')}${sw('hair', ME_OPTS.hair)}
-    <h4>${L.dress ? 'Dress' : 'Shirt'}</h4>${tog('dress', '👕 Shirt', '👗 Dress')}${sw('shirt', ME_OPTS.shirt)}
-    <h4>${L.dress ? 'Shoes' : 'Pants'}</h4>${sw('pants', ME_OPTS.pants)}
-    <h4>Hat & bow</h4>${sw('cap', ME_OPTS.cap)}${tog('bow', 'No bow', '🎀 Bow')}`;
+  const TABS = [['kid', '🧒', 'Me'], ['hair', '💇', 'Hair'], ['top', '👕', 'Top'], ['bottom', '👖', 'Bottom'], ['extra', '🧢', 'Extras']];
+  const tab = openMe.tab || 'kid';
+  const pane = {
+    kid: `<div class="metog"><button type="button" data-kid="boy" class="${!girl ? 'on' : ''}">🧒 Boy</button><button type="button" data-kid="girl" class="${girl ? 'on' : ''}">👧 Girl</button></div>${sw('skin', ME_OPTS.skin)}`,
+    hair: `${tog('long', 'Short', 'Long')}${sw('hair', ME_OPTS.hair)}`,
+    top: `${tog('dress', '👕 Shirt', '👗 Dress')}${sw('shirt', ME_OPTS.shirt)}`,
+    bottom: `<small class="melbl">${L.dress ? 'Shoes' : 'Pants'}</small>${sw('pants', ME_OPTS.pants)}`,
+    extra: `<small class="melbl">Hat</small>${sw('cap', ME_OPTS.cap)}${tog('bow', 'No bow', '🎀 Bow')}`}[tab];
+  $('evMeBody').innerHTML = `<div class="metabs">${TABS.map(([k, e, n]) => `<button type="button" data-metab="${k}" class="${k === tab ? 'on' : ''}"><span>${e}</span>${n}</button>`).join('')}</div><div class="mepane">${pane}</div>`;
+  $('evMeBody').querySelectorAll('[data-metab]').forEach(b => b.onclick = () => { openMe.tab = b.dataset.metab; openMe(); });
   $('evMeDlg').hidden = false; drawMePreview();
   const setL = (k, v) => { S.look = Object.assign({}, S.look || {}, {[k]: v}); save(); openMe(); };
   $('evMeBody').querySelectorAll('[data-me]').forEach(b => b.onclick = () => setL(b.dataset.me, b.dataset.v || null));
