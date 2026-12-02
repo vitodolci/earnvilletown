@@ -601,6 +601,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .bizlist .bn{flex:1;min-width:0;padding:5px 8px;font-size:13px}
 .bizlist .bv{font-family:var(--display);font-weight:600;color:var(--teal);text-align:right;font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap}
 .bizlist .bv small{display:block;font-family:var(--body);font-size:11px;color:var(--muted);font-weight:700}
+.hstab{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--hudh,84px) + 6px);z-index:6;border:0;border-radius:999px;padding:9px 18px;background:#7b4bb8;color:#fff;font:inherit;font-weight:700;font-size:15px;box-shadow:0 6px 18px rgba(60,20,100,.35);cursor:pointer;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
+.hstab span{margin-left:8px;background:#fff;color:#7b4bb8;border-radius:999px;padding:3px 10px;font-weight:800}
+body.evvisit .hstab{display:none}
+.hspop{max-width:420px;text-align:center;padding:22px 22px 18px}.hspop h2{margin:4px 0 8px;font-family:var(--display);font-size:24px}.hspop p{margin:0 0 14px;color:#4a5a6a;font-weight:600}
+.hsbig{font-size:54px;line-height:1}.hsbtns{display:flex;gap:10px;justify-content:center}.hsbtns button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+.hsbtns .hslater{background:#eef3f8;color:#1f3550}.hsbtns .hsgo{background:#7b4bb8;color:#fff}
+.hsmsgs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.hsmsgs button{border:2px solid #e2d6f3;background:#f6f0ff;border-radius:14px;padding:12px 8px;font:inherit;font-weight:800;font-size:15px;color:#4a2a7a;cursor:pointer}
+.hsgot{background:#f6f0ff;border-radius:12px;padding:10px;margin-bottom:14px;font-size:16px;color:#4a2a7a}
 .bldpop{position:absolute;z-index:6;transform:translate(-50%,-100%);width:250px;background:#fff;border-radius:18px;padding:12px 14px 14px;box-shadow:0 10px 28px rgba(10,40,70,.3);text-align:center}
 .bldpop::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-10px;border:10px solid transparent;border-bottom:0;border-top-color:#fff}
 .bldpop b{display:block;font-family:var(--display);font-size:19px;color:#1f3550;margin:0 18px 4px}.bldpop p{margin:0 0 10px;font-size:13.5px;font-weight:600;color:#4a5a6a;line-height:1.35}
@@ -1548,6 +1556,8 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       </div>
       <div id="infoCard" class="infocard" hidden></div>
       <div id="bldPop" class="bldpop" hidden></div>
+      <button type="button" id="hsTab" class="hstab" hidden></button>
+      <div id="hsPopDlg" class="overlay" hidden role="dialog" aria-modal="true"><div class="sheet hspop" id="hsPopBody"></div></div>
       <div id="kidBar" class="kidbar" hidden>
         <button id="buildDone" class="builddone" type="button" aria-label="Close the build tools">Done ✓</button>
         <button id="buildBack" class="buildback" type="button" aria-label="Back to all build tools">← Back</button>
@@ -11121,7 +11131,60 @@ function hsBadge(){
   const n = hidesHere().length, b = $('hsBtn'); if (!b) return;
   b.classList.toggle('glow', n > 0);
   b.querySelector('.evbadge').hidden = !n; b.querySelector('.evbadge').textContent = n;
+  const t = $('hsTab'); if (!t) return;
+  const h = hidesHere()[0];
+  t.hidden = !h || !!hsVisit;
+  if (h) t.innerHTML = `🔎 <b>${esc(h.fromName)}</b> is hiding in your town!${n > 1 ? ` (+${n - 1} more)` : ''} <span>Find them ▸</span>`;
 }
+/* Open a town where someone is hiding: tell them right away (once per town each time the game opens) */
+const hsAlerted = new Set();
+const HS_MSGS = ['🎉 Found you!', '😄 Great hiding spot!', '🙈 Your turn to find me!', '👋 Thanks for playing!'];
+function hsPop(html, wire){ $('hsPopBody').innerHTML = html; $('hsPopDlg').hidden = false; wire && wire(); }
+function hsPopClose(){ $('hsPopDlg').hidden = true; }
+function hsHereAlert(){
+  if (hsVisit || !S || !$('hsPopDlg').hidden || !$('tour').hidden || firstMe) return;
+  const here = hidesHere().filter(h => !hsAlerted.has(h.id)); if (!here.length) return;
+  here.forEach(h => hsAlerted.add(h.id));
+  const h = here[0];
+  hsPop(`<div class="hsbig">🙈</div><h2>${esc(h.fromName)} is hiding in ${esc(S.name)}!</h2><p>Someone sneaked into your town. Look for a tiny person peeking out, then tap them to find them.${here.length > 1 ? ` ${here.length} people are hiding here!` : ''}</p>
+    <div class="hsbtns"><button type="button" class="hslater">Later</button><button type="button" class="hsgo">🔎 Go find them!</button></div>`,
+    () => { $('hsPopBody').querySelector('.hslater').onclick = () => { hsPopClose(); toast('OK! The 🔎 tab at the top will remind you.', 'good'); };
+            $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); startSeek(h); }; });
+}
+/* After you find someone: send them a message */
+function hsSendMsg(h){
+  hsPop(`<div class="hsbig">🎉</div><h2>You found ${esc(h.fromName)}!</h2><p>Send them a message so they know:</p>
+    <div class="hsmsgs">${HS_MSGS.map((m, i) => `<button type="button" data-hsm="${i}">${m}</button>`).join('')}</div>
+    <div class="hsbtns"><button type="button" class="hslater">No message</button></div>`,
+    () => { $('hsPopBody').querySelectorAll('[data-hsm]').forEach(b => b.onclick = () => {
+              const u = meUser(), i = +b.dataset.hsm;
+              if (u) fdb().collection('hides/' + u.uid + '/items').doc(h.id).update({tries: 10 + i}).catch(e => console.warn(e));   // tries 10-13 carries the message
+              hsPopClose(); toast(`💬 Sent "${HS_MSGS[i]}" to ${h.fromName}!`, 'good'); });
+            $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; });
+}
+/* The hider's side: check the spots you hid in, and tell you when someone found you */
+async function hsCheckFound(){
+  const out = store.hidesOut || [], u = meUser(); if (!u || !out.length || hsVisit) return;
+  if (!Array.isArray(store.hidesSeen)) store.hidesSeen = [];
+  for (const o of out) {
+    if (store.hidesSeen.includes(o.path)) continue;
+    try {
+      const d = await fdb().doc(o.path).get();
+      if (!d.exists) { store.hidesSeen.push(o.path); continue; }
+      const v = d.data(); if (!v.found) continue;
+      const msg = v.tries >= 10 && v.tries <= 13 ? HS_MSGS[v.tries - 10] : null;
+      if (!msg && v.foundAt && Date.now() - v.foundAt < 60e3) continue;   // give them a minute to pick a message
+      store.hidesSeen.push(o.path); store.hidesSeen = store.hidesSeen.slice(-40); save();
+      if (!$('hsPopDlg').hidden) { setTimeout(hsCheckFound, 8000); return; }
+      hsPop(`<div class="hsbig">👀</div><h2>You were found!</h2><p>Someone found you hiding in <b>${esc(o.townName || 'their town')}</b>.</p>${msg ? `<div class="hsgot">💬 They said: <b>${esc(msg)}</b></div>` : ''}
+        <div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; });
+      playSound('stars');
+      return;   // one at a time
+    } catch (e) { console.warn('found check', e); }
+  }
+}
+$('hsTab').onclick = () => { const h = hidesHere()[0]; if (h) startSeek(h); };
+window.__evHs = {found: id => foundHider(hsInbox.find(x => x.id === id)), check: hsCheckFound, out: o => { store.hidesOut = [o]; store.hidesSeen = []; }};
 function townCopy(s){
   const t = JSON.parse(JSON.stringify(s));
   for (const k of ['road', 'trees', 'play', 'lake', 'bld']) if (!t.map[k]) t.map[k] = {};
@@ -11257,6 +11320,7 @@ function foundHider(h){
   if (u) fdb().collection('hides/' + u.uid + '/items').doc(h.id).update({found: true, foundAt: Date.now(), tries: 1}).catch(e => console.warn(e));
   const got = earnJob(.5, 'Hide & Seek');
   toast(`🎉 You found ${h.fromName}!${got > 0 ? ` You earned ${fmt(got, true)}.` : ''}`, 'good');
+  setTimeout(() => hsSendMsg(h), 2200);
 }
 function drawPeeker(h, now, full){
   const [px, py] = peekPos(h), side = peekSide(h), bob = Math.sin(now / 400 + px) * 1.5;
@@ -12520,13 +12584,13 @@ function evBootExtras(){
   setTimeout(evNotes, 4000); setInterval(evNotes, 60000);
   setTimeout(async () => {
     await loadInbox();
-    if (hidesHere().length) toast(`🔎 ${hidesHere()[0].fromName} is hiding in your town! Tap Hide & Seek to find them.`, 'good');
+    hsHereAlert(); setTimeout(hsCheckFound, 3000);
     hsInviteCheck();
   }, 2500);
-  setInterval(loadInbox, 120000);
+  setInterval(() => { loadInbox().then(hsHereAlert); }, 120000); setInterval(hsCheckFound, 60000);
 }
 const _evSwitch = switchTown;
-switchTown = function(id){ evMe = null; evPlace = null; thClose(); if (hsVisit) endVisit(); if (hsSeek) stopSeek(); _evSwitch(id); hsBadge(); setTimeout(evNotes, 800); };
+switchTown = function(id){ evMe = null; evPlace = null; thClose(); if (hsVisit) endVisit(); if (hsSeek) stopSeek(); _evSwitch(id); hsBadge(); setTimeout(evNotes, 800); setTimeout(hsHereAlert, 1200); };
 
 /* First time: after placing the buildings, point at Town Jobs */
 function promptJobs(){
