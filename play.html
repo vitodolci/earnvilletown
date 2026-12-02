@@ -254,6 +254,8 @@ body:not(.evvisit) .evhsbar{top:64px}
 .evitem .e{font-size:34px}.evitem i{font-style:normal;font-weight:800;color:#b23f78}.evitem.poor{opacity:.55}
 .evnw{display:flex;justify-content:space-between;font-weight:800;background:#eef7f1;border-radius:12px;padding:8px 10px}
 .evh{margin:12px 0 6px}
+.evrides{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.evrides button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px;border-radius:16px;border:2px solid #e3dccf;background:#fff;font:600 16px Fredoka,Trebuchet MS,sans-serif;color:#1f3550;min-height:96px}.evrides button span{font-size:40px}.evrides button.on{border-color:#1f9a5a;background:#e8f7ee}
+.evfun{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:6px 0 4px}.evfun button{display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border-radius:16px;border:2px solid #e3dccf;background:#fff;font:600 15px Fredoka,Trebuchet MS,sans-serif;color:#1f3550;min-height:64px}.evfun button span{font-size:32px}.evfun button small{display:block;font:500 12px Trebuchet MS,sans-serif;color:var(--muted)}.evfun button.warn{border-color:#f0b4a6;background:#fff4f1}
 .evshelf{display:flex;flex-wrap:wrap;gap:6px;font-size:34px;background:#f6efe6;border-radius:12px;padding:8px;min-height:44px}.evshelf i{font-size:14px;color:var(--muted)}
 .evgoals{margin:0;padding-left:20px;font-weight:700}
 .evinbtn{margin-top:10px;width:100%;border:0;border-radius:12px;padding:10px;font-weight:800;font-size:15px;font-family:inherit;background:#1f7a55;color:#fff;cursor:pointer}
@@ -1541,6 +1543,10 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 <div id="evJobDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="evJobTitle">
   <div class="sheet evsheet"><div class="sheet-head"><h2 id="evJobTitle">💼 Town Jobs</h2><button id="evJobClose" class="x" type="button" aria-label="Close">×</button></div>
   <div class="evbody" id="evJobBody"></div></div>
+</div>
+<div id="evRideDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="evRideTitle">
+  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evRideTitle">🛞 Get around town</h2><button id="evRideClose" class="x" type="button" aria-label="Close">×</button></div>
+  <div class="evbody" id="evRideBody"></div></div>
 </div>
 <div id="evInDlg" class="evin" hidden role="dialog" aria-modal="true" aria-labelledby="evInTitle">
   <div class="evinbox"><div class="evinhead"><h2 id="evInTitle">Inside</h2><button id="evInClose" class="x" type="button" aria-label="Go back outside">×</button></div>
@@ -9843,6 +9849,7 @@ function prObs(c, o, x, y){
 let gm = null, gmRaf = 0;
 window.__evGm = () => gm;
 window.__evS = () => S;
+window.__evInside = n => goInside(n);
 window.__evBldXY = n => { const b = S.map.bld[n]; if (!b) return null; const [w, d] = bldSize(n), r = cv.getBoundingClientRect(), s = toScreen(P(b[0] + w / 2, b[1] + d / 2, (BLD[n] && BLD[n].h) || 40)); return [r.left + s[0], r.top + s[1]]; };
 window.__evMe = () => { if (!evMe) return null; const r = cv.getBoundingClientRect(), s = toScreen(P(evMe.rob.x, evMe.rob.y, 6)), m = toScreen(P(evMe.x, evMe.y, 6)); return {me: [evMe.x, evMe.y], rob: [evMe.rob.x, evMe.rob.y], robScreen: [r.left + s[0], r.top + s[1]], meScreen: [r.left + m[0], r.top + m[1]], task: evMe.rob.task}; };
 window.__evHider = () => { if (!hsVisit || !hsVisit.pos) return null; const r = cv.getBoundingClientRect(), [x, y] = toScreen(P(hsVisit.pos.x, hsVisit.pos.y)); return [r.left + x, r.top + y - 8 * SC]; };
@@ -10166,6 +10173,7 @@ function renderInside(){
     h = `<p class="evnote">Your room. Everything you buy at the Shopping Center shows up on your shelf.</p>${bal}
       <div class="evnw"><span>Net Worth</span><b>${fmt(worth(S), true)}</b></div>
       <h4 class="evh">🧸 My shelf</h4><div class="evshelf">${mine.length ? mine.map(it => `<span title="${esc(it.n)}">${it.e}</span>`).join('') : '<i>Nothing yet. Visit the Shopping Center!</i>'}</div>
+      ${funButtons()}
       ${next.length ? `<h4 class="evh">🎯 Next challenges</h4><ul class="evgoals">${next.map(g => `<li>${esc(goalText(g))}</li>`).join('')}</ul>` : ''}
       ${owns('treehouse') ? `<div class="evbtns">${!S.treehouse || thStage() < TH_STEPS.length ? `<button class="evgo" type="button" id="evThBuild">🔨 ${S.treehouse ? 'Keep building my treehouse' : 'Build my treehouse in the backyard'}</button>` : ''}${S.treehouse ? '<button class="evsec" type="button" id="evThMove">🏡 Move my treehouse</button>' : ''}</div>` : ''}
       <div class="evbtns"><button class="evsec" type="button" data-jobgo="paper">📰 Job: paper route</button><button class="evsec" type="button" data-jobgo="quiz">🧠 Job: money quiz</button></div>`;
@@ -10176,6 +10184,14 @@ function renderInside(){
   $('evInBody').querySelectorAll('[data-bigbuy]').forEach(b => b.onclick = () => bigBuy(b.dataset.bigbuy));
   $('evInBody').querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { S.goal = S.goal === b.dataset.goal ? null : b.dataset.goal; save(); ui(); renderInside(); });
   if ($('evThBuild')) $('evThBuild').onclick = () => openThBuilder();
+  $('evInBody').querySelectorAll('[data-fun]').forEach(b => b.onclick = () => {
+    const f = b.dataset.fun;
+    if (f === 'ride') { closeInside(); openRides(); }
+    else if (f === 'game') funStart('game', 'Coin Catcher', '🎮', arcadeStart);
+    else if (f === 'scope') funStart('scope', 'Star Gazing', '🔭', scopeStart);
+    else if (f === 'guitar') { if (S.stringsBroken) buyStrings(); else funStart('guitar', 'Park Concert', '🎸', guitarStart); }
+    else if (f === 'kart') { if ((S.spending || 0) + .001 < .5) { toast('Gas for the go-kart costs 50¢ from your Checking Account. Do a job and pay out to Checking first!', 'warn'); return; } funStart('kart', 'Go-Kart Race', '🏎️', kartStart); }
+  });
   if ($('evThMove')) $('evThMove').onclick = () => openThBuilder(true);
   if ($('evMoveGo')) $('evMoveGo').onclick = () => {
     const amt = money($('evAmt').value), from = $('evFrom').value, to = $('evTo').value;
@@ -10564,7 +10580,7 @@ function bigBuy(id){
   logEvent({w: S.week, t: 'spent', amt: it.p, name: it.n + ' (from Savings)'});
   act('spent', `Bought a ${it.n} with Savings`, it.p);
   burst(); playSound('stars');
-  const extra = {bike: ' Now you ride your bike around town!', robot: ' Your robot follows you around town. Tap it to send it to do a job!', treehouse: ''}[it.id] || ' It\'s in your room at home.';
+  const extra = {bike: ' Now you ride your bike around town! Tap yourself to switch rides.', scooter: ' Tap yourself in town to ride your scooter!', skate: ' Tap yourself in town to ride your skateboard and do tricks!', robot: ' Your robot follows you around town. Tap it to send it to do a job!', treehouse: '', game: ' Play it inside My House!', scope: ' Look at the stars from My House!', guitar: ' Play park concerts from My House to earn tips!', kart: ' Race it from My House (gas is 50¢ a race)!'}[it.id] || ' It\'s in your room at home.';
   toast(`🎉 You saved up and bought a ${it.n} ${it.e}!${extra}`, 'good');
   afterChange();
   if (it.id === 'treehouse') { openThBuilder(); return; }
@@ -10640,6 +10656,7 @@ function evTap(x, y){
   if (S.treehouse && thStage() < TH_STEPS.length) { const tt = tileAt(x, y); if (tt[0] === S.treehouse[0] && tt[1] === S.treehouse[1]) { openThBuilder(); return true; } }
   const r = evMe.rob;
   if (owns('robot')) { const [rx, ry] = toScreen(P(r.x, r.y, 6)); if (Math.hypot(rx - x, ry - y) < Math.max(22, 14 * SC)) { robotJob(); return true; } }
+  if (['bike', 'scooter', 'skate'].some(owns)) { const [mx, my] = toScreen(P(evMe.x, evMe.y, 8)); if (Math.hypot(mx - x, my - y) < Math.max(20, 12 * SC)) { openRides(); return true; } }
   const o = pick(x, y);
   let tx, ty;
   if (o && o.type === 'bld' && S.map.bld[o.name]) { const b = S.map.bld[o.name], dd = DOOR[o.name] || [1, 2]; tx = b[0] + dd[0] + .5; ty = b[1] + dd[1] + .5; }
@@ -10650,7 +10667,7 @@ function evTap(x, y){
   return false;   // still let the tap show what's there
 }
 function evStep(dt){
-  const me = evMe, speed = owns('bike') ? 5 : 2.2;
+  const me = evMe, speed = RIDES[curRide()].speed;
   const dx = me.tx - me.x, dy = me.ty - me.y, dist = Math.hypot(dx, dy);
   if (dist > .03) { const s = Math.min(dist, speed * dt); me.x += dx / dist * s; me.y += dy / dist * s; me.k += s; me.moving = true; }
   else if (me.moving) { me.moving = false; S.me = {x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100}; save(); }
@@ -10705,16 +10722,8 @@ function evMapObjs(objs, dt, now){
 }
 function drawMe(me, now){
   const w = {pts: [[me.x - me.k, me.y], [me.x + 1000, me.y]], d: me.k, phase: me.moving ? 'walk' : 'wait'};
-  if (owns('bike')) {
-    const g = P(me.x, me.y);
-    ctx.save(); ctx.translate(g[0], g[1]); ctx.scale(.62, .62);
-    ctx.fillStyle = 'rgba(28,61,28,.22)'; ctx.beginPath(); ctx.ellipse(0, 0, 10, 2.6, 0, 0, 7); ctx.fill();
-    ctx.strokeStyle = C('#2b2b2b'); ctx.lineWidth = 1.6;
-    for (const wx of [-6, 6]) { ctx.beginPath(); ctx.arc(wx, -4, 4, 0, 7); ctx.stroke(); }
-    ctx.strokeStyle = C('#d9381e'); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(-1, -4); ctx.lineTo(4, -10); ctx.lineTo(6, -4); ctx.moveTo(-1, -4); ctx.lineTo(-2.5, -10); ctx.moveTo(4, -10); ctx.lineTo(7, -11); ctx.stroke();
-    ctx.restore();
-    ctx.save(); ctx.translate(0, -4); drawPerson(w); ctx.restore();
-  } else drawPerson(w);
+  if (trickT > 0) trickT = Math.max(0, trickT - 1 / 50);
+  drawRide(me, now, w);
   if (thb && thb.pending && thb.hammer > 0) drawHammer(me, now);
   if (!S.meHint) { const g = P(me.x, me.y, 22); ctx.font = 'bold 9px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText('That\'s you! Tap to walk', g[0], g[1]); ctx.fillStyle = '#1f3550'; ctx.fillText('That\'s you! Tap to walk', g[0], g[1]); }
 }
@@ -11090,6 +11099,284 @@ document.addEventListener('keydown', e => {
   if (!$('evFrDlg').hidden) closeFriends(); else if (!$('evJobDlg').hidden) closeJobs(); else if (!$('evInDlg').hidden) closeInside(); else if (!$('evHsDlg').hidden) closeHS();
   else if (hsVisit) endVisit(); else if (hsSeek) stopSeek();
 });
+
+
+/* ---------- Things you saved up for come to life ---------- */
+const RIDES = {walk: {e: '🚶', n: 'Walk', speed: 2.2}, bike: {e: '🚲', n: 'Bike', speed: 5}, scooter: {e: '🛴', n: 'Scooter', speed: 3.8}, skate: {e: '🛹', n: 'Skateboard', speed: 3.2}};
+const RIDE_ITEM = {bike: 'bike', scooter: 'scooter', skate: 'skate'};
+function curRide(){
+  const r = S.ride;
+  if (r && r !== 'walk' && owns(RIDE_ITEM[r])) return r;
+  if (r === 'walk') return 'walk';
+  return owns('bike') ? 'bike' : owns('scooter') ? 'scooter' : owns('skate') ? 'skate' : 'walk';
+}
+let trickT = 0, trickName = '';
+function openRides(){
+  const have = Object.keys(RIDES).filter(k => k === 'walk' || owns(RIDE_ITEM[k])), cur = curRide();
+  $('evRideBody').innerHTML = `<p class="evnote">How do you want to get around town?</p>
+    <div class="evrides">${have.map(k => `<button type="button" data-ride="${k}" class="${cur === k ? 'on' : ''}"><span>${RIDES[k].e}</span>${RIDES[k].n}</button>`).join('')}</div>
+    ${cur === 'skate' ? '<div class="evbtns"><button class="evgo" type="button" id="evTrick">🤸 Do a trick!</button></div>' : ''}
+    ${have.length < 4 ? '<p class="evnote">💡 Save up for a scooter, skateboard or bike at the Shopping Center to ride them here.</p>' : ''}`;
+  $('evRideDlg').hidden = false;
+  $('evRideBody').querySelectorAll('[data-ride]').forEach(b => b.onclick = () => { S.ride = b.dataset.ride; save(); openRides(); });
+  if ($('evTrick')) $('evTrick').onclick = () => { $('evRideDlg').hidden = true; doTrick(); };
+}
+function doTrick(){
+  const tricks = ['Kickflip!', 'Ollie!', '360 spin!', 'Heelflip!', 'Big air!'];
+  trickName = pickOf(tricks); trickT = 1; playSound('stars');
+}
+function drawRide(me, now, w){
+  const ride = curRide(), g = P(me.x, me.y);
+  if (ride === 'walk') { drawPerson(w); return; }
+  let lift = 0, spin = 0;
+  if (trickT > 0) { lift = Math.sin(trickT * Math.PI) * 10; spin = (1 - trickT) * Math.PI * 2; }
+  ctx.save(); ctx.translate(g[0], g[1]); ctx.scale(.62, .62);
+  ctx.fillStyle = 'rgba(28,61,28,.22)'; ctx.beginPath(); ctx.ellipse(0, 0, 10, 2.6, 0, 0, 7); ctx.fill();
+  ctx.translate(0, -lift);
+  if (ride === 'bike') {
+    ctx.strokeStyle = C('#2b2b2b'); ctx.lineWidth = 1.6;
+    for (const wx of [-6, 6]) { ctx.beginPath(); ctx.arc(wx, -4, 4, 0, 7); ctx.stroke(); }
+    ctx.strokeStyle = C('#d9381e'); ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(-1, -4); ctx.lineTo(4, -10); ctx.lineTo(6, -4); ctx.moveTo(-1, -4); ctx.lineTo(-2.5, -10); ctx.moveTo(4, -10); ctx.lineTo(7, -11); ctx.stroke();
+  } else if (ride === 'scooter') {
+    ctx.fillStyle = C('#2f8fd8'); ctx.fillRect(-7, -3.5, 13, 2);
+    ctx.strokeStyle = C('#2f8fd8'); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(5, -3); ctx.lineTo(7, -15); ctx.moveTo(4.5, -15); ctx.lineTo(9.5, -15); ctx.stroke();
+    ctx.fillStyle = C('#2b2b2b'); ctx.beginPath(); ctx.arc(-6, -1.4, 1.6, 0, 7); ctx.arc(6, -1.4, 1.6, 0, 7); ctx.fill();
+  } else {
+    ctx.save(); ctx.rotate(Math.sin(spin) * .5);
+    ctx.fillStyle = C('#e5487f'); lgRoundCtx(-7, -4, 14, 2.2, 1.1);
+    ctx.fillStyle = C('#2b2b2b'); ctx.beginPath(); ctx.arc(-4.5, -1.2, 1.3, 0, 7); ctx.arc(4.5, -1.2, 1.3, 0, 7); ctx.fill(); ctx.restore();
+  }
+  ctx.restore();
+  ctx.save(); ctx.translate(0, -(ride === 'bike' ? 4 : 2.5) - lift * .62);
+  if (spin) { const c = P(me.x, me.y, 8); ctx.translate(c[0], c[1]); ctx.rotate(Math.sin(spin) * .35); ctx.translate(-c[0], -c[1]); }
+  drawPerson(w); ctx.restore();
+  if (trickT > 0) { const c = P(me.x, me.y, 30); ctx.font = 'bold 10px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText(trickName, c[0], c[1]); ctx.fillStyle = '#e5487f'; ctx.fillText(trickName, c[0], c[1]); }
+}
+function lgRoundCtx(x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.fill(); }
+
+function funButtons(){
+  const b = [];
+  if (['bike', 'scooter', 'skate'].some(owns)) b.push(`<button type="button" data-fun="ride"><span>${RIDES[curRide()].e}</span><div>Ride around<small>Pick: ${['bike', 'scooter', 'skate'].filter(owns).map(k => RIDES[k].n).join(', ')}${owns('skate') ? ' · do tricks' : ''}</small></div></button>`);
+  if (owns('game')) b.push(`<button type="button" data-fun="game"><span>🎮</span><div>Play Coin Catcher<small>${S.arcadeBest ? 'Best: ' + S.arcadeBest : 'Just for fun'}</small></div></button>`);
+  if (owns('scope')) b.push(`<button type="button" data-fun="scope"><span>🔭</span><div>Look at the stars<small>${(S.consts || []).length} of ${CONSTS.length} found</small></div></button>`);
+  if (owns('guitar')) b.push(S.stringsBroken ? `<button type="button" data-fun="guitar" class="warn"><span>🎸</span><div>Fix my strings<small>$1.00 from Checking</small></div></button>` : `<button type="button" data-fun="guitar"><span>🎸</span><div>Play a park concert<small>${S.concertDay === todayISO() ? 'Tips again tomorrow' : 'Earn tips up to 50¢'}</small></div></button>`);
+  if (owns('kart')) b.push(`<button type="button" data-fun="kart"><span>🏎️</span><div>Race my go-kart<small>Gas 50¢${S.kartBest ? ' · Record ' + S.kartBest.toFixed(1) + 's' : ''}</small></div></button>`);
+  return b.length ? `<h4 class="evh">🎉 Play with your stuff</h4><div class="evfun">${b.join('')}</div>` : '';
+}
+/* Fun games you unlock by saving up. Results show in the Town Jobs window. */
+function funStart(id, name, e, fn){
+  if (inside) closeInside();
+  stopJob();
+  job = {id, o: {id, name, e}};
+  $('evJobDlg').hidden = false; $('evJobTitle').textContent = e + ' ' + name;
+  $('evJobBody').innerHTML = '<p class="evnote">Have fun!</p>';
+  fn();
+}
+function funDone(line, extra){
+  stopJob();
+  $('evJobBody').innerHTML = `<div class="evdone"><div class="big">🎉</div><h3>${esc(line)}</h3>${extra || ''}<div class="evbtns"><button class="evsec" type="button" id="evFunClose">Back to town</button></div></div>`;
+  $('evFunClose').onclick = closeJobs;
+}
+
+/* 🎮 Video game: Coin Catcher. Slide the basket to catch coins and gems, dodge the rocks. */
+function arcadeStart(){
+  gmOpen({title: '🎮 Coin Catcher', help: 'Drag or tap to move your basket. Catch coins and gems, dodge the rocks!',
+    x: 480, items: [], next: 0, score: 0, left: 30, shake: 0,
+    step(dt){
+      this.left -= dt; if (this.left <= 0) { this.over = true; return; }
+      if (this.t >= this.next) { const r = Math.random(); this.items.push({x: 60 + Math.random() * 840, y: -20, k: r < .65 ? 'coin' : r < .8 ? 'gem' : 'rock', v: 200 + (30 - this.left) * 9 + Math.random() * 60}); this.next = this.t + Math.max(.28, .7 - (30 - this.left) * .012); }
+      for (const it of this.items) {
+        it.y += it.v * dt;
+        if (!it.hit && it.y > 505 && it.y < 560 && Math.abs(it.x - this.x) < 62) {
+          it.hit = true;
+          if (it.k === 'rock') { this.score = Math.max(0, this.score - 3); this.shake = .35; gmPop(it.x, 470, '−3', '#d9381e'); playSound('tap'); }
+          else { const v = it.k === 'gem' ? 5 : 1; this.score += v; gmPop(it.x, 470, '+' + v, '#1f7a55'); playSound('jar'); }
+        }
+      }
+      this.items = this.items.filter(it => !it.hit && it.y < 640);
+      if (this.shake > 0) this.shake -= dt;
+      gmStats(`⏱ <b>${Math.ceil(this.left)}</b> s · Score <b>${this.score}</b> · Best <b>${S.arcadeBest || 0}</b>`);
+    },
+    draw(c){
+      const g = c.createLinearGradient(0, 0, 0, 600); g.addColorStop(0, '#2a1760'); g.addColorStop(1, '#5b3fb8'); c.fillStyle = g; c.fillRect(0, 0, 960, 600);
+      for (let i = 0; i < 40; i++) { c.fillStyle = '#ffffff55'; c.fillRect((i * 173) % 960, (i * 97 + this.t * 20) % 600, 2, 2); }
+      c.font = '34px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#000';
+      for (const it of this.items) c.fillText(it.k === 'coin' ? '🪙' : it.k === 'gem' ? '💎' : '🪨', it.x, it.y);
+      const sx = this.shake > 0 ? Math.sin(this.t * 80) * 6 : 0;
+      c.fillStyle = '#c98b4f'; lgRound(c, this.x - 60 + sx, 520, 120, 40, 12); c.fill(); c.fillStyle = '#a86d36'; c.fillRect(this.x - 60 + sx, 520, 120, 8);
+      c.fillStyle = '#fff'; c.font = 'bold 30px Fredoka, sans-serif'; c.fillText(this.score, 480, 50);
+    },
+    tap(ev){ this.x = Math.max(60, Math.min(900, gmXY(ev)[0])); },
+    move(ev){ this.x = Math.max(60, Math.min(900, gmXY(ev)[0])); },
+    result(){
+      const best = Math.max(S.arcadeBest || 0, this.score), nb = this.score > (S.arcadeBest || 0); S.arcadeBest = best; save();
+      job = null; funDone(`You scored ${this.score}!`, `<p>${nb ? '🏆 New best score!' : `Your best is ${best}.`}</p>`);
+      return [0, ''];
+    }});
+}
+
+/* 🔭 Telescope: find the constellations among the stars */
+const CONSTS = [
+  {n: 'Big Dipper', pts: [[0, 0], [1, .1], [2, .15], [3, 0], [3.2, -.9], [4.4, -1], [4.6, -.1]]},
+  {n: 'Cassiopeia', pts: [[0, 0], [1, 1], [2, .3], [3, 1.1], [4, .1]]},
+  {n: "Orion's Belt", pts: [[0, 0], [1, -.4], [2, -.8]]},
+  {n: 'Summer Triangle', pts: [[0, 0], [3, .6], [1.3, 2.4]]}];
+function scopeStart(){
+  const g = {title: '🔭 Star Gazing', help: 'Look at the shape at the top. Find those stars in the sky and tap each one!',
+    ci: 0, stars: [], found: [], wrong: 0, done: false, msgT: 0, msg: '',
+    setup(){
+      const k = CONSTS[this.ci], sc = 52, ox = 160 + Math.random() * 420, oy = 200 + Math.random() * 230;
+      this.stars = [];
+      for (let i = 0; i < 70; i++) this.stars.push({x: 20 + Math.random() * 920, y: 110 + Math.random() * 470, r: .8 + Math.random() * 1.6, c: false});
+      this.stars = this.stars.filter(s => !k.pts.some(p => Math.hypot(s.x - (ox + p[0] * sc), s.y - (oy + p[1] * sc)) < 40));
+      this.con = k.pts.map(p => ({x: ox + p[0] * sc, y: oy + p[1] * sc, r: 2.6, c: true, got: false}));
+      this.stars.push(...this.con);
+    },
+    step(dt){ if (this.msgT > 0) this.msgT -= dt; gmStats(`Found <b>${this.ci}</b> of ${CONSTS.length}`); },
+    draw(c){
+      c.fillStyle = '#0b1230'; c.fillRect(0, 0, 960, 600);
+      const k = CONSTS[this.ci];
+      for (const s of this.stars) { const tw = .6 + Math.sin(this.t * 3 + s.x) * .3; c.fillStyle = s.got ? '#ffe27a' : `rgba(255,255,255,${tw})`; c.beginPath(); c.arc(s.x, s.y, s.got ? 4 : s.r + (s.c ? .3 : 0), 0, 7); c.fill(); }
+      const got = this.con.filter(s => s.got);
+      if (this.con.every(s => s.got)) { c.strokeStyle = '#ffe27a'; c.lineWidth = 2; c.beginPath(); this.con.forEach((s, i) => i ? c.lineTo(s.x, s.y) : c.moveTo(s.x, s.y)); c.stroke(); }
+      // the shape to look for
+      c.fillStyle = '#ffffff14'; lgRound(c, 14, 14, 250, 90, 14); c.fill();
+      c.fillStyle = '#fff'; c.font = 'bold 15px Fredoka, sans-serif'; c.textAlign = 'left'; c.fillText('Find: ' + (k ? k.n : ''), 28, 38);
+      if (k) { const xs = k.pts.map(p => p[0]), ys = k.pts.map(p => p[1]), mnx = Math.min(...xs), mny = Math.min(...ys), sw = Math.max(...xs) - mnx || 1, sh = Math.max(...ys) - mny || 1, s = Math.min(180 / sw, 45 / sh);
+        c.strokeStyle = '#9fb3ff'; c.lineWidth = 1.5; c.beginPath(); k.pts.forEach((p, i) => { const x = 40 + (p[0] - mnx) * s, y = 54 + (p[1] - mny) * s; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
+        c.fillStyle = '#fff'; for (const p of k.pts) { c.beginPath(); c.arc(40 + (p[0] - mnx) * s, 54 + (p[1] - mny) * s, 3, 0, 7); c.fill(); } }
+      c.textAlign = 'right'; c.fillStyle = '#cfd8ff'; c.font = 'bold 14px Fredoka, sans-serif'; c.fillText(`${got.length} of ${this.con.length} stars`, 940, 36);
+      if (this.msgT > 0) { c.textAlign = 'center'; c.font = 'bold 26px Fredoka, sans-serif'; c.fillStyle = '#ffe27a'; c.fillText(this.msg, 480, 90); }
+    },
+    tap(ev){
+      if (this.wait) return;
+      const [x, y] = gmXY(ev);
+      let best = null, bd = 22; for (const s of this.stars) { const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = s; } }
+      if (!best) return;
+      if (best.c && !best.got) { best.got = true; playSound('jar');
+        if (this.con.every(s => s.got)) {
+          const k = CONSTS[this.ci]; this.msg = `⭐ You found the ${k.n}!`; this.msgT = 2.2; playSound('stars');
+          if (!Array.isArray(S.consts)) S.consts = []; if (!S.consts.includes(k.n)) S.consts.push(k.n);
+          this.wait = true;
+          const me = this; setTimeout(() => { if (gm !== me) return; this.ci++; this.wait = false; if (this.ci >= CONSTS.length) this.over = true; else this.setup(); }, 2300);
+        } }
+      else if (!best.c) { this.msg = 'Not part of it. Look at the shape!'; this.msgT = 1.2; }
+    },
+    result(){
+      save();
+      job = null; funDone(`You found ${this.ci} constellations!`, `<p>${(S.consts || []).length >= CONSTS.length ? '🌌 Star Gazer badge: you\'ve found them all!' : 'Look again any night to find more.'}</p>`);
+      return [0, ''];
+    }};
+  g.setup();
+  gmOpen(g);
+}
+
+/* 🎸 Guitar: play a concert in the park. Tap the lane when a note reaches the line. */
+function guitarStart(){
+  if (S.stringsBroken) { toast('Your guitar strings are broken. New strings cost $1.00 from Checking. Fix them inside My House.', 'warn'); return; }
+  const lanes = [300, 480, 660], notes = [];
+  for (let i = 0; i < 26; i++) notes.push({lane: rnd(0, 2), t: 1.5 + i * .62 + (Math.random() < .3 ? .31 : 0), hit: false, miss: false});
+  gmOpen({title: '🎸 Park Concert', help: 'Tap a lane (or press 1, 2, 3) when its note reaches the line!',
+    notes, hits: 0, misses: 0, crowd: 2, fx: [],
+    step(dt){
+      for (const n of this.notes) if (!n.hit && !n.miss && this.t - n.t > .25) { n.miss = true; this.misses++; }
+      this.fx = this.fx.filter(f => (f.l -= dt) > 0);
+      if (this.t > this.notes[this.notes.length - 1].t + 1.2) this.over = true;
+      gmStats(`🎵 <b>${this.hits}</b> great notes · 👥 <b>${this.crowd}</b> listening`);
+    },
+    draw(c){
+      const g = c.createLinearGradient(0, 0, 0, 600); g.addColorStop(0, '#9fd6ff'); g.addColorStop(1, '#bfe3a8'); c.fillStyle = g; c.fillRect(0, 0, 960, 600);
+      c.fillStyle = '#8fd06e'; c.fillRect(0, 430, 960, 170);
+      c.fillStyle = '#c98b4f'; c.fillRect(200, 460, 560, 24);
+      for (let i = 0; i < this.crowd; i++) { c.font = '28px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#000'; c.fillText(['🧒', '👧', '👦', '👩', '👨', '👵', '👴', '🧑'][i % 8], 60 + (i * 97) % 860, 570 - (i % 2) * 18 + Math.sin(this.t * 6 + i) * 3); }
+      for (const [i, lx] of lanes.entries()) { c.fillStyle = '#ffffff55'; lgRound(c, lx - 50, 60, 100, 380, 16); c.fill(); c.fillStyle = '#1f3550'; c.font = 'bold 16px Fredoka, sans-serif'; c.fillText(i + 1, lx, 432); }
+      c.strokeStyle = '#1f3550'; c.lineWidth = 4; c.beginPath(); c.moveTo(220, 400); c.lineTo(740, 400); c.stroke();
+      const col = ['#e5487f', '#f4b400', '#2f8fd8'];
+      for (const n of this.notes) { if (n.hit || n.miss) continue; const y = 400 - (n.t - this.t) * 260; if (y < 40 || y > 440) continue; c.fillStyle = col[n.lane]; c.beginPath(); c.arc(lanes[n.lane], y, 22, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = '18px sans-serif'; c.fillText('♪', lanes[n.lane], y + 6); }
+      for (const f of this.fx) { c.globalAlpha = Math.min(1, f.l * 2); c.fillStyle = f.c; c.font = 'bold 22px Fredoka, sans-serif'; c.fillText(f.t, f.x, 380 - (1 - f.l) * 40); c.globalAlpha = 1; }
+      c.font = '44px sans-serif'; c.fillStyle = '#000'; c.fillText('🧑‍🎤🎸', 480, 520);
+    },
+    hit(lane){
+      const n = this.notes.find(q => q.lane === lane && !q.hit && !q.miss && Math.abs(this.t - q.t) < .22);
+      if (n) { n.hit = true; this.hits++; if (this.hits % 3 === 0) this.crowd = Math.min(16, this.crowd + 1); this.fx.push({x: lanes[lane], t: Math.abs(this.t - n.t) < .09 ? 'Perfect!' : 'Great!', c: '#1f7a55', l: .7}); playSound('jar'); }
+      else this.fx.push({x: lanes[lane], t: 'Oops', c: '#d9381e', l: .5});
+    },
+    tap(ev){ const [x] = gmXY(ev); const lane = lanes.findIndex(lx => Math.abs(x - lx) < 90); if (lane >= 0) this.hit(lane); },
+    key(e){ const i = ['1', '2', '3'].indexOf(e.key); if (i >= 0) this.hit(i); },
+    result(){
+      const today = todayISO(), first = S.concertDay !== today;
+      S.guitarPlays = (S.guitarPlays || 0) + 1;
+      const broke = S.guitarPlays % 5 === 0;
+      if (broke) S.stringsBroken = true;
+      S.concertDay = today; save();
+      const tips = first ? r2(Math.min(.5, this.hits * .025)) : 0, hits = this.hits, crowd = this.crowd;
+      job = null; {
+        const got = tips > 0 ? earnJob(tips, 'Park concert tips') : 0;
+        funDone(`${hits} great notes for ${crowd} listeners!`, `<p>${got > 0 ? `🎩 The crowd tipped you ${fmt(got, true)}!` : first ? 'What a show!' : 'Tips come once a day. Play again tomorrow for more!'}</p>${broke ? '<p class="evnote warn">🎸 Twang! A string broke. New strings cost $1.00 from Checking: fix them inside My House.</p>' : ''}`);
+      }
+      return [0, ''];
+    }});
+}
+function buyStrings(){
+  if ((S.spending || 0) + .001 < 1) { toast('New strings cost $1.00 from your Checking Account. Do a job and pay out to Checking!', 'warn'); return; }
+  checkpoint('buying guitar strings');
+  S.spending = r2(S.spending - 1); S.spentTotal = r2(S.spentTotal + 1); S.stringsBroken = false;
+  logEvent({w: S.week, t: 'spent', amt: 1, name: 'Guitar strings'}); act('spent', 'New guitar strings', 1);
+  toast('🎸 New strings! Your guitar is ready to play.', 'good'); afterChange(); renderInside();
+}
+
+/* 🏎️ Go-kart: 3 laps around the track. Hold to go, let go before the turns or you'll spin out. Gas costs 50¢. */
+function kartStart(){
+  if ((S.spending || 0) + .001 < .5) { toast('Gas for the go-kart costs 50¢ from your Checking Account. Do a job and pay out to Checking first!', 'warn'); return; }
+  checkpoint('buying go-kart gas');
+  S.spending = r2(S.spending - .5); S.spentTotal = r2(S.spentTotal + .5);
+  logEvent({w: S.week, t: 'spent', amt: .5, name: 'Go-kart gas'}); act('spent', 'Gas for the go-kart', .5); afterChange();
+  gmOpen({title: '🏎️ Go-Kart Race', help: 'Hold down (or the space bar) to go fast. Let go before the turns at each end, or you\'ll spin out!',
+    a: Math.PI / 2, v: 0, gas: false, lap: 0, laps: 3, spin: 0, time: 0, lapStart: 0, best: null, trail: [],
+    step(dt){
+      this.time += dt;
+      if (this.spin > 0) { this.spin -= dt; this.v = Math.max(.2, this.v * .9); }
+      else this.v += (this.gas ? 1.3 : -1.0) * dt;
+      this.v = Math.max(.25, Math.min(2.4, this.v));
+      const corner = Math.abs(Math.cos(this.a)) > .82;
+      if (corner && this.v > 1.55 && this.spin <= 0) { this.spin = 1; gmPop(this.px || 480, (this.py || 300) - 40, 'Spin out!', '#d9381e'); playSound('tap'); }
+      const before = this.a; this.a += this.v * dt * .9;
+      if (Math.floor((before - Math.PI / 2) / (2 * Math.PI)) !== Math.floor((this.a - Math.PI / 2) / (2 * Math.PI))) {
+        this.lap++; const lt = this.time - this.lapStart; this.lapStart = this.time; this.best = this.best == null ? lt : Math.min(this.best, lt);
+        if (this.lap >= this.laps) this.over = true; else gmPop(480, 300, `Lap ${this.lap + 1}!`, '#1f7a55');
+      }
+      gmStats(`Lap <b>${Math.min(this.lap + 1, this.laps)}</b> of ${this.laps} · ⏱ <b>${this.time.toFixed(1)}</b> s${S.kartBest ? ` · Record <b>${S.kartBest.toFixed(1)}</b> s` : ''}`);
+    },
+    draw(c){
+      c.fillStyle = '#8fd06e'; c.fillRect(0, 0, 960, 600);
+      c.fillStyle = '#5f6875'; c.beginPath(); c.ellipse(480, 320, 400, 230, 0, 0, 7); c.fill();
+      c.fillStyle = '#8fd06e'; c.beginPath(); c.ellipse(480, 320, 270, 110, 0, 0, 7); c.fill();
+      c.strokeStyle = '#fff'; c.setLineDash([18, 14]); c.lineWidth = 3; c.beginPath(); c.ellipse(480, 320, 335, 170, 0, 0, 7); c.stroke(); c.setLineDash([]);
+      for (const sx of [80, 880]) { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#d9381e' : '#fff'; c.fillRect(sx - 6, 250 + i * 18, 12, 18); } }
+      for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#1f3550' : '#fff'; c.fillRect(470, 490 + i * 10, 20, 10); }
+      c.fillStyle = '#ffffffcc'; c.font = 'bold 18px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText('⚠️ Slow down for the turns', 480, 310);
+      const px = 480 + Math.cos(this.a) * 335, py = 320 + Math.sin(this.a) * 170; this.px = px; this.py = py;
+      const ang = Math.atan2(Math.cos(this.a) * 170, -Math.sin(this.a) * 335);
+      c.save(); c.translate(px, py); c.rotate(ang + (this.spin > 0 ? this.spin * 12 : 0));
+      c.fillStyle = '#2b2b2b'; c.fillRect(-18, -16, 10, 6); c.fillRect(8, -16, 10, 6); c.fillRect(-18, 10, 10, 6); c.fillRect(8, 10, 10, 6);
+      c.fillStyle = '#e5487f'; lgRound(c, -22, -11, 44, 22, 7); c.fill(); c.fillStyle = '#f4b400'; c.beginPath(); c.arc(-2, 0, 7, 0, 7); c.fill();
+      c.restore();
+      c.fillStyle = '#1f3550'; c.font = 'bold 15px Fredoka, sans-serif'; c.fillText(this.gas ? '🔥 GO!' : 'Hold to go', 480, 580);
+      const sp = Math.round(this.v / 2.4 * 100); c.fillStyle = '#ffffffcc'; lgRound(c, 20, 20, 200, 18, 9); c.fill(); c.fillStyle = sp > 64 ? '#d9381e' : '#1f9a5a'; lgRound(c, 20, 20, 2 * sp, 18, 9); c.fill();
+    },
+    tap(){ this.gas = true; }, up(){ this.gas = false; },
+    key(e){ if (e.key === ' ') this.gas = e.type === 'keydown'; },
+    result(){
+      const tt = this.time, rec = !S.kartBest || tt < S.kartBest; if (rec) S.kartBest = tt; save();
+      job = null; funDone(`You finished in ${tt.toFixed(1)} seconds!`, `<p>${rec ? '🏆 New track record!' : `Your record is ${S.kartBest.toFixed(1)} seconds.`}</p><p class="evnote">⛽ The race used 50¢ of gas from Checking.</p>`);
+      return [0, ''];
+    }});
+}
+$('gmCanvas').addEventListener('pointermove', e => { if (gm && gm.move && e.buttons) gm.move(e); });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('gmCanvas').addEventListener(ev, () => { if (gm && gm.up) gm.up(); });
+document.addEventListener('keydown', e => { if (gm && gm.key && !$('gmGame').hidden) { gm.key(e); if (e.key === ' ') e.preventDefault(); } });
+document.addEventListener('keyup', e => { if (gm && gm.key && !$('gmGame').hidden && e.key === ' ') gm.key(e); });
+$('evRideClose').onclick = () => { $('evRideDlg').hidden = true; };
 
 function start(data){
   store = (data && data.store) ? data.store : loadStore();
