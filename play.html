@@ -16,6 +16,7 @@
 .penv .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:520px){.penv{gap:8px!important;padding:14px 10px 10px!important}.penv .nm{font-size:16px!important}.penv .am{font-size:18px!important}.penv .ic{display:none!important}.penv .am{width:66px!important}.penv .st{width:84px!important}.penv .envact{font-size:13px;padding:6px 10px}}
 .penv .envact{display:inline-block;font-style:normal;background:var(--c);color:#fff;font-weight:800;font-size:15px;padding:7px 14px;border-radius:999px;box-shadow:0 3px 0 #0002;white-space:nowrap}
+.jbnote{position:relative}.jbnote .jblvl{position:absolute;top:4px;left:6px;font-size:10px;font-weight:800;color:#c99400}.jbnote .jbtired{display:block;font-size:10px;font-weight:800;color:#b5651d;margin-top:2px}
 .budic{width:1.15em;height:1.15em;vertical-align:-.2em;display:inline-block}.playbar .budic{width:1.3em;height:1.3em}.pstitle{display:inline-flex;align-items:center;gap:6px}.pstitle .budic{width:30px;height:30px}
 /* iPads and computers: the buttons stack down the left side, and what they open sits right beside them */
 @media (min-width:700px){
@@ -1764,7 +1765,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <button type="button" id="restartWeekBtn">↺<span>Restart this payday<small>Undo everything paid and bought since payday</small></span></button>
         <div class="pmrow" hidden><button id="backBtn" type="button">◀<span>Back a week<small>Moves the calendar only</small></span></button>
           <label class="jumprow"><span>Jump to week</span><select id="jumpSel" aria-label="Jump to a specific week"></select></label></div>
-        <div class="evcap" hidden>💼 Daily job limit $<input id="evCapIn" type="number" min="1" max="100" step="1" inputmode="numeric"><button id="evCapSave" type="button">Save</button></div>
+        <div class="evcap">💼 Daily job limit $<input id="evCapIn" type="number" min="1" max="500" step="1" inputmode="numeric"><button id="evCapSave" type="button">Save</button></div>
         <button type="button" id="evFriends2">👪<span>Friends for Hide &amp; Seek<small>Invite a family by email, or answer an invite</small></span></button>
         <button type="button" id="pctBtn">％<span>Change the percents<small id="pcPctNow">Savings, Checking and Investing</small></span></button>
         <button type="button" id="grTowns">🏘️<span>Towns and backups<small>Switch or add towns, or delete one</small></span></button>
@@ -1941,7 +1942,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 <div id="codeDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="cdTitle">
   <form class="sheet codesheet" id="codeForm" autocomplete="off">
     <div class="sheet-head"><h2 id="cdTitle">Pick your parent code</h2><button id="cdClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
-    <p class="hint" style="margin:0" id="cdText">This 4-digit code is for grown-ups. It's needed to change settings and friends.</p>
+    <p class="hint" style="margin:0" id="cdText">This 4-digit code is for grown-ups. It's needed to change settings, the daily job limit and friends.</p>
     <label class="cdrow"><span>New 4-digit code</span><input id="cdPin" class="pinbox" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></label>
     <label class="cdrow"><span>Type it again</span><input id="cdPin2" class="pinbox" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></label>
     <div id="cdQwrap" class="cdq">
@@ -9417,10 +9418,10 @@ const EV_SCENES = {
 /* ================= Town Jobs, Go inside, Hide & Seek and Friends ================= */
 /* Money now comes only from Town Jobs: short games that pay game money. Each day's job money is one budget
    the child splits five ways with the Pay out buttons, just like before. A parent sets the daily limit. */
-const JOB_CAP = 10;
+const JOB_CAP = 50;
 const jobCap = () => (S && S.jobCap > 0 ? S.jobCap : JOB_CAP);
 function jobDay(){ const t = todayISO(); if (!S.jobs || S.jobs.day !== t) S.jobs = {day: t, earned: 0}; return S.jobs; }
-const jobLeft = () => Infinity;   // no daily limit: kids can keep earning
+const jobLeft = () => r2(Math.max(0, jobCap() - jobDay().earned));
 function earnJob(amt, label){
   if (hsVisit) return 0;
   amt = r2(Math.min(amt, jobLeft()));
@@ -9498,7 +9499,7 @@ function closeJobs(){ stopJob(); $('evJobDlg').hidden = true; ui(); }
 function stopJob(){ if (jobTimer) { clearInterval(jobTimer); jobTimer = null; } if (typeof lgRaf !== 'undefined') cancelAnimationFrame(lgRaf); const lgw = $('lemGame'); if (lgw) lgw.hidden = true; if (typeof prRaf !== 'undefined') cancelAnimationFrame(prRaf); const prw = $('prGame'); if (prw) prw.hidden = true; if (typeof gmRaf !== 'undefined') cancelAnimationFrame(gmRaf); const gmw = $('gmGame'); if (gmw) gmw.hidden = true; job = null; const sh = $('evJobDlg').querySelector('.sheet'); if (sh) sh.classList.remove('evwide'); }
 function jobTop(){
   const j = jobDay(), cap = jobCap(), pct = Math.min(100, j.earned / cap * 100);
-  return `<div class="evtoday"><span>Earned today</span><b>${fmt(j.earned, true)}</b></div>`
+  return `<div class="evtoday"><span>Earned today</span><b>${fmt(j.earned, true)} <small>of ${fmt(cap, true)}</small></b></div><div class="bar green evbar"><span style="width:${pct}%"></span></div>`
     + (jobLeft() <= 0 ? `<p class="evnote warn">You reached today's job limit. You can still play for fun, and tomorrow you can earn more!</p>` : '');
 }
 const JOB_SHORT = {diner: ['Diner', '$1 a dish'], mowtown: ['Mow My Town', '5–15¢ a patch'], wash: ['Car Wash', '70¢ a job'], pizza: ['Pizza Shop', '$1.50 a pizza'], quiz: ['Money Quiz', 'Up to $2'],
@@ -9571,11 +9572,12 @@ function renderJobList(){
   $('evJobTitle').textContent = '📌 Help Wanted';
   $('evJobDlg').querySelector('.sheet').classList.add('jobboard');
   const j = jobDay(), cap = jobCap(), pct = Math.min(100, j.earned / cap * 100);
-  $('evJobBody').innerHTML = `<div class="jbtoday">💵 Earned today <b>${fmt(j.earned, true)}</b></div>
+  $('evJobBody').innerHTML = `<div class="jbtoday">Earned today <span class="bar"><span style="width:${pct}%"></span></span><b>${fmt(j.earned, true)}</b> / ${fmt(cap)}</div>
     ${jobLeft() <= 0 ? '<p class="jbcap">You reached today\'s job limit. You can still play for fun!</p>' : ''}
     <div class="jbgrid">${JOBS.map(o => { const [n, pay] = JOB_SHORT[o.id] || [o.name, o.pay];
       const need = JOB_PLACES[o.id] && !(S.jobPlaces && S.jobPlaces[o.id]);
-      return `<button class="jbnote" type="button" data-job="${o.id}" title="${esc(o.text)}"><span class="e">${o.e}</span><b>${esc(n)}</b><span class="pay">${esc(pay)}</span>${need ? '<span class="jbbuild">🏗️ Build it first</span>' : ''}</button>`; }).join('')}</div>`;
+      const L = jobLvl(o.id), tired = jobRounds(o.id) >= JOB_TIRED;
+      return `<button class="jbnote" type="button" data-job="${o.id}" title="${esc(o.text)}"><span class="jblvl">⭐ Lv ${L}</span><span class="e">${o.e}</span><b>${esc(n)}</b><span class="pay">${esc(pay)}</span>${need ? '<span class="jbbuild">🏗️ Build it first</span>' : tired ? '<span class="jbtired">😴 Half pay today</span>' : ''}</button>`; }).join('')}</div>`;
   $('evJobBody').querySelectorAll('[data-job]').forEach(b => b.onclick = () => startJob(b.dataset.job));
 }
 function runJob(id){
@@ -9585,10 +9587,27 @@ function runJob(id){
   $('evJobTitle').textContent = o.e + ' ' + o.name;
   ({mowtown: mowTownStart, diner: dinerStart, mow: mowStart, wash: washStart, pizza: pizzaStart, quiz: quizStart, lemon: lemonStart, coins: coinsStart, park: parkStart, paper: paperStart})[id]();
 }
+const JOB_TIRED = 3, JOB_LVL_EVERY = 5, JOB_LVL_MAX = 5;
+const jobXP = id => (S.jobXP && S.jobXP[id]) || 0;
+const jobLvl = id => Math.min(JOB_LVL_MAX, 1 + Math.floor(jobXP(id) / JOB_LVL_EVERY));
+const jobRounds = id => { const d = jobDay(); return (d.rounds && d.rounds[id]) || 0; };
+const curJobLvl = () => (job && JOBS.some(j => j.id === job.id)) ? jobLvl(job.id) : 1;
 function jobDone(pay, line){
-  const o = job.o; stopJob();
+  const o = job.o, id = job.id; stopJob();
+  const notes = [];
+  if (JOBS.some(j => j.id === id) && pay > 0) {
+    const L = jobLvl(id), r = jobRounds(id);
+    if (L > 1) { pay = r2(pay * (1 + .1 * (L - 1))); notes.push(`⭐ Level ${L} bonus: +${(L - 1) * 10}% pay`); }
+    if (r >= JOB_TIRED) { pay = r2(pay / 2); notes.push(`😴 You've done ${o.name} ${r} times today, so it pays half. Try a different job for full pay!`); }
+    const d = jobDay(); d.rounds = d.rounds || {}; d.rounds[id] = r + 1;
+    S.jobXP = S.jobXP || {}; S.jobXP[id] = jobXP(id) + 1;
+    const L2 = jobLvl(id);
+    if (L2 > L) { notes.push(`🎉 LEVEL UP! ${o.name} is now Level ${L2}: busier customers and ${(L2 - 1) * 10}% more pay.`); playSound('stars'); }
+    else if (L2 < JOB_LVL_MAX) { const left = JOB_LVL_EVERY - jobXP(id) % JOB_LVL_EVERY; notes.push(`⭐ ${left} more round${left === 1 ? '' : 's'} to reach Level ${L2 + 1}.`); }
+  }
   const got = earnJob(pay, o.name);
-  const capNote = got < r2(pay) - 0.001 ? `<p class="evnote warn">${got > 0 ? `You earned ${fmt(pay, true)}, but only ${fmt(got, true)} fit under today's limit.` : 'Today\'s job limit is reached, so this one was just for fun.'}</p>` : '';
+  const lvlNote = notes.map(n => `<p class="evnote${n.startsWith('😴') ? ' warn' : ''}">${n}</p>`).join('');
+  const capNote = lvlNote + (got < r2(pay) - 0.001 ? `<p class="evnote warn">${got > 0 ? `You earned ${fmt(pay, true)}, but only ${fmt(got, true)} fit under today's limit.` : 'Today\'s job limit is reached, so this one was just for fun.'}</p>` : '');
   if (got > 0) { burst(); }
   $('evJobBody').innerHTML = `<div class="evdone"><div class="big">${got > 0 ? '🎉' : '👍'}</div><h3>${got > 0 ? `You earned ${fmt(got, true)}!` : 'Nice work!'}</h3><p>${esc(line)}</p>${capNote}
     ${got > 0 ? '<p class="evnote">It\'s in your Job Money Budget. Tap Budget to give every dollar a job.</p>' : ''}
@@ -10297,6 +10316,7 @@ function prObs(c, o, x, y){
 let gm = null, gmRaf = 0;
 window.__evGm = () => gm;
 window.__evAct = () => evAct;
+window.__evFinish = (id, pay) => { $('evJobDlg').hidden = false; job = {id, o: JOBS.find(j => j.id === id)}; jobDone(pay, 'test'); return $('evJobBody').innerText; };
 window.__evEarn = a => { const g = earnJob(a, 'Test'); ui(); return g; };
 window.__evRunJob = id => runJob(id);
 window.__evCam = () => ({...cam, cw, ch});
@@ -11990,7 +12010,7 @@ $('evFrClose').onclick = closeFriends;
 $('jobsBtn2').onclick = openJobs;
 $('evCapSave').onclick = () => {
   const v = Math.round(Number($('evCapIn').value));
-  if (!(v >= 1 && v <= 100)) { toast('Pick a daily limit from $1 to $100.', 'warn'); return; }
+  if (!(v >= 1 && v <= 500)) { toast('Pick a daily limit from $1 to $500.', 'warn'); return; }
   S.jobCap = v; save(); toast(`Kids can earn up to ${fmt(v)} a day from Town Jobs.`, 'good');
 };
 $('evFriends2').onclick = () => openFriends();
@@ -12833,7 +12853,7 @@ function washGame(){
       const col = pickOf(COLS), lane = Math.random() < .5;
       const free = this.bays.map((b, i) => b ? -1 : i).filter(i => i >= 0);
       const wants = free.length && Math.random() < .75;
-      const n = rnd(2, Math.min(4, 2 + Math.floor(this.washed / 2))), jobs = [0, 1, 2, 3, 4].sort(() => Math.random() - .5).slice(0, n).sort((a, b) => a - b);
+      const n = rnd(curJobLvl() >= 3 ? 3 : 2, Math.min(5, 2 + Math.floor(this.washed / 2) + (curJobLvl() >= 2 ? 1 : 0))), jobs = [0, 1, 2, 3, 4].sort(() => Math.random() - .5).slice(0, n).sort((a, b) => a - b);
       cars.push({x: -140, y: 530, col, jobs, bay: wants ? pickOf(free) : -1, state: 'drive', need: 0, pat: 1, work: 0, sp: 260 + Math.random() * 80, mood: 'ok', dirt: Array.from({length: 6}, () => [Math.random() * 150 - 75, Math.random() * 30 - 20, 8 + Math.random() * 8])});
       const c = cars[cars.length - 1]; if (c.bay >= 0) this.bays[c.bay] = c;
       void lane;
@@ -12844,7 +12864,7 @@ function washGame(){
       for (const c of cars) {
         if (c.state === 'drive') { c.x += c.sp * dt; if (c.bay >= 0 && c.x >= WASH_BAYS[c.bay].x) { c.x = WASH_BAYS[c.bay].x; c.state = 'pull'; } }
         else if (c.state === 'pull') { c.y -= 260 * dt; if (c.y <= WASH_BAYS[c.bay].y) { c.y = WASH_BAYS[c.bay].y; c.state = 'wait'; } }
-        else if (c.state === 'wait') { c.pat -= dt / Math.max(14, 24 - this.washed * .6); if (c.pat <= 0) { c.state = 'out'; c.mood = 'mad'; this.lost++; gmPop(c.x, c.y - 120, '😤 Too slow!', '#d9381e'); } }
+        else if (c.state === 'wait') { c.pat -= dt / Math.max(12, 24 - this.washed * .6 - (curJobLvl() - 1) * 1.5); if (c.pat <= 0) { c.state = 'out'; c.mood = 'mad'; this.lost++; gmPop(c.x, c.y - 120, '😤 Too slow!', '#d9381e'); } }
         else if (c.state === 'work') { c.work -= dt; if (c.work <= 0) { c.need++; c.state = 'wait'; this.me.busy = 0; playSound('jar');
             if (c.need >= c.jobs.length) { const tip = c.pat > .5, v = r2(c.jobs.length * WASH_PER); this.washed++; this.cash = r2(this.cash + v + (tip ? .5 : 0)); if (tip) this.tips++; c.state = 'out'; c.mood = 'happy'; gmPop(c.x, c.y - 120, tip ? `✨ +${fmt(v, true)} and a 50¢ tip!` : `✨ +${fmt(v, true)}`, '#1f7a55'); playSound('register'); } } }
         else if (c.state === 'out') { if (c.y < 530) c.y += 260 * dt; else c.x += 340 * dt; }
@@ -12939,7 +12959,7 @@ function pizzaStart(){
     left: 100, made: 0, tips: 0, wrong: 0, lost: 0, next: 1, spots: SPOTS.map(s => ({...s, cu: null})), oven: null,
     me: dashMe({x: 480, y: 330, phase: 0, walking: false, pz: null, look: myLook()}),
     spawn(){ const free = this.spots.filter(s => !s.cu); if (!free.length) return; const s = pickOf(free);
-      const n = rnd(1, Math.min(3, 1 + Math.floor(this.made / 2))), tops = PZ_TOP.slice().sort(() => Math.random() - .5).slice(0, n).map(q => q.id);
+      const n = rnd(Math.min(3, curJobLvl() >= 3 ? 2 : 1), Math.min(3, 1 + Math.floor(this.made / 2) + (curJobLvl() >= 2 ? 1 : 0))), tops = PZ_TOP.slice().sort(() => Math.random() - .5).slice(0, n).map(q => q.id);
       s.cu = {look: look(), tops, pat: 1, x: 1020, y: 548, phase: 0, walking: true, seated: false}; },
     step(dt){
       this.left -= dt; if (this.left <= 0) { this.over = true; return; }
@@ -12948,7 +12968,7 @@ function pizzaStart(){
       for (const s of this.spots) { const cu = s.cu; if (!cu) continue;
         if (cu.leaving) { cu.x += 300 * dt; cu.phase += dt * 12; cu.walking = true; if (cu.x > 1040) s.cu = null; continue; }
         if (!cu.seated) { if (walkTo(cu, s.x, 548, dt, 240)) { cu.seated = true; cu.walking = false; } continue; }
-        cu.pat -= dt / Math.max(22, 34 - this.made); if (cu.pat <= 0) { this.lost++; cu.leaving = true; cu.mood = 'sad'; gmPop(s.x, 400, '😤 Too slow!', '#d9381e'); } }
+        cu.pat -= dt / Math.max(18, 34 - this.made - (curJobLvl() - 1) * 2); if (cu.pat <= 0) { this.lost++; cu.leaving = true; cu.mood = 'sad'; gmPop(s.x, 400, '😤 Too slow!', '#d9381e'); } }
       const me = this.me; if (me.target && walkTo(me, me.target.x, me.target.y, dt, 360)) { const t = me.target; me.target = null; t.done(); }
       gmStats(`⏱ <b>${Math.ceil(this.left)}</b> s · 🍕 <b>${this.made}</b> served · 🪙 <b>${fmt(r2(this.made * 1.5 + this.tips * .25), true)}</b>`);
     },
@@ -13029,11 +13049,11 @@ function dinerStart(){
       const free = this.tables.filter(t => !t.cu); if (!free.length) return;
       const t = pickOf(free), n = Math.random() < Math.min(.6, .15 + this.served * .05) ? 2 : 1, want = [];
       for (let i = 0; i < n; i++) want.push(pickOf(DN_FOOD).id);
-      t.cu = {look: look(), want, pat: 1, x: -60, y: t.y - 6, walking: true, phase: 0, seated: false, sp: .035 + Math.min(.03, this.served * .002)};
+      t.cu = {look: look(), want, pat: 1, x: -60, y: t.y - 6, walking: true, phase: 0, seated: false, sp: .035 + Math.min(.03, this.served * .002) + (curJobLvl() - 1) * .005};
     },
     step(dt){
       this.left -= dt; if (this.left <= 0) { this.over = true; return; }
-      if (this.t >= this.next) { this.spawn(); this.next = this.t + Math.max(3.2, 6 - this.served * .25); }
+      if (this.t >= this.next) { this.spawn(); this.next = this.t + Math.max(3.2 - (curJobLvl() - 1) * .3, 6 - this.served * .25 - (curJobLvl() - 1) * .4); }
       for (const s of this.st) if (s.cook && s.ready < 1) s.ready = Math.min(1, s.ready + dt / s.cook);
       for (const t of this.tables) { const cu = t.cu; if (!cu) continue;
         if (!cu.seated) { const tx = t.x - 52; if (walkTo(cu, tx, t.y - 6, dt, 260)) { cu.seated = true; cu.walking = false; } continue; }
