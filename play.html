@@ -261,7 +261,32 @@ body:not(.evvisit) .evhsbar{top:64px}
 .evtoy{cursor:pointer;transform-box:fill-box;transform-origin:center bottom;transition:transform .15s}.evtoy:hover{transform:scale(1.12)}.evtoy:active{transform:scale(.94)}
 @keyframes evflash{0%,100%{box-shadow:0 0 0 0 #f4b40000}30%{box-shadow:0 0 0 6px #f4b400}}.evflash{animation:evflash 1.2s ease 2}
 .evinbox[data-in=myhouse] .evinhead{background:linear-gradient(90deg,#ffe3c2,#ffd0dc)}.evinbox[data-in=shop] .evinhead{background:linear-gradient(90deg,#ffd6e6,#e3dcff)}.evinbox[data-in=bank] .evinhead{background:linear-gradient(90deg,#d9f1e2,#d6e7fb)}
-.evinbox[data-in=myhouse] .evinbody{background:#fffaf3}.evinbox[data-in=shop] .evinbody{background:#fff7fb}
+.evinbox[data-in=myhouse] .evinbody{background:#fffaf3}
+.evinbox[data-in=myhouse] .evinscene{height:min(calc(100vh - 150px),620px);background:none}
+.evinbox[data-in=myhouse] .evinbody{padding:8px 12px}
+.hroom{position:relative;width:100%;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none;
+  --wall:44%;background:repeating-linear-gradient(90deg,#fde7c8 0 46px,#fbe0bb 46px 92px)}
+.hroom .hfloor{position:absolute;left:0;right:0;top:var(--wall);bottom:0;border-top:14px solid #f1c48f;background:repeating-linear-gradient(180deg,#dcab72 0 54px,#c99558 54px 57px)}
+.hroom .hwin{position:absolute;left:5%;top:9%;width:20%;height:calc(var(--wall) - 16%);border:8px solid #fff;border-radius:10px;box-shadow:0 3px 0 #0001}
+.hroom .hwin::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 48%,#fff 48% 52%,transparent 52%),linear-gradient(transparent 48%,#fff 48% 52%,transparent 52%)}
+.hroom .hcur{position:absolute;left:3.5%;top:6%;width:23%;height:5%;z-index:1;background:repeating-radial-gradient(circle at 50% -60%,#e5487f 0 38%,#c93a6c 38% 40%);border-radius:0 0 12px 12px}
+.hroom .hrug{position:absolute;left:28%;top:calc(var(--wall) + 18%);width:44%;height:30%;border-radius:50%;background:radial-gradient(#2f8fd8 0 30%,#f4b400 30% 55%,#e5487f 55% 100%);opacity:.55}
+.hroom .hart{position:absolute;top:8%;height:calc(var(--wall) - 22%);aspect-ratio:3/2;border:6px solid #c98b4f;border-radius:4px;background:#fff center/cover;box-shadow:0 3px 0 #0002}
+.hroom .hsign{position:absolute;left:50%;top:auto;bottom:calc(100% - var(--wall) + 4%);transform:translateX(-50%);background:#1f3550e0;color:#fff;font:700 15px Fredoka,sans-serif;padding:7px 16px;border-radius:999px;white-space:nowrap;pointer-events:none;z-index:900}
+.hroom .hempty{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);text-align:center;font:700 18px Fredoka,sans-serif;color:#7a5233}
+.htoy{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;cursor:pointer;touch-action:none;border:0;background:none;padding:0;font:inherit}
+.htoy .he{font-size:var(--sz,54px);line-height:1;filter:drop-shadow(0 5px 0 #0002);transition:transform .15s}
+.htoy:hover .he{transform:translateY(-4px) scale(1.06)}
+.htoy .hs{width:70%;height:10px;margin-top:-4px;border-radius:50%;background:#0002}
+.htoy .hl{margin-top:3px;background:#fff;color:#1f3550;font:700 12px Fredoka,sans-serif;padding:3px 9px;border-radius:999px;box-shadow:0 2px 0 #0002;white-space:nowrap}
+.htoy .hn{position:absolute;top:-4px;right:-8px;background:#e5487f;color:#fff;font:800 12px Fredoka,sans-serif;border-radius:999px;padding:2px 6px}
+.htoy.drag{z-index:999!important;cursor:grabbing}.htoy.drag .he{transform:scale(1.18) rotate(-4deg)}
+.hroom.moving .htoy .he{animation:hwig .5s ease-in-out infinite alternate}@keyframes hwig{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.hbar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.hbar button{border:0;border-radius:999px;padding:9px 16px;font:700 14px Fredoka,sans-serif;cursor:pointer;background:#1f3550;color:#fff}
+.hbar button.on{background:#1f9a5a}.hbar button.alt{background:#fde7c8;color:#7a5233}
+@media (max-width:699px){.evinbox[data-in=myhouse] .evinscene{height:calc(100vh - 170px)}.hroom{--wall:24%}.hroom .hwin{width:28%}.hroom .hcur{width:32%;left:3%}.hroom .hsign{bottom:auto;top:calc(var(--wall) + 2%)}.htoy .he{font-size:calc(var(--sz,54px)*.72)}.htoy .hl{font-size:10px;padding:2px 6px}.hroom .hsign{font-size:12px}}
+.evinbox[data-in=shop] .evinbody{background:#fff7fb}
 .evbal div{border-left:5px solid #dbe4ec}.evbal div:nth-child(1){border-color:#e5487f}.evbal div:nth-child(2){border-color:#2f6fd0}.evbal div:nth-child(3){border-color:#1f9a5a}
 .evnw{display:flex;justify-content:space-between;font-weight:800;background:#eef7f1;border-radius:12px;padding:8px 10px}
 .evh{margin:12px 0 6px}
@@ -10523,11 +10548,11 @@ function goInside(name){
   inside = name; selected = null; renderInfo();
   $('evInDlg').hidden = false; renderInside();
 }
-function closeInside(){ inside = null; $('evInDlg').hidden = true; ui(); }
+function closeInside(){ hMoving = false; inside = null; $('evInDlg').hidden = true; ui(); }
 function renderInside(){
   const n = inside; if (!n) return;
   $('evInTitle').textContent = {bank: '🏦 Inside the Bank', shop: '🛍️ Inside the Shopping Center', myhouse: '🏠 Inside My House'}[n];
-  $('evInScene').innerHTML = n === 'myhouse' ? houseScene() : n === 'shop' ? '' : EV_SCENES[n];
+  $('evInScene').innerHTML = n === 'myhouse' ? houseRoom() : n === 'shop' ? '' : EV_SCENES[n];
   $('evInScene').hidden = n === 'shop';
 
   $('evInBox') && $('evInBox').setAttribute('data-in', n);
@@ -10541,6 +10566,8 @@ function renderInside(){
       <div class="evbtns"><button class="evsec" type="button" data-jobgo="coins">🪙 Job: count coins for the teller</button></div>`;
   } else if (n === 'shop') {
     h = shopAppHTML();
+  } else if (n === 'myhouse') {
+    h = `<div class="hbar">${(S.owned || []).length ? `<button type="button" id="hMove" class="${hMoving ? 'on' : ''}">${hMoving ? '✓ Done moving' : '✋ Move things'}</button><button type="button" id="hTidy" class="alt">🧹 Tidy up</button>` : ''}<button type="button" id="hShop" class="alt">🛍️ Go shopping</button></div>`;
   } else {
     const mine = (S.owned || []).map(id => [...SHOP, ...BIG].find(x => x.id === id)).filter(Boolean);
     const next = (S.goalDefs || []).filter(g => !g.done).slice(0, 3);
@@ -10553,6 +10580,12 @@ function renderInside(){
       <div class="evbtns"><button class="evsec" type="button" data-jobgo="paper">📰 Job: paper route</button><button class="evsec" type="button" data-jobgo="quiz">🧠 Job: money quiz</button></div>`;
   }
   $('evInBody').innerHTML = h;
+  if (n === 'myhouse') {
+    hroomBind();
+    if ($('hMove')) $('hMove').onclick = () => { hMoving = !hMoving; renderInside(); };
+    if ($('hTidy')) $('hTidy').onclick = () => { S.housePos = {}; save(); renderInside(); toast('🧹 All tidied up!', 'good'); };
+    if ($('hShop')) $('hShop').onclick = () => { closeInside(); typeof walkInto === 'function' ? walkInto('shop') : goInside('shop'); };
+  }
   $('evInBody').querySelectorAll('[data-jobgo]').forEach(b => b.onclick = () => { closeInside(); openJobs(); startJob(b.dataset.jobgo); });
   $('evInBody').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => shopBuy(b.dataset.buy));
   $('evInBody').querySelectorAll('[data-bigbuy]').forEach(b => b.onclick = e => { e.stopPropagation(); bigBuy(b.dataset.bigbuy); });
@@ -12733,7 +12766,58 @@ function itemAct(id){
   if (id === 'kart') { return funStart('kart', 'Go-Kart Race', '🏎️', kartStart); }
   if (id === 'robot') { closeInside(); robotJob(); return; }
   if (id === 'treehouse') { openThBuilder(); return; }
+  if (id === 'rider') { closeInside(); startJob('mowtown'); return; }
   smallGo(id);
+}
+/* 🏠 My House: one big room. Every game you own sits in it: tap to play, drag to move it (spots are saved). */
+const HROOM_NAMES = {game: 'Coin Catcher', scope: 'Star Gazing', guitar: 'Guitar', kart: 'Go-Kart', robot: 'Robot', treehouse: 'Treehouse',
+  bike: 'Bike', scooter: 'Scooter', skate: 'Skateboard', rider: 'Riding Mower', ball: 'Penalty Kicks', book: 'Money Book', snack: 'Cookies',
+  kite: 'Kite', bear: 'Teddy', paint: 'Paint', car: 'Toy Car', yoyo: 'Yo-Yo', stickers: 'Stickers', puzzle: 'Puzzle', puzzle2: 'Big Puzzle', puzzle3: 'Giant Puzzle'};
+let hMoving = false;
+function hroomItems(){
+  const own = S.owned || [], seen = new Map();
+  for (const id of own) seen.set(id, (seen.get(id) || 0) + 1);
+  return [...seen.keys()].map(id => ({id, n: seen.get(id), it: [...SHOP, ...BIG].find(i => i.id === id)})).filter(x => x.it);
+}
+function hroomSpot(id, i){
+  S.housePos = S.housePos || {};
+  if (S.housePos[id]) return S.housePos[id];
+  // fill the floor in tidy rows, back to front
+  const taken = Object.values(S.housePos);
+  const ph = innerWidth < 700, rows = ph ? [42, 56, 70, 84, 97] : [62, 78, 94], cols = ph ? [11, 30.5, 50, 69.5, 89] : [10, 24, 38, 52, 66, 80, 92];
+  for (const y of rows) for (const x of cols) if (!taken.some(([a, b]) => Math.abs(a - x) < 8 && Math.abs(b - y) < 9)) { S.housePos[id] = [x, y]; return S.housePos[id]; }
+  return S.housePos[id] = [15 + (i * 13) % 70, 70 + (i * 7) % 24];
+}
+function houseRoom(){
+  const night = DARK > .2, items = hroomItems();
+  const sky = night ? 'linear-gradient(#1b2a55,#3a4f8f)' : 'linear-gradient(#8fd0ff,#d8f0ff 70%,#7cc864 70%)';
+  const art = (S.paintings || []).slice(-3).map((src, i) => `<div class="hart" style="left:${33 + i * 13}%;background-image:url('${src}')"></div>`).join('');
+  const toys = items.map(({id, n, it}, i) => { const [x, y] = hroomSpot(id, i), big = BIG.some(b => b.id === id);
+    return `<button type="button" class="htoy" data-hid="${id}" style="left:${x}%;top:${y}%;z-index:${Math.round(y * 5)};--sz:${big ? 66 : 48}px">${n > 1 ? `<span class="hn">×${n}</span>` : ''}<span class="he">${it.e}</span><span class="hs"></span><span class="hl">${esc(HROOM_NAMES[id] || it.n)}</span></button>`; }).join('');
+  return `<div class="hroom${hMoving ? ' moving' : ''}" id="hRoom"><div class="hfloor"></div><div class="hwin" style="background:${sky}">${night ? '' : ''}</div><div class="hcur"></div><div class="hrug"></div>${art}
+    <div class="hsign">${!items.length ? '🛍️ Buy toys at the Shopping Center and they show up here!' : hMoving ? '✋ Drag your stuff anywhere · tap Done when finished' : '👆 Tap to play · ✋ Drag to move'}</div>
+    ${items.length ? '' : '<div class="hempty">Your room is empty 🙂</div>'}${toys}</div>`;
+}
+function hroomBind(){
+  const room = $('hRoom'); if (!room) return;
+  room.querySelectorAll('.htoy').forEach(el => {
+    let st = null;
+    el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); st = {x: e.clientX, y: e.clientY, moved: false}; });
+    el.addEventListener('pointermove', e => {
+      if (!st) return;
+      if (!st.moved && Math.hypot(e.clientX - st.x, e.clientY - st.y) < 10) return;
+      st.moved = true; el.classList.add('drag');
+      const r = room.getBoundingClientRect();
+      const x = Math.max(5, Math.min(95, (e.clientX - r.left) / r.width * 100)), y = Math.max(30, Math.min(97, (e.clientY - r.top) / r.height * 100 + 6));
+      el.style.left = x + '%'; el.style.top = y + '%'; el.style.zIndex = Math.round(y * 5); st.pos = [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+    });
+    const end = () => {
+      if (!st) return; const s0 = st; st = null; el.classList.remove('drag');
+      if (s0.moved) { if (s0.pos) { S.housePos = S.housePos || {}; S.housePos[el.dataset.hid] = s0.pos; save(); playSound('tap'); } }
+      else if (!hMoving) itemAct(el.dataset.hid);
+    };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', () => { st = null; el.classList.remove('drag'); });
+  });
 }
 function houseScene(){
   const own = new Set(S.owned || []), night = DARK > .2;
