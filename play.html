@@ -317,6 +317,12 @@ body:not(.evvisit) .evhsbar{top:64px}
 .htoy .hl{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;background:#fff;color:#1f3550;font:700 11px Fredoka,sans-serif;padding:2px 7px;border-radius:999px;box-shadow:0 2px 0 #0002;white-space:nowrap;opacity:0;transition:opacity .15s;pointer-events:none}
 .htoy:hover .hl,.htoy.drag .hl,.hroom.moving .hl{opacity:1}
 .mehats button.locked{opacity:.5;filter:grayscale(.6)}.mehats button small{display:block;font-size:10px;font-weight:700}
+.hroom:not(.moving) .htoy::before{content:'';position:absolute;left:50%;bottom:-6%;width:130%;height:34%;transform:translateX(-50%);background:radial-gradient(ellipse at center,rgba(255,210,60,.75),rgba(255,210,60,0) 70%);border-radius:50%;z-index:-1;pointer-events:none}
+.hroom:not(.moving) .htoy .he{filter:drop-shadow(0 0 5px #ffd34d) drop-shadow(0 0 2px #fff) drop-shadow(0 3px 0 #0003);animation:hfloat 2.6s ease-in-out infinite}
+.hroom:not(.moving) .htoy:nth-child(2n) .he{animation-delay:-1.3s}.hroom:not(.moving) .htoy:nth-child(3n) .he{animation-delay:-.7s}
+@keyframes hfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.hroom:not(.moving) .htoy .hl{opacity:1;background:#fff8d6;border:1.5px solid #f4b400}
+@media (prefers-reduced-motion:reduce){.hroom:not(.moving) .htoy .he{animation:none}}
 .htoy .hn{position:absolute;top:-6px;right:-10px;background:#e5487f;color:#fff;font:800 11px Fredoka,sans-serif;border-radius:999px;padding:1px 5px}
 .htoy.drag{z-index:999!important;cursor:grabbing}.htoy.drag .he{transform:scale(1.2) rotate(-4deg)}
 .hroom.moving .htoy{touch-action:none;cursor:grab}.hroom.moving .htoy .he{animation:hwig .5s ease-in-out infinite alternate}@keyframes hwig{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
@@ -14068,7 +14074,7 @@ function houseRoom(){
   const toys = items.map(({id, n, it}, i) => { const [x, y] = hroomSpot(id, i), sz = (HOUSE_SPOTS[id] || [0, 0, BIG.some(b => b.id === id) ? 70 : 42])[2];
     return `<button type="button" class="htoy" data-hid="${id}" style="left:${x}%;top:${y}%;z-index:${Math.round(y * 5)};--s:${sz}">${n > 1 ? `<span class="hn">×${n}</span>` : ''}<span class="he">${it.e}</span><span class="hl">${esc(HROOM_NAMES[id] || it.n)}</span></button>`; }).join('');
   return `<div class="hwrap"><div class="hroom${hMoving ? ' moving' : ''}" id="hRoom">${houseScene(true)}
-    ${!items.length ? '<div class="hsign">🛍️ Buy toys at the Shopping Center and they show up here!</div>' : hMoving ? '<div class="hsign">✋ Drag your stuff anywhere · tap 👆 Tap to play when finished</div>' : ''}${toys}</div></div>`;
+    ${!items.length ? '<div class="hsign">🛍️ Buy toys at the Shopping Center and they show up here!</div>' : hMoving ? '<div class="hsign">✋ Drag your stuff anywhere · tap 👆 Tap to play when finished</div>' : '<div class="hsign">👆 Tap anything that glows to play with it!</div>'}${toys}</div></div>`;
 }
 function hroomBind(){
   const room = $('hRoom'); if (!room) return;
