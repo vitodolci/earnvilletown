@@ -8731,7 +8731,7 @@ $('bizPickDlg').addEventListener('click', e => { if (e.target === $('bizPickDlg'
 /* Church & Taxes: the church giving and taxes paid out each week can build things for the town.
    They go on the map like businesses, but they aren't investments: they don't grow and can't be sold. */
 /* 3 sizes, and 20 buildings to pick from in each. "t" picks how the building looks on the map. */
-const CIV_PRICES = [{p:.5, size:1, name:'Small', floors:'1 story'}, {p:1, size:2, name:'Medium', floors:'2 stories'}, {p:2, size:3, name:'Large', floors:'3 stories'}];
+const CIV_PRICES = [{p:2, size:1, name:'Small', floors:'1 story'}, {p:3, size:2, name:'Medium', floors:'2 stories'}, {p:5, size:3, name:'Large', floors:'3 stories'}];
 const CIVIC_ITEMS_OLD = {
   church: [
     {name:'Chapel', icon:'⛪', t:'chapel'}, {name:'Prayer Garden', icon:'🙏', t:'flower'}, {name:'Food Pantry', icon:'🥫', t:'grocery'}, {name:'Soup Kitchen', icon:'🍲', t:'burger'},
