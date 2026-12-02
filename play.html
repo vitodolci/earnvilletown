@@ -337,6 +337,23 @@ body:not(.evvisit) .evhsbar{top:64px}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}
 .shop2 .evt{width:auto;padding:6px 4px;border-radius:14px;gap:2px;box-shadow:0 2px 0 #eadbe3,0 3px 8px #0001}.shop2 .evt .e{font-size:28px}.shop2 .evt b{font-size:11.5px}.shop2 .evt small{font-size:9.5px}
 .shop2 .evtb{font-size:11.5px;padding:5px 4px}.shop2 .evneed{font-size:10px}
+/* the mall */
+.mall{display:flex;flex-direction:column;gap:10px}
+.mallsvg{width:100%;height:auto;display:block;border-radius:18px;box-shadow:0 2px 10px #0000001a;background:#fdeff6}
+.mallshop{cursor:pointer}.mallshop:hover>rect:nth-child(2){filter:brightness(1.04)}
+.mallme{transition:transform .65s ease-in-out}.mallme.walking{animation:mallHop .22s ease-in-out infinite alternate}
+@keyframes mallHop{to{translate:0 -5px}}
+.mallwalk{animation:mallWalk 26s linear infinite;transform:translateX(1300px)}.mallwalk.w2{animation-duration:34s;animation-delay:-14s}
+@keyframes mallWalk{from{transform:translateX(1300px)}to{transform:translateX(-80px)}}
+.mtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mtab{border:0;border-radius:14px;padding:10px 6px;font:inherit;font-weight:800;font-size:15px;background:#fff;color:#1f3550;box-shadow:0 2px 0 #0001;cursor:pointer;border-bottom:4px solid var(--c)}
+.mtab.on{background:var(--c);color:#fff}
+.mstore{background:var(--g);border-radius:18px;padding:12px;border:3px solid var(--c)}
+.mhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.mhead b{font-family:var(--display);font-size:22px;color:var(--d);margin-right:auto}
+.shop2.one{grid-template-columns:1fr}
+.mbar{display:block;width:84%;height:6px;border-radius:3px;background:#dfe6ee;overflow:hidden;margin:3px auto 0}.mbar span{display:block;height:100%;background:#2f7fd1;border-radius:3px}
+@media (max-width:760px){.mtabs{grid-template-columns:1fr 1fr}.mtab{font-size:13px}}
+@media (prefers-reduced-motion:reduce){.mallwalk,.mallme.walking{animation:none}.mallme{transition:none}}
 .sgoal{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--muted)}.sgoal.on{display:flex;align-items:center;gap:8px;background:#eef3ff;border-radius:12px;padding:6px 10px;color:#1f3550}.sgoal .bar{flex:1;height:8px;border-radius:4px;background:#d6e2f7;overflow:hidden;min-width:40px}.sgoal .bar span{display:block;height:100%;background:#f4b400}
 @media (max-width:760px){.shop2{grid-template-columns:1fr}}
 .evhero{display:flex;align-items:center;gap:16px;border-radius:22px;padding:16px 20px;background:linear-gradient(135deg,#2f6fd0,#5b3fb8);color:#fff;margin-bottom:8px}.evhero .e{font-size:64px;line-height:1}.evhero .t{flex:1;min-width:0}.evhero h3{margin:0;font-size:22px}.evhero p{margin:4px 0 0;font-size:16px}.evhero .bar{height:14px;border-radius:7px;background:#ffffff44;margin-top:8px;overflow:hidden;max-width:420px}.evhero .bar span{display:block;height:100%;background:#ffd34d;border-radius:7px}
@@ -1510,12 +1527,12 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <div class="kidtools" role="toolbar" aria-label="Building tools">
           <button hidden class="ktool buytool" type="button" data-tool="buy" aria-pressed="false"><span class="dbadge" aria-hidden="true">$</span><span class="bic" aria-hidden="true">🏢</span>Buildings</button>
           <button hidden class="ktool xbtn" type="button" id="expandBtn"><span class="bic" aria-hidden="true">🗺️</span>Town Expansion</button>
-          <div class="ksec ks-grow">🗺️ Grow my town · free</div>
+          <div class="ksec ks-grow">🗺️ Grow My Town</div>
           <button class="ktool landtool" type="button" data-tool="land" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 16c3-1 5 1 8 0s5-2 8-1 4 1 4 1v6H2z" fill="#4fb3d9"/><path d="M5 15l7-9 7 9z" fill="#83c465"/><path d="M5 15h14l-2 3H7z" fill="#b98454"/></svg>Add Land</button>
           <button class="ktool" type="button" data-tool="road" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 2h10l3 20H4z" fill="#5f6875"/><path d="M12 4v3M12 10v3M12 16v3" stroke="#ffe680" stroke-width="2" stroke-linecap="round"/></svg>Road</button>
           <button class="ktool" type="button" data-tool="move" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Move</button>
           <button class="ktool" type="button" data-tool="bulldoze" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="12" height="7" rx="1.5" fill="#f4b400"/><rect x="6" y="5" width="6" height="5" rx="1" fill="#f4b400"/><path d="M15 11h3l3 6h-6" fill="#8d98a4"/><circle cx="6" cy="18" r="2.5" fill="#17283a"/><circle cx="12" cy="18" r="2.5" fill="#17283a"/></svg>Bulldoze</button>
-          <div class="ksec ks-deco">🎨 Decorate · free</div>
+          <div class="ksec ks-deco">🎨 Decorate</div>
           <button class="ktool" type="button" data-tool="trees" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="10.5" y="14" width="3" height="8" rx="1" fill="#7a5233"/><circle cx="12" cy="10" r="7" fill="#3f9a52"/><circle cx="10" cy="8" r="3.5" fill="#62b558"/></svg>Trees</button>
           <button hidden class="ktool" type="button" data-tool="play" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V6h5v15" stroke="#c63f32" stroke-width="2.2"/><path d="M9 7l11 13" stroke="#f4b400" stroke-width="3.2"/><path d="M4 11h5M4 16h5" stroke="#c63f32" stroke-width="2"/></svg>Playground</button>
           <button class="ktool" type="button" data-tool="fun" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="11" r="8" fill="none" stroke="#e5487f" stroke-width="2"/><path d="M12 3v16M4 11h16M6.5 5.5l11 11M17.5 5.5l-11 11" stroke="#e5487f" stroke-width="1.2"/><path d="M8 22l4-11 4 11" fill="none" stroke="#5b6b80" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="3" r="2" fill="#f4b400"/><circle cx="20" cy="11" r="2" fill="#2f6fd0"/><circle cx="4" cy="11" r="2" fill="#2f8f6b"/></svg>Fun Stuff</button>
@@ -6915,8 +6932,8 @@ function renderBldBoxes(picking){
   el.hidden = picking; if (picking) return;
   const box = k => { const b = BUY_KINDS[k], have = b.left() || 0, nm = {flip: 'House to Sell', home: 'Rental Home', biz: 'Open a Business', church: 'Church', tax: 'Town'}[k];
     return `<button type="button" class="bbx bbx-${k}" data-bbx="${k}"><b class="bn">${nm}</b><span class="bph" aria-hidden="true">${b.icon}</span><span class="bam${have > 0 ? '' : ' zero'}"><b>${fmt(have, true)}</b></span></button>`; };
-  el.innerHTML = townStrip() + `<div class="ksec ks-money">💰 Make money · Investments</div>` + ['flip', 'home', 'biz'].map(box).join('')
-    + `<div class="ksec ks-give">🤝 Give back</div>` + ['church', 'tax'].map(box).join('');
+  el.innerHTML = townStrip() + `<div class="ksec ks-money">💰 Make Money · Invest</div>` + ['flip', 'home', 'biz'].map(box).join('')
+    + `<div class="ksec ks-give">🤝 Give Back</div>` + ['church', 'tax'].map(box).join('');
   el.querySelectorAll('[data-bbx]').forEach(x => x.onclick = () => openBigBuy(x.dataset.bbx));
 }
 function renderBuyPick(){
@@ -10834,6 +10851,7 @@ function renderInside(){
   }
   $('evInBody').querySelectorAll('[data-jobgo]').forEach(b => b.onclick = () => { closeInside(); openJobs(); startJob(b.dataset.jobgo); });
   $('evInBody').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => shopBuy(b.dataset.buy));
+  $('evInBody').querySelectorAll('[data-store]').forEach(b => { b.onclick = () => mallGo(b.dataset.store); b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') mallGo(b.dataset.store); }; });
   $('evInBody').querySelectorAll('[data-bigbuy]').forEach(b => b.onclick = e => { e.stopPropagation(); bigBuy(b.dataset.bigbuy); });
   $('evInBody').querySelectorAll('[data-mine]').forEach(b => b.onclick = () => itemAct(b.dataset.mine));
   $('evInBody').querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { S.goal = S.goal === b.dataset.goal ? null : b.dataset.goal; save(); ui(); renderInside(); });
@@ -11257,26 +11275,108 @@ function evSavSub(){
   if (g && !(S.owned || []).includes(g.id)) return `Saving for ${g.e} ${g.n}: ${Math.min(100, Math.floor((S.savings || 0) / g.p * 100))}%`;
   return 'Earns 2% every week';
 }
-/* Shopping Center, toy-store-app style: your goal on top, then "You can buy now", "Save up for", "Keep earning for" and "Yours" */
+/* Shopping Center: a two-floor mall with four stores. Tap a store and your kid walks over; its shelves open below. */
+const MALL = [
+  {k: 'toy',    n: 'Toy Box',          e: '🧸', col: '#e5487f', dark: '#b23f78', glass: '#ffe3ef'},
+  {k: 'corner', n: 'Corner Store',     e: '🍪', col: '#ef8a2f', dark: '#c4631a', glass: '#fff0dc'},
+  {k: 'sport',  n: 'Sports & Wheels',  e: '⚽', col: '#1f9d6b', dark: '#13734d', glass: '#dcf6ea'},
+  {k: 'dream',  n: 'Big Dreams',       e: '🌟', col: '#7b4bb8', dark: '#5a338f', glass: '#ece2fb'}];
+const STORE_OF = {bear: 'toy', car: 'toy', yoyo: 'toy', puzzle: 'toy', puzzle2: 'toy', puzzle3: 'toy', game: 'toy', robot: 'toy',
+  book: 'corner', snack: 'corner', stickers: 'corner', paint: 'corner',
+  ball: 'sport', kite: 'sport', skate: 'sport', scooter: 'sport', bike: 'sport', kart: 'sport', rider: 'sport',
+  scope: 'dream', guitar: 'dream', treehouse: 'dream', dog: 'dream', boat: 'dream', pony: 'dream'};
+let mallStore = 'toy';
+const MALL_X = i => 40 + i * 305;
+function mallKid(L){
+  const hair = L.long ? `<path d="M-15 -78 q15 -22 30 0 v26 h-6 v-20 h-18 v20 h-6z" fill="${L.hair}"/>` : `<path d="M-14 -76 q14 -18 28 0 v6 h-28z" fill="${L.hair}"/>`;
+  const legs = L.dress ? `<path d="M-14 -44 h28 l6 26 h-40z" fill="${L.shirt}"/><rect x="-9" y="-18" width="6" height="18" fill="${L.skin}"/><rect x="3" y="-18" width="6" height="18" fill="${L.skin}"/>`
+    : `<rect x="-11" y="-30" width="9" height="30" rx="3" fill="${L.pants}"/><rect x="2" y="-30" width="9" height="30" rx="3" fill="${L.pants}"/>`;
+  return `<ellipse cx="0" cy="2" rx="22" ry="6" fill="#0002"/>${legs}<rect x="-14" y="-50" width="28" height="26" rx="8" fill="${L.shirt}"/>
+    <rect x="-21" y="-48" width="8" height="22" rx="4" fill="${L.skin}"/><rect x="13" y="-48" width="8" height="22" rx="4" fill="${L.skin}"/>
+    <text x="22" y="-14" font-size="22" text-anchor="middle">🛍️</text>
+    <circle cx="0" cy="-64" r="15" fill="${L.skin}"/>${hair}<circle cx="-5" cy="-64" r="2" fill="#1f3550"/><circle cx="5" cy="-64" r="2" fill="#1f3550"/><path d="M-5 -57 q5 4 10 0" stroke="#1f3550" stroke-width="2" fill="none" stroke-linecap="round"/>
+    ${L.bow ? `<circle cx="12" cy="-78" r="5" fill="#e5487f"/>` : ''}`;
+}
+function mallScene(){
+  const L = myLook(), own = new Set(S.owned || []);
+  const all = [...SHOP, ...BIG];
+  const fronts = MALL.map((m, i) => {
+    const x = MALL_X(i), on = m.k === mallStore;
+    const show = all.filter(it => STORE_OF[it.id] === m.k).slice(0, 3);
+    const stripes = `<rect x="${x}" y="150" width="270" height="8" fill="${m.dark}"/>` + [0, 1, 2, 3, 4, 5].map(j => `<path d="M${x + j * 45} 152 h45 v24 q-22.5 16 -45 0z" fill="${j % 2 ? '#ffffff' : m.col}" stroke="${m.col}" stroke-width="1.5"/>`).join('');
+    return `<g class="mallshop${on ? ' on' : ''}" data-store="${m.k}" role="button" tabindex="0" aria-label="${m.n}">
+      <rect x="${x - 6}" y="104" width="282" height="236" rx="10" fill="${on ? m.col : 'transparent'}" opacity=".35"/>
+      <rect x="${x}" y="112" width="270" height="220" rx="6" fill="#ffffff"/>
+      <rect x="${x + 18}" y="114" width="234" height="34" rx="8" fill="${m.dark}"/>
+      <text x="${x + 135}" y="138" font-size="20" text-anchor="middle" fill="#fff" font-family="Fredoka, sans-serif" font-weight="700">${m.e} ${m.n}</text>
+      ${stripes}
+      <rect x="${x + 12}" y="186" width="170" height="136" rx="6" fill="${m.glass}" stroke="${m.dark}" stroke-width="4"/>
+      <path d="M${x + 30} 196 l40 0 l-30 40z" fill="#ffffff" opacity=".7"/>
+      <rect x="${x + 18}" y="288" width="158" height="8" rx="3" fill="#c98b4f"/>
+      ${show.map((it, j) => `<text x="${x + 46 + j * 52}" y="${j === 1 ? 280 : 284}" font-size="${j === 1 ? 40 : 34}" text-anchor="middle"${own.has(it.id) && !['snack', 'stickers'].includes(it.id) ? ' opacity=".35"' : ''}>${it.e}</text>`).join('')}
+      <rect x="${x + 194}" y="196" width="64" height="136" rx="6" fill="${m.dark}"/>
+      <rect x="${x + 200}" y="202" width="52" height="130" rx="4" fill="${on ? '#fff6c8' : m.glass}"/>
+      <circle cx="${x + 244}" cy="270" r="4" fill="${m.dark}"/>
+      <rect x="${x + 202}" y="214" width="48" height="20" rx="4" fill="${on ? '#1f9d6b' : '#d9381e'}"/>
+      <text x="${x + 226}" y="229" font-size="12" text-anchor="middle" fill="#fff" font-family="Fredoka, sans-serif" font-weight="700">${on ? 'OPEN' : 'SHOP'}</text>
+    </g>`;
+  }).join('');
+  const kx = MALL_X(MALL.findIndex(m => m.k === mallStore)) + 226;
+  const plants = [22, 327, 632, 937, 1240].map(x => `<g><path d="M${x - 14} 352 h28 l-4 26 h-20z" fill="#c4631a"/><circle cx="${x}" cy="338" r="16" fill="#2e9b57"/><circle cx="${x - 10}" cy="346" r="10" fill="#3fb36a"/><circle cx="${x + 10}" cy="346" r="10" fill="#3fb36a"/></g>`).join('');
+  const upstairs = [['🍕', 'Food Court', '#f4b400'], ['🎬', 'Movies', '#1f3550'], ['🎮', 'Arcade', '#2f7fd1'], ['🍦', 'Ice Cream', '#e5487f']].map(([e, n, c], i) =>
+    `<rect x="${70 + i * 300}" y="30" width="220" height="44" rx="8" fill="#ffffff"/><rect x="${70 + i * 300}" y="30" width="220" height="10" rx="4" fill="${c}"/><text x="${180 + i * 300}" y="66" font-size="19" text-anchor="middle" fill="#1f3550" font-family="Fredoka, sans-serif" font-weight="700">${e} ${n}</text>`).join('');
+  return `<svg class="mallsvg" viewBox="0 0 1280 420" preserveAspectRatio="xMidYMid meet">
+  <defs><pattern id="mlTile" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#f6efe6"/><rect width="30" height="30" fill="#ece0d0"/><rect x="30" y="30" width="30" height="30" fill="#ece0d0"/></pattern>
+  <linearGradient id="mlWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ff"/><stop offset="1" stop-color="#fdeff6"/></linearGradient></defs>
+  <rect width="1280" height="420" fill="url(#mlWall)"/>
+  <rect x="0" y="0" width="1280" height="16" fill="#9fd3f5"/>${[...Array(16)].map((_, i) => `<rect x="${i * 80 + 4}" y="0" width="72" height="14" fill="#d8f0ff" opacity=".8"/>`).join('')}
+  ${upstairs}
+  <rect x="0" y="84" width="1280" height="12" fill="#c98b4f"/>${[...Array(64)].map((_, i) => `<rect x="${i * 20 + 6}" y="74" width="4" height="12" fill="#c98b4f"/>`).join('')}<rect x="0" y="72" width="1280" height="5" rx="2" fill="#a86d36"/>
+  ${fronts}
+  <rect y="340" width="1280" height="80" fill="url(#mlTile)"/>
+  ${plants}
+  <g class="mallwalk"><text x="0" y="404" font-size="40">🚶‍♀️</text><text x="34" y="398" font-size="18">🛍️</text></g>
+  <g class="mallwalk w2"><text x="0" y="410" font-size="36">🚶</text></g>
+  <g class="mallme" style="transform:translate(${kx}px, 404px)">${mallKid(L)}</g>
+  </svg>`;
+}
 function shopAppHTML(){
   const ck = S.spending || 0, sv = S.savings || 0, own = new Set(S.owned || []);
-  const multi = id => ['snack', 'stickers'].includes(id);   // things you can buy again
-  const avail = SHOP.filter(it => multi(it.id) || !own.has(it.id));
-  const can = avail.filter(it => ck + .001 >= it.p), cant = avail.filter(it => ck + .001 < it.p);
-  const goal = BIG.find(b => b.id === S.goal && !own.has(b.id));
+  const m = MALL.find(x => x.k === mallStore) || MALL[0];
+  const multi = id => ['snack', 'stickers'].includes(id);
   const card = (it, btn, extra = '', cls = '') => `<div class="evt ${cls}" ${extra}><span class="e">${it.e}</span><b>${esc(it.n.replace(/ · .*/, ''))}</b>${it.n.includes('·') ? `<small>${esc(it.n.split('· ')[1])}</small>` : ''}${btn}</div>`;
-  const buyCards = [...can.map(it => card(it, `<button class="evtb" type="button" data-buy="${it.id}">Buy ${fmt(it.p)}</button>`)),
-    ...cant.map(it => card(it, `<span class="evtb gray">${fmt(it.p)}</span><span class="evneed">Need ${fmt(r2(it.p - ck), true)}</span>`, '', 'dim'))].join('');
-  const big = BIG.filter(b => !own.has(b.id));
-  const saveCards = big.length ? big.map(it => { const ready = sv + .001 >= it.p, isG = S.goal === it.id;
-      return card(it, ready ? `<button class="evtb blue" type="button" data-bigbuy="${it.id}">✓ Buy ${fmt(it.p)}</button>` : `<span class="evtb gray">${isG ? '⭐ ' : ''}${fmt(it.p)}</span>`, `data-goalpick="${it.id}" role="button" tabindex="0"`, isG ? 'goal' : ''); }).join('') : '<p class="evnote">You own every big thing! 🎉</p>';
-  let goalLine = '<p class="sgoal">⭐ Tap one to make it your goal</p>';
+  const small = SHOP.filter(it => STORE_OF[it.id] === m.k);
+  const smallCards = small.map(it => own.has(it.id) && !multi(it.id) ? card(it, '<span class="evtb gray">✓ Yours</span>', '', 'dim')
+    : ck + .001 >= it.p ? card(it, `<button class="evtb" type="button" data-buy="${it.id}">Buy ${fmt(it.p)}</button>`)
+    : card(it, `<span class="evtb gray">${fmt(it.p)}</span><span class="evneed">Need ${fmt(r2(it.p - ck), true)}</span>`, '', 'dim')).join('');
+  const big = BIG.filter(it => STORE_OF[it.id] === m.k);
+  const bigCards = big.map(it => { if (own.has(it.id)) return card(it, '<span class="evtb gray">✓ Yours</span>', '', 'dim');
+    const ready = sv + .001 >= it.p, isG = S.goal === it.id, pct = Math.min(100, sv / it.p * 100);
+    return card(it, (ready ? `<button class="evtb blue" type="button" data-bigbuy="${it.id}">✓ Buy ${fmt(it.p)}</button>` : `<span class="evtb gray">${isG ? '⭐ ' : ''}${fmt(it.p)}</span>`) + `<span class="mbar"><span style="width:${pct}%"></span></span>`, `data-goalpick="${it.id}" role="button" tabindex="0"`, isG ? 'goal' : ''); }).join('');
+  const goal = BIG.find(b => b.id === S.goal && !own.has(b.id));
+  let goalLine = '<p class="sgoal">⭐ Tap a Save Up item to make it your goal</p>';
   if (goal) { const pct = Math.min(100, sv / goal.p * 100), left = r2(goal.p - sv);
     goalLine = `<div class="sgoal on"><span>${goal.e} <b>Goal:</b> ${esc(goal.n)}</span><span class="bar"><span style="width:${pct}%"></span></span><b>${left <= 0 ? '🎉 Ready!' : fmt(left, true) + ' to go'}</b></div>`; }
-  return `<div class="shop2">
-    <section><h4 class="shrow"><span>🛍️ You can buy now</span><span class="spill pink">💳 Checking ${fmt(ck, true)}</span></h4><div class="sgrid">${buyCards || '<p class="evnote">Nothing left to buy!</p>'}</div></section>
-    <section id="evSaveRow"><h4 class="shrow"><span>⭐ Save up for</span><span class="spill blue">🐷 Savings ${fmt(sv, true)}</span></h4>${goalLine}<div class="sgrid">${saveCards}</div></section>
-  </div>`;
+  const tabs = MALL.map(x => `<button type="button" class="mtab${x.k === m.k ? ' on' : ''}" data-store="${x.k}" style="--c:${x.col}">${x.e} ${x.n}</button>`).join('');
+  return `<div class="mall">${mallScene()}
+    <div class="mtabs">${tabs}</div>
+    <div class="mstore" style="--c:${m.col};--d:${m.dark};--g:${m.glass}">
+      <div class="mhead"><b>${m.e} ${m.n}</b><span class="spill pink">💳 Checking ${fmt(ck, true)}</span><span class="spill blue">🐷 Savings ${fmt(sv, true)}</span></div>
+      ${goalLine}
+      <div class="shop2${small.length && big.length ? '' : ' one'}">
+      ${small.length ? `<section><h4 class="shrow"><span>🛒 Buy now · Checking</span></h4><div class="sgrid">${smallCards}</div></section>` : ''}
+      ${big.length ? `<section id="evSaveRow"><h4 class="shrow"><span>⭐ Save up · Savings</span></h4><div class="sgrid">${bigCards}</div></section>` : ''}
+      </div>
+    </div></div>`;
+}
+function mallGo(k){
+  if (k === mallStore) return;
+  const i = MALL.findIndex(m => m.k === k); if (i < 0) return;
+  const me = document.querySelector('.mallme');
+  document.querySelectorAll('.mtab').forEach(b => b.classList.toggle('on', b.dataset.store === k));
+  playSound('tap');
+  if (me) { me.classList.add('walking'); me.style.transform = `translate(${MALL_X(i) + 226}px, 404px)`; }
+  setTimeout(() => { mallStore = k; renderInside(); }, me ? 650 : 0);
 }
 function bigShelf(){
   const own = S.owned || [];
