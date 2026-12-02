@@ -345,6 +345,7 @@ body:not(.evvisit) .evhsbar{top:64px}
 @keyframes mallHop{to{translate:0 -5px}}
 .mallwalk{animation:mallWalk 26s linear infinite;transform:translateX(1300px)}.mallwalk.w2{animation-duration:34s;animation-delay:-14s}
 @keyframes mallWalk{from{transform:translateX(1300px)}to{transform:translateX(-80px)}}
+.mefirst{margin:0 0 10px;padding:10px 14px;border-radius:14px;background:#fff3c9;color:#6b4b00;font-weight:700;font-size:15px}
 .mtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .mtab{border:0;border-radius:14px;padding:10px 6px;font:inherit;font-weight:800;font-size:15px;background:#fff;color:#1f3550;box-shadow:0 2px 0 #0001;cursor:pointer;border-bottom:4px solid var(--c)}
 .mtab.on{background:var(--c);color:#fff}
@@ -6783,12 +6784,13 @@ function endStroke(){
 }
 /* Tapping the town (build tools closed): show what's there. Moving only happens with Build, then Move. */
 /* A new town starts empty: place each starting building where you want it, one at a time. */
+let firstMe = false;   // the first-time Make your kid step is showing
 const SETUP_ORDER = ['myhouse', 'bank', 'shop', 'church', 'irs', 'park'];
 const inSetup = name => !!(S && S.map && Array.isArray(S.map.setup) && S.map.setup.includes(name));
 const setupName = () => (S && S.map && Array.isArray(S.map.setup) && S.map.setup[0]) || null;
 function showSetup(){
   const n = setupName();
-  $('setupBar').hidden = !n || tourI >= 0 || !$('codeDlg').hidden;
+  $('setupBar').hidden = !n || tourI >= 0 || !$('codeDlg').hidden || firstMe;
   if (!n) return;
   const done = SETUP_ORDER.length - S.map.setup.length;
   $('setupText').textContent = `Place your ${BLD[n].name} (${done + 1} of ${SETUP_ORDER.length}). Tap where it goes. ${n === 'park' ? 'It takes 2 empty blocks side by side.' : 'It needs 4 empty grass squares.'}`;
@@ -6830,11 +6832,11 @@ function setupTap(x, y){
   S.map.bld[n] = [t[0], t[1]];
   S.map.setup.shift();
   playSound('home'); burst();
-  if (!S.map.setup.length) { delete S.map.setup; makeRain('home'); setTimeout(store.onboard === 'pay' ? promptPayOut : promptJobs, 600); }
+  if (!S.map.setup.length) { delete S.map.setup; S.map.setupDone = 1; makeRain('home'); setTimeout(!store.tourDone ? startTour : store.onboard === 'pay' ? promptPayOut : promptJobs, 900); }
   buildOcc(); save(); showSetup(); ui();
   return true;
 }
-$('setupSkip').onclick = () => { if (!S.map.setup) return; delete S.map.setup; buildOcc(); save(); showSetup(); ui(); setTimeout(promptJobs, 300); };
+$('setupSkip').onclick = () => { if (!S.map.setup) return; delete S.map.setup; buildOcc(); save(); showSetup(); ui(); setTimeout(!store.tourDone ? startTour : promptJobs, 300); };
 
 function infoTap(sx, sy){
   buildOcc();
@@ -9376,7 +9378,7 @@ $('newTownForm').addEventListener('submit', e => {
   queuePush(store.list[id].uid);
   showSetup();
   toast(`Welcome to ${name}! Place your buildings to start. It starts on ${DAY3[sd.getDay()]}, ${MONTHS[sd.getMonth()]} ${sd.getDate()}, ${sd.getFullYear()}, and the first allowance is already in.`, 'good');
-  setTimeout(() => store.tourDone ? showSetup() : startTour(), 400);   // a new game: pick the parent code, then the parents' guide, then how to play, then place the buildings
+  setTimeout(() => store.tourDone ? showSetup() : firstRun(), 400);   // a new game: pick the parent code, then the parents' guide, then how to play, then place the buildings
 });
 /* Parents' guide: shown the first time the game opens, before How to play. Settings can show it again. */
 const PW_ENV = [['Church', 'church', '#efe5f6', '#6a3685'], ['Taxes', 'tax', '#e6ebf1', '#3e4c5c'], ['Investing', 'cash', '#fff3c9', '#6b4b00'], ['Savings', 'save', '#e6eefb', '#2f63b8'], ['Checking', 'spend', '#fae6f0', '#b23f78']];
@@ -12168,6 +12170,7 @@ function openMe(){
     S.ride = k; save(); playSound('tap'); toast(`${RIDES[k].e} You're ${k === 'walk' ? 'walking' : 'riding your ' + RIDES[k].n.toLowerCase()} now!`, 'good'); openMe(); });
   if ($('meTrick')) $('meTrick').onclick = () => { $('evMeDlg').hidden = true; doTrick(); };
   $('evMeBody').querySelectorAll('[data-mehat]').forEach(b => b.onclick = () => { const v = b.dataset.mehat || null; S.look = Object.assign({}, S.look || {}, {hat: v, cap: v && !(S.look && S.look.cap) ? (S.person === 'girl' ? '#e5487f' : '#2f6fd0') : (S.look && S.look.cap) || null}); save(); openMe(); });
+  if (firstMe) $('evMeBody').insertAdjacentHTML('afterbegin', '<p class="mefirst">👋 Welcome to EarnVille! First, make your kid. Pick boy or girl, hair, clothes and a hat, then tap <b>Done ✓</b>.</p>');
   $('evMeDlg').hidden = false; drawMePreview();
   const setL = (k, v) => { S.look = Object.assign({}, S.look || {}, {[k]: v}); save(); openMe(); };
   $('evMeBody').querySelectorAll('[data-me]').forEach(b => b.onclick = () => setL(b.dataset.me, b.dataset.v || null));
@@ -12180,7 +12183,21 @@ function drawMePreview(){
   lgPerson(c, 180, 400, L, {s: 3.3, walking: false, mood: 'ok'});
 }
 $('meBtn').onclick = openMe;
-$('evMeClose').onclick = () => { $('evMeDlg').hidden = true; };
+$('evMeClose').onclick = () => { $('evMeDlg').hidden = true; if (firstMe) firstMeDone(); };
+/* The very first time: 1) make your kid, 2) place your buildings, 3) How to play, 4) Town Jobs */
+function firstRun(){
+  if (store.tourDone) return;
+  if (!store.meDone) { firstMe = true; openMe.tab = 'kid'; openMe(); return; }
+  if (setupName()) { showSetup(); return; }
+  startTour();
+}
+function firstMeDone(){
+  firstMe = false; store.meDone = true;
+  if (!store.tourDone && S.map && !S.map.setup && !S.map.setupDone) { S.map.setup = SETUP_ORDER.slice(); buildOcc(); ui(); }   // the first town: place your own buildings too
+  save();
+  if (setupName()) showSetup();
+  else setTimeout(startTour, 300);
+}
 function openPay(){ closeDrawer(); if (buildOpen) setBuild(false); $('payHolder').hidden = true; $('payGear').classList.remove('on'); $('paySheet').hidden = false; ui(); }
 function closePay(){ $('paySheet').hidden = true; }
 $('hudMenu').onclick = () => document.body.classList.contains('drawer') ? closeDrawer() : openDrawer();
@@ -13765,7 +13782,7 @@ function start(data){
   showItab(store.itab === 'home' ? 'home' : 'biz');
   setChal(!!store.chOpen);
   setKids();
-  if (!store.tourDone) setTimeout(startTour, 700);   // the first time the game opens: the parents' guide, then how to play
+  if (!store.tourDone) setTimeout(firstRun, 700);   // the first time the game opens: make your kid, place the buildings, how to play, then Town Jobs
   requestAnimationFrame(t => { last = t; frame(t); });
   initBackup();
   evBootExtras();
