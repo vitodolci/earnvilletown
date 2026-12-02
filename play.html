@@ -6022,8 +6022,10 @@ function drawFlipLot(h, now){
     const top = P(x + .5, y + .5); ctx.moveTo(c[0][0], c[0][1] - H); ctx.lineTo(top[0], top[1] - H - 13); ctx.lineTo(c[2][0], c[2][1] - H);
     ctx.moveTo(c[1][0], c[1][1] - H); ctx.lineTo(top[0], top[1] - H - 13); ctx.lineTo(c[3][0], c[3][1] - H);
     ctx.stroke();
-    if (Math.floor(now / 400) % 2) { ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🔨', top[0] + 10, top[1] - H * .5); }
-  } else if (Math.floor(now / 500) % 2) { const g = P(x + .6, y + .4); ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🚜', g[0], g[1] - 2); }
+    { const k = (Math.sin(now / 900) + 1) / 2, side = lerp(c[0], c[1], .2 + k * .6);   // the hammer slides along the frame, tapping gently
+      ctx.save(); ctx.translate(side[0] + 4, side[1] - H * .55 + Math.sin(now / 260) * 1.2); ctx.rotate(Math.sin(now / 260) * .25); ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🔨', 0, 0); ctx.restore(); }
+  } else { const k = (Math.sin(now / 1400) + 1) / 2, g = P(x + .25 + k * .5, y + .35 + k * .3);   // the digger drives slowly back and forth
+    ctx.save(); ctx.translate(g[0], g[1] - 2); if (Math.cos(now / 1400) < 0) ctx.scale(-1, 1); ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🚜', 0, 0); ctx.restore(); }
   const g = P(x + .5, y + .5); const label = `${st === 'dirt' ? '🚧 Digging' : '🔨 Framing'} · ${Math.ceil(left / 60e3)} min`;
   ctx.font = 'bold 6px Fredoka, sans-serif'; ctx.textAlign = 'center'; const w = ctx.measureText(label).width + 8;
   ctx.fillStyle = 'rgba(31,53,80,.85)'; ctx.beginPath(); ctx.roundRect(g[0] - w / 2, g[1] - homeTop(h) - 12, w, 10, 5); ctx.fill();
