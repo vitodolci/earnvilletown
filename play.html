@@ -11197,7 +11197,7 @@ function evTap(x, y){
   if (thb && thb.mode === 'spot') { thPickSpot(x, y); return true; }
   if (S.treehouse && thStage() < TH_STEPS.length) { const tt = tileAt(x, y); if (tt[0] === S.treehouse[0] && tt[1] === S.treehouse[1]) { openThBuilder(); return true; } }
   const r = evMe.rob;
-  if (owns('robot')) { const [rx, ry] = toScreen(P(r.x, r.y, 6)); if (Math.hypot(rx - x, ry - y) < Math.max(22, 14 * SC)) { robotJob(); return true; } }
+  if (owns('robot')) { const [rx, ry] = toScreen(P(r.x, r.y, 6)); if (Math.hypot(rx - x, ry - y) < Math.max(22, 14 * SC)) { openRobot(); return true; } }
   if (['bike', 'scooter', 'skate'].some(owns)) { const [mx, my] = toScreen(P(evMe.x, evMe.y, 8)); if (Math.hypot(mx - x, my - y) < Math.max(20, 12 * SC)) { openRides(); return true; } }
   const o = pick(x, y);
   if (o && o.type === 'play' && S.map.play[o.key] != null) { actGo(o.key); return true; }
@@ -11229,7 +11229,8 @@ function evStep(dt){
     if (tk.stage === 'go') { gx = tk.x; gy = tk.y; }
     else if (tk.stage === 'work') { gx = r.x; gy = r.y; tk.left -= dt; if (tk.left <= 0) tk.stage = 'back'; }
     else { gx = bx; gy = by; }
-  } else { gx = bx; gy = by; if (!me.moving && Math.hypot(gx - r.x, gy - r.y) < .35) { gx = r.x; gy = r.y; } }
+  } else if (S.robotHome && S.map.bld.myhouse) { const mh = S.map.bld.myhouse, dd = DOOR.myhouse || [1, 2]; gx = mh[0] + dd[0] + 1.1; gy = mh[1] + dd[1] + .35; rs = 1.6; }
+  else { gx = bx; gy = by; if (!me.moving && Math.hypot(gx - r.x, gy - r.y) < .35) { gx = r.x; gy = r.y; } }
   const ex = gx - r.x, ey = gy - r.y, ed = Math.hypot(ex, ey);
   if (ed > .03) { const s = Math.min(ed, rs * dt); r.x += ex / ed * s; r.y += ey / ed * s; r.k += s; r.moving = true; }
   else {
@@ -11240,6 +11241,23 @@ function evStep(dt){
       toast(got > 0 ? `🤖 Your robot finished its job and earned ${fmt(got, true)}!` : '🤖 Your robot finished its job, but today\'s job limit is reached.', 'good');
     }
   }
+}
+function openRobot(){
+  const r = evMe.rob, home = !!S.robotHome, busy = !!r.task, done = S.robotDay === todayISO();
+  $('evRideTitle').textContent = '🤖 My Robot';
+  $('evRideBody').innerHTML = `<p class="evnote">${busy ? 'Your robot is out working right now.' : home ? 'Your robot is resting at home.' : 'Your robot is following you around town.'}</p>
+    <div class="evrides">
+      <button type="button" data-rob="follow" class="${!home && !busy ? 'on' : ''}"><span>🚶</span>Follow me</button>
+      <button type="button" data-rob="home" class="${home && !busy ? 'on' : ''}"><span>🏠</span>Go home</button>
+      <button type="button" data-rob="job"${busy || done ? ' disabled' : ''}><span>💼</span>Do a job<small style="display:block;font-size:10px">${done ? 'Again tomorrow' : 'Earns 50¢'}</small></button>
+    </div>`;
+  $('evRideDlg').hidden = false;
+  $('evRideBody').querySelectorAll('[data-rob]').forEach(b => b.onclick = () => {
+    const w = b.dataset.rob; $('evRideDlg').hidden = true;
+    if (w === 'follow') { S.robotHome = false; save(); toast('🤖 Beep! Right behind you!', 'good'); }
+    else if (w === 'home') { S.robotHome = true; save(); toast('🤖 Going home to rest. Tap it any time to call it back!', 'good'); }
+    else { S.robotHome = false; save(); robotJob(); }
+  });
 }
 function robotJob(){
   const r = evMe.rob, today = todayISO();
@@ -11637,7 +11655,7 @@ function evBusy(){
 async function evReloadNow(){
   if (evUpd.busy) return; evUpd.busy = true;
   try { save(); if (typeof flushPushes === 'function') flushPushes(); } catch (e) {}
-  try { if (evUpd.sig != null) sessionStorage.setItem('evUpdTried', String(evUpd.sig)); } catch (e) {}
+  try { if (evUpd.sig != null) sessionStorage.setItem('evUpdTried', String(evUpd.sig)); sessionStorage.setItem('evJustUpdated', '1'); } catch (e) {}
   const t0 = Date.now();
   while (Date.now() - t0 < 6000 && typeof syncState !== 'undefined' && syncState === 'saving') await new Promise(r => setTimeout(r, 250));
   location.reload();
@@ -11663,6 +11681,7 @@ async function evCheckUpdate(force){
   } catch (e) {}
 }
 const evIsApp = () => document.documentElement.classList.contains('evapp');
+try { if (sessionStorage.getItem('evJustUpdated')) { sessionStorage.removeItem('evJustUpdated'); let n = 0; const tk = setInterval(() => { n++; if ((typeof S !== 'undefined' && S && S.map) || n > 60) { clearInterval(tk); if (n <= 60) setTimeout(() => toast('✨ EarnVille just updated to the newest version!', 'good'), 1200); } }, 1000); } } catch (e) {}
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') evCheckUpdate(true); });
 addEventListener('pageshow', e => { if (e.persisted) evCheckUpdate(true); });
 addEventListener('focus', () => evCheckUpdate(false));
@@ -11985,6 +12004,7 @@ function curRide(){
 }
 let trickT = 0, trickName = '';
 function openRides(){
+  $('evRideTitle').textContent = '🛞 Get around town';
   const have = Object.keys(RIDES).filter(k => k === 'walk' || owns(RIDE_ITEM[k])), cur = curRide();
   $('evRideBody').innerHTML = `<p class="evnote">How do you want to get around town?</p>
     <div class="evrides">${have.map(k => `<button type="button" data-ride="${k}" class="${cur === k ? 'on' : ''}"><span>${RIDES[k].e}</span>${RIDES[k].n}</button>`).join('')}</div>
