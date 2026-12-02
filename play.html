@@ -1,6 +1,13 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* ---- Town Jobs, Go inside, Hide & Seek ---- */
 .playbar button .ic{margin-right:5px}
+.bldboxes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}.bldboxes[hidden]{display:none}
+.bbx{display:flex;flex-direction:column;align-items:center;border:0;border-radius:14px;padding:0 4px 7px;overflow:hidden;cursor:pointer;font:inherit;background:#eef7f8;box-shadow:0 2px 0 #0001;transition:transform .12s}
+.bbx:hover{transform:translateY(-2px)}
+.bbx .bt{align-self:stretch;margin:0 -4px 3px;padding:4px 2px;font-size:10px;white-space:nowrap;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:#1f9a8a}
+.bbx .bn{font-size:14px;color:#1f3550}.bbx .bph{font-size:30px;line-height:1.15;filter:drop-shadow(0 3px 0 #0002)}
+.bbx .bam{font-size:12px;color:#4a5a6a}.bbx .bam b{font-size:14px;color:#1f7a55}.bbx .bam.zero b{color:#8a96a3}
+.bbx-church{background:#f5eefb}.bbx-church .bt{background:#7a4fa3}.bbx-tax{background:#eef1f5}.bbx-tax .bt{background:#5a6b80}
 .budic{width:1.15em;height:1.15em;vertical-align:-.2em;display:inline-block}.playbar .budic{width:1.3em;height:1.3em}.pstitle{display:inline-flex;align-items:center;gap:6px}.pstitle .budic{width:30px;height:30px}
 /* iPads and computers: the buttons stack down the left side, and what they open sits right beside them */
 @media (min-width:700px){
@@ -1459,8 +1466,9 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <div id="kidBar" class="kidbar" hidden>
         <button id="buildDone" class="builddone" type="button" aria-label="Close the build tools">Done ✓</button>
         <button id="buildBack" class="buildback" type="button" aria-label="Back to all build tools">← Back</button>
+        <div class="bldboxes" id="bldBoxes"></div>
         <div class="kidtools" role="toolbar" aria-label="Building tools">
-          <button class="ktool buytool" type="button" data-tool="buy" aria-pressed="false"><span class="dbadge" aria-hidden="true">$</span><span class="bic" aria-hidden="true">🏢</span>Buildings</button>
+          <button hidden class="ktool buytool" type="button" data-tool="buy" aria-pressed="false"><span class="dbadge" aria-hidden="true">$</span><span class="bic" aria-hidden="true">🏢</span>Buildings</button>
           <button class="ktool landtool" type="button" data-tool="land" aria-pressed="false"><span class="dbadge" aria-hidden="true">$</span><svg viewBox="0 0 24 24"><path d="M2 16c3-1 5 1 8 0s5-2 8-1 4 1 4 1v6H2z" fill="#4fb3d9"/><path d="M5 15l7-9 7 9z" fill="#83c465"/><path d="M5 15h14l-2 3H7z" fill="#b98454"/></svg>Add Land</button>
           <button class="ktool" type="button" data-tool="bulldoze" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="12" height="7" rx="1.5" fill="#f4b400"/><rect x="6" y="5" width="6" height="5" rx="1" fill="#f4b400"/><path d="M15 11h3l3 6h-6" fill="#8d98a4"/><circle cx="6" cy="18" r="2.5" fill="#17283a"/><circle cx="12" cy="18" r="2.5" fill="#17283a"/></svg>Bulldoze</button>
           <button class="ktool" type="button" data-tool="move" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Move</button>
@@ -6779,6 +6787,15 @@ const BUY_KINDS = {
   tax:    {icon: '🏛️', name: 'Town', money: 'Taxes', bg: '#e6ebf1', left: () => civLeft('tax'),
            sizes: () => CIV_PRICES.map(c => ({p: c.p, label: c.name + ' (' + c.floors + ')'}))}
 };
+/* The four things you can buy sit right on the Build panel: account on top, name, picture, and how much you have */
+const BLD_TOP = {home: 'Investment', biz: 'Investment', church: 'Church Giving', tax: 'Taxes'};
+function renderBldBoxes(picking){
+  const el = $('bldBoxes'); if (!el) return;
+  el.hidden = picking; if (picking) return;
+  el.innerHTML = Object.entries(BUY_KINDS).map(([k, b]) => { const have = b.left() || 0;
+    return `<button type="button" class="bbx bbx-${k}" data-bbx="${k}"><span class="bt">${BLD_TOP[k]}</span><b class="bn">${b.name}</b><span class="bph" aria-hidden="true">${b.icon}</span><span class="bam${have > 0 ? '' : ' zero'}">I have <b>${fmt(have, true)}</b></span></button>`; }).join('');
+  el.querySelectorAll('[data-bbx]').forEach(x => x.onclick = () => openBigBuy(x.dataset.bbx));
+}
 function renderBuyPick(){
   const el = $('buyPick'); el.hidden = tool !== 'buy'; if (el.hidden) return;
   if (!buyStage) {
@@ -6958,6 +6975,7 @@ function kidHint(){
     fp.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { picks[tool] = +b.dataset.pick; kidHint(); });
   }  const picking = !!list || tool === 'buy';
   $('kidBar').classList.toggle('picking', picking);
+  renderBldBoxes(picking);
   const kb = document.querySelector('.ktool[data-tool="' + tool + '"]');
   $('buildBack').innerHTML = '← Back' + (picking && kb ? '<small>' + esc([...kb.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim()) + '</small>' : '');
 }
@@ -8020,6 +8038,7 @@ function setBuild(open){
   if (open && !buildOpen) { buildWasFull = isFull(); if (!buildWasFull) setFull(true, false); }
   if (!open && buildOpen) { if (buildWasFull === false && isFull()) setFull(false, false); buildWasFull = null; }
   buildOpen = open;
+  if (open) try { renderBldBoxes($('kidBar').classList.contains('picking')); } catch (e) {}
   $('kidBar').hidden = !open; $('buildBtn').hidden = open; $('playBar').hidden = open;
   if (!open) { tool = 'move'; held = null; selected = null; renderInfo(); kidHint(); }
 }
@@ -11523,7 +11542,7 @@ function hudUpdate(){
 }
 for (const [id, e] of [['hSpend', '🛍️'], ['hSave', '🏦'], ['hInv', '📈'], ['hChurch', '⛪'], ['hTax', '🏛️'], ['hWorth', '⭐']]) $(id).dataset.e = e;
 const _evUi = ui;
-ui = function(){ _evUi.apply(this, arguments); try { hudUpdate(); noteWorth(); renderPayEnv(); } catch (e) {} };
+ui = function(){ _evUi.apply(this, arguments); try { hudUpdate(); noteWorth(); renderPayEnv(); if (buildOpen) renderBldBoxes($('kidBar').classList.contains('picking')); } catch (e) {} };
 setTimeout(resize, 50);
 
 /* ---------- Statement: everything that happened between any two dates ---------- */
