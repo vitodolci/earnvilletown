@@ -7996,8 +7996,9 @@ $('backDlg').addEventListener('click', e => { if (e.target === $('backDlg')) $('
 /* "How does it work?" buttons: the answer pops up when you hover, or when you tap on a phone or tablet */
 const canHover = window.matchMedia ? matchMedia('(hover:hover) and (pointer:fine)') : {matches:false};
 function setHow(w, open){
-  w.querySelector('.howpop').hidden = !open;
-  w.querySelector('.howbtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+  const pop = w.querySelector('.howpop'), btn = w.querySelector('.howbtn'); if (!pop || !btn) return;
+  pop.hidden = !open;
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
   if (!open) w.dataset.pin = '';
 }
 const closeHows = keep => document.querySelectorAll('.howwrap').forEach(w => { if (w !== keep) setHow(w, false); });
@@ -10908,13 +10909,17 @@ function evStep(dt){
   else if (me.moving) { me.moving = false; S.me = {x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100}; save(); if (me.arrive) { const f = me.arrive; me.arrive = null; f(); } }
   thHammerStep(dt);
   const r = evMe.rob; if (!owns('robot')) return;
-  let gx, gy, rs = 2.6;
+  // remember which way you're walking, so the robot can trail behind you
+  if (r.lpx != null) { const mx = me.x - r.lpx, my = me.y - r.lpy, md = Math.hypot(mx, my); if (md > .002) { r.hx = mx / md; r.hy = my / md; } }
+  r.lpx = me.x; r.lpy = me.y;
+  const hx = r.hx == null ? .7071 : r.hx, hy = r.hy == null ? .7071 : r.hy, bx = me.x - hx * .75, by = me.y - hy * .75;
+  let gx, gy, rs = Math.max(2.6, RIDES[curRide()].speed * (Date.now() < sugarUntil ? 1.8 : 1) * 1.1);
   if (r.task) {
     const tk = r.task;
     if (tk.stage === 'go') { gx = tk.x; gy = tk.y; }
     else if (tk.stage === 'work') { gx = r.x; gy = r.y; tk.left -= dt; if (tk.left <= 0) tk.stage = 'back'; }
-    else { gx = me.x + .35; gy = me.y + .5; }
-  } else { gx = me.x + .35; gy = me.y + .5; if (Math.hypot(gx - r.x, gy - r.y) < .5) { gx = r.x; gy = r.y; } }
+    else { gx = bx; gy = by; }
+  } else { gx = bx; gy = by; if (!me.moving && Math.hypot(gx - r.x, gy - r.y) < .35) { gx = r.x; gy = r.y; } }
   const ex = gx - r.x, ey = gy - r.y, ed = Math.hypot(ex, ey);
   if (ed > .03) { const s = Math.min(ed, rs * dt); r.x += ex / ed * s; r.y += ey / ed * s; r.k += s; r.moving = true; }
   else {
@@ -11547,10 +11552,47 @@ function scopeStart(){
 }
 
 /* 🎸 Guitar: play a concert in the park. Tap the lane when a note reaches the line. */
+/* Real guitar sounds: a plucked string (Karplus-Strong), plus a little band playing along */
+const pluckCache = new Map();
+function pluckBuf(f){
+  const key = Math.round(f * 10); if (pluckCache.has(key)) return pluckCache.get(key);
+  const sr = AC.sampleRate, n = Math.max(2, Math.round(sr / f)), len = Math.floor(sr * 1.8), b = AC.createBuffer(1, len, sr), d = b.getChannelData(0), ring = new Float32Array(n);
+  for (let i = 0; i < n; i++) ring[i] = Math.random() * 2 - 1;
+  let ix = 0; for (let i = 0; i < len; i++) { const a = ring[ix], nb = ring[(ix + 1) % n]; d[i] = a; ring[ix] = (a + nb) * .5 * .997; ix = (ix + 1) % n; }
+  pluckCache.set(key, b); return b;
+}
+function pluck(m, t, vol = .5, dest){
+  if (quiet) return; const ac = audio(); if (!ac) return;
+  const s = ac.createBufferSource(), g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200;
+  s.buffer = pluckBuf(hz(m)); g.gain.value = vol; s.connect(lp); lp.connect(g);
+  if (dest) g.connect(dest); else sendOut(g, .25);
+  s.start(t || ac.currentTime);
+}
+// Ode to Joy (Beethoven): one note for every note you hit
+const SONG = [64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 64, 62, 62, 64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 62, 60, 60];
+const SONG_CHORDS = [[48, 52, 55], [48, 52, 55], [43, 47, 50], [48, 52, 55], [48, 52, 55], [48, 52, 55], [43, 47, 50], [48, 52, 55]];
+function bandStart(game, beat, beats){
+  if (quiet) return null; const ac = audio(); if (!ac) return null;
+  const bus = ac.createGain(); bus.gain.value = .9; sendOut(bus, .2);
+  const t0 = ac.currentTime + 1.5 - (game.t || 0);
+  for (let k = 0; k < beats; k++) {
+    const t = t0 + k * beat, ch = SONG_CHORDS[Math.floor(k / 4) % SONG_CHORDS.length];
+    // kick on 1 and 3, a soft strum on every beat, a hi-hat in between
+    if (k % 2 === 0) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(45, t + .12); g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g); g.connect(bus); o.start(t); o.stop(t + .22); }
+    if (k % 4 === 0) pluck(ch[0] - 12 + 12, t, .32, bus);
+    ch.forEach((m, j) => pluck(m + 12, t + j * .012, .09, bus));
+    const nz = ac.createBufferSource(), hg = ac.createGain(), hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7000;
+    const nb = ac.createBuffer(1, Math.floor(ac.sampleRate * .05), ac.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * (1 - i / nd.length);
+    nz.buffer = nb; hg.gain.value = .12; nz.connect(hp); hp.connect(hg); hg.connect(bus); nz.start(t + beat / 2);
+  }
+  const watch = setInterval(() => { if (gm !== game) bandStop(bus, watch); }, 250);
+  return {bus, watch};
+}
+function bandStop(bus, watch){ clearInterval(watch); try { bus.gain.setTargetAtTime(0, AC.currentTime, .08); setTimeout(() => bus.disconnect(), 600); } catch (e) {} }
 function guitarStart(){
   if (S.stringsBroken) { toast('Your guitar strings are broken. New strings cost $1.00 from Checking. Fix them inside My House.', 'warn'); return; }
   const lanes = [300, 480, 660], notes = [];
-  for (let i = 0; i < 26; i++) notes.push({lane: rnd(0, 2), t: 1.5 + i * .62 + (Math.random() < .3 ? .31 : 0), hit: false, miss: false});
+  for (let i = 0; i < 26; i++) notes.push({lane: rnd(0, 2), t: 1.5 + i * .62, m: SONG[i % SONG.length], hit: false, miss: false});
   gmOpen({title: '🎸 Park Concert', help: 'Tap a lane (or press 1, 2, 3) when its note reaches the line!',
     notes, hits: 0, misses: 0, crowd: 2, fx: [],
     step(dt){
@@ -11573,8 +11615,8 @@ function guitarStart(){
     },
     hit(lane){
       const n = this.notes.find(q => q.lane === lane && !q.hit && !q.miss && Math.abs(this.t - q.t) < .22);
-      if (n) { n.hit = true; this.hits++; if (this.hits % 3 === 0) this.crowd = Math.min(16, this.crowd + 1); this.fx.push({x: lanes[lane], t: Math.abs(this.t - n.t) < .09 ? 'Perfect!' : 'Great!', c: '#1f7a55', l: .7}); playSound('jar'); }
-      else this.fx.push({x: lanes[lane], t: 'Oops', c: '#d9381e', l: .5});
+      if (n) { n.hit = true; this.hits++; if (this.hits % 3 === 0) this.crowd = Math.min(16, this.crowd + 1); this.fx.push({x: lanes[lane], t: Math.abs(this.t - n.t) < .09 ? 'Perfect!' : 'Great!', c: '#1f7a55', l: .7}); pluck(n.m + 12, 0, .55); pluck(n.m, 0, .25); }
+      else { this.fx.push({x: lanes[lane], t: 'Oops', c: '#d9381e', l: .5}); pluck(40, 0, .2); }
     },
     tap(ev){ const [x] = gmXY(ev); const lane = lanes.findIndex(lx => Math.abs(x - lx) < 90); if (lane >= 0) this.hit(lane); },
     key(e){ const i = ['1', '2', '3'].indexOf(e.key); if (i >= 0) this.hit(i); },
@@ -11591,6 +11633,7 @@ function guitarStart(){
       }
       return [0, ''];
     }});
+  bandStart(gm, .62, 28);
 }
 function buyStrings(){
   if ((S.spending || 0) + .001 < 1) { toast('New strings cost $1.00 from your Checking Account. Do a job and pay out to Checking!', 'warn'); return; }
