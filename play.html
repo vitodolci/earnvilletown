@@ -242,7 +242,9 @@ body:not(.evvisit) .evhsbar{top:64px}
 .evinbox{background:#fff;border-radius:20px;width:min(980px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;display:flex;flex-direction:column}
 .evinhead{display:flex;justify-content:space-between;align-items:center;padding:10px 14px}
 .evinhead h2{margin:0;font-size:20px}
-.evinscene{height:min(42vh,360px);overflow:hidden;background:#e9eef4}
+.evinscene{flex:none;height:min(46vh,400px);}
+@media (max-width:699px){.evinscene:has(.evscene[viewBox='0 0 1280 520']){height:auto}.evinscene:has(.evscene[viewBox='0 0 1280 520']) svg{height:auto}}
+.evinscene{overflow:hidden;background:#e9eef4}
 .evinscene svg{width:100%;height:100%;display:block}
 .evinbody{padding:10px 14px 16px}
 .evbal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
@@ -251,8 +253,15 @@ body:not(.evvisit) .evhsbar{top:64px}
 .evmove label{display:flex;flex-direction:column;font-weight:700;font-size:13px;gap:4px}
 .evmove select,.evmove input{font:inherit;padding:8px;border:2px solid #dbe4ec;border-radius:10px;width:100%;box-sizing:border-box}
 .evshop{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
-.evitem{display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid #e3eaf1;background:#fff;border-radius:14px;padding:10px 6px;cursor:pointer;font:inherit;color:inherit}
-.evitem .e{font-size:34px}.evitem i{font-style:normal;font-weight:800;color:#b23f78}.evitem.poor{opacity:.55}
+.evitem{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:#fff;border-radius:18px;padding:12px 6px 10px;cursor:pointer;font:inherit;color:inherit;box-shadow:0 3px 0 #f0d6e2,0 6px 14px #b23f7818;transition:transform .15s}.evitem:active{transform:scale(.96)}
+.evitem .e{display:grid;place-items:center;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffe1ec)}
+.evitem i{background:#e5487f;color:#fff!important;border-radius:999px;padding:2px 10px;font-size:14px}.evitem.poor i{background:#9aa7b4}
+.evitem .e{font-size:34px}.evitem i{font-style:normal;font-weight:800;color:#b23f78}.evitem.poor{opacity:.6}
+.evtoy{cursor:pointer;transform-box:fill-box;transform-origin:center bottom;transition:transform .15s}.evtoy:hover{transform:scale(1.12)}.evtoy:active{transform:scale(.94)}
+@keyframes evflash{0%,100%{box-shadow:0 0 0 0 #f4b40000}30%{box-shadow:0 0 0 6px #f4b400}}.evflash{animation:evflash 1.2s ease 2}
+.evinbox[data-in=myhouse] .evinhead{background:linear-gradient(90deg,#ffe3c2,#ffd0dc)}.evinbox[data-in=shop] .evinhead{background:linear-gradient(90deg,#ffd6e6,#e3dcff)}.evinbox[data-in=bank] .evinhead{background:linear-gradient(90deg,#d9f1e2,#d6e7fb)}
+.evinbox[data-in=myhouse] .evinbody{background:#fffaf3}.evinbox[data-in=shop] .evinbody{background:#fff7fb}
+.evbal div{border-left:5px solid #dbe4ec}.evbal div:nth-child(1){border-color:#e5487f}.evbal div:nth-child(2){border-color:#2f6fd0}.evbal div:nth-child(3){border-color:#1f9a5a}
 .evnw{display:flex;justify-content:space-between;font-weight:800;background:#eef7f1;border-radius:12px;padding:8px 10px}
 .evh{margin:12px 0 6px}
 .evrides{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.evrides button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px;border-radius:16px;border:2px solid #e3dccf;background:#fff;font:600 16px Fredoka,Trebuchet MS,sans-serif;color:#1f3550;min-height:96px}.evrides button span{font-size:40px}.evrides button.on{border-color:#1f9a5a;background:#e8f7ee}
@@ -1561,7 +1570,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   <div class="evbody" id="evRideBody"></div></div>
 </div>
 <div id="evInDlg" class="evin" hidden role="dialog" aria-modal="true" aria-labelledby="evInTitle">
-  <div class="evinbox"><div class="evinhead"><h2 id="evInTitle">Inside</h2><button id="evInClose" class="x" type="button" aria-label="Go back outside">×</button></div>
+  <div class="evinbox" id="evInBox"><div class="evinhead"><h2 id="evInTitle">Inside</h2><button id="evInClose" class="x" type="button" aria-label="Go back outside">×</button></div>
   <div class="evinscene" id="evInScene"></div><div class="evinbody" id="evInBody"></div></div>
 </div>
 <div id="paySheet" class="paysheet" hidden role="dialog" aria-modal="true" aria-label="Pay out your job money">
@@ -10334,7 +10343,8 @@ function closeInside(){ inside = null; $('evInDlg').hidden = true; ui(); }
 function renderInside(){
   const n = inside; if (!n) return;
   $('evInTitle').textContent = {bank: '🏦 Inside the Bank', shop: '🛍️ Inside the Shopping Center', myhouse: '🏠 Inside My House'}[n];
-  $('evInScene').innerHTML = EV_SCENES[n];
+  $('evInScene').innerHTML = n === 'myhouse' ? houseScene() : n === 'shop' ? shopScene() : EV_SCENES[n];
+  $('evInBox') && $('evInBox').setAttribute('data-in', n);
   const bal = `<div class="evbal"><div><span>Checking</span><b style="color:var(--pink)">${fmt(S.spending, true)}</b></div><div><span>Savings</span><b style="color:var(--blue)">${fmt(S.savings, true)}</b></div><div><span>Investment Cash</span><b>${fmt(S.cash, true)}</b></div></div>`;
   let h = '';
   if (n === 'bank') {
@@ -10365,6 +10375,11 @@ function renderInside(){
   $('evInBody').querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { S.goal = S.goal === b.dataset.goal ? null : b.dataset.goal; save(); ui(); renderInside(); });
   if ($('evThBuild')) $('evThBuild').onclick = () => openThBuilder();
   $('evInBody').querySelectorAll('[data-small]').forEach(b => b.onclick = () => smallGo(b.dataset.small));
+  $('evInScene').querySelectorAll('[data-hplay]').forEach(b => b.addEventListener('click', () => itemAct(b.dataset.hplay)));
+  $('evInScene').querySelectorAll('[data-sgo]').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.sgo, el = $('evInBody').querySelector(`[data-buy="${id}"]`) || ($('evInBody').querySelector(`[data-bigbuy="${id}"], [data-goal="${id}"]`) || {closest: () => null}).closest('.evbigrow') || $('evInBody').querySelector(`[data-bigrow="${id}"]`);
+    if (!el) return; el.scrollIntoView({block: 'center', behavior: 'smooth'}); el.classList.remove('evflash'); void el.offsetWidth; el.classList.add('evflash');
+  }));
   $('evInBody').querySelectorAll('[data-fun]').forEach(b => b.onclick = () => {
     const f = b.dataset.fun;
     if (f === 'ride') { closeInside(); openRides(); }
@@ -10779,7 +10794,7 @@ function bigShelf(){
   return `<h4 class="evh">🔒 Save up for it · Savings only</h4><p class="evnote">Big things can only be bought with your Savings Account. Pick one as your goal!</p>
     <div class="evbig">${BIG.map(it => {
       const have = own.includes(it.id), sv = S.savings || 0, pct = Math.min(100, sv / it.p * 100);
-      return `<div class="evbigrow${S.goal === it.id ? ' goal' : ''}"><span class="e">${it.e}</span><div class="t"><b>${it.n}</b> <i>${fmt(it.p)}</i>
+      return `<div class="evbigrow${S.goal === it.id ? ' goal' : ''}" data-bigrow="${it.id}"><span class="e">${it.e}</span><div class="t"><b>${it.n}</b> <i>${fmt(it.p)}</i>
         ${have ? '<small>✓ You own it! It\'s in your room.</small>' : `<div class="bar evblue"><span style="width:${pct}%"></span></div><small>${sv + .001 >= it.p ? '🎉 You saved enough!' : `${fmt(it.p - sv, true)} to go`}</small>`}</div>
         <span>${have ? '' : sv + .001 >= it.p ? `<button class="evgo evbluebtn" type="button" data-bigbuy="${it.id}">Buy with Savings</button>` : `<button class="evsec" type="button" data-goal="${it.id}">${S.goal === it.id ? '⭐ My goal' : 'Make it my goal'}</button>`}</span></div>`;
     }).join('')}</div>`;
@@ -12155,6 +12170,80 @@ function dinerStart(){
     },
     result(){ const pay = r2(this.served + this.tips * .25); return [pay, `You served ${this.served} dish${this.served === 1 ? '' : 'es'}${this.tips ? ` and got ${this.tips} tip${this.tips === 1 ? '' : 's'}` : ''}${this.lost ? `. ${this.lost} customer${this.lost === 1 ? '' : 's'} left hungry` : ''}.`]; }};
   gmOpen(g);
+}
+
+
+/* ---------- Nicer rooms: your stuff sits in your room, and the store has real shelves ---------- */
+const HOUSE_SPOTS = {
+  bike: [190, 455, 92], scooter: [330, 470, 70], skate: [520, 492, 58], kart: [700, 488, 74], robot: [930, 470, 66],
+  game: [905, 352, 44], guitar: [792, 380, 88], scope: [372, 330, 70], treehouse: null,
+  bear: [1105, 300, 52], book: [470, 168, 40], puzzle: [530, 168, 38], yoyo: [590, 168, 36], stickers: [645, 168, 36], paint: [705, 168, 40],
+  car: [610, 490, 40], ball: [455, 488, 44], kite: [1185, 120, 64], snack: [292, 340, 34]};
+function itemAct(id){
+  if (['bike', 'scooter', 'skate'].includes(id)) { closeInside(); openRides(); return; }
+  if (id === 'game') return funStart('game', 'Coin Catcher', '🎮', arcadeStart);
+  if (id === 'scope') return funStart('scope', 'Star Gazing', '🔭', scopeStart);
+  if (id === 'guitar') { if (S.stringsBroken) buyStrings(); else funStart('guitar', 'Park Concert', '🎸', guitarStart); return; }
+  if (id === 'kart') { if ((S.spending || 0) + .001 < .5) { toast('Gas for the go-kart costs 50¢ from your Checking Account. Do a job and pay out to Checking first!', 'warn'); return; } return funStart('kart', 'Go-Kart Race', '🏎️', kartStart); }
+  if (id === 'robot') { closeInside(); robotJob(); return; }
+  if (id === 'treehouse') { openThBuilder(); return; }
+  smallGo(id);
+}
+function houseScene(){
+  const own = new Set(S.owned || []), night = DARK > .2;
+  const em = (id, x, y, s, extra = '') => `<text class="evtoy" data-hplay="${id}" x="${x}" y="${y}" font-size="${s}" text-anchor="middle" ${extra}>${[...SHOP, ...BIG].find(i => i.id === id).e}</text>`;
+  let toys = '';
+  for (const [id, pos] of Object.entries(HOUSE_SPOTS)) if (pos && own.has(id)) toys += em(id, pos[0], pos[1], pos[2]);
+  const art = (S.paintings || []).slice(-4).map((src, i) => `<g transform="translate(${300 + i * 0},0)"></g><rect x="${852 + (i % 2) * 104}" y="${46 + Math.floor(i / 2) * 70}" width="94" height="60" rx="4" fill="#c98b4f"/><image href="${src}" x="${857 + (i % 2) * 104}" y="${51 + Math.floor(i / 2) * 70}" width="84" height="50" preserveAspectRatio="xMidYMid slice"/>`).join('');
+  const tree = own.has('treehouse') ? `<g data-hplay="treehouse" class="evtoy"><rect x="212" y="150" width="10" height="70" fill="#7a5233"/><circle cx="217" cy="140" r="34" fill="#3f9a52"/><rect x="196" y="128" width="42" height="26" fill="#c98b4f"/><polygon points="192,128 217,108 242,128" fill="#d9381e"/></g>` : `<circle cx="230" cy="190" r="28" fill="#3f9a52"/><rect x="226" y="200" width="8" height="40" fill="#7a5233"/>`;
+  const sky = night ? ['#1b2a55', '#3a4f8f'] : ['#8fd0ff', '#d8f0ff'];
+  return `<svg class="evscene" viewBox="0 0 1280 520" preserveAspectRatio="xMidYMid ${innerWidth < 700 ? 'meet' : 'slice'}">
+  <defs><linearGradient id="hsSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
+  <pattern id="hsPaper" width="44" height="44" patternUnits="userSpaceOnUse"><rect width="44" height="44" fill="#fde7c8"/><circle cx="11" cy="11" r="3" fill="#f7cf9c"/><circle cx="33" cy="33" r="3" fill="#f9d9ae"/></pattern>
+  <pattern id="hsWood" width="160" height="34" patternUnits="userSpaceOnUse"><rect width="160" height="34" fill="#d9a66b"/><rect y="32" width="160" height="2" fill="#bf8a51"/><rect x="${80}" width="2" height="34" fill="#c9965d"/></pattern></defs>
+  <rect width="1280" height="400" fill="url(#hsPaper)"/><rect y="380" width="1280" height="20" fill="#f1c48f"/>
+  <rect y="400" width="1280" height="120" fill="url(#hsWood)"/>
+  <ellipse cx="600" cy="478" rx="290" ry="40" fill="#e5487f" opacity=".85"/><ellipse cx="600" cy="478" rx="240" ry="30" fill="#f4b400" opacity=".7"/><ellipse cx="600" cy="478" rx="180" ry="20" fill="#2f8fd8" opacity=".55"/>
+  <rect x="70" y="60" width="300" height="220" rx="12" fill="#fff"/><rect x="84" y="74" width="272" height="192" rx="6" fill="url(#hsSky)"/>
+  ${night ? '<circle cx="300" cy="115" r="22" fill="#fff6c8"/><circle cx="140" cy="100" r="2" fill="#fff"/><circle cx="190" cy="130" r="2" fill="#fff"/><circle cx="250" cy="95" r="2" fill="#fff"/>' : '<circle cx="300" cy="115" r="26" fill="#ffd34d"/><ellipse cx="160" cy="110" rx="34" ry="14" fill="#fff"/>'}
+  <rect x="84" y="226" width="272" height="40" fill="#7cc864"/>${tree}
+  <rect x="216" y="74" width="8" height="192" fill="#fff"/><rect x="84" y="166" width="272" height="8" fill="#fff"/>
+  <path d="M60 52 h320 v26 q-40 40 -80 0 q-40 40 -80 0 q-40 40 -80 0 q-40 40 -80 0 z" fill="#e5487f"/>
+  <rect x="420" y="180" width="330" height="14" rx="4" fill="#a86d36"/><rect x="440" y="194" width="10" height="24" fill="#8a5a33"/><rect x="720" y="194" width="10" height="24" fill="#8a5a33"/>
+  <rect x="840" y="36" width="230" height="150" rx="10" fill="#ffffff66"/>${art || '<text x="955" y="120" font-size="20" text-anchor="middle" fill="#b58a5a" font-family="Fredoka, sans-serif">🖼️ Your paintings go here</text>'}
+  <rect x="820" y="360" width="170" height="40" rx="6" fill="#8a5a33"/><rect x="835" y="270" width="140" height="86" rx="8" fill="#1f3550"/><rect x="845" y="280" width="120" height="66" rx="4" fill="${own.has('game') ? '#5b3fb8' : '#2e4a6b'}"/>
+  <rect x="1010" y="300" width="250" height="110" rx="14" fill="#2f8fd8"/><rect x="1010" y="280" width="250" height="40" rx="14" fill="#ffffff"/><rect x="1180" y="230" width="80" height="180" rx="10" fill="#8a5a33"/><rect x="1030" y="320" width="210" height="80" rx="10" fill="#7cc4ff"/>
+  <rect x="250" y="350" width="110" height="12" rx="4" fill="#a86d36"/><rect x="262" y="362" width="8" height="40" fill="#8a5a33"/><rect x="340" y="362" width="8" height="40" fill="#8a5a33"/>
+  <ellipse cx="300" cy="346" rx="14" ry="6" fill="#ffb3c9"/><text x="300" y="342" font-size="26" text-anchor="middle">🐷</text>
+  ${toys}
+  ${own.size ? '<g><rect x="490" y="14" width="300" height="38" rx="19" fill="#1f3550" opacity=".85"/><text x="640" y="40" font-size="20" text-anchor="middle" fill="#fff" font-family="Fredoka, sans-serif" font-weight="700">👆 Tap your stuff to play!</text></g>' : '<g><rect x="460" y="14" width="360" height="38" rx="19" fill="#1f3550" opacity=".85"/><text x="640" y="40" font-size="20" text-anchor="middle" fill="#fff" font-family="Fredoka, sans-serif" font-weight="700">🛍️ Buy things at the Shopping Center!</text></g>'}
+  </svg>`;
+}
+function shopScene(){
+  const sv = S.savings || 0, ck = S.spending || 0;
+  const shelf = (row, items, y) => items.map((it, i) => { const x = 120 + i * 112 + row * 0; const can = ck + .001 >= it.p;
+    return `<g class="evtoy" data-sgo="${it.id}"><text x="${x}" y="${y}" font-size="46" text-anchor="middle"${can ? '' : ' opacity=".55"'}>${it.e}</text><rect x="${x - 28}" y="${y + 8}" width="56" height="22" rx="11" fill="${can ? '#e5487f' : '#9aa7b4'}"/><text x="${x}" y="${y + 24}" font-size="15" text-anchor="middle" fill="#fff" font-family="Fredoka, sans-serif" font-weight="700">${fmt(it.p)}</text></g>`; }).join('');
+  const big = BIG.map((it, i) => { const x = 820 + (i % 3) * 150, y = 152 + Math.floor(i / 3) * 96, own = (S.owned || []).includes(it.id), pct = Math.min(1, sv / it.p);
+    return `<g class="evtoy" data-sgo="${it.id}"><ellipse cx="${x}" cy="${y + 26}" rx="52" ry="12" fill="#ffffff"/><ellipse cx="${x}" cy="${y + 24}" rx="44" ry="9" fill="${own ? '#bfe6c9' : '#e9e2f7'}"/><text x="${x}" y="${y + 18}" font-size="46" text-anchor="middle">${it.e}</text>
+      <rect x="${x - 44}" y="${y + 38}" width="88" height="8" rx="4" fill="#ffffff88"/><rect x="${x - 44}" y="${y + 38}" width="${own ? 88 : 88 * pct}" height="8" rx="4" fill="${own ? '#1f9a5a' : '#2f6fd0'}"/>
+      <text x="${x}" y="${y + 66 - 6}" font-size="15" text-anchor="middle" fill="#fff" font-family="Fredoka, sans-serif" font-weight="700">${own ? '✓ Yours!' : fmt(it.p)}</text></g>`; }).join('');
+  return `<svg class="evscene" viewBox="0 0 1280 520" preserveAspectRatio="xMidYMid ${innerWidth < 700 ? 'meet' : 'slice'}">
+  <defs><pattern id="spTile" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="#f3f6f9"/><rect width="40" height="40" fill="#e6ecf2"/><rect x="40" y="40" width="40" height="40" fill="#e6ecf2"/></pattern>
+  <linearGradient id="spShow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b3fb8"/><stop offset="1" stop-color="#2f6fd0"/></linearGradient></defs>
+  <rect width="1280" height="520" fill="#fff4f8"/><rect y="440" width="1280" height="80" fill="url(#spTile)"/>
+  <path d="M0 0 h1280 v40 q-40 30 -80 0 q-40 30 -80 0 q-40 30 -80 0 q-40 30 -80 0 q-40 30 -80 0 q-40 30 -80 0 q-40 30 -80 0 q-40 30 -80 0 q-40 30 -80 0 q-40 30 -80 0 q-40 30 -80 0 q-40 30 -80 0 q-40 30 -80 0 q-40 30 -80 0 q-40 30 -80 0 q-40 30 -80 0 z" fill="#e5487f"/>
+  <path d="M80 0 v40 q40 30 80 0 v-40 z M240 0 v40 q40 30 80 0 v-40 z M400 0 v40 q40 30 80 0 v-40 z M560 0 v40 q40 30 80 0 v-40 z M720 0 v40 q40 30 80 0 v-40 z M880 0 v40 q40 30 80 0 v-40 z M1040 0 v40 q40 30 80 0 v-40 z M1200 0 v40 q40 30 80 0 v-40 z" fill="#fff"/>
+  <rect x="60" y="86" width="620" height="330" rx="18" fill="#fde7c8"/>
+  <text x="370" y="122" font-size="24" text-anchor="middle" fill="#b23f78" font-family="Fredoka, sans-serif" font-weight="700">🛍️ Everyday stuff · pay with Checking</text>
+  <rect x="80" y="214" width="580" height="14" rx="5" fill="#c98b4f"/><rect x="80" y="344" width="580" height="14" rx="5" fill="#c98b4f"/>
+  ${shelf(0, SHOP.slice(0, 5), 196)}${shelf(1, SHOP.slice(5, 10), 326)}
+  <rect x="710" y="86" width="520" height="350" rx="18" fill="url(#spShow)"/>
+  <text x="970" y="124" font-size="24" text-anchor="middle" fill="#fff" font-family="Fredoka, sans-serif" font-weight="700">⭐ Save-up showroom · pay with Savings</text>
+  ${big}
+  <rect x="140" y="440" width="200" height="60" rx="10" fill="#8a5a33"/><rect x="150" y="420" width="70" height="30" rx="6" fill="#1f3550"/><text x="185" y="442" font-size="16" text-anchor="middle" fill="#7ee081" font-family="monospace">$${ck.toFixed(2)}</text>
+  <text x="290" y="436" font-size="54" text-anchor="middle">🧑‍💼</text>
+  <g><rect x="470" y="460" width="340" height="40" rx="20" fill="#1f3550" opacity=".85"/><text x="640" y="487" font-size="19" text-anchor="middle" fill="#fff" font-family="Fredoka, sans-serif" font-weight="700">👆 Tap something to see it</text></g>
+  </svg>`;
 }
 
 function start(data){
