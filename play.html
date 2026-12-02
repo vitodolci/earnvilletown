@@ -9963,7 +9963,7 @@ function lgDraw(){
   // worker
   const me = lg.me;
   if (me.busyKind === 'pour' && me.cup) me.cup.fill = Math.max(0, Math.min(1, 1 - me.busy / .9));
-  const top = lgPerson(c, me.x, me.y, me.look, {walking: me.walking, phase: me.phase, hold: me.cup, s: 1.12, cap: S.stand.color});
+  const top = lgPerson(c, me.x, me.y, me.look, {walking: me.walking, phase: me.phase, hold: me.cup, s: 1.12});
   if (me.busy > 0) { c.fillStyle = '#ffffffcc'; lgRound(c, me.x - 24, top - 16, 48, 8, 4); c.fill(); c.fillStyle = '#1f7a55'; const f = me.busyKind === 'pour' ? 1 - me.busy / .9 : 1 - me.busy / .35; lgRound(c, me.x - 24, top - 16, 48 * Math.max(0, f), 8, 4); c.fill(); }
   if (me.sayT > 0) lgBubbleText(c, me.x, top - 14, me.say);
   if (lg.paused) { c.fillStyle = '#0003'; c.fillRect(0, 0, W, H); }
@@ -10399,7 +10399,7 @@ function parkDraw(c){
   all.sort((a, b) => a.y - b.y).forEach(o => o.d());
 }
 function parkMe(c){
-  const me = gm.me, top = lgPerson(c, me.x, me.y, me.look, {walking: me.walking, phase: me.phase, s: 1.25, cap: '#1f7a55'});
+  const me = gm.me, top = lgPerson(c, me.x, me.y, me.look, {walking: me.walking, phase: me.phase, s: 1.25});
   me.held.forEach((it, i) => { c.fillStyle = '#000'; c.font = '24px sans-serif'; c.textAlign = 'center'; c.fillText(it.e, me.x - 22 + i * 22, top - 8); });
   if (me.held.length >= 3) { c.fillStyle = '#1f3550'; c.font = 'bold 12px sans-serif'; c.fillText('FULL', me.x, top - 34); }
 }
@@ -11974,7 +11974,16 @@ function arcadeStart(){
       c.font = '34px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#000';
       for (const it of this.items) c.fillText(it.k === 'coin' ? '🪙' : it.k === 'gem' ? '💎' : '🪨', it.x, it.y);
       const sx = this.shake > 0 ? Math.sin(this.t * 80) * 6 : 0;
+      { const L = myLook(), hx = this.x + sx;   // you, holding the basket
+        c.strokeStyle = L.skin; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(hx - 20, 586); c.lineTo(hx - 46, 532); c.moveTo(hx + 20, 586); c.lineTo(hx + 46, 532); c.stroke();
+        c.fillStyle = L.shirt; lgRound(c, hx - 26, 572, 52, 40, 14); c.fill(); }
       c.fillStyle = '#c98b4f'; lgRound(c, this.x - 60 + sx, 520, 120, 40, 12); c.fill(); c.fillStyle = '#a86d36'; c.fillRect(this.x - 60 + sx, 520, 120, 8);
+      { const L = myLook(), hx = this.x + sx, hy = 570;
+        if (L.long) { c.fillStyle = L.hair; lgRound(c, hx - 21, hy - 18, 42, 40, 14); c.fill(); }
+        c.fillStyle = L.skin; c.beginPath(); c.arc(hx, hy, 18, 0, 7); c.fill();
+        c.fillStyle = L.hair; c.beginPath(); c.arc(hx, hy - 3, 19, Math.PI, 0); c.fill();
+        c.fillStyle = '#1f3550'; c.beginPath(); c.arc(hx - 6, hy + 2, 2.4, 0, 7); c.arc(hx + 6, hy + 2, 2.4, 0, 7); c.fill();
+        drawHat(c, hx, hy, 18, L); }
       c.fillStyle = '#fff'; c.font = 'bold 30px Fredoka, sans-serif'; c.fillText(this.score, 480, 50); if (this.streak >= 3) { c.font = 'bold 20px Fredoka, sans-serif'; c.fillStyle = '#ffd23f'; c.fillText('🔥 ' + this.streak + ' in a row', 480, 80); }
     },
     tap(ev){ this.x = Math.max(60, Math.min(900, gmXY(ev)[0])); },
@@ -12103,7 +12112,7 @@ function guitarStart(){
       const col = ['#e5487f', '#f4b400', '#2f8fd8'];
       for (const n of this.notes) { if (n.hit || n.miss) continue; const y = 400 - (n.t - this.t) * 260; if (y < 40 || y > 440) continue; c.fillStyle = col[n.lane]; c.beginPath(); c.arc(lanes[n.lane], y, 22, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = '18px sans-serif'; c.fillText('♪', lanes[n.lane], y + 6); }
       for (const f of this.fx) { c.globalAlpha = Math.min(1, f.l * 2); c.fillStyle = f.c; c.font = 'bold 22px Fredoka, sans-serif'; c.fillText(f.t, f.x, 380 - (1 - f.l) * 40); c.globalAlpha = 1; }
-      c.font = '44px sans-serif'; c.fillStyle = '#000'; c.fillText('🧑‍🎤🎸', 480, 520);
+      { const L = myLook(), bop = Math.abs(Math.sin((this.t || 0) * 6)) * 3; lgPerson(c, 480, 590 - bop, L, {s: .8, mood: 'ok'}); c.font = '46px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#000'; c.fillText('🎸', 490, 556 - bop); }
     },
     hit(lane){
       const n = this.notes.find(q => q.lane === lane && !q.hit && !q.miss && Math.abs(this.t - q.t) < .22);
@@ -12213,8 +12222,12 @@ function kartStart(){
       // kart
       c.save(); c.translate(this.kx, this.ky); c.rotate(this.ka);
       c.fillStyle = '#2b2b2b'; for (const [wx, wy] of [[-13, -12], [7, -12], [-13, 8], [7, 8]]) c.fillRect(wx, wy, 8, 4);
-      c.fillStyle = '#e5487f'; lgRound(c, -15, -9, 30, 18, 6); c.fill(); c.fillStyle = '#f4b400'; c.fillRect(10, -7, 5, 14);
-      c.fillStyle = '#1f3550'; c.beginPath(); c.arc(-3, 0, 6, 0, 7); c.fill(); c.fillStyle = '#fff'; c.fillRect(-2, -2, 5, 4);
+      { const L = myLook();   // your kid drives: kart in your shirt color, your hair and hat on top
+        c.fillStyle = L.shirt; lgRound(c, -15, -9, 30, 18, 6); c.fill(); c.fillStyle = '#f4b400'; c.fillRect(10, -7, 5, 14);
+        c.fillStyle = L.skin; c.beginPath(); c.arc(-1, 0, 6, 0, 7); c.fill();
+        c.fillStyle = (hatStyle(L) && L.cap) || L.hair; c.beginPath(); c.arc(-3, 0, 6, Math.PI * .5, Math.PI * 1.5); c.fill();
+        if (L.long) { c.fillStyle = L.hair; c.fillRect(-11, -4, 6, 8); }
+        c.fillStyle = L.shirt; c.fillRect(-6, -8, 6, 3); c.fillRect(-6, 5, 6, 3); }
       c.restore();
       if (this.onGrass && this.count <= 0 && !this.done) { c.fillStyle = '#1f3550'; c.font = 'bold 18px Fredoka, sans-serif'; c.fillText('🌱 Grass slows you down!', this.kx, this.ky - 26); }
       // buttons
@@ -12358,6 +12371,7 @@ function kickStart(){
       c.font = '90px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#000'; c.fillText('🧤', this.gx, 260);
       c.fillStyle = '#1f3550'; c.fillRect(this.gx - 22, 200, 44, 70);
       c.fillStyle = '#e3a982'; c.beginPath(); c.arc(this.gx, 186, 16, 0, 7); c.fill();
+      { const b0 = this.ball, kick = b0 && b0.k < .25; lgPerson(c, kick ? 440 : 410, 596, myLook(), {s: 1.25, walking: !!kick, phase: kick ? 1.2 : 0, mood: 'ok'}); }
       const b = this.ball, bx = b ? 480 + (b.tx - 480) * Math.min(1, b.k) : 480, by = b ? 520 + (b.ty - 520) * Math.min(1, b.k) : 520, r = b ? 28 - 12 * Math.min(1, b.k) : 28;
       c.font = `${r * 2}px sans-serif`; c.fillText('⚽', bx, by + r * .7);
       if (this.msgT > 0) { c.font = 'bold 44px Fredoka, sans-serif'; c.fillStyle = '#fff'; c.strokeStyle = '#1f3550'; c.lineWidth = 6; c.strokeText(this.msg, 480, 380); c.fillText(this.msg, 480, 380); }
@@ -12806,7 +12820,7 @@ function pizzaStart(){
           c.font = '30px sans-serif'; c.fillStyle = '#000'; c.fillText('🍕', s.x - bw / 2 + 26, 418); cu.tops.forEach((id, i) => c.fillText(PZ_TOP.find(q => q.id === id).e, s.x - bw / 2 + 66 + i * 40, 418));
           c.fillStyle = '#0002'; c.fillRect(s.x - 45, 440, 90, 7); c.fillStyle = cu.pat > .5 ? '#1f9a5a' : cu.pat > .25 ? '#f4b400' : '#d9381e'; c.fillRect(s.x - 45, 440, 90 * Math.max(0, cu.pat), 7); }
       }
-      const me = this.me; lgPerson(c, me.x, me.y, me.look, {walking: me.walking, phase: me.phase, s: 1.1, cap: '#ffffff'});
+      const me = this.me; lgPerson(c, me.x, me.y, me.look, {walking: me.walking, phase: me.phase, s: 1.1});
       if (me.pz) { c.fillStyle = '#c98b4f'; c.fillRect(me.x + 18, me.y - 58, 50, 6); drawPz(c, me.x + 44, me.y - 70, 22, me.pz); }
     },
     tap(ev){
@@ -12902,7 +12916,7 @@ function dinerStart(){
         c.fillStyle = '#fff'; c.beginPath(); c.ellipse(t.x, t.y - 24, 40, 12, 0, 0, 7); c.fill();
         if (cu && cu.got) { c.font = '26px sans-serif'; c.fillStyle = '#000'; cu.got.forEach((w, i) => c.fillText(DN_FOOD.find(f => f.id === w).e, t.x - 14 + i * 28, t.y - 22)); }
       }
-      const me = this.me; lgPerson(c, me.x, me.y, me.look, {walking: me.walking, phase: me.phase, s: 1.15, cap: '#c0392b'});
+      const me = this.me; lgPerson(c, me.x, me.y, me.look, {walking: me.walking, phase: me.phase, s: 1.15});
       c.fillStyle = '#ffffff'; lgRound(c, me.x + 14, me.y - 104, 70, 12, 6); c.fill();
       c.font = '30px sans-serif'; c.fillStyle = '#000'; me.hands.forEach((h, i) => c.fillText(DN_FOOD.find(f => f.id === h).e, me.x + 32 + i * 30, me.y - 106));
     },
