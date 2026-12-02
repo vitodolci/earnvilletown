@@ -354,7 +354,8 @@ body:not(.evvisit) .evhsbar{top:64px}
 .mtab.on{background:var(--c);color:#fff}
 .mstore{background:var(--g);border-radius:18px;padding:12px;border:3px solid var(--c)}
 .mhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.mhead b{font-family:var(--display);font-size:22px;color:var(--d);margin-right:auto}
-.mstore .shop2{grid-template-columns:1fr 1fr;align-items:stretch}.mstore .shop2 section{min-height:300px}.mstore .sgrid{grid-template-columns:repeat(4,1fr)}.mempty{color:#7a8a99;font-weight:700;font-size:14px;text-align:center;padding:40px 10px;margin:0}
+.mstore .shop2{grid-template-columns:1fr 1fr;align-items:stretch}.mstore .shop2 section{min-height:300px}.mstore .sgrid{grid-template-columns:repeat(4,1fr)}.acard{display:inline-flex;flex-direction:column;border-radius:12px;overflow:hidden;box-shadow:0 3px 10px #0002;background:#fff;min-width:110px;text-align:center}.acard small{display:block;background:var(--ac);color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px}.acard b{display:block;font-size:20px;color:#1f3550;padding:2px 10px 4px}
+.mempty{color:#7a8a99;font-weight:700;font-size:14px;text-align:center;padding:40px 10px;margin:0}
 @media (max-width:760px){.mstore .shop2{grid-template-columns:1fr}.mstore .shop2 section{min-height:250px}.mstore .sgrid{grid-template-columns:repeat(3,1fr)}}
 .mbar{display:block;width:84%;height:6px;border-radius:3px;background:#dfe6ee;overflow:hidden;margin:3px auto 0}.mbar span{display:block;height:100%;background:#2f7fd1;border-radius:3px}
 @media (max-width:760px){.mtabs{grid-template-columns:1fr 1fr}.mtab{font-size:13px}}
@@ -7128,7 +7129,7 @@ function openBigBuy(kind){
     sec.innerHTML = `<h3><span class="pr">${fmt(CUSTOM_P, true)}</span>🎨 Custom Home<small>${kind === 'flip' ? 'a family buys it for ' + fmt(flipSell(CUSTOM_P), true) : 'earns ' + fmt(r2(RENT * CUSTOM_P / HOME_PRICE), true) + ' a month'} · you design 7 parts</small>${off ? `<span class="bbneed">Need ${fmt(r2(CUSTOM_P - left), true)} more</span>` : ''}</h3>
       <button type="button" class="chgo" ${off ? 'disabled' : ''}>🎨 Design my home</button>`;
     sec.querySelector('.chgo').onclick = () => { $('bigBuyDlg').hidden = true; openCustomHome(kind); };
-    body.insertBefore(sec, body.firstChild);
+    body.appendChild(sec);   // the priciest one goes last
   }
   $('bigBuyDlg').hidden = false; $('bigBuyDlg').querySelector('.sheet').scrollTop = 0;
 }
@@ -11746,11 +11747,11 @@ function shopAppHTML(){
   return `<div class="mall">${mallScene()}
     <div class="mtabs">${tabs}</div>
     <div class="mstore" style="--c:${m.col};--d:${m.dark};--g:${m.glass}">
-      <div class="mhead"><b>${m.e} ${m.n}</b><span class="spill pink">💳 Checking ${fmt(ck, true)}</span><span class="spill blue">🐷 Savings ${fmt(sv, true)}</span></div>
+      <div class="mhead"><b>${m.e} ${m.n}</b></div>
       ${goalLine}
       <div class="shop2">
-      <section><h4 class="shrow"><span>🛒 Buy now · Checking</span></h4>${small.length ? `<div class="sgrid">${smallCards}</div>` : '<p class="mempty">Nothing to buy now here. Everything in this store is a Save Up item!</p>'}</section>
-      <section id="evSaveRow"><h4 class="shrow"><span>⭐ Save up · Savings</span></h4>${big.length ? `<div class="sgrid">${bigCards}</div>` : '<p class="mempty">No Save Up items here. Visit 🌟 Big Dreams or ⚽ Sports & Wheels!</p>'}</section>
+      <section><h4 class="shrow"><span>🛒 Buy now</span><span class="acard" style="--ac:#e5487f"><small>Checking</small><b>${fmt(ck, true)}</b></span></h4>${small.length ? `<div class="sgrid">${smallCards}</div>` : '<p class="mempty">Nothing to buy now here. Everything in this store is a Save Up item!</p>'}</section>
+      <section id="evSaveRow"><h4 class="shrow"><span>⭐ Save up</span><span class="acard" style="--ac:#2f6fd0"><small>Savings</small><b>${fmt(sv, true)}</b></span></h4>${big.length ? `<div class="sgrid">${bigCards}</div>` : '<p class="mempty">No Save Up items here. Visit 🌟 Big Dreams or ⚽ Sports & Wheels!</p>'}</section>
       </div>
     </div></div>`;
 }
