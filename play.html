@@ -11214,7 +11214,7 @@ async function hsCheckFound(){
 }
 $('hsTab').onclick = () => { const h = hidesHere()[0]; if (h) startSeek(h); };
 /* 🪀 Yo-yo challenges: send your score to one of your towns or a friend's town. They see a 🪀 tab, play it, and send back their score and a message. */
-const CHAL_MSGS = ['🏆 I beat you!', '😅 So close!', '🔁 Rematch?', '👏 Good game!'];
+const CHAL_MSGS = ['🎉 That was fun!', '🌟 Great score!', '🔁 Let\'s play again!', '👏 Good game!'];
 const CHAL_NOYO = ['😅 I don\'t have a yo-yo yet!', '🛍️ Saving up for one!', '🔁 Ask me later!', '👏 Nice score!'];
 const CHAL_T0 = 2e6;   // tries = CHAL_T0 + their score × 10 + message number (1-4)
 let yoyoChal = null;
@@ -11245,7 +11245,7 @@ function chalReply(c, score, m){
 function chalResult(c, score){
   const won = score > c.x;
   if (won) { burst(); playSound('stars'); }
-  $('evJobBody').innerHTML = `<div class="evdone"><div class="big">${won ? '🏆' : '🪀'}</div><h3>${won ? `You beat ${esc(c.fromName)}!` : `${esc(c.fromName)} wins this time!`}</h3>
+  $('evJobBody').innerHTML = `<div class="evdone"><div class="big">${won ? '🏆' : '🪀'}</div><h3>${won ? `New high score! Great job!` : `Nice try! ${esc(c.fromName)} keeps the high score.`}</h3>
     <p>You did <b>${score}</b> tricks. They did <b>${c.x}</b>.</p><p>Send your score back with a message:</p>
     <div class="hsmsgs">${CHAL_MSGS.map((m, i) => `<button type="button" data-cm="${i + 1}">${m}</button>`).join('')}</div>
     <div class="evbtns"><button class="evsec" type="button" id="chalNoMsg">Send score only</button></div></div>`;
@@ -11293,7 +11293,7 @@ async function chalCheck(){
       if (!$('hsPopDlg').hidden || !$('evJobDlg').hidden) return;
       const r = v.tries - CHAL_T0, sc = Math.floor(r / 10), m = r % 10, noyo = m >= 5, msg = noyo ? CHAL_NOYO[m - 5] : m ? CHAL_MSGS[m - 1] : null, beat = sc > o.score;
       o.seen = 1; save();
-      hsPop(`<div class="hsbig">${noyo ? '🪀' : beat ? '😮' : '🏆'}</div><h2>${esc(o.townName)} ${noyo ? 'got your challenge!' : 'played your challenge!'}</h2><p>${noyo ? `They don't have a yo-yo yet, so they couldn't play.` : `They did <b>${sc}</b> yo-yo tricks. You did <b>${o.score}</b>. ${beat ? 'They beat you! Want a rematch?' : 'You still win! 🎉'}`}</p>${msg ? `<div class="hsgot">💬 They said: <b>${esc(msg)}</b></div>` : ''}
+      hsPop(`<div class="hsbig">${noyo ? '🪀' : beat ? '😮' : '🏆'}</div><h2>${esc(o.townName)} ${noyo ? 'got your challenge!' : 'played your challenge!'}</h2><p>${noyo ? `They don't have a yo-yo yet, so they couldn't play.` : `They did <b>${sc}</b> yo-yo tricks. You did <b>${o.score}</b>. ${beat ? 'Wow, great job to them! Want to play again?' : 'You kept the high score! 🎉'}`}</p>${msg ? `<div class="hsgot">💬 They said: <b>${esc(msg)}</b></div>` : ''}
         <div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; });
       playSound('stars'); return;
     } catch (e) { console.warn('chal check', e); }
