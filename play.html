@@ -8,14 +8,17 @@
 .bbx .bn{font-size:14px;color:#1f3550}.bbx .bph{font-size:30px;line-height:1.15;filter:drop-shadow(0 3px 0 #0002)}
 .bbx .bam{font-size:12px;color:#4a5a6a}.bbx .bam b{font-size:14px;color:#1f7a55}.bbx .bam.zero b{color:#8a96a3}
 .bbx-church{background:#f5eefb}.bbx-church .bt{background:#7a4fa3}.bbx-tax{background:#eef1f5}.bbx-tax .bt{background:#5a6b80}
-.evdone,button.x.evdone,button.thx.evdone{width:auto!important;height:auto!important;min-width:0!important;min-height:36px;padding:7px 16px!important;border:0!important;border-radius:999px!important;background:#2f6fd0!important;color:#fff!important;font-family:Fredoka,Nunito,sans-serif!important;font-weight:700!important;font-size:15px!important;line-height:1.2!important;white-space:nowrap;cursor:pointer;box-shadow:0 3px 0 #1f4f9a;flex:none}
-.evdone:active{transform:translateY(2px);box-shadow:0 1px 0 #1f4f9a}
+.evdonebtn,button.x.evdonebtn,button.thx.evdonebtn{width:auto!important;height:auto!important;min-width:0!important;min-height:36px;padding:7px 16px!important;border:0!important;border-radius:999px!important;background:#2f6fd0!important;color:#fff!important;font-family:Fredoka,Nunito,sans-serif!important;font-weight:700!important;font-size:15px!important;line-height:1.2!important;white-space:nowrap;cursor:pointer;box-shadow:0 3px 0 #1f4f9a;flex:none}
+.evdonebtn:active{transform:translateY(2px);box-shadow:0 1px 0 #1f4f9a}
 .evupd{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:300;border:0;border-radius:999px;padding:12px 22px;background:#2f6fd0;color:#fff;font:700 16px Fredoka,Nunito,sans-serif;box-shadow:0 6px 18px #0003,0 3px 0 #1f4f9a;cursor:pointer;animation:evupdin .4s ease}@keyframes evupdin{from{transform:translate(-50%,30px);opacity:0}}
 .penv{gap:10px!important}.penv .ic{width:38px!important;font-size:30px!important}.penv .nm{font-size:20px!important}.penv .am{width:84px!important;font-size:24px!important;flex:none;text-align:right;font-variant-numeric:tabular-nums}.penv .st{width:96px!important;flex:none;text-align:center}
 .penv .envact{width:100%;box-sizing:border-box;text-align:center}
 .penv .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:520px){.penv{gap:8px!important;padding:14px 10px 10px!important}.penv .nm{font-size:16px!important}.penv .am{font-size:18px!important}.penv .ic{display:none!important}.penv .am{width:66px!important}.penv .st{width:84px!important}.penv .envact{font-size:13px;padding:6px 10px}}
 .penv .envact{display:inline-block;font-style:normal;background:var(--c);color:#fff;font-weight:800;font-size:15px;padding:7px 14px;border-radius:999px;box-shadow:0 3px 0 #0002;white-space:nowrap}
+.playbar .billdue{color:#d9381e}
+.pbills{margin-top:14px;background:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 2px 8px #0001}.pbh{font-weight:800;font-size:17px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:baseline}.pbh small{font-weight:600;font-size:12px;color:#5a6b7c}
+.pbill{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #eef1f5}.pbill .pbn{flex:1;font-weight:700}.pbill b{width:64px;text-align:right}.pbill .envact{width:96px;text-align:center;border:0;cursor:pointer;font:inherit;font-weight:800;background:var(--c);color:#fff;border-radius:999px;padding:7px 0}
 .jbnote{position:relative}.jbnote .jblvl{position:absolute;top:4px;left:6px;font-size:10px;font-weight:800;color:#c99400}.jbnote .jbtired{display:block;font-size:10px;font-weight:800;color:#b5651d;margin-top:2px}
 .budic{width:1.15em;height:1.15em;vertical-align:-.2em;display:inline-block}.playbar .budic{width:1.3em;height:1.3em}.pstitle{display:inline-flex;align-items:center;gap:6px}.pstitle .budic{width:30px;height:30px}
 /* iPads and computers: the buttons stack down the left side, and what they open sits right beside them */
@@ -27,7 +30,7 @@
   body.nosb .playbar .paybtn b{display:block;font-size:15px}
   body.nosb .playbar .evbadge{top:4px;right:4px}
   body.nosb #evJobDlg,body.nosb #evHsDlg{background:transparent;justify-content:flex-start;align-items:stretch;padding:76px 0 16px 136px}
-  body.nosb #evJobDlg .sheet,body.nosb #evHsDlg .sheet{width:440px;max-width:calc(100vw - 160px);max-height:none;height:100%;overflow:auto;border-radius:22px;box-shadow:0 10px 40px #0005;margin:0}
+  body.nosb #evJobDlg .sheet,body.nosb #evHsDlg .sheet{width:440px;max-width:calc(100vw - 160px);max-height:100%;height:auto;align-self:flex-start;overflow:auto;border-radius:22px;box-shadow:0 10px 40px #0005;margin:0}
   body.nosb #evJobDlg .sheet.jobboard{height:auto;align-self:flex-start;max-height:100%}
   body.nosb #paySheet{background:transparent;justify-content:flex-start;align-items:stretch;padding:76px 0 16px 136px}
   body.nosb #paySheet .psbox{border-radius:22px;width:470px;max-width:calc(100vw - 160px);max-height:none;height:100%}
@@ -267,7 +270,7 @@ body:not(.evvisit) .evhsbar{top:64px}
 .evpark{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#bfe3a8;border-radius:16px;padding:8px}
 .evpark button{aspect-ratio:1;border:0;border-radius:12px;background:#9fd486;font-size:32px;cursor:pointer}
 .evpark button.on{background:#e8f6dd}
-.evdone{text-align:center}.evdone .big{font-size:54px}.evdone h3{margin:4px 0;font-size:24px}.evdone .evbtns{justify-content:center}
+.evdone{text-align:center}.evdone .big{font-size:54px;background:none!important;box-shadow:none!important;padding:0!important;width:auto!important}.evdone h3{margin:4px 0;font-size:24px}.evdone .evbtns{justify-content:center}
 .evin{position:fixed;inset:0;z-index:60;background:#0b1a2acc;display:flex;align-items:center;justify-content:center}
 .evinbox{background:#fff;border-radius:20px;width:min(980px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;display:flex;flex-direction:column}
 .evinhead{display:flex;justify-content:space-between;align-items:center;padding:10px 14px}
@@ -1666,59 +1669,59 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 
 <div id="evJobDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="evJobTitle">
-  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evJobTitle">💼 Town Jobs</h2><button id="evJobClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
+  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evJobTitle">💼 Town Jobs</h2><button id="evJobClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
   <div class="evbody" id="evJobBody"></div></div>
 </div>
 <div id="evMeDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="evMeTitle">
-  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evMeTitle">🧒 Me</h2><button id="evMeClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
+  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evMeTitle">🧒 Me</h2><button id="evMeClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
   <div class="evbody evme"><canvas id="evMeCv" width="360" height="440"></canvas><div id="evMeBody"></div></div></div>
 </div>
 <div id="evRideDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="evRideTitle">
-  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evRideTitle">🛞 Get around town</h2><button id="evRideClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
+  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evRideTitle">🛞 Get around town</h2><button id="evRideClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
   <div class="evbody" id="evRideBody"></div></div>
 </div>
 <div id="evInDlg" class="evin" hidden role="dialog" aria-modal="true" aria-labelledby="evInTitle">
-  <div class="evinbox" id="evInBox"><div class="evinhead"><h2 id="evInTitle">Inside</h2><button id="evInClose" class="x evdone" type="button" aria-label="Go back outside">Done ✓</button></div>
+  <div class="evinbox" id="evInBox"><div class="evinhead"><h2 id="evInTitle">Inside</h2><button id="evInClose" class="x evdonebtn" type="button" aria-label="Go back outside">Done ✓</button></div>
   <div class="evinscene" id="evInScene"></div><div class="evinbody" id="evInBody"></div></div>
 </div>
 <div id="paySheet" class="paysheet" hidden role="dialog" aria-modal="true" aria-label="Budget your job money">
-  <div class="psbox"><div class="psgrab"></div><div class="pshead"><b class="pstitle"><svg class="budic" viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="4" width="36" height="30" rx="3" fill="#7fc96b" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(-10 32 20)"/><circle cx="32" cy="19" r="7" fill="#b9e3a8" stroke="#2f7a3a" stroke-width="2" transform="rotate(-10 32 20)"/><text x="32" y="24" text-anchor="middle" font-size="12" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(-10 32 20)">$</text><rect x="20" y="10" width="34" height="26" rx="3" fill="#a5dc8e" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(8 37 23)"/><text x="37" y="28" text-anchor="middle" font-size="13" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(8 37 23)">$</text><path d="M6 28 h52 v30 a3 3 0 0 1 -3 3 h-46 a3 3 0 0 1 -3 -3z" fill="#f6d9a6" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 30 L32 47 L58 30" fill="none" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 58 L25 42 M58 58 L39 42" stroke="#d6a868" stroke-width="2"/></svg> Budget</b><span><button type="button" class="thx" id="payGear" aria-label="Change the percents (parents)" title="Change the percents">⚙️</button><button type="button" class="thx evdone" id="payClose" aria-label="Close">Done ✓</button></span></div><div id="payEnv"></div><div id="payHolder" hidden></div></div>
+  <div class="psbox"><div class="psgrab"></div><div class="pshead"><b class="pstitle"><svg class="budic" viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="4" width="36" height="30" rx="3" fill="#7fc96b" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(-10 32 20)"/><circle cx="32" cy="19" r="7" fill="#b9e3a8" stroke="#2f7a3a" stroke-width="2" transform="rotate(-10 32 20)"/><text x="32" y="24" text-anchor="middle" font-size="12" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(-10 32 20)">$</text><rect x="20" y="10" width="34" height="26" rx="3" fill="#a5dc8e" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(8 37 23)"/><text x="37" y="28" text-anchor="middle" font-size="13" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(8 37 23)">$</text><path d="M6 28 h52 v30 a3 3 0 0 1 -3 3 h-46 a3 3 0 0 1 -3 -3z" fill="#f6d9a6" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 30 L32 47 L58 30" fill="none" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 58 L25 42 M58 58 L39 42" stroke="#d6a868" stroke-width="2"/></svg> Budget</b><span><button type="button" class="thx" id="payGear" aria-label="Change the percents (parents)" title="Change the percents">⚙️</button><button type="button" class="thx evdonebtn" id="payClose" aria-label="Close">Done ✓</button></span></div><div id="payEnv"></div><div id="payHolder" hidden></div></div>
 </div>
 <div id="drawerDim" class="drawerdim" hidden></div>
 <div id="stmtSheet" class="paysheet" hidden role="dialog" aria-modal="true" aria-label="Statement">
-  <div class="psbox stmtbox"><div class="psgrab"></div><div class="pshead"><b>📄 Statement</b><button type="button" class="thx evdone" id="stmtClose" aria-label="Close">Done ✓</button></div><div id="stmtBody"></div></div>
+  <div class="psbox stmtbox"><div class="psgrab"></div><div class="pshead"><b>📄 Statement</b><button type="button" class="thx evdonebtn" id="stmtClose" aria-label="Close">Done ✓</button></div><div id="stmtBody"></div></div>
 </div>
 <div id="evFixDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-label="Something broke">
-  <div class="sheet evsheet"><div class="sheet-head"><h2>⛈️ Uh oh!</h2><button id="evFixClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div><div class="evbody" id="evFixBody"></div></div>
+  <div class="sheet evsheet"><div class="sheet-head"><h2>⛈️ Uh oh!</h2><button id="evFixClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div><div class="evbody" id="evFixBody"></div></div>
 </div>
 <div id="evHsDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="evHsTitle">
-  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evHsTitle">🙈 Hide &amp; Seek</h2><button id="evHsClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
+  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evHsTitle">🙈 Hide &amp; Seek</h2><button id="evHsClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
   <div class="evbody" id="evHsBody"></div></div>
 </div>
 <div id="evFrDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="evFrTitle">
-  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evFrTitle">👪 Friends (parents)</h2><button id="evFrClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
+  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evFrTitle">👪 Friends (parents)</h2><button id="evFrClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
   <div class="evbody" id="evFrBody"></div></div>
 </div>
 <div id="lemGame" class="lgwrap" hidden role="dialog" aria-modal="true" aria-label="Lemonade Stand">
-  <div class="lgbox" id="lgBox"><div class="lghead"><b id="lgName">Lemonade</b><span>👥 <b id="lgCount">0 of 8</b></span><span>💵 <b id="lgCash">$0.00</b></span><button type="button" id="lgQuit" class="evdone">Done ✓</button></div>
+  <div class="lgbox" id="lgBox"><div class="lghead"><b id="lgName">Lemonade</b><span>👥 <b id="lgCount">0 of 8</b></span><span>💵 <b id="lgCash">$0.00</b></span><button type="button" id="lgQuit" class="evdonebtn">Done ✓</button></div>
   <div class="lgstage"><canvas id="lgCanvas" aria-label="Lemonade stand. Tap cups, lemonade and ice to make drinks, then tap a customer to hand it over."></canvas><div id="lgPay" class="lgpay" hidden></div></div>
   <p class="lgrot">📱↻ Turn your phone sideways for a bigger stand.</p><p class="lghelp">Tap a cup → tap a lemonade → tap ice if they want it → tap the customer. When they put money down, tap it to make change.</p></div>
 </div>
 <div id="prGame" class="lgwrap" hidden role="dialog" aria-modal="true" aria-label="Paper Route">
-  <div class="lgbox"><div class="lghead"><b class="lgtitle">📰 Paper Route</b><span>Bag: <b id="prPapers">10</b></span><span>Delivered: <b id="prGot">0</b></span><button type="button" id="prQuit" class="evdone">Done ✓</button></div>
+  <div class="lgbox"><div class="lghead"><b class="lgtitle">📰 Paper Route</b><span>Bag: <b id="prPapers">10</b></span><span>Delivered: <b id="prGot">0</b></span><button type="button" id="prQuit" class="evdonebtn">Done ✓</button></div>
   <div class="prroute"><span>Papers go to:</span><span id="prRoute"></span></div>
   <div class="lgstage"><div class="prpad"><button type="button" id="prUp" aria-label="Move up toward the houses">▲</button><button type="button" id="prDown" aria-label="Move down toward the road">▼</button></div><button type="button" id="prX" class="prx" hidden aria-label="Stop the route and get paid">✕</button><button type="button" id="prThrowBtn" class="prthrow">📰 Throw</button><canvas id="prCanvas" aria-label="Paper route. Tap a house to throw a paper. Tap the sidewalk or road to move."></canvas></div>
   <p class="lgrot">📱↻ Turn your phone sideways for a bigger street.</p>
   <p class="lghelp">Line up with the house and tap 📰 Throw. Close to the house (sidewalk) your paper hits high and breaks windows. The middle lane reaches the porch and the far lane the mailbox. Use ▲ ▼ (or tap the street) to steer around things. Tap Done to stop and get paid for what you delivered. Keyboard: ↑ ↓ to steer, space to throw.</p></div>
 </div>
 <div id="gmGame" class="lgwrap" hidden role="dialog" aria-modal="true" aria-labelledby="gmTitle">
-  <div class="lgbox"><div class="lghead"><b class="lgtitle" id="gmTitle"></b><span id="gmStats"></span><button type="button" id="gmQuit" class="evdone">Done ✓</button></div>
+  <div class="lgbox"><div class="lghead"><b class="lgtitle" id="gmTitle"></b><span id="gmStats"></span><button type="button" id="gmQuit" class="evdonebtn">Done ✓</button></div>
   <div class="lgstage"><canvas id="gmCanvas"></canvas><div id="gmPanel" class="lgpay" hidden></div></div><div id="gmHtml" hidden></div>
   <p class="lgrot">📱↻ Turn your phone sideways for a bigger game.</p><p class="lghelp" id="gmHelp"></p></div>
 </div>
 <div id="grownDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="grTitle">
   <div class="sheet gsheet">
-    <div class="sheet-head"><h2 id="grTitle">Parents</h2><button id="grClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
+    <div class="sheet-head"><h2 id="grTitle">Parents</h2><button id="grClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
     <div class="pwelcome" id="pcWelcome" hidden><b>👋 Welcome to Parents!</b>Each Payday you put in the paycheck and your child pays it out. The next time you pay, type the new paycheck and save it: that starts a new Payday. The calendar follows today's date by itself.</div>
     <div class="pwk"><span>Today</span><b id="gWeek">Today</b></div>
     <p class="note pwksub" id="gWeekSub"></p>
@@ -1796,14 +1799,14 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="learnDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="lnTitle">
   <div class="sheet lnsheet">
-    <div class="sheet-head"><h2 id="lnTitle">How it works</h2><button id="lnClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
+    <div class="sheet-head"><h2 id="lnTitle">How it works</h2><button id="lnClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
     <div id="lnBody"></div>
   </div>
 </div>
 
 <div id="newTownDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="ntTitle">
   <form class="sheet ntsheet" id="newTownForm">
-    <div class="sheet-head"><h2 id="ntTitle">✨ Start a new town</h2><button id="ntClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
+    <div class="sheet-head"><h2 id="ntTitle">✨ Start a new town</h2><button id="ntClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
     <label class="ntl" for="newTownName">1 · Name your town</label>
     <input id="newTownName" class="txt" maxlength="24" placeholder="Town name, like Maya's Town" aria-label="Town name" autocomplete="off">
     <input id="startDate" type="hidden">
@@ -1819,7 +1822,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="townDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
   <div class="sheet">
-    <div class="sheet-head"><h2 id="dlgTitle">⚙️ Settings</h2><button id="dlgClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
+    <div class="sheet-head"><h2 id="dlgTitle">⚙️ Settings</h2><button id="dlgClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
     <div class="setrow">
       <button id="tourAgain" class="undobtn" type="button"><span aria-hidden="true">❓</span>How to play</button>
       <button id="pwAgain" class="undobtn" type="button"><span aria-hidden="true">👪</span>Parents' Guide</button>
@@ -1890,7 +1893,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="bizPickDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="bpTitle">
   <div class="sheet bpsheet">
-    <div class="sheet-head"><h2 id="bpTitle">Pick a business</h2><button id="bpClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
+    <div class="sheet-head"><h2 id="bpTitle">Pick a business</h2><button id="bpClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
     <p class="hint" style="margin:0" id="bpText">Which business do you want to invest in?</p>
     <div class="bpgrid" id="bpGrid"></div>
   </div>
@@ -1898,7 +1901,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="didDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="didTitle">
   <div class="sheet didsheet">
-    <div class="sheet-head"><h2 id="didTitle">What I have done this week</h2><button id="didClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
+    <div class="sheet-head"><h2 id="didTitle">What I have done this week</h2><button id="didClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
     <p class="hint" style="margin:0" id="didWeek"></p>
     <div id="didBody"></div>
   </div>
@@ -1906,7 +1909,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="homePickDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="hpTitle">
   <div class="sheet hpsheet">
-    <div class="sheet-head"><h2 id="hpTitle">Pick a home</h2><button id="hpClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
+    <div class="sheet-head"><h2 id="hpTitle">Pick a home</h2><button id="hpClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
     <p class="hint" style="margin:0" id="hpText"></p>
     <div class="hpgrid" id="hpGrid"></div>
   </div>
@@ -1914,7 +1917,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="bigBuyDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="bbTitle">
   <div class="sheet bigbuy">
-    <div class="sheet-head"><h2 id="bbTitle">Buy</h2><button id="bbClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
+    <div class="sheet-head"><h2 id="bbTitle">Buy</h2><button id="bbClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
     <p class="hint" style="margin:0" id="bbText"></p>
     <div id="bbBody"></div>
   </div>
@@ -1922,7 +1925,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="allDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="allTitle">
   <div class="sheet allsheet">
-    <div class="sheet-head"><h2 id="allTitle">All my businesses</h2><button id="allClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
+    <div class="sheet-head"><h2 id="allTitle">All my businesses</h2><button id="allClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
     <p class="hint" style="margin:0" id="allSub"></p>
     <ul class="alllist" id="allList"></ul>
   </div>
@@ -1930,7 +1933,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="pinDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="pinTitle">
   <form class="sheet pinsheet" id="pinForm">
-    <div class="sheet-head"><h2 id="pinTitle">Type the code</h2><button id="pinClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
+    <div class="sheet-head"><h2 id="pinTitle">Type the code</h2><button id="pinClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
     <p class="hint" style="margin:0" id="pinText">Type the 4-digit code.</p>
     <input id="pinInput" class="pinbox" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Code">
     <p class="err" id="pinErr" hidden>That code isn't right. Try again.</p>
@@ -1941,7 +1944,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="codeDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="cdTitle">
   <form class="sheet codesheet" id="codeForm" autocomplete="off">
-    <div class="sheet-head"><h2 id="cdTitle">Pick your parent code</h2><button id="cdClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
+    <div class="sheet-head"><h2 id="cdTitle">Pick your parent code</h2><button id="cdClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
     <p class="hint" style="margin:0" id="cdText">This 4-digit code is for grown-ups. It's needed to change settings, the daily job limit and friends.</p>
     <label class="cdrow"><span>New 4-digit code</span><input id="cdPin" class="pinbox" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></label>
     <label class="cdrow"><span>Type it again</span><input id="cdPin2" class="pinbox" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></label>
@@ -1957,7 +1960,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="fgDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="fgTitle">
   <form class="sheet codesheet" id="fgForm" autocomplete="off">
-    <div class="sheet-head"><h2 id="fgTitle">Forgot the code?</h2><button id="fgClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
+    <div class="sheet-head"><h2 id="fgTitle">Forgot the code?</h2><button id="fgClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
     <p class="hint" style="margin:0" id="fgText">Answer your secret question to pick a new code.</p>
     <b id="fgQ" class="fgq"></b>
     <input id="fgA" class="txt" type="password" maxlength="40" autocomplete="off" aria-label="Your answer">
@@ -1996,7 +1999,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="delDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="delTitle">
   <form class="sheet pinsheet" id="delForm">
-    <div class="sheet-head"><h2 id="delTitle">Delete town?</h2><button id="delClose" class="x evdone" type="button" aria-label="Close">Done ✓</button></div>
+    <div class="sheet-head"><h2 id="delTitle">Delete town?</h2><button id="delClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
     <p class="hint" style="margin:0" id="delText">This deletes the town and everything in it. It can't be undone.</p>
     <input id="delInput" class="pinbox" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Parent code">
     <p class="err" id="delErr" hidden>That code isn't right. Try again.</p>
@@ -7650,7 +7653,7 @@ function renderInfo(){
   const el = $('infoCard');
   if (!selected || KIDS) { el.hidden = true; return; }
   el.hidden = false;
-  const close = '<button class="x evdone" type="button" aria-label="Close" data-close>Done ✓</button>';
+  const close = '<button class="x evdonebtn" type="button" aria-label="Close" data-close>Done ✓</button>';
   if (selected.type === 'home') {
     const h = S.homes[selected.i];
     if (!h) { selected = null; el.hidden = true; return; }
@@ -11087,7 +11090,8 @@ async function hsInviteCheck(){
 const SAVE_RATE = 0.02;   // the bank pays 2% of Savings every week
 const BIG = [{id: 'game', e: '🎮', n: 'Video game', p: 12}, {id: 'rider', e: '🚜', n: 'Riding mower', p: 45}, {id: 'skate', e: '🛹', n: 'Skateboard', p: 15}, {id: 'scooter', e: '🛴', n: 'Scooter', p: 20},
   {id: 'bike', e: '🚲', n: 'Bike', p: 25}, {id: 'robot', e: '🤖', n: 'Robot kit', p: 30}, {id: 'scope', e: '🔭', n: 'Telescope', p: 35},
-  {id: 'guitar', e: '🎸', n: 'Guitar', p: 40}, {id: 'treehouse', e: '🏡', n: 'Treehouse', p: 60}, {id: 'kart', e: '🏎️', n: 'Go-kart', p: 80}];
+  {id: 'guitar', e: '🎸', n: 'Guitar', p: 40}, {id: 'treehouse', e: '🏡', n: 'Treehouse', p: 60}, {id: 'kart', e: '🏎️', n: 'Go-kart', p: 80},
+  {id: 'dog', e: '🐶', n: 'Pet dog', p: 150}, {id: 'boat', e: '🚤', n: 'Boat', p: 200}, {id: 'pony', e: '🐴', n: 'Pony', p: 300}];
 function evInterest(){
   const i = r2((S.savings || 0) * SAVE_RATE);
   if (i > 0) { S.savings = r2(S.savings + i); S.interestTotal = r2((S.interestTotal || 0) + i); S.intNote = r2((S.intNote || 0) + i); }
@@ -11135,10 +11139,11 @@ function bigBuy(id){
   S.savings = r2(S.savings - it.p); S.spentTotal = r2(S.spentTotal + it.p);
   if (!Array.isArray(S.owned)) S.owned = [];
   S.owned.push(it.id); if (S.goal === it.id) S.goal = null;
+  if (BILLS[it.id]) { billsSync(); S.bills.paid[it.id] = true; }   // the first week is free
   logEvent({w: S.week, t: 'spent', amt: it.p, name: it.n + ' (from Savings)'});
   act('spent', `Bought a ${it.n} with Savings`, it.p);
   burst(); playSound('stars');
-  const extra = {bike: ' Now you ride your bike around town! Tap yourself to switch rides.', scooter: ' Tap yourself in town to ride your scooter!', skate: ' Tap yourself in town to ride your skateboard and do tricks!', robot: ' Your robot follows you around town. Tap it to send it to do a job!', treehouse: '', game: ' Play it inside My House!', scope: ' Look at the stars from My House!', guitar: ' Play park concerts from My House to earn tips!', kart: ' Race it around the track from My House!', rider: ' Use it in Mow My Town to mow twice as fast!'}[it.id] || ' It\'s in your room at home.';
+  const extra = {dog: ' Your dog follows you around town. Tap it to play! Dog food is $1 a week.', boat: ' Tap the water near your island to go sailing! Boat gas is $1 a week.', pony: ' Ride your pony around town (Me → Ride). Hay is $2 a week.', bike: ' Now you ride your bike around town! Tap yourself to switch rides.', scooter: ' Tap yourself in town to ride your scooter!', skate: ' Tap yourself in town to ride your skateboard and do tricks!', robot: ' Your robot follows you around town. Tap it to send it to do a job!', treehouse: '', game: ' Play it inside My House!', scope: ' Look at the stars from My House!', guitar: ' Play park concerts from My House to earn tips!', kart: ' Race it around the track from My House!', rider: ' Use it in Mow My Town to mow twice as fast!'}[it.id] || ' It\'s in your room at home.';
   toast(`🎉 You saved up and bought a ${it.n} ${it.e}!${extra}`, 'good');
   afterChange();
   if (it.id === 'treehouse') { openThBuilder(); return; }
@@ -11224,6 +11229,7 @@ function evTap(x, y){
   evMeInit();
   if (thb && thb.mode === 'spot') { thPickSpot(x, y); return true; }
   if (S.treehouse && thStage() < TH_STEPS.length) { const tt = tileAt(x, y); if (tt[0] === S.treehouse[0] && tt[1] === S.treehouse[1]) { openThBuilder(); return true; } }
+  if (owns('dog') && evMe.dog) { const [dx, dy] = toScreen(P(evMe.dog.x, evMe.dog.y, 3)); if (Math.hypot(dx - x, dy - y) < Math.max(18, 10 * SC)) { dogPet(); return true; } }
   const r = evMe.rob;
   if (owns('robot')) { const [rx, ry] = toScreen(P(r.x, r.y, 6)); if (Math.hypot(rx - x, ry - y) < Math.max(22, 14 * SC)) { openRobot(); return true; } }
   if (['bike', 'scooter', 'skate'].some(owns)) { const [mx, my] = toScreen(P(evMe.x, evMe.y, 8)); if (Math.hypot(mx - x, my - y) < Math.max(20, 12 * SC)) { openRides(); return true; } }
@@ -11235,17 +11241,18 @@ function evTap(x, y){
   let tx, ty;
   if (o && o.type === 'bld' && S.map.bld[o.name]) { const b = S.map.bld[o.name], dd = DOOR[o.name] || [1, 2]; tx = b[0] + dd[0] + .5; ty = b[1] + dd[1] + .5; }
   else { const w = screenToWorldTile(x, y); tx = w.x; ty = w.y; }
-  if (!landAt(tx, ty)) return false;
+  if (!landAt(tx, ty) && !boatOK(tx, ty)) return false;
   evMe.tx = tx; evMe.ty = ty; evMe.arrive = null;
   if (!S.meHint) { S.meHint = 1; save(); }
   return false;   // still let the tap show what's there
 }
 function evStep(dt){
-  const me = evMe, speed = mowT && owns('rider') ? 5.5 : RIDES[curRide()].speed * (Date.now() < sugarUntil ? 1.8 : 1);
+  const me = evMe, speed = mowT && ownsOK('rider') ? 5.5 : RIDES[curRide()].speed * (Date.now() < sugarUntil ? 1.8 : 1);
   const dx = me.tx - me.x, dy = me.ty - me.y, dist = Math.hypot(dx, dy);
   if (dist > .03) { const s = Math.min(dist, speed * dt); me.x += dx / dist * s; me.y += dy / dist * s; me.k += s; me.moving = true; }
   else if (me.moving) { me.moving = false; S.me = {x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100}; save(); if (me.arrive) { const f = me.arrive; me.arrive = null; f(); } }
   thHammerStep(dt);
+  dogStep(dt);
   const r = evMe.rob; if (!owns('robot')) return;
   // remember which way you're walking, so the robot can trail behind you
   if (r.lpx != null) { const mx = me.x - r.lpx, my = me.y - r.lpy, md = Math.hypot(mx, my); if (md > .002) { r.hx = mx / md; r.hy = my / md; } }
@@ -11257,8 +11264,9 @@ function evStep(dt){
     if (tk.stage === 'go') { gx = tk.x; gy = tk.y; }
     else if (tk.stage === 'work') { gx = r.x; gy = r.y; tk.left -= dt; if (tk.left <= 0) tk.stage = 'back'; }
     else { gx = bx; gy = by; }
-  } else if (S.robotHome && S.map.bld.myhouse) { const mh = S.map.bld.myhouse, dd = DOOR.myhouse || [1, 2]; gx = mh[0] + dd[0] + 1.1; gy = mh[1] + dd[1] + .35; rs = 1.6; }
+  } else if ((S.robotHome || billBlocked('robot')) && S.map.bld.myhouse) { const mh = S.map.bld.myhouse, dd = DOOR.myhouse || [1, 2]; gx = mh[0] + dd[0] + 1.1; gy = mh[1] + dd[1] + .35; rs = 1.6; }
   else { gx = bx; gy = by; if (!me.moving && Math.hypot(gx - r.x, gy - r.y) < .35) { gx = r.x; gy = r.y; } }
+  if (!landAt(gx, gy)) { gx = r.x; gy = r.y; }   // robots don't swim
   const ex = gx - r.x, ey = gy - r.y, ed = Math.hypot(ex, ey);
   if (ed > .03) { const s = Math.min(ed, rs * dt); r.x += ex / ed * s; r.y += ey / ed * s; r.k += s; r.moving = true; }
   else {
@@ -11270,7 +11278,63 @@ function evStep(dt){
     }
   }
 }
+
+/* 🚤 Boat: tap the water near your island and sail there */
+function boatOK(x, y){
+  if (!ownsOK('boat')) return false;
+  for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 3; dy++) if (landAt(x + dx, y + dy)) return true;
+  return false;
+}
+function drawBoat(me, now, w){
+  const bob = Math.sin(now / 300) * .8, g = P(me.x, me.y, -6);
+  ctx.save(); ctx.translate(g[0], g[1] + bob); ctx.scale(.62, .62);
+  ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(0, 1, 16, 4, 0, 0, 7); ctx.stroke();
+  ctx.fillStyle = C('#ffffff'); ctx.beginPath(); ctx.moveTo(-13, -5); ctx.lineTo(13, -5); ctx.lineTo(9, 1); ctx.lineTo(-11, 1); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = C('#d9381e'); ctx.fillRect(-13, -6.5, 26, 2);
+  ctx.fillStyle = C('#2f6fd0'); ctx.fillRect(4, -11, 6, 5);
+  ctx.restore();
+  ctx.save(); ctx.translate(0, 6 + bob - 3); drawPerson(w); ctx.restore();
+}
+/* 🐶 Dog: follows you, tap it to play. If its food bill isn't paid, it naps by your house. */
+function dogStep(dt){
+  if (!owns('dog')) return;
+  const me = evMe, d = me.dog || (me.dog = {x: me.x - .5, y: me.y + .3, k: 0, hop: 0});
+  if (d.lpx != null) { const mx = me.x - d.lpx, my = me.y - d.lpy, md = Math.hypot(mx, my); if (md > .002) { d.hx = mx / md; d.hy = my / md; } }
+  d.lpx = me.x; d.lpy = me.y;
+  const hx = d.hx == null ? .7071 : d.hx, hy = d.hy == null ? .7071 : d.hy;
+  let gx = me.x - hx * .55 + hy * .45, gy = me.y - hy * .55 - hx * .45, sp = 4.2;
+  if (billBlocked('dog') && S.map.bld.myhouse) { const mh = S.map.bld.myhouse, dd = DOOR.myhouse || [1, 2]; gx = mh[0] + dd[0] - .2; gy = mh[1] + dd[1] + .35; sp = 2; }
+  else if (!me.moving && Math.hypot(gx - d.x, gy - d.y) < .3) { gx = d.x; gy = d.y; }
+  if (!landAt(gx, gy)) { gx = d.x; gy = d.y; }   // dogs wait on the shore while you sail
+  const ex = gx - d.x, ey = gy - d.y, ed = Math.hypot(ex, ey);
+  if (ed > .03) { const st = Math.min(ed, sp * dt); d.x += ex / ed * st; d.y += ey / ed * st; d.k += st; d.moving = true; d.flip = ex - ey < 0; } else d.moving = false;
+  if (d.hop > 0) d.hop = Math.max(0, d.hop - dt * 1.6);
+}
+function drawDog(d, now){
+  const asleep = billBlocked('dog') && !d.moving, hop = d.hop > 0 ? Math.sin(d.hop * Math.PI) * 9 : 0, g = P(d.x, d.y, 0), step = d.moving ? Math.sin(d.k * 18) * 1.5 : 0;
+  ctx.save(); ctx.translate(g[0], g[1]); ctx.scale(.62 * (d.flip ? -1 : 1), .62);
+  ctx.fillStyle = 'rgba(28,61,28,.2)'; ctx.beginPath(); ctx.ellipse(0, 0, 7, 2, 0, 0, 7); ctx.fill();
+  ctx.translate(0, -hop); if (d.hop > 0) ctx.rotate((1 - d.hop) * Math.PI * 2);
+  ctx.strokeStyle = C('#a8743f'); ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  if (!asleep) for (const [lx, s] of [[-4, step], [-2, -step], [3, -step], [5, step]]) { ctx.beginPath(); ctx.moveTo(lx, -4); ctx.lineTo(lx + s * .5, 0); ctx.stroke(); }
+  ctx.fillStyle = C('#c98b4f'); ctx.beginPath(); ctx.ellipse(0, asleep ? -2.5 : -5, 6.5, 3, 0, 0, 7); ctx.fill();
+  const hx = asleep ? 6 : 6.5, hy = asleep ? -4 : -9;
+  ctx.beginPath(); ctx.arc(hx, hy, 3.2, 0, 7); ctx.fill();
+  ctx.fillStyle = C('#7a4a22'); ctx.beginPath(); ctx.ellipse(hx - 1.8, hy - .5, 1.3, 2.4, .3, 0, 7); ctx.fill();
+  circ(hx + 2.8, hy + .6, .9, C('#1a1a1a')); if (!asleep) circ(hx + .8, hy - .8, .6, C('#1a1a1a'));
+  ctx.strokeStyle = C('#c98b4f'); ctx.lineWidth = 1.4; const wag = asleep ? 0 : Math.sin(now / 90) * 3;
+  ctx.beginPath(); ctx.moveTo(-6, asleep ? -3 : -6); ctx.quadraticCurveTo(-9, -9 + wag * .3, -9 + wag * .4, -11); ctx.stroke();
+  ctx.lineCap = 'butt'; ctx.restore();
+  if (asleep) { const z = P(d.x, d.y, 10 + (now / 400) % 6); ctx.font = 'bold 7px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#1f3550'; ctx.fillText('z', z[0] + 4, z[1]); }
+}
+function dogPet(){
+  if (billBlocked('dog')) { billNag('dog'); return; }
+  const d = evMe.dog, now = performance.now(); d.hop = 1; playSound('tap');
+  for (let i = 0; i < 4; i++) funFx.push({k: 'heart', x: d.x + (Math.random() - .5) * .3, y: d.y, z: 8, t0: now + i * 120, life: 1300});
+  funFx.push({k: 'txt', x: d.x, y: d.y, z: 22, t: pickOf(['🐶 Woof!', '🐾 Arf arf!', '🦴 Play with me!', '🐶 Good dog!']), col: '#a8743f', t0: now, life: 1500});
+}
 function openRobot(){
+  if (billBlocked('robot')) { billNag('robot'); return; }
   const r = evMe.rob, home = !!S.robotHome, busy = !!r.task, done = S.robotDay === todayISO();
   $('evRideTitle').textContent = '🤖 My Robot';
   $('evRideBody').innerHTML = `<p class="evnote">${busy ? 'Your robot is out working right now.' : home ? 'Your robot is resting at home.' : 'Your robot is following you around town.'}</p>
@@ -11480,11 +11544,12 @@ function evMapObjs(objs, dt, now){
   if (evAct && evAct.t0) { const r = actPose(now); if (r) { if (!r.hide) objs.push([r.d, () => drawKidPose(r, now)]); if (r.ball) objs.push([r.d + .01, () => { circ(r.ball[0], r.ball[1], 2.4, C('#ef6c2f')); }]); } }
   else objs.push([me.x + me.y + .02, () => drawMe(me, now)]);
   if (owns('robot')) objs.push([me.rob.x + me.rob.y + .02, () => drawRobot(me.rob, now)]);
+  if (owns('dog') && me.dog) objs.push([me.dog.x + me.dog.y + .02, () => drawDog(me.dog, now)]);
 }
 function drawMe(me, now){
   const w = {pts: [[me.x - me.k, me.y], [me.x + 1000, me.y]], d: me.k, phase: me.moving ? 'walk' : 'wait'};
   if (trickT > 0) trickT = Math.max(0, trickT - 1 / 50);
-  drawRide(me, now, w);
+  if (owns('boat') && !landAt(me.x, me.y)) drawBoat(me, now, w); else drawRide(me, now, w);
   drawCompanions(me, now);
   if (thb && thb.pending && thb.hammer > 0) drawHammer(me, now);
   if (!S.meHint) { const g = P(me.x, me.y, 22); ctx.font = 'bold 9px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText('That\'s you! Tap to walk', g[0], g[1]); ctx.fillStyle = '#1f3550'; ctx.fillText('That\'s you! Tap to walk', g[0], g[1]); }
@@ -11545,7 +11610,7 @@ function thPanel(){
   const P2 = $('thPanel'); if (!thb) { P2.hidden = true; return; }
   P2.hidden = false;
   if (thb.mode === 'spot') {
-    P2.innerHTML = `<div class="thtop"><b>🏡 ${thb.move ? 'Move your treehouse' : 'Where should your treehouse go?'}</b><button type="button" class="thx evdone" id="thLater" aria-label="Later">Done ✓</button></div>
+    P2.innerHTML = `<div class="thtop"><b>🏡 ${thb.move ? 'Move your treehouse' : 'Where should your treehouse go?'}</b><button type="button" class="thx evdonebtn" id="thLater" aria-label="Later">Done ✓</button></div>
       <p class="evnote">The dotted square shows the spot. Tap a different grassy spot near My House to change it.</p>
       <div class="evbtns"><button class="evgo" type="button" id="thHere" ${thb.spot ? '' : 'disabled'}>📍 Build it here</button></div>`;
     $('thHere').onclick = () => {
@@ -11561,12 +11626,12 @@ function thPanel(){
     const st = S.th.stage, step = TH_STEPS[st];
     const dots = TH_STEPS.map((s, i) => `<span class="${i < st ? 'done' : i === st ? 'now' : ''}" title="${s.t}">${s.e}</span>`).join('');
     if (!step) {
-      P2.innerHTML = `<div class="thtop"><b>🎉 Your treehouse is finished!</b><button type="button" class="thx evdone" id="thLater" aria-label="Close">Done ✓</button></div><div class="thdots">${dots}</div>
+      P2.innerHTML = `<div class="thtop"><b>🎉 Your treehouse is finished!</b><button type="button" class="thx evdonebtn" id="thLater" aria-label="Close">Done ✓</button></div><div class="thdots">${dots}</div>
         <p class="evnote">You saved up for it and built it yourself. Nice work!</p><div class="evbtns"><button class="evgo" type="button" id="thDone">Yay! 🏡</button></div>`;
       $('thDone').onclick = thClose;
     } else {
       const pick = step.pick ? `<div class="thsw">${step.colors.map(c => `<button type="button" data-thc="${c}" class="${S.th[step.pick] === c ? 'on' : ''}" style="background:${c}" aria-label="Color"></button>`).join('')}</div>` : '';
-      P2.innerHTML = `<div class="thtop"><b>🔨 Build your treehouse</b><button type="button" class="thx evdone" id="thLater" aria-label="Later">Done ✓</button></div><div class="thdots">${dots}</div>
+      P2.innerHTML = `<div class="thtop"><b>🔨 Build your treehouse</b><button type="button" class="thx evdonebtn" id="thLater" aria-label="Later">Done ✓</button></div><div class="thdots">${dots}</div>
         <div class="thstep"><span class="e">${step.e}</span><div><b>Step ${st + 1} of ${TH_STEPS.length}: ${step.t}</b><small>${step.say}</small></div></div>${pick}
         <div class="evbtns"><button class="evgo" type="button" id="thGo" ${thb.pending ? 'disabled' : ''}>${thb.pending ? '🔨 Building…' : '🔨 Build it!'}</button></div>`;
       P2.querySelectorAll('[data-thc]').forEach(b => b.onclick = () => { S.th[step.pick] = b.dataset.thc; save(); thPanel(); });
@@ -11750,6 +11815,39 @@ showPhone = function(which){
 };
 
 /* Pay Out as envelopes: one envelope per account. Tap one to pay it; it seals with a ✓. Percents live behind ⚙️. */
+
+/* 🧾 Weekly bills: things you own cost a little to keep up. Pay them from Checking in Budget.
+   Until a bill is paid, that thing needs care (rides stay parked, the robot and dog rest at home). */
+const BILLS = {bike: {c: .5, n: 'Bike tune-up', e: '🔧'}, scooter: {c: .25, n: 'Scooter wheels', e: '🛴'}, skate: {c: .25, n: 'Skateboard wheels', e: '🛹'},
+  kart: {c: 1, n: 'Go-kart gas', e: '⛽'}, rider: {c: .75, n: 'Mower gas', e: '⛽'}, robot: {c: .5, n: 'Robot batteries', e: '🔋'},
+  dog: {c: 1, n: 'Dog food', e: '🦴'}, boat: {c: 1, n: 'Boat gas', e: '⛽'}, pony: {c: 2, n: 'Pony hay', e: '🌾'}};
+const BILL_OF = {bike: 'bike', scooter: 'scooter', skate: 'skateboard', kart: 'go-kart', rider: 'riding mower', robot: 'robot', dog: 'dog', boat: 'boat', pony: 'pony'};
+function weekKey(){ const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function billsSync(){
+  if (!S || hsVisit) return;
+  const wk = weekKey();
+  if (!S.bills) { S.bills = {week: wk, paid: {}}; for (const id of Object.keys(BILLS)) if (owns(id)) S.bills.paid[id] = true; save(); return; }   // nothing due the first week
+  if (S.bills.week !== wk) { S.bills = {week: wk, paid: {}}; save();
+    const due = billsDue(); if (due.length) setTimeout(() => toast(`🧾 New week, new bills: ${fmt(billsTotal(), true)}. Pay them in Budget from your Checking Account.`, 'warn'), 1500); }
+}
+setInterval(() => { if (!S || !S.bills) return; const w = S.bills.week; billsSync(); if (S.bills.week !== w) ui(); }, 60000);
+const billsDue = () => S && S.bills ? Object.keys(BILLS).filter(id => owns(id) && !S.bills.paid[id]) : [];
+const billsTotal = () => r2(billsDue().reduce((a, id) => a + BILLS[id].c, 0));
+const billBlocked = id => !!(BILLS[id] && owns(id) && S.bills && !S.bills.paid[id]);
+const ownsOK = id => owns(id) && !billBlocked(id);
+function billNag(id){
+  const b = BILLS[id]; if (!b) return;
+  toast(`${b.e} Your ${BILL_OF[id]} needs ${b.n.toLowerCase()} (${fmt(b.c, true)}). Pay the bill in Budget!`, 'warn');
+  setTimeout(() => { if (inside) closeInside(); if (typeof openPay === 'function') openPay(); }, 400);
+}
+function payBill(id){
+  const b = BILLS[id]; if (!b || !billBlocked(id)) return;
+  if ((S.spending || 0) + .001 < b.c) { toast(`${b.n} costs ${fmt(b.c, true)}, and Checking has ${fmt(S.spending || 0, true)}. Budget some money to Checking first!`, 'warn'); return; }
+  checkpoint('paying a bill');
+  S.spending = r2(S.spending - b.c); S.spentTotal = r2(S.spentTotal + b.c); S.bills.paid[id] = true;
+  logEvent({w: S.week, t: 'spent', amt: b.c, name: 'Bill: ' + b.n}); act('spent', 'Paid a bill: ' + b.n, b.c);
+  playSound('register'); toast(`✅ Paid! ${b.e} Your ${BILL_OF[id]} is all set for this week.`, 'good'); afterChange();
+}
 const ENV_ACT = {church: 'Donate', tax: 'Pay', cash: 'Deposit', save: 'Deposit', spend: 'Deposit'};
 const ENV = [{k: 'church', e: '⛪', n: 'Church', c: '#8a5fc9', l: '#efe5fb'}, {k: 'tax', e: '🏛️', n: 'Taxes', c: '#5f6f80', l: '#e9eef3'},
   {k: 'cash', e: '📈', n: 'Investments', c: '#c99400', l: '#fff4cf'}, {k: 'save', e: '🐷', n: 'Savings', c: '#2f6fd0', l: '#e3edfc'}, {k: 'spend', e: '💳', n: 'Checking', c: '#e5487f', l: '#fde6ee'}];
@@ -11764,10 +11862,12 @@ function renderPayEnv(){
       <span class="st">${paid ? `<i class="stamp">${r.k === 'church' ? 'GIVEN ✓' : r.k === 'tax' ? 'PAID ✓' : 'SAVED ✓'}</i>` : has ? `<i class="envact">${ENV_ACT[r.k]}</i>` : ''}</span></button>`; }).join('');
   const html = `<div class="penvtop"><span class="bank">🏦</span><div><b>${some ? fmt(left, true) : '✓ All paid!'}</b><small>${some ? 'job money to budget' : 'Every dollar has a job'}</small></div></div>
     <div class="penvs">${rows}</div>
-    ${some > 1 ? '<button type="button" class="penvall" id="penvAll">Pay all ✓</button>' : ''}`;
+    ${some > 1 ? '<button type="button" class="penvall" id="penvAll">Pay all ✓</button>' : ''}
+    ${billsDue().length ? `<div class="pbills"><div class="pbh">🧾 Bills this week <small>Checking has ${fmt(S.spending || 0, true)}</small></div>${billsDue().map(id => `<div class="pbill"><span class="pbn">${BILLS[id].e} ${BILLS[id].n}</span><b>${fmt(BILLS[id].c, true)}</b><button type="button" class="envact" data-bill="${id}" style="--c:#e5487f">Pay</button></div>`).join('')}</div>` : ''}`;
   if (box.dataset.h === html) return;
   box.dataset.h = html; box.innerHTML = html;
   box.querySelectorAll('[data-envpay]').forEach(b => b.onclick = () => { if (KIDS) return; b.classList.add('seal'); setTimeout(() => { pay(b.dataset.envpay); ui(); }, 260); });
+  box.querySelectorAll('[data-bill]').forEach(b => b.onclick = () => payBill(b.dataset.bill));
   if ($('penvAll')) $('penvAll').onclick = () => { if (KIDS || viewingPast()) return; for (const k of PKEYS) if (S.wk[k] > 0 && !S.wk.paid[k]) pay(k); ui(); };
 }
 $('payGear').onclick = () => { const h = $('payHolder'); h.hidden = !h.hidden; $('payGear').classList.toggle('on', !h.hidden); };
@@ -11788,7 +11888,7 @@ function openMe(){
   const tab = openMe.tab || 'kid';
   const rideCur = curRide();
   const ridePane = `<small class="melbl">How do you get around town?</small><div class="mehats">${Object.keys(RIDES).map(k => { const have = k === 'walk' || owns(RIDE_ITEM[k]), it = BIG.find(b => b.id === RIDE_ITEM[k]);
-    return `<button type="button" data-meride="${k}" class="${rideCur === k ? 'on' : ''}${have ? '' : ' locked'}" title="${RIDES[k].n}"><span>${RIDES[k].e}</span>${RIDES[k].n}${have ? '' : `<small>🔒 ${fmt(it.p)}</small>`}</button>`; }).join('')}</div>
+    return `<button type="button" data-meride="${k}" class="${rideCur === k ? 'on' : ''}${have ? '' : ' locked'}" title="${RIDES[k].n}"><span>${RIDES[k].e}</span>${RIDES[k].n}${have ? (k !== 'walk' && billBlocked(RIDE_ITEM[k]) ? '<small>🧾 Bill due</small>' : '') : `<small>🔒 ${fmt(it.p)}</small>`}</button>`; }).join('')}</div>
     ${rideCur === 'skate' ? '<div class="evbtns"><button class="evgo" type="button" id="meTrick">🤸 Do a trick!</button></div>' : ''}
     ${Object.keys(RIDE_ITEM).some(k => !owns(RIDE_ITEM[k])) ? '<small class="melbl">🔒 Save up at the Shopping Center to unlock more rides.</small>' : ''}`;
   const pane = {
@@ -11802,6 +11902,7 @@ function openMe(){
   $('evMeBody').querySelectorAll('[data-metab]').forEach(b => b.onclick = () => { openMe.tab = b.dataset.metab; openMe(); });
   $('evMeBody').querySelectorAll('[data-meride]').forEach(b => b.onclick = () => { const k = b.dataset.meride;
     if (k !== 'walk' && !owns(RIDE_ITEM[k])) { toast(`Save up for the ${RIDES[k].n} at the Shopping Center to ride it!`, 'warn'); return; }
+    if (k !== 'walk' && billBlocked(RIDE_ITEM[k])) { $('evMeDlg').hidden = true; billNag(RIDE_ITEM[k]); return; }
     S.ride = k; save(); playSound('tap'); toast(`${RIDES[k].e} You're ${k === 'walk' ? 'walking' : 'riding your ' + RIDES[k].n.toLowerCase()} now!`, 'good'); openMe(); });
   if ($('meTrick')) $('meTrick').onclick = () => { $('evMeDlg').hidden = true; doTrick(); };
   $('evMeBody').querySelectorAll('[data-mehat]').forEach(b => b.onclick = () => { const v = b.dataset.mehat || null; S.look = Object.assign({}, S.look || {}, {hat: v, cap: v && !(S.look && S.look.cap) ? (S.person === 'girl' ? '#e5487f' : '#2f6fd0') : (S.look && S.look.cap) || null}); save(); openMe(); });
@@ -11839,7 +11940,8 @@ function hudUpdate(){
   set('hChurch', fmt(civLeft('church'), true)); set('hTax', fmt(civLeft('tax'), true));
   const due = S.wk && !allPaid(S.wk) ? r2(PKEYS.reduce((a, k) => a + (S.wk.paid[k] ? 0 : oweOf(S.wk, k)), 0)) : 0;
   const b = $('payBtn'); b.classList.toggle('due', due > 0);
-  const html = `<span class="ic" aria-hidden="true">${BUDGET_IC}</span><span class="lb">Budget${due > 0 ? ` <b>${fmt(due, true)}</b>` : ''}</span>`;
+  billsSync(); const bt = billsTotal();
+  const html = `<span class="ic" aria-hidden="true">${BUDGET_IC}</span><span class="lb">Budget${due > 0 ? ` <b>${fmt(due, true)}</b>` : bt > 0 ? ` <b class="billdue">🧾 ${fmt(bt, true)}</b>` : ''}</span>`;
   if (b.dataset.h !== html) { b.dataset.h = html; b.innerHTML = html; }
   if (!due && !$('paySheet').hidden && S.wk && S.wk.paid && allPaid(S.wk) && !hudUpdate.closing) { hudUpdate.closing = true; setTimeout(() => { closePay(); hudUpdate.closing = false; }, 1400); }
 }
@@ -12023,13 +12125,13 @@ document.addEventListener('keydown', e => {
 
 
 /* ---------- Things you saved up for come to life ---------- */
-const RIDES = {walk: {e: '🚶', n: 'Walk', speed: 2.2}, bike: {e: '🚲', n: 'Bike', speed: 5}, scooter: {e: '🛴', n: 'Scooter', speed: 3.8}, skate: {e: '🛹', n: 'Skateboard', speed: 3.2}};
-const RIDE_ITEM = {bike: 'bike', scooter: 'scooter', skate: 'skate'};
+const RIDES = {walk: {e: '🚶', n: 'Walk', speed: 2.2}, bike: {e: '🚲', n: 'Bike', speed: 5}, scooter: {e: '🛴', n: 'Scooter', speed: 3.8}, skate: {e: '🛹', n: 'Skateboard', speed: 3.2}, pony: {e: '🐴', n: 'Pony', speed: 4.4}};
+const RIDE_ITEM = {bike: 'bike', scooter: 'scooter', skate: 'skate', pony: 'pony'};
 function curRide(){
   const r = S.ride;
-  if (r && r !== 'walk' && owns(RIDE_ITEM[r])) return r;
+  if (r && r !== 'walk' && ownsOK(RIDE_ITEM[r])) return r;
   if (r === 'walk') return 'walk';
-  return owns('bike') ? 'bike' : owns('scooter') ? 'scooter' : owns('skate') ? 'skate' : 'walk';
+  return ownsOK('bike') ? 'bike' : ownsOK('scooter') ? 'scooter' : ownsOK('skate') ? 'skate' : 'walk';
 }
 let trickT = 0, trickName = '';
 function openRides(){
@@ -12059,6 +12161,16 @@ function drawRide(me, now, w){
     ctx.strokeStyle = C('#2b2b2b'); ctx.lineWidth = 1.6;
     for (const wx of [-6, 6]) { ctx.beginPath(); ctx.arc(wx, -4, 4, 0, 7); ctx.stroke(); }
     ctx.strokeStyle = C('#d9381e'); ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(-1, -4); ctx.lineTo(4, -10); ctx.lineTo(6, -4); ctx.moveTo(-1, -4); ctx.lineTo(-2.5, -10); ctx.moveTo(4, -10); ctx.lineTo(7, -11); ctx.stroke();
+  } else if (ride === 'pony') {   // a little brown pony with a dark mane
+    const gait = me.moving ? Math.sin(me.k * 14) * 2 : 0;
+    ctx.strokeStyle = C('#6b4426'); ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+    for (const [lx, d] of [[-6, gait], [-3, -gait], [4, -gait], [7, gait]]) { ctx.beginPath(); ctx.moveTo(lx, -6); ctx.lineTo(lx + d * .6, 0); ctx.stroke(); }
+    ctx.fillStyle = C('#8a5a33'); ctx.beginPath(); ctx.ellipse(0, -8.5, 10, 4.2, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(6, -10); ctx.lineTo(10, -17); ctx.lineTo(13.5, -15.5); ctx.lineTo(9.5, -8); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(12.5, -16.5, 3.4, 2.2, .4, 0, 7); ctx.fill();
+    ctx.fillStyle = C('#3a2414'); ctx.beginPath(); ctx.moveTo(6, -11); ctx.lineTo(9.5, -18.5); ctx.lineTo(8, -10); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-9.5, -9.5); ctx.quadraticCurveTo(-14, -8 + gait, -12, -3); ctx.lineTo(-10, -8); ctx.fill();
+    circ(13, -17.3, .7, C('#1a1a1a')); ctx.lineCap = 'butt';
   } else if (ride === 'scooter') {
     ctx.fillStyle = C('#2f8fd8'); ctx.fillRect(-7, -3.5, 13, 2);
     ctx.strokeStyle = C('#2f8fd8'); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(5, -3); ctx.lineTo(7, -15); ctx.moveTo(4.5, -15); ctx.lineTo(9.5, -15); ctx.stroke();
@@ -12069,7 +12181,7 @@ function drawRide(me, now, w){
     ctx.fillStyle = C('#2b2b2b'); ctx.beginPath(); ctx.arc(-4.5, -1.2, 1.3, 0, 7); ctx.arc(4.5, -1.2, 1.3, 0, 7); ctx.fill(); ctx.restore();
   }
   ctx.restore();
-  ctx.save(); ctx.translate(0, -(ride === 'bike' ? 4 : 2.5) - lift * .62);
+  ctx.save(); ctx.translate(0, -(ride === 'bike' ? 4 : ride === 'pony' ? 8 : 2.5) - lift * .62);
   if (spin) { const c = P(me.x, me.y, 8); ctx.translate(c[0], c[1]); ctx.rotate(Math.sin(spin) * .35); ctx.translate(-c[0], -c[1]); }
   drawPerson(w); ctx.restore();
   if (trickT > 0) { const c = P(me.x, me.y, 30); ctx.font = 'bold 10px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText(trickName, c[0], c[1]); ctx.fillStyle = '#e5487f'; ctx.fillText(trickName, c[0], c[1]); }
@@ -12088,6 +12200,7 @@ function funButtons(){
 }
 /* Fun games you unlock by saving up. Results show in the Town Jobs window. */
 function funStart(id, name, e, fn){
+  if (billBlocked(id)) { billNag(id); return; }
   if (inside) closeInside();
   stopJob();
   job = {id, o: {id, name, e}};
@@ -12729,7 +12842,7 @@ function drawStickers(now){
 /* things that go with you in town: kite, bear, cookie speed */
 function drawCompanions(me, now){
   if (cleanT && cleanT.held.length) { const g = P(me.x, me.y, 26); ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(cleanT.held.map(h => h.e).join(''), g[0], g[1]); }
-  if (mowT && owns('rider')) { const g = P(me.x, me.y, 0);
+  if (mowT && ownsOK('rider')) { const g = P(me.x, me.y, 0);
     ctx.fillStyle = C('#2f9a3a'); ctx.fillRect(g[0] - 7, g[1] - 7, 14, 6); ctx.fillStyle = C('#f4b400'); ctx.fillRect(g[0] - 3, g[1] - 11, 6, 4);
     ctx.fillStyle = C('#2b2b2b'); ctx.beginPath(); ctx.arc(g[0] - 5, g[1] - .5, 2.6, 0, 7); ctx.arc(g[0] + 5, g[1] - .5, 2.6, 0, 7); ctx.fill(); }
   else if (mowT) { const r = me.rob || {}, hx = r.hx == null ? .7 : r.hx, hy = r.hy == null ? .7 : r.hy, g = P(me.x + hx * .32, me.y + hy * .32, 0);
@@ -13125,6 +13238,10 @@ const HOUSE_SPOTS = {
   bear: [1105, 300, 52], book: [470, 168, 40], puzzle: [530, 168, 38], yoyo: [590, 168, 36], stickers: [645, 168, 36], paint: [705, 168, 40],
   car: [610, 490, 40], ball: [455, 488, 44], kite: [1185, 120, 64], snack: [292, 340, 34]};
 function itemAct(id){
+  if (billBlocked(id)) { billNag(id); return; }
+  if (id === 'dog') { closeInside(); toast('🐶 Your dog follows you around town! Tap it to play.', 'good'); return; }
+  if (id === 'pony') { closeInside(); S.ride = 'pony'; save(); toast('🐴 Giddy-up! You\'re riding your pony. Switch rides in Me → Ride.', 'good'); return; }
+  if (id === 'boat') { closeInside(); toast('🚤 Tap the water near your island to go sailing!', 'good'); return; }
   if (['bike', 'scooter', 'skate'].includes(id)) { closeInside(); openRides(); return; }
   if (id === 'game') return funStart('game', 'Coin Catcher', '🎮', arcadeStart);
   if (id === 'scope') return funStart('scope', 'Star Gazing', '🔭', scopeStart);
@@ -13136,7 +13253,7 @@ function itemAct(id){
   smallGo(id);
 }
 /* 🏠 My House: one big room. Every game you own sits in it: tap to play, drag to move it (spots are saved). */
-const HROOM_NAMES = {game: 'Coin Catcher', scope: 'Star Gazing', guitar: 'Guitar', kart: 'Go-Kart', robot: 'Robot', treehouse: 'Treehouse',
+const HROOM_NAMES = {dog: 'Dog', boat: 'Boat', pony: 'Pony', game: 'Coin Catcher', scope: 'Star Gazing', guitar: 'Guitar', kart: 'Go-Kart', robot: 'Robot', treehouse: 'Treehouse',
   bike: 'Bike', scooter: 'Scooter', skate: 'Skateboard', rider: 'Riding Mower', ball: 'Penalty Kicks', book: 'Money Book', snack: 'Cookies',
   kite: 'Kite', bear: 'Teddy', paint: 'Paint', car: 'Toy Car', yoyo: 'Yo-Yo', stickers: 'Stickers', puzzle: 'Puzzle', puzzle2: 'Big Puzzle', puzzle3: 'Giant Puzzle'};
 let hMoving = false;
@@ -13272,7 +13389,7 @@ function mowTownStart(){
     if (!job || job.id !== 'mowtown') { mowTownEnd(true); return; }
     mowT.left -= .1;
     const me = evMe, now = performance.now();
-    const reach = owns('rider') ? .95 : .62;
+    const reach = ownsOK('rider') ? .95 : .62;
     for (const k of [...mowT.tiles]) { const [x, y] = unK(k); if (Math.abs(me.x - (x + .5)) < reach && Math.abs(me.y - (y + .5)) < reach) {
       const age = Math.min(3, grassAge(k)), v = GRASS_PAY[age];
       mowT.tiles.delete(k); mowT.cut++; mowT.earned = r2(mowT.earned + v); playSound('tap');
