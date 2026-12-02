@@ -1712,7 +1712,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   <div class="prroute"><span>Papers go to:</span><span id="prRoute"></span></div>
   <div class="lgstage"><div class="prpad"><button type="button" id="prUp" aria-label="Move up toward the houses">▲</button><button type="button" id="prDown" aria-label="Move down toward the road">▼</button></div><button type="button" id="prX" class="prx" hidden aria-label="Stop the route and get paid">✕</button><button type="button" id="prThrowBtn" class="prthrow">📰 Throw</button><canvas id="prCanvas" aria-label="Paper route. Tap a house to throw a paper. Tap the sidewalk or road to move."></canvas></div>
   <p class="lgrot">📱↻ Turn your phone sideways for a bigger street.</p>
-  <p class="lghelp">Watch the target circle on the lawns. When it turns green over a porch or mailbox, tap 📰 Throw! Too early or too late and it lands on the lawn. Use ▲ ▼ to dodge things in the street. Tap Done to stop and get paid for what you delivered. Keyboard: ↑ ↓ to steer, space to throw.</p></div>
+  <p class="lghelp">Time it right: tap 📰 Throw just before you reach a house on your list so it lands on the porch or in the mailbox. Too early or too late and it lands on the lawn. Use ▲ ▼ to dodge things in the street. Tap Done to stop and get paid for what you delivered. Keyboard: ↑ ↓ to steer, space to throw.</p></div>
 </div>
 <div id="gmGame" class="lgwrap" hidden role="dialog" aria-modal="true" aria-labelledby="gmTitle">
   <div class="lgbox"><div class="lghead"><b class="lgtitle" id="gmTitle"></b><span id="gmStats"></span><button type="button" id="gmQuit" class="evdonebtn">Done ✓</button></div>
@@ -10170,7 +10170,7 @@ function prTap(ev){
   let best = 0; PR.LANES.forEach((ly, i) => { if (Math.abs(ly - y) < Math.abs(PR.LANES[best] - y)) best = i; });
   if (y >= 352) pr.lane = best;
 }
-/* Throws land on the lawn line at the same spot from every lane: aim by timing. The green target circle shows where it'll land. */
+/* Throws land on the porch/mailbox line at the same spot from every lane: aim by timing. */
 const PR_REACH = [178, 282, 318];
 const PR_DUR = .6;
 const prAimX = () => pr.x + 30 + PR.SPEED * PR_DUR * .5;   // where a paper thrown right now lands
@@ -10222,12 +10222,6 @@ function prDraw(){
   const draw = lane => { for (const o of pr.obs) if (o.lane === lane && !(o.hit && o.kind === 'bundle')) { const x = o.x - cam; if (x > -60 && x < W + 60) prObs(c, o, x, PR.LANES[o.lane]); } };
   const myLane = PR.LANES.reduce((b, l, i) => Math.abs(l - pr.y) < Math.abs(PR.LANES[b] - pr.y) ? i : b, 0);
   for (let l = 0; l < 3; l++) { draw(l); if (l === myLane) prWalker(c, PR.CAMX, pr.y); }
-  // aim marker: shows where a paper thrown right now would land
-  if (pr.papers > 0 && !pr.over) { const ax = prAimX() - cam, h = prHouseAt(prAimX()), good = h && h.sub && !h.got && (Math.abs(prAimX() - h.x) < 38 || Math.abs(prAimX() - (h.x + 95)) < 26);
-    c.save(); c.strokeStyle = good ? '#1f9a5a' : '#ffffffcc'; c.fillStyle = good ? '#1f9a5a44' : '#ffffff22'; c.lineWidth = 3; c.setLineDash([6, 5]);
-    c.beginPath(); c.ellipse(ax, 296, 26, 9, 0, 0, 7); c.fill(); c.stroke(); c.setLineDash([]);
-    if (good) { c.font = 'bold 14px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#1f7a55'; c.fillText('NOW!', ax, 278); }
-    c.restore(); }
   // papers
   for (const f of pr.flying) {
     const t = Math.min(1, f.t), x = f.sx + (f.tx - f.sx) * t - cam, y = f.sy + (f.ty - f.sy) * t - Math.sin(t * Math.PI) * 90;
