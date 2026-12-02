@@ -19,6 +19,9 @@
 .playbar .billdue{color:#d9381e}
 .pbills{margin-top:14px;background:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 2px 8px #0001}.pbh{font-weight:800;font-size:17px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:baseline}.pbh small{font-weight:600;font-size:12px;color:#5a6b7c}
 .pbill{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #eef1f5}.pbill .pbn{flex:1;font-weight:700}.pbill b{width:64px;text-align:right}.pbill .envact{width:96px;text-align:center;border:0;cursor:pointer;font:inherit;font-weight:800;background:var(--c);color:#fff;border-radius:999px;padding:7px 0}
+.townlv{grid-column:1/-1;background:#fff;border-radius:14px;padding:8px 10px;box-shadow:0 2px 0 #0001;font-size:13px;color:#1f3550}.townlv .tle{font-size:18px;margin-right:4px}.townlv .bar{display:block;height:7px;border-radius:9px;background:#e6edf3;margin:5px 0 3px;overflow:hidden}.townlv .bar span{display:block;height:100%;background:#1f9a5a;border-radius:9px}.townlv small{color:#5a6b7c;font-size:11px;line-height:1.25;display:block}
+.bbtier.locked{filter:grayscale(.85);opacity:.6}.bblock{background:#1f3550!important;color:#fff!important}
+.jbnote.locked{filter:grayscale(1);opacity:.55;border-style:dashed}.jbnote .jblock{display:block;font-size:10px;font-weight:800;color:#5a6b7c;margin-top:2px}.jbnote .jbyours{position:absolute;top:4px;right:6px;font-size:10px;font-weight:800;color:#1f7a55}
 .jbnote{position:relative}.jbnote .jblvl{position:absolute;top:4px;left:6px;font-size:10px;font-weight:800;color:#c99400}.jbnote .jbtired{display:block;font-size:10px;font-weight:800;color:#b5651d;margin-top:2px}
 .budic{width:1.15em;height:1.15em;vertical-align:-.2em;display:inline-block}.playbar .budic{width:1.3em;height:1.3em}.pstitle{display:inline-flex;align-items:center;gap:6px}.pstitle .budic{width:30px;height:30px}
 /* iPads and computers: the buttons stack down the left side, and what they open sits right beside them */
@@ -1579,9 +1582,9 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         </div>
         <div class="btn-lbl lblrow">Buy a business <span class="pill" id="mktPill">No weeks yet</span></div>
         <div class="buyrow" id="bizRow">
-          <button class="buyopt bizopt" type="button" data-bprice="1"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M6 11h20v11H6z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M4 11l3-4h18l3 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><b>$1</b><span>Small Business</span></button>
-          <button class="buyopt bizopt" type="button" data-bprice="3"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M8 4h16v18H8zM8 13h16" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M6 15l2-2h16l2 2" fill="none" stroke="currentColor" stroke-width="2"/></svg><b>$3</b><span>Medium Business</span></button>
-          <button class="buyopt bizopt" type="button" data-bprice="5"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M9 1.5h14V22H9zM9 8.5h14M9 15.5h14" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><b>$5</b><span>Large Business</span></button>
+          <button class="buyopt bizopt" type="button" data-bprice="10"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M6 11h20v11H6z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M4 11l3-4h18l3 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><b>$10</b><span>Small Business</span></button>
+          <button class="buyopt bizopt" type="button" data-bprice="25"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M8 4h16v18H8zM8 13h16" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M6 15l2-2h16l2 2" fill="none" stroke="currentColor" stroke-width="2"/></svg><b>$25</b><span>Medium Business</span></button>
+          <button class="buyopt bizopt" type="button" data-bprice="50"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M9 1.5h14V22H9zM9 8.5h14M9 15.5h14" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><b>$50</b><span>Large Business</span></button>
         </div>
         <div class="howwrap"><button class="howbtn" type="button" data-learn="biz"><i aria-hidden="true">?</i>How do businesses work?</button>
           <div class="howpop" id="howFunds" role="tooltip" hidden><p>Pick a small ($1, one story), medium ($3, two stories) or large ($5, three stories) business, then choose which one to build. The money comes from Investment Cash. In this game mutual funds go up a little every week (about 0.5% to 2% a month), but 8 weeks spread across the year they go down 0.5%. Real investments go up and down too. Each business you invest in gets built on your map.</p></div></div>
@@ -6808,18 +6811,45 @@ const BUY_KINDS = {
   home:   {icon: '🏠', name: 'Rental Home', money: 'Investment Cash', bg: '#ddf0f2', left: () => S.cash,
            sizes: () => HOME_PRICES.map(p => ({p, label: HOME_TIERS[p].name.replace(/^./, c => c.toUpperCase()) + ' · earns ' + fmt(r2(RENT * p / HOME_PRICE), true) + ' a month'}))},
   biz:    {icon: '🏪', name: 'Business', money: 'Investment Cash', bg: '#ddf0f2', left: () => S.cash,
-           sizes: () => [1, 3, 5].map(p => ({p, label: BIZ_SIZES[p].name + ' · ' + BIZ_SIZES[p].floors}))},
+           sizes: () => [1, 3, 5].map(t => ({p: BIZ_PRICE[t], t, label: BIZ_SIZES[t].name + ' · ' + BIZ_SIZES[t].floors, lock: townTierLock(t)}))},
   church: {icon: '⛪', name: 'Church', money: 'Church Giving', bg: '#efe5f6', left: () => civLeft('church'),
            sizes: () => CIV_PRICES.map(c => ({p: c.p, label: c.name + ' (' + c.floors + ')'}))},
   tax:    {icon: '🏛️', name: 'Town', money: 'Taxes', bg: '#e6ebf1', left: () => civLeft('tax'),
            sizes: () => CIV_PRICES.map(c => ({p: c.p, label: c.name + ' (' + c.floors + ')'}))}
 };
+
+/* 🏘️ Town levels: homes and businesses bring people to town. More people → a bigger town → bigger businesses unlock. */
+const TOWN_LVLS = [{n: 'Village', e: '🏘️', min: 0, tier: 1}, {n: 'Town', e: '🏡', min: 15, tier: 3}, {n: 'City', e: '🏙️', min: 40, tier: 5}, {n: 'Big City', e: '🌆', min: 80, tier: 5}];
+function townPeople(){
+  if (!S) return 0;
+  let n = 0;
+  for (const h of S.homes || []) n += (h.price >= 5 ? 6 : h.price >= 3 ? 4 : 2);
+  for (const b of S.biz || []) n += b.civ ? 2 : (b.size || 1) * 3;
+  return n;
+}
+function townLvl(){ const n = townPeople(); let i = 0; TOWN_LVLS.forEach((l, k) => { if (n >= l.min) i = k; }); return i; }
+function townTierLock(t){ const L = TOWN_LVLS[townLvl()]; if (L.tier >= t) return ''; const need = TOWN_LVLS.find(l => l.tier >= t); return `Grow into a ${need.n} (${need.min} people) to unlock`; }
+function townStrip(){
+  const i = townLvl(), L = TOWN_LVLS[i], nx = TOWN_LVLS[i + 1], n = townPeople();
+  const pct = nx ? Math.min(100, (n - L.min) / (nx.min - L.min) * 100) : 100;
+  return `<div class="townlv"><div><span class="tle">${L.e}</span><b>${L.n}</b> · ${n} people</div><span class="bar"><span style="width:${pct}%"></span></span><small>${nx ? `${nx.min - n} more people to become a ${nx.n}!` : 'As big as it gets. Amazing!'}</small></div>`;
+}
+function townCheck(){
+  if (!S || hsVisit) return;
+  const L = townLvl();
+  if (S.townLvlSeen == null) { S.townLvlSeen = L; return; }
+  if (L > S.townLvlSeen) {
+    S.townLvlSeen = L; save(); const T = TOWN_LVLS[L];
+    try { fireworks(); burst(); playSound('stars'); } catch (e) {}
+    toast(`🎉 Your town grew into a ${T.e} ${T.n}! ${T.tier >= 5 ? 'Large businesses' : 'Medium businesses'} are unlocked in Build.`, 'good');
+  }
+}
 /* The four things you can buy sit right on the Build panel: account on top, name, picture, and how much you have */
 const BLD_TOP = {home: 'Investments', biz: 'Investments', church: 'Church Account', tax: 'Tax Account'};
 function renderBldBoxes(picking){
   const el = $('bldBoxes'); if (!el) return;
   el.hidden = picking; if (picking) return;
-  el.innerHTML = Object.entries(BUY_KINDS).map(([k, b]) => { const have = b.left() || 0;
+  el.innerHTML = townStrip() + Object.entries(BUY_KINDS).map(([k, b]) => { const have = b.left() || 0;
     return `<button type="button" class="bbx bbx-${k}" data-bbx="${k}"><span class="bt">${BLD_TOP[k]}</span><b class="bn">${b.name}</b><span class="bph" aria-hidden="true">${b.icon}</span><span class="bam${have > 0 ? '' : ' zero'}">I have <b>${fmt(have, true)}</b></span></button>`; }).join('');
   el.querySelectorAll('[data-bbx]').forEach(x => x.onclick = () => openBigBuy(x.dataset.bbx));
 }
@@ -6867,9 +6897,9 @@ function openBigBuy(kind){
   $('bbText').textContent = `${b.money} has ${fmt(left, true)}. Pick one, then put it on your map.`;
   const body = $('bbBody'); body.innerHTML = '';
   b.sizes().forEach((z, i) => {
-    const off = left < z.p - .001, sec = document.createElement('section');
-    sec.className = 'bbtier' + (off ? ' off' : ''); sec.style.background = b.bg;
-    sec.innerHTML = `<h3><span class="pr">${fmt(z.p, true)}</span>${esc(z.label.split(' · ')[0])}<small>${esc(z.label.split(' · ').slice(1).join(' · '))}</small>${off ? `<span class="bbneed">Need ${fmt(r2(z.p - left), true)} more</span>` : ''}</h3>`;
+    const off = left < z.p - .001 || !!z.lock, sec = document.createElement('section');
+    sec.className = 'bbtier' + (off ? ' off' : '') + (z.lock ? ' locked' : ''); sec.style.background = b.bg;
+    sec.innerHTML = `<h3><span class="pr">${fmt(z.p, true)}</span>${esc(z.label.split(' · ')[0])}<small>${esc(z.label.split(' · ').slice(1).join(' · '))}</small>${z.lock ? `<span class="bbneed bblock">🔒 ${esc(z.lock)}</span>` : off ? `<span class="bbneed">Need ${fmt(r2(z.p - left), true)} more</span>` : ''}</h3>`;
     const grid = document.createElement('div'); grid.className = 'bbgrid';
     if (kind === 'home') {
       // same small tiles as the businesses, with a little picture of the house in place of the emoji
@@ -6890,7 +6920,8 @@ function openBigBuy(kind){
 }
 $('bbBody').addEventListener('click', e => {
   const it = e.target.closest('[data-bi]'); if (!it || it.disabled || KIDS) return;
-  const kind = bbKind, i = +it.dataset.bt, j = +it.dataset.bi, p = BUY_KINDS[kind].sizes()[i].p;
+  const kind = bbKind, i = +it.dataset.bt, j = +it.dataset.bi, z0 = BUY_KINDS[kind].sizes()[i], p = z0.p;
+  if (z0.lock) { toast('🔒 ' + z0.lock, 'warn'); return; }
   if (BUY_KINDS[kind].left() < p - .001) return;
   if (kind !== 'home' && openBizLand() <= 0) { toast('There is no empty land for a new building. Add more land, or move things around, then try again.', 'warn'); return; }
   $('bigBuyDlg').hidden = true;
@@ -6899,7 +6930,7 @@ $('bbBody').addEventListener('click', e => {
     hpPrice = p; buyLook = {p, s: HOME_TIERS[p].styles[pk.st], r: pk.r, w: pk.w, name: pk.name, dz: pk.dz};
     buyPrice = p; setPlacing(true); ui();
     toast(`Now tap a glowing lot to build your ${pk.name}.`);
-  } else if (kind === 'biz') invest(p, bizChoicesFor(p)[j][0], BIZ_SIZES[p].size);
+  } else if (kind === 'biz') invest(p, bizChoicesFor(p)[j][0], BIZ_SIZES[bizTier(p)].size);
   else civBuy(kind, i, civItemsFor(kind, i)[j]);
   kidHint();
 });
@@ -8370,14 +8401,16 @@ const BIZ_BY_PRICE = {
       ['Jewel Shop','💎'], ['Tech Store','💻'], ['Bank','🏦'], ['Car Dealer','🚘'], ['Supermarket','🏬'], ['Science Lab','🔬'],
       ['Concert Hall','🎤'], ['Ski Resort','🎿'], ['Fun Center','🎡'], ['Fitness Gym','🏋️'], ['Steak House','🥩'], ['Fashion Mall','🛍️']]
 };
-const bizChoicesFor = p => BIZ_BY_PRICE[p >= 5 ? 5 : p >= 3 ? 3 : 1];
+const BIZ_PRICE = {1: 10, 3: 25, 5: 50};   // small, medium and large businesses
+const bizTier = p => p >= 50 ? 5 : p >= 25 ? 3 : p >= 10 ? 1 : p >= 5 ? 5 : p >= 3 ? 3 : 1;
+const bizChoicesFor = p => BIZ_BY_PRICE[bizTier(p)];
 let bizPickPrice = 1, bizPickList = BIZ_CHOICES, pickMode = 'biz';
 const openBizLand = () => freeTiles().length - (S.biz || []).filter(b => b.x === null).length;
 const fillBizPick = list => { bizPickList = list; $('bpGrid').innerHTML = list.map(([n, ic], i) => `<button type="button" class="bpopt" data-bp="${i}"><span aria-hidden="true">${ic}</span>${esc(n)}</button>`).join(''); };
 fillBizPick(BIZ_CHOICES);
 document.querySelectorAll('#bizRow .bizopt').forEach(b => b.onclick = () => {
   if (KIDS) return;
-  const p = +b.dataset.bprice, z = BIZ_SIZES[p];
+  const p = +b.dataset.bprice, z = BIZ_SIZES[bizTier(p)];
   if (placingBiz) { toast('Place your business on the map first.', 'warn'); return; }
   if (S.cash < p - 0.001) { toast(`Investment Cash only has ${fmt(S.cash, true)}.`, 'warn'); return; }
   if (openBizLand() <= 0) { toast('There is no empty land for a new business. Add more land, or move things around, then try again.', 'warn'); return; }
@@ -8390,7 +8423,7 @@ $('bpGrid').addEventListener('click', e => {
   const b = e.target.closest('[data-bp]'); if (!b) return;
   $('bizPickDlg').hidden = true;
   if (pickMode !== 'biz' && civPick) { civBuy(civPick.k, civPick.i, civItemsFor(civPick.k, civPick.i)[+b.dataset.bp]); return; }
-  invest(bizPickPrice, bizPickList[+b.dataset.bp][0], BIZ_SIZES[bizPickPrice].size);
+  invest(bizPickPrice, bizPickList[+b.dataset.bp][0], BIZ_SIZES[bizTier(bizPickPrice)].size);
 });
 $('bpClose').onclick = () => { $('bizPickDlg').hidden = true; };
 $('bizPickDlg').addEventListener('click', e => { if (e.target === $('bizPickDlg')) $('bizPickDlg').hidden = true; });
@@ -9512,6 +9545,7 @@ new MutationObserver(() => { if (!$('evJobTitle').textContent.startsWith('📌')
 const JOB_PLACES = {diner: 'Diner', pizza: 'Pizza Shop', wash: 'Car Wash', lemon: 'Lemonade Stand', paper: 'Daily News', quiz: 'Quiz Show Studio', mowtown: 'Lawn Care Shed'};
 let jobPlacing = null;
 function jobDoor(id){
+  if (String(id).startsWith('b:')) { const b = (S.biz || []).find(x => 'b:' + x.id === id); return b && b.x != null ? [b.x + .5, b.y + 1.12] : null; }
   if (JOB_PLACES[id]) { const pos = S.jobPlaces && S.jobPlaces[id]; return pos ? [pos[0] + .5, pos[1] + 1.12] : null; }
   const name = id === 'park' ? 'park' : id === 'coins' ? 'bank' : null, b = name && S.map.bld && S.map.bld[name];
   if (!b) return null; const dd = DOOR[name] || [1, 2]; return [b[0] + dd[0] + .5, b[1] + dd[1] + .5];
@@ -9523,7 +9557,7 @@ function startJob(id){
   if (!door) { runJob(id); return; }
   $('evJobDlg').hidden = true; if (inside) closeInside(); closePay(); closeDrawer(); if (buildOpen) setBuild(false);
   evMeInit();
-  const place = JOB_PLACES[id] || (id === 'park' ? 'the Park' : 'the Bank');
+  const place = String(id).startsWith('b:') ? (jobById(id) || {}).name : JOB_PLACES[id] || (id === 'park' ? 'the Park' : 'the Bank');
   let done = false; const go = () => { if (done) return; done = true; evMe.arrive = null; $('evJobDlg').hidden = false; runJob(id); };
   if (Math.hypot(evMe.x - door[0], evMe.y - door[1]) < .35 || !landAt(door[0], door[1])) { go(); return; }
   evMe.tx = door[0]; evMe.ty = door[1]; evMe.arrive = go;
@@ -9571,34 +9605,82 @@ function drawJobPlaces(objs, now){
   list.forEach(([id, pos], i) => { if (!pos || !JOB_PLACES[id]) return; if (id === 'mowtown') { objs.push([pos[0] + pos[1] + 1, () => drawShed(pos[0], pos[1], now)]); return; } const b = {x: pos[0], y: pos[1], name: JOB_PLACES[id], k: 3 + i, size: 1, jobPlace: id}; objs.push([pos[0] + pos[1] + 1, () => drawBiz(b, now, false, false)]); });
   if (jobPlacing) for (const [x, y] of freeTiles()) { if (S.map.trees && S.map.trees[K(x, y)]) continue; objs.push([x + y - .5, () => poly(tileDiamond(x, y, .08), `rgba(80,220,120,${.25 + Math.sin(now / 250) * .12})`, 'rgba(255,255,255,.8)', 1.2)]); }
 }
+
+/* 💼 Businesses create jobs. A new town has 3 starter jobs; every business you open adds its own job.
+   Bigger businesses start at a higher job level (better pay). Jobs you built before stay yours. */
+const STARTER_JOBS = ['park', 'paper', 'lemon'];
+const BIZ_JOB_RULES = [
+  [/pizza/, 'pizza'], [/pet|groom|vet|kennel/, 'wash', 'pet'], [/car wash|gas|car dealer|garage|auto|tire/, 'wash', 'car'],
+  [/bak|cupcake|donut|pie|bread|pastr|cookie/, 'diner', 'bakery'], [/ice cream|snow cone|smoothie|froyo|gelato|shake|frozen/, 'diner', 'icecream'],
+  [/coffee|cafe|café|tea|cocoa|boba/, 'diner', 'coffee'], [/taco|sushi|noodle|ramen|dumpling/, 'diner', 'world'],
+  [/movie|theater|theatre|bowling|concert|fun center|arcade|ski|stadium|circus/, 'diner', 'snack'],
+  [/burger|diner|hot dog|steak|grill|bbq|restaurant|hotel/, 'diner', 'burger'], [/lemon/, 'lemon'],
+  [/bank|grocery|market|supermarket|store|shop|mall|boutique|jewel/, 'coins'], [/book|library|science|school|tech|lab|museum/, 'quiz'],
+  [/farm|hardware|flower|garden|lawn|nursery/, 'mowtown'], [/news|paper|print/, 'paper']];
+function bizJobRule(name){
+  const n = String(name || '').toLowerCase();
+  for (const [re, game, theme] of BIZ_JOB_RULES) if (re.test(n)) return {game, theme: theme || null};
+  return {game: 'coins', theme: null};
+}
+function bizIcon(b){
+  for (const t of Object.values(BIZ_BY_PRICE)) { const f = t.find(x => x[0] === b.name); if (f) return f[1]; }
+  const f2 = BIZ_CHOICES.find(x => x[0] === b.name); return f2 ? f2[1] : '🏪';
+}
+function bizJobs(){
+  return (S.biz || []).filter(b => !b.civ && b.x != null).map(b => {
+    const r = bizJobRule(b.name), base = JOBS.find(j => j.id === r.game) || JOBS[0];
+    return {id: 'b:' + b.id, biz: b, game: r.game, theme: r.theme, e: bizIcon(b), name: b.name || 'My business', pay: (JOB_SHORT[r.game] || [, base.pay])[1], text: base.text};
+  });
+}
+function jobsAll(){
+  const own = JOBS.filter(o => STARTER_JOBS.includes(o.id) || (S.jobPlaces && S.jobPlaces[o.id]));
+  return [...own, ...bizJobs()];
+}
+const jobById = id => jobsAll().find(o => o.id === id) || JOBS.find(o => o.id === id);
+const isJobId = id => JOBS.some(j => j.id === id) || String(id).startsWith('b:');
+const JOB_LOCKED = [
+  {key: 'diner:burger', e: '🍔', n: 'Diner', need: 'Open a Burger Diner'}, {key: 'diner:bakery', e: '🧁', n: 'Bakery', need: 'Open a Cupcake Bakery'},
+  {key: 'diner:icecream', e: '🍦', n: 'Ice Cream Shop', need: 'Open an Ice Cream Shop'}, {key: 'wash:car', e: '🚗', n: 'Car Wash', need: 'Open a Car Wash'},
+  {key: 'wash:pet', e: '🐩', n: 'Pet Wash', need: 'Open a Pet Groomer'}, {key: 'diner:coffee', e: '☕', n: 'Coffee Shop', need: 'Open a Coffee Cart'},
+  {key: 'pizza', e: '🍕', n: 'Pizza Shop', need: 'Open a Pizza Palace (a Town business)'}, {key: 'coins', e: '🏦', n: 'Cashier', need: 'Open a Toy Store or Grocery'},
+  {key: 'quiz', e: '🧠', n: 'Quiz Show', need: 'Open a Book Nook'}, {key: 'mowtown', e: '🌱', n: 'Lawn Care', need: 'Open a Flower Shop or Farm'},
+  {key: 'diner:world', e: '🌮', n: 'Taco Truck', need: 'Open a Taco Truck'}, {key: 'diner:snack', e: '🍿', n: 'Snack Bar', need: 'Open a Movie Theater (a City business)'}];
+function jobsLocked(){
+  const have = new Set(jobsAll().map(o => o.game ? o.game + (o.theme ? ':' + o.theme : '') : o.id === 'diner' ? 'diner:burger' : o.id === 'wash' ? 'wash:car' : o.id));
+  return JOB_LOCKED.filter(l => !have.has(l.key)).slice(0, 6);
+}
 function renderJobList(){
   $('evJobTitle').textContent = '📌 Help Wanted';
   $('evJobDlg').querySelector('.sheet').classList.add('jobboard');
   const j = jobDay(), cap = jobCap(), pct = Math.min(100, j.earned / cap * 100);
   $('evJobBody').innerHTML = `<div class="jbtoday">Earned today <span class="bar"><span style="width:${pct}%"></span></span><b>${fmt(j.earned, true)}</b> / ${fmt(cap)}</div>
     ${jobLeft() <= 0 ? '<p class="jbcap">You reached today\'s job limit. You can still play for fun!</p>' : ''}
-    <div class="jbgrid">${JOBS.map(o => { const [n, pay] = JOB_SHORT[o.id] || [o.name, o.pay];
+    <div class="jbgrid">${jobsAll().map(o => { const [n, pay] = o.biz ? [o.name, o.pay] : JOB_SHORT[o.id] || [o.name, o.pay];
       const need = JOB_PLACES[o.id] && !(S.jobPlaces && S.jobPlaces[o.id]);
       const L = jobLvl(o.id), tired = jobRounds(o.id) >= JOB_TIRED;
-      return `<button class="jbnote" type="button" data-job="${o.id}" title="${esc(o.text)}"><span class="jblvl">⭐ Lv ${L}</span><span class="e">${o.e}</span><b>${esc(n)}</b><span class="pay">${esc(pay)}</span>${need ? '<span class="jbbuild">🏗️ Build it first</span>' : tired ? '<span class="jbtired">😴 Half pay today</span>' : ''}</button>`; }).join('')}</div>`;
+      return `<button class="jbnote" type="button" data-job="${o.id}" title="${esc(o.text)}"><span class="jblvl">⭐ Lv ${L}</span>${o.biz ? '<span class="jbyours">🏪 Yours</span>' : ''}<span class="e">${o.e}</span><b>${esc(n)}</b><span class="pay">${esc(pay)}</span>${need ? '<span class="jbbuild">🏗️ Build it first</span>' : tired ? '<span class="jbtired">😴 Half pay today</span>' : ''}</button>`; }).join('')}${jobsLocked().map(l => `<button class="jbnote locked" type="button" data-jlock="${l.key}"><span class="e">${l.e}</span><b>${esc(l.n)}</b><span class="jblock">🔒 ${esc(l.need)}</span></button>`).join('')}</div>`;
   $('evJobBody').querySelectorAll('[data-job]').forEach(b => b.onclick = () => startJob(b.dataset.job));
+  $('evJobBody').querySelectorAll('[data-jlock]').forEach(b => b.onclick = () => { const l = JOB_LOCKED.find(x => x.key === b.dataset.jlock); toast(`🔒 ${l.need} in Build to unlock this job. Every business you open adds a new job!`, 'warn'); });
 }
 function runJob(id){
   stopJob(); $('evJobDlg').querySelector('.sheet').classList.remove('jobboard');
-  const o = JOBS.find(x => x.id === id); if (!o) return;
+  const o = jobById(id); if (!o) return;
+  const game = o.game || id;
   job = {id, o, i: 0, right: 0, pay: 0};
+  DN_FOOD = DN_MENUS[(game === 'diner' && o.theme) || 'burger'] || DN_MENUS.burger;
+  washPet = game === 'wash' && o.theme === 'pet'; WASH_TOOLS = washPet ? WASH_PET : WASH_CAR;
   $('evJobTitle').textContent = o.e + ' ' + o.name;
-  ({mowtown: mowTownStart, diner: dinerStart, mow: mowStart, wash: washStart, pizza: pizzaStart, quiz: quizStart, lemon: lemonStart, coins: coinsStart, park: parkStart, paper: paperStart})[id]();
+  ({mowtown: mowTownStart, diner: dinerStart, mow: mowStart, wash: washStart, pizza: pizzaStart, quiz: quizStart, lemon: lemonStart, coins: coinsStart, park: parkStart, paper: paperStart})[game]();
 }
 const JOB_TIRED = 3, JOB_LVL_EVERY = 5, JOB_LVL_MAX = 5;
 const jobXP = id => (S.jobXP && S.jobXP[id]) || 0;
-const jobLvl = id => Math.min(JOB_LVL_MAX, 1 + Math.floor(jobXP(id) / JOB_LVL_EVERY));
+const jobLvl = id => { const b = String(id).startsWith('b:') && (S.biz || []).find(x => 'b:' + x.id === id); return Math.min(JOB_LVL_MAX, 1 + Math.floor(jobXP(id) / JOB_LVL_EVERY) + (b ? (b.size || 1) - 1 : 0)); };
 const jobRounds = id => { const d = jobDay(); return (d.rounds && d.rounds[id]) || 0; };
-const curJobLvl = () => (job && JOBS.some(j => j.id === job.id)) ? jobLvl(job.id) : 1;
+const curJobLvl = () => (job && isJobId(job.id)) ? jobLvl(job.id) : 1;
 function jobDone(pay, line){
   const o = job.o, id = job.id; stopJob();
   const notes = [];
-  if (JOBS.some(j => j.id === id) && pay > 0) {
+  if (isJobId(id) && pay > 0) {
     const L = jobLvl(id), r = jobRounds(id);
     if (L > 1) { pay = r2(pay * (1 + .1 * (L - 1))); notes.push(`⭐ Level ${L} bonus: +${(L - 1) * 10}% pay`); }
     if (r >= JOB_TIRED) { pay = r2(pay / 2); notes.push(`😴 You've done ${o.name} ${r} times today, so it pays half. Try a different job for full pay!`); }
@@ -10347,7 +10429,7 @@ window.__evPeek = () => { const r = cv.getBoundingClientRect(); return hidesHere
 function gmOpen(o){
   gm = Object.assign({t: 0, last: 0, over: false, pops: []}, o);
   job.gm = gm;
-  $('gmTitle').textContent = o.title; $('gmHelp').textContent = o.help || '';
+  $('gmTitle').textContent = (job && job.o && job.o.biz) ? job.o.e + ' ' + job.o.name : o.title; $('gmHelp').textContent = o.help || '';
   $('gmPanel').hidden = true; $('gmPanel').innerHTML = '';
   const cv = $('gmCanvas'), html = $('gmHtml');
   cv.hidden = !!o.html; html.hidden = !o.html; html.innerHTML = '';
@@ -11951,7 +12033,7 @@ function hudUpdate(){
 }
 for (const [id, e] of [['hSpend', '🛍️'], ['hSave', '🏦'], ['hInv', '📈'], ['hChurch', '⛪'], ['hTax', '🏛️'], ['hWorth', '⭐']]) $(id).dataset.e = e;
 const _evUi = ui;
-ui = function(){ _evUi.apply(this, arguments); try { hudUpdate(); noteWorth(); renderPayEnv(); if (buildOpen) renderBldBoxes($('kidBar').classList.contains('picking')); } catch (e) {} };
+ui = function(){ _evUi.apply(this, arguments); try { hudUpdate(); noteWorth(); renderPayEnv(); townCheck(); if (buildOpen) renderBldBoxes($('kidBar').classList.contains('picking')); } catch (e) {} };
 setTimeout(resize, 50);
 
 /* ---------- Statement: everything that happened between any two dates ---------- */
@@ -12944,7 +13026,9 @@ function drawDashQ(c, me){
   list.forEach((t, i) => { c.fillStyle = i ? '#2f6fd0cc' : '#f4b400'; c.beginPath(); c.arc(t.x, t.y - 4, 13, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke();
     c.fillStyle = '#fff'; c.font = 'bold 15px Fredoka, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(i + 1), t.x, t.y - 3); c.textBaseline = 'alphabetic'; });
 }
-const WASH_TOOLS = [{k: 'hose', e: '🚿', n: 'Wash'}, {k: 'towel', e: '🧻', n: 'Dry'}, {k: 'wax', e: '✨', n: 'Wax'}, {k: 'vac', e: '🧹', n: 'Vacuum'}, {k: 'tire', e: '🛞', n: 'Tires'}];
+const WASH_CAR = [{k: 'hose', e: '🚿', n: 'Wash'}, {k: 'towel', e: '🧻', n: 'Dry'}, {k: 'wax', e: '✨', n: 'Wax'}, {k: 'vac', e: '🧹', n: 'Vacuum'}, {k: 'tire', e: '🛞', n: 'Tires'}];
+const WASH_PET = [{k: 'hose', e: '🛁', n: 'Bath'}, {k: 'towel', e: '🧻', n: 'Dry'}, {k: 'brush', e: '🪮', n: 'Brush'}, {k: 'trim', e: '✂️', n: 'Trim'}, {k: 'bow', e: '🎀', n: 'Bow'}];
+let WASH_TOOLS = WASH_CAR, washPet = false;
 const WASH_PER = .7;   // each job a car asks for pays 70¢
 const WASH_BAYS = [{x: 330, y: 396}, {x: 560, y: 396}, {x: 790, y: 396}];
 function washStart(){
@@ -12963,7 +13047,7 @@ function washStart(){
 function washGame(){
   const cars = [];
   const COLS = ['#d9381e', '#2f6fd0', '#1f9a5a', '#f4b400', '#8a4fd0', '#ef6c2f', '#e5487f', '#16a3a3'];
-  const g = {title: '🚗 Car Wash', help: 'Every car wants something different! Look at its bubble, tap that tool (🚿 Wash, 🧻 Dry, ✨ Wax, 🧹 Vacuum, 🛞 Tires), then tap the car. Do them in order before it gets tired of waiting.',
+  const g = {title: washPet ? '🐩 Pet Wash' : '🚗 Car Wash', help: washPet ? 'Every pet wants something different! Look at its bubble, tap that tool (🛁 Bath, 🧻 Dry, 🪮 Brush, ✂️ Trim, 🎀 Bow), then tap the pet. Finish before it gets tired of waiting.' : 'Every car wants something different! Look at its bubble, tap that tool (🚿 Wash, 🧻 Dry, ✨ Wax, 🧹 Vacuum, 🛞 Tires), then tap the car. Do them in order before it gets tired of waiting.',
     left: 100, washed: 0, tips: 0, lost: 0, cash: 0, next: 1.5, cars, bays: [null, null, null],
     me: dashMe({x: 160, y: 430, phase: 0, walking: false, tool: null, busy: 0, look: myLook()}),
     spawnCar(){
@@ -12990,16 +13074,17 @@ function washGame(){
       for (let i = cars.length - 1; i >= 0; i--) if (cars[i].x > 1120) cars.splice(i, 1);
       const me = this.me;
       if (me.target && walkTo(me, me.target.x, me.target.y, dt, 360)) { const t = me.target; me.target = null; t.done(); }
-      gmStats(`⏱ <b>${Math.ceil(this.left)}</b> s · 🚗 <b>${this.washed}</b> washed · 🪙 <b>${fmt(this.cash, true)}</b>`);
+      gmStats(`⏱ <b>${Math.ceil(this.left)}</b> s · ${washPet ? '🐾' : '🚗'} <b>${this.washed}</b> washed · 🪙 <b>${fmt(this.cash, true)}</b>`);
     },
     drawCar(c2, car){
       const x = car.x, y = car.y;
       c2.save(); c2.translate(x, y);
       c2.fillStyle = '#00000022'; c2.beginPath(); c2.ellipse(0, 6, 92, 12, 0, 0, 7); c2.fill();
-      c2.fillStyle = car.col; lgRound(c2, -90, -52, 180, 46, 16); c2.fill(); lgRound(c2, -50, -88, 100, 42, 16); c2.fill();
+      if (washPet) { c2.font = '118px sans-serif'; c2.textAlign = 'center'; c2.fillStyle = '#000'; c2.fillText(car.dog || (car.dog = pickOf(['🐕', '🐩', '🐈', '🐇'])), 0, 2); }
+      else { c2.fillStyle = car.col; lgRound(c2, -90, -52, 180, 46, 16); c2.fill(); lgRound(c2, -50, -88, 100, 42, 16); c2.fill();
       c2.fillStyle = '#bfe6ff'; lgRound(c2, -40, -80, 38, 28, 6); c2.fill(); lgRound(c2, 4, -80, 38, 28, 6); c2.fill();
       c2.fillStyle = '#2b2b2b'; for (const wx of [-52, 52]) { c2.beginPath(); c2.arc(wx, -6, 18, 0, 7); c2.fill(); } c2.fillStyle = '#9aa7b4'; for (const wx of [-52, 52]) { c2.beginPath(); c2.arc(wx, -6, 7, 0, 7); c2.fill(); }
-      c2.fillStyle = '#ffd34d'; c2.fillRect(80, -40, 10, 10);
+      c2.fillStyle = '#ffd34d'; c2.fillRect(80, -40, 10, 10); }
       const doneK = car.jobs.slice(0, car.need).map(j => WASH_TOOLS[j].k), wantK = car.jobs.map(j => WASH_TOOLS[j].k);
       if (wantK.includes('hose') && !doneK.includes('hose')) { c2.fillStyle = '#7a5233cc'; for (const [dx, dy, r] of car.dirt) { c2.beginPath(); c2.arc(dx, -30 + dy, r, 0, 7); c2.fill(); } }
       if (doneK.includes('hose') && wantK.includes('towel') && !doneK.includes('towel')) { c2.fillStyle = '#7cc4ffcc'; for (const [dx, dy] of car.dirt) { c2.beginPath(); c2.arc(dx, -30 + dy, 4, 0, 7); c2.moveTo(dx - 4, -30 + dy); c2.lineTo(dx, -40 + dy); c2.lineTo(dx + 4, -30 + dy); c2.fill(); } }
@@ -13029,7 +13114,7 @@ function washGame(){
       c2.fillStyle = '#ffffff'; c2.fillRect(340, 70, 460, 210); for (let i = 0; i < 12; i++) { c2.fillStyle = i % 2 ? '#2f8fd8' : '#ffffff'; c2.fillRect(340 + i * 38.3, 70, 38.3, 26); }
       c2.fillStyle = '#1f3550'; c2.fillRect(430, 140, 280, 140); c2.fillStyle = '#2f8fd8'; for (let i = 0; i < 6; i++) c2.fillRect(440 + i * 45, 150, 8, 120 - (i % 2) * 30);
       c2.fillStyle = '#7cc4ff88'; for (let i = 0; i < 10; i++) { c2.beginPath(); c2.arc(450 + (i * 61) % 250, 160 + (i * 37) % 100, 10, 0, 7); c2.fill(); }
-      c2.fillStyle = '#fff'; c2.font = 'bold 18px Fredoka, sans-serif'; c2.textAlign = 'center'; c2.fillStyle = '#1f3550'; c2.font = 'bold 22px Fredoka, sans-serif'; c2.fillText('🚗 CAR WASH 🫧', 570, 124);
+      c2.fillStyle = '#fff'; c2.font = 'bold 18px Fredoka, sans-serif'; c2.textAlign = 'center'; c2.fillStyle = '#1f3550'; c2.font = 'bold 22px Fredoka, sans-serif'; c2.fillText(job && job.o && job.o.biz ? job.o.e + ' ' + job.o.name.toUpperCase() : washPet ? '🐩 PET WASH 🫧' : '🚗 CAR WASH 🫧', 570, 124);
       c2.fillStyle = '#7cc864'; c2.fillRect(0, 280, 960, 200); c2.fillStyle = '#c9b48f'; c2.fillRect(220, 280, 680, 200);
       WASH_BAYS.forEach((b, i) => { c2.strokeStyle = '#ffffffaa'; c2.lineWidth = 3; c2.setLineDash([12, 10]); c2.strokeRect(b.x - 110, 300, 220, 130); c2.setLineDash([]); c2.fillStyle = '#ffffffcc'; c2.font = 'bold 15px Fredoka, sans-serif'; c2.fillText(`Spot ${i + 1}`, b.x, 322); });
       c2.fillStyle = '#5f6875'; c2.fillRect(0, 480, 960, 120); c2.strokeStyle = '#fff'; c2.setLineDash([26, 20]); c2.lineWidth = 4; c2.beginPath(); c2.moveTo(0, 560); c2.lineTo(960, 560); c2.stroke(); c2.setLineDash([]);
@@ -13154,7 +13239,14 @@ function pizzaStart(){
 }
 
 /* 🍔 Diner: be the waiter. Grab food in the kitchen, walk it to the right table before customers lose patience. $1 a dish + tips. */
-const DN_FOOD = [{id: 'burger', e: '🍔', n: 'Burger', cook: 3}, {id: 'fries', e: '🍟', n: 'Fries', cook: 2}, {id: 'hotdog', e: '🌭', n: 'Hot dog', cook: 2.5}, {id: 'shake', e: '🥤', n: 'Milkshake', cook: 0}, {id: 'pie', e: '🥧', n: 'Pie', cook: 0}];
+const DN_MENUS = {
+  burger: [{id: 'burger', e: '🍔', n: 'Burger', cook: 3}, {id: 'fries', e: '🍟', n: 'Fries', cook: 2}, {id: 'hotdog', e: '🌭', n: 'Hot dog', cook: 2.5}, {id: 'shake', e: '🥤', n: 'Milkshake', cook: 0}, {id: 'pie', e: '🥧', n: 'Pie', cook: 0}],
+  bakery: [{id: 'cookie', e: '🍪', n: 'Cookies', cook: 2}, {id: 'crois', e: '🥐', n: 'Croissant', cook: 2.5}, {id: 'pie', e: '🥧', n: 'Pie', cook: 3}, {id: 'cup', e: '🧁', n: 'Cupcake', cook: 0}, {id: 'donut', e: '🍩', n: 'Donut', cook: 0}],
+  icecream: [{id: 'waffle', e: '🧇', n: 'Waffle cone', cook: 2}, {id: 'cone', e: '🍦', n: 'Cone', cook: 0}, {id: 'sundae', e: '🍨', n: 'Sundae', cook: 0}, {id: 'snow', e: '🍧', n: 'Snow cone', cook: 0}, {id: 'smoothie', e: '🥤', n: 'Smoothie', cook: 0}],
+  coffee: [{id: 'cocoa', e: '☕', n: 'Hot cocoa', cook: 2}, {id: 'bagel', e: '🥯', n: 'Bagel', cook: 2}, {id: 'crois', e: '🥐', n: 'Croissant', cook: 2.5}, {id: 'boba', e: '🧋', n: 'Boba', cook: 0}, {id: 'cookie', e: '🍪', n: 'Cookie', cook: 0}],
+  world: [{id: 'taco', e: '🌮', n: 'Taco', cook: 2.5}, {id: 'noodle', e: '🍜', n: 'Noodles', cook: 3}, {id: 'dump', e: '🥟', n: 'Dumplings', cook: 2.5}, {id: 'sushi', e: '🍣', n: 'Sushi', cook: 0}, {id: 'drink', e: '🥤', n: 'Drink', cook: 0}],
+  snack: [{id: 'pop', e: '🍿', n: 'Popcorn', cook: 2.5}, {id: 'hotdog', e: '🌭', n: 'Hot dog', cook: 2.5}, {id: 'pretzel', e: '🥨', n: 'Pretzel', cook: 2}, {id: 'soda', e: '🥤', n: 'Soda', cook: 0}, {id: 'candy', e: '🍫', n: 'Candy', cook: 0}]};
+let DN_FOOD = DN_MENUS.burger;
 const DN_TABLES = [{x: 150, y: 520}, {x: 370, y: 520}, {x: 590, y: 520}, {x: 810, y: 520}];
 function dinerStart(){
   const st = DN_FOOD.map((f, i) => ({...f, x: 110 + i * 185, y: 150, ready: f.cook ? 0 : 1, t: 0}));
@@ -13186,7 +13278,7 @@ function dinerStart(){
     draw(c){
       c.fillStyle = '#f7e8d0'; c.fillRect(0, 0, 960, 600);
       for (let x = 0; x < 960; x += 60) for (let y = 260; y < 600; y += 60) { c.fillStyle = ((x + y) / 60) % 2 ? '#e9d3b4' : '#f3e2c7'; c.fillRect(x, y, 60, 60); }
-      c.fillStyle = '#c0392b'; c.fillRect(0, 0, 960, 40); c.fillStyle = '#fff'; c.font = 'bold 20px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText('🍔 EARNVILLE DINER', 480, 28);
+      c.fillStyle = '#c0392b'; c.fillRect(0, 0, 960, 40); c.fillStyle = '#fff'; c.font = 'bold 20px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText(job && job.o && job.o.biz ? job.o.e + ' ' + job.o.name.toUpperCase() : '🍔 EARNVILLE DINER', 480, 28);
       c.fillStyle = '#9aa7b4'; c.fillRect(30, 200, 900, 40); c.fillStyle = '#7d8a98'; c.fillRect(30, 236, 900, 8);
       for (const s of this.st) {
         c.fillStyle = s.cook ? '#3a4a6a' : '#5aa9d6'; lgRound(c, s.x - 70, 60, 140, 140, 16); c.fill();
