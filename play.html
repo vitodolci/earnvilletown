@@ -487,7 +487,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .undobtn svg{width:18px;height:18px}
 .undobtn:disabled{opacity:.4}
 /* Settings: the same buttons as the top bar */
-.setrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.setrow[hidden]{display:none}.setrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .setrow .undobtn{flex-direction:column;justify-content:center;gap:2px;padding:8px 10px 7px;font-size:14px;line-height:1.1}
 .setrow .undobtn > span[aria-hidden]{font-size:20px;line-height:1}
 /* top bar buttons: icon on top, short label below, so the whole bar fits on one line */
@@ -615,6 +615,11 @@ body.evvisit .hstab{display:none}
 .hiderpic{display:block;margin:0 auto 6px;border-radius:18px}.hstab .hiderpic{display:inline-block;vertical-align:middle;margin:-8px 4px -8px -8px;border-radius:50%;background:#fff}.hstab .hstime{font-variant-numeric:tabular-nums}
 .chaltab{background:#e5487f;box-shadow:0 6px 18px rgba(150,30,80,.35)}.chaltab span{color:#e5487f}.chaltab.two{top:calc(var(--hudh,84px) + 56px)}
 .challist{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;max-height:46vh;overflow:auto}.challist button{border:2px solid #e2d6f3;background:#f6f0ff;border-radius:14px;padding:12px;font:inherit;font-weight:800;font-size:16px;color:#4a2a7a;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px}.challist small{font-weight:600;font-size:12px;color:#7a6a99}
+.menusheet{max-width:640px}.menugrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.menugrid button{border:2px solid #e3e9f0;background:#fff;border-radius:16px;padding:14px;text-align:left;font:inherit;cursor:pointer;display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center}
+.menugrid button span{grid-row:1/3;font-size:32px;text-align:center}.menugrid button b{font-size:17px;color:#1f3550}.menugrid button small{font-size:12.5px;color:#6a7a8a;font-weight:600}
+.menugrid button:hover{border-color:#2f6fd0;background:#f4f8ff}.menugrid button:disabled{opacity:.45;cursor:default}.menugrid button.out b{color:#c63f32}
+@media (max-width:560px){.menugrid{grid-template-columns:1fr}}
 .hspop{max-width:420px;text-align:center;padding:22px 22px 18px}.hspop h2{margin:4px 0 8px;font-family:var(--display);font-size:24px}.hspop p{margin:0 0 14px;color:#4a5a6a;font-weight:600}
 .hsbig{font-size:54px;line-height:1}.hsbtns{display:flex;gap:10px;justify-content:center}.hsbtns button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
 .hsbtns .hslater{background:#eef3f8;color:#1f3550}.hsbtns .hsgo{background:#7b4bb8;color:#fff}
@@ -1570,6 +1575,19 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <button type="button" id="hsTab" class="hstab" hidden></button>
       <button type="button" id="chalTab" class="hstab chaltab" hidden></button>
       <div id="hsPopDlg" class="overlay" hidden role="dialog" aria-modal="true"><div class="sheet hspop" id="hsPopBody"></div></div>
+      <div id="menuDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="menuTitle"><div class="sheet menusheet">
+        <div class="sheet-head"><h2 id="menuTitle">☰ Menu</h2><button id="menuClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
+        <div class="menugrid">
+          <button type="button" data-menu="towns"><span>🏡</span><b>My Towns</b><small>Switch towns, start a new one, rename</small></button>
+          <button type="button" data-menu="parents"><span>👨‍👩‍👧</span><b>Parents</b><small>Budget percents, daily job limit, friends</small></button>
+          <button type="button" data-menu="how"><span>📖</span><b>How to Play</b><small>Take the tour again</small></button>
+          <button type="button" data-menu="undo"><span>↩️</span><b>Undo</b><small id="menuUndoTxt">Take back the last thing you did</small></button>
+          <button type="button" data-menu="stmt"><span>📄</span><b>Statement</b><small>Where your money went</small></button>
+          <button type="button" data-menu="hs"><span>🙈</span><b>Hide &amp; Seek</b><small>Hide in a town, find hiders</small></button>
+          <button type="button" data-menu="backup"><span>💾</span><b>Back Up</b><small>Save or restore your towns</small></button>
+          <button type="button" data-menu="out" class="out"><span>🚪</span><b>Sign out</b><small>Switch to another account</small></button>
+        </div>
+      </div></div>
       <div id="kidBar" class="kidbar" hidden>
         <button id="buildDone" class="builddone" type="button" aria-label="Close the build tools">Done ✓</button>
         <button id="buildBack" class="buildback" type="button" aria-label="Back to all build tools">← Back</button>
@@ -1906,8 +1924,8 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="townDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
   <div class="sheet">
-    <div class="sheet-head"><h2 id="dlgTitle">⚙️ Settings</h2><button id="dlgClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
-    <div class="setrow">
+    <div class="sheet-head"><h2 id="dlgTitle">🏡 My Towns</h2><button id="dlgClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
+    <div class="setrow" hidden>
       <button id="tourAgain" class="undobtn" type="button"><span aria-hidden="true">❓</span>How to play</button>
       <button id="pwAgain" class="undobtn" type="button"><span aria-hidden="true">👪</span>Parents' Guide</button>
       <button id="evOut" class="undobtn" type="button" style="grid-column:1/-1" onclick="window.evSignOut &amp;&amp; window.evSignOut(); this.disabled=true; this.lastChild.textContent='Signing out…'"><span aria-hidden="true">🚪</span><span>Sign out</span></button>
@@ -12650,7 +12668,27 @@ function firstMeDone(){
 }
 function openPay(){ closeDrawer(); if (buildOpen) setBuild(false); $('payHolder').hidden = true; $('payGear').classList.remove('on'); $('paySheet').hidden = false; ui(); }
 function closePay(){ $('paySheet').hidden = true; }
-$('hudMenu').onclick = () => document.body.classList.contains('drawer') ? closeDrawer() : openDrawer();
+/* ☰ Menu: one clean window instead of the old side panel */
+function openMenu(){
+  closeDrawer();
+  const u = $('undoBtn'); $('menuUndoTxt').textContent = u && !u.disabled ? (u.title || 'Take back the last thing you did') : 'Nothing to undo right now';
+  $('menuDlg').querySelector('[data-menu="undo"]').disabled = !u || u.disabled;
+  $('menuDlg').hidden = false;
+}
+$('hudMenu').onclick = openMenu;
+$('menuClose').onclick = () => { $('menuDlg').hidden = true; };
+$('menuDlg').addEventListener('click', e => { if (e.target === $('menuDlg')) $('menuDlg').hidden = true; });
+$('menuDlg').querySelectorAll('[data-menu]').forEach(b => b.onclick = () => {
+  const k = b.dataset.menu; $('menuDlg').hidden = true;
+  if (k === 'towns') openDlg();
+  else if (k === 'parents') $('grownBtn').click();
+  else if (k === 'how') startTour();
+  else if (k === 'undo') $('undoBtn').click();
+  else if (k === 'stmt') openStatement();
+  else if (k === 'hs') openHS();
+  else if (k === 'backup') { openDlg(); setTimeout(() => { const el = [...document.querySelectorAll('#townDlg h3, #townDlg h2, #townDlg .card-head')].find(h => /back up/i.test(h.textContent)); if (el) el.scrollIntoView({block: 'start', behavior: 'smooth'}); }, 150); }
+  else if (k === 'out') $('evOut').click();
+});
 $('drawerDim').onclick = closeDrawer;
 $('payBtn').onclick = openPay;
 $('payClose').onclick = closePay;
