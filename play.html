@@ -1,5 +1,51 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* ---- Town Jobs, Go inside, Hide & Seek ---- */
+.stmtbtn{position:absolute;right:14px;bottom:18px;z-index:5;border:0;border-radius:999px;padding:12px 16px;font:700 15px Fredoka,"Trebuchet MS",sans-serif;background:#fffffff2;color:#17283a;box-shadow:0 6px 20px #0003;cursor:pointer}
+body.nosb.building .stmtbtn{display:none}
+@media (max-width:900px){.stmtbtn{bottom:86px;right:10px;padding:9px 12px;font-size:13px}}
+.stmtbox{width:min(820px,100%)}
+.stchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.stchips button{border:2px solid #dbe4ec;background:#fff;border-radius:999px;padding:7px 12px;font-weight:700;font-family:inherit;cursor:pointer}.stchips button.on{border-color:#1f3550;background:#1f3550;color:#fff}
+.stchips label{display:flex;gap:4px;align-items:center;font-weight:700;font-size:13px;color:#5a6b7c}.stchips input{font:inherit;padding:6px;border:2px solid #dbe4ec;border-radius:10px}
+.stnw{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;background:#17283a;color:#fff;border-radius:16px;padding:10px 14px;margin:10px 0}.stnw small{display:block;color:#9fb3c8;font-weight:700;font-size:11px;text-transform:uppercase}.stnw b{font-size:22px}.stnw .ar{font-size:22px;text-align:center}.stnw .chg{grid-column:1/-1;font-weight:700}
+.stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.stbox{background:#fff;border-radius:14px;padding:9px 12px;box-shadow:0 1px 6px #0001}.stbox small{display:block;font-weight:800;font-size:11px;color:#5a6b7c;text-transform:uppercase}.stbox b{font-size:19px}
+.stbox.pos b{color:#1f7a55}.stbox.neg b{color:#b23f3f}
+.stlist{margin-top:12px;background:#fff;border-radius:14px;padding:4px 12px}.stday{font-weight:800;color:#5a6b7c;font-size:12px;text-transform:uppercase;padding:8px 0 2px;border-top:1px solid #eef1f4}.stday:first-child{border-top:0}
+.strow{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-weight:600;font-size:14px}.strow b.p{color:#1f7a55}.strow b.n{color:#b23f3f}
+
+/* ---- No side bar: the town fills the screen, money on top, actions at the bottom, everything else in the ☰ menu ---- */
+body.nosb header.top{display:none!important}
+body.nosb .app{height:100vh;height:100dvh;display:block;padding-bottom:0!important}
+body.nosb .main{display:block;height:100%}
+body.nosb .stage,body.nosb.fullmap .stage{height:100vh!important;height:100dvh!important;min-height:0!important;display:block!important}
+body.nosb .resizer,body.nosb .phonetabs,body.nosb #zoomFull{display:none!important}
+body.nosb .panel{position:fixed!important;left:0;top:0;bottom:0;width:min(440px,94vw);z-index:70;background:#eef3f7;transform:translateX(-105%);transition:transform .25s ease;display:grid!important;grid-template-columns:1fr!important;align-content:start;overflow:auto;box-shadow:12px 0 40px #0004;border:0!important;padding:12px 12px 30px!important}
+body.nosb.drawer .panel{transform:none}
+.drawerdim{position:fixed;inset:0;z-index:69;background:#0b1a2a66}.drawerdim[hidden]{display:none}
+.drawerhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;border-radius:18px;padding:10px 12px;box-shadow:0 2px 10px #0001}
+.drawerhead .brand{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1;min-width:0}
+body.nosb .zoom{top:72px}
+@media (max-width:640px){body.nosb .zoom{top:110px}}
+.drawerhead .dclose{margin-left:auto;border:0;background:#eef3f7;border-radius:50%;width:40px;height:40px;font-size:18px;cursor:pointer}
+.hud{position:absolute;left:10px;right:10px;top:10px;z-index:4;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+.hud>*{pointer-events:auto}.hudsp{flex:1}
+.hudgrp{display:flex;gap:6px;flex-wrap:wrap}
+.hudmenu{width:50px;height:50px;border:0;border-radius:50%;background:#fffffff2;box-shadow:0 4px 14px #0002;font-size:24px;cursor:pointer;flex:none}
+.hc{border:0;text-align:left;font-family:inherit;cursor:pointer;background:#fffffff2;border-radius:14px;padding:5px 11px;box-shadow:0 4px 14px #0002;display:flex;flex-direction:column;min-width:92px}
+.hc small{font-size:10px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:#5a6b7c;white-space:nowrap}.hc b{font-size:18px;line-height:1.2}
+.hc-spend b{color:#b23f78}.hc-save b{color:#2f63b8}.hc-inv b{color:#1f7a55}
+.hc-church{background:#f7f0fbf2}.hc-church b{color:#7a3f96}.hc-tax{background:#eef1f4f2}.hc-tax b{color:#4d5a66}
+.hc-worth{background:#17283a;color:#fff}.hc-worth small{color:#9fb3c8}
+.playbar .paybtn{background:#eef3f7;color:#5a6b7c}
+.playbar .paybtn.due{background:#1f9a5a;color:#fff;font-size:17px;animation:evglow 1.4s ease-in-out infinite}
+.paysheet{position:fixed;inset:0;z-index:60;background:#0b1a2a55;display:flex;align-items:flex-end;justify-content:center}.paysheet[hidden]{display:none}
+.psbox{background:#eef3f7;border-radius:24px 24px 0 0;width:min(760px,100%);max-height:78vh;overflow:auto;padding:10px 14px 18px;box-shadow:0 -10px 40px #0004}
+.psgrab{width:56px;height:6px;border-radius:9px;background:#cdd6df;margin:0 auto 8px}
+.pshead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.pshead b{font-size:19px}
+#payHolder .card{margin:0}
+@media (max-width:900px){.hc small{font-size:9px}.hc{min-width:0;padding:4px 8px}.hc b{font-size:15px}}
+@media (max-width:640px){.hud{flex-wrap:wrap}.hudsp{display:none}.hc small{display:none}.hc b{font-size:14px}.hc b::before{content:attr(data-e) " "}.hudmenu{width:42px;height:42px;font-size:20px}}
+
 .thpanel{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:6;background:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 8px 26px #0004;width:min(470px,calc(100% - 24px))}
 .thtop{display:flex;justify-content:space-between;align-items:center;gap:10px}.thtop b{font-size:17px}
 .thx{border:0;background:#eef3f7;border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer}
@@ -1243,7 +1289,22 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
         <button id="zoomFit" type="button" aria-label="Show whole town" style="font-size:14px">⤢</button>
       </div>
-      <div class="playbar" id="playBar"><button id="jobsBtn" type="button">💼 Town Jobs</button><button id="buildBtn" class="buildfab" type="button"><span aria-hidden="true">🛠️</span> Build</button><button id="hsBtn" type="button">🙈 Hide &amp; Seek<span class="evbadge" hidden>0</span></button><button id="fixBtn" type="button" class="fixbtn" hidden>🔧 Fix it</button></div>
+      <div class="playbar" id="playBar"><button id="jobsBtn" type="button">💼 Town Jobs</button><button id="buildBtn" class="buildfab" type="button"><span aria-hidden="true">🛠️</span> Build</button><button id="payBtn" type="button" class="paybtn">💰 Pay Out</button><button id="hsBtn" type="button">🙈 Hide &amp; Seek<span class="evbadge" hidden>0</span></button><button id="fixBtn" type="button" class="fixbtn" hidden>🔧 Fix it</button></div>
+      <button type="button" id="stmtBtn" class="stmtbtn">📄 Statement</button>
+      <div class="hud" id="hud">
+        <button type="button" id="hudMenu" class="hudmenu" aria-label="Menu">☰</button>
+        <div class="hudgrp">
+          <button type="button" class="hc hc-spend" id="hcSpend"><small>🛍️ Spend Now</small><b id="hSpend">$0</b></button>
+          <button type="button" class="hc hc-save" id="hcSave"><small>🏦 Save for Later</small><b id="hSave">$0</b></button>
+          <button type="button" class="hc hc-inv" id="hcInv"><small>📈 Invested</small><b id="hInv">$0</b></button>
+        </div>
+        <div class="hudsp"></div>
+        <div class="hudgrp">
+          <button type="button" class="hc hc-church" id="hcChurch" title="Church Account: build church things"><small>⛪ Church Account</small><b id="hChurch">$0</b></button>
+          <button type="button" class="hc hc-tax" id="hcTax" title="Tax Account: build town things"><small>🏛️ Tax Account</small><b id="hTax">$0</b></button>
+          <button type="button" class="hc hc-worth" id="hcWorth"><small>Net Worth</small><b id="hWorth">$0</b></button>
+        </div>
+      </div>
       <div id="evHsBar" class="evhsbar" hidden></div>
       <div id="thPanel" class="thpanel" hidden></div>
       <div id="kidTag" class="kidtag" hidden>Kids Mode</div>
@@ -1449,6 +1510,13 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 <div id="evInDlg" class="evin" hidden role="dialog" aria-modal="true" aria-labelledby="evInTitle">
   <div class="evinbox"><div class="evinhead"><h2 id="evInTitle">Inside</h2><button id="evInClose" class="x" type="button" aria-label="Go back outside">×</button></div>
   <div class="evinscene" id="evInScene"></div><div class="evinbody" id="evInBody"></div></div>
+</div>
+<div id="paySheet" class="paysheet" hidden role="dialog" aria-modal="true" aria-label="Pay out your job money">
+  <div class="psbox"><div class="psgrab"></div><div class="pshead"><b>💰 Give every dollar a job</b><button type="button" class="thx" id="payClose" aria-label="Close">✕</button></div><div id="payHolder"></div></div>
+</div>
+<div id="drawerDim" class="drawerdim" hidden></div>
+<div id="stmtSheet" class="paysheet" hidden role="dialog" aria-modal="true" aria-label="Statement">
+  <div class="psbox stmtbox"><div class="psgrab"></div><div class="pshead"><b>📄 Statement</b><button type="button" class="thx" id="stmtClose" aria-label="Close">✕</button></div><div id="stmtBody"></div></div>
 </div>
 <div id="evFixDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-label="Something broke">
   <div class="sheet evsheet"><div class="sheet-head"><h2>⛈️ Uh oh!</h2><button id="evFixClose" class="x" type="button" aria-label="Close">×</button></div><div class="evbody" id="evFixBody"></div></div>
@@ -3067,7 +3135,7 @@ function drawHolidayBanner(){
   const text = days <= 0 ? `${H.emoji} ${H.happy}` : days === 1 ? `${H.emoji} ${nm} is tomorrow!` : `${H.emoji} ${nm} is in ${days} days!`;
   ctx.save(); ctx.globalAlpha = HOL.w;
   ctx.font = '600 15px Fredoka, sans-serif';
-  const tw = ctx.measureText(text).width + 28, x = cw / 2, y = 14;
+  const tw = ctx.measureText(text).width + 28, x = cw / 2, y = cw < 1000 ? (cw < 640 ? 112 : 70) : 14;
   ctx.fillStyle = 'rgba(255,255,255,.94)'; roundRect(x - tw / 2, y, tw, 30, 15); ctx.fill();
   ctx.strokeStyle = 'rgba(23,40,58,.15)'; ctx.lineWidth = 1; ctx.stroke();
   ctx.fillStyle = '#17283a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y + 15.5);
@@ -7626,6 +7694,7 @@ $('chToggle').onclick = () => { store.chOpen = document.querySelector('.c-goals'
 /* Build: one button opens the tools; Done closes them */
 let buildWasFull = null;   // building hides the side panel; Done brings it back
 function setBuild(open){
+  document.body.classList.toggle('building', !!open);
   if (open && !buildOpen) { buildWasFull = isFull(); if (!buildWasFull) setFull(true, false); }
   if (!open && buildOpen) { if (buildWasFull === false && isFull()) setFull(false, false); buildWasFull = null; }
   buildOpen = open;
@@ -8256,10 +8325,10 @@ const onMoney = sel => () => { if (buildOpen) setBuild(false); showPhone('money'
 const onTown = get => () => { showPhone('town'); return get(); };
 const TOUR = [
   {el: onTown(() => $('stage')), title: 'Welcome to Earnville!', text: 'This is your town. Play Town Jobs to earn money, then decide where it goes. Watch your town grow as you give, save, spend and invest. Your character walks to the Bank, Church, City Hall and the stores when you use your money.'},
-  {el: onMoney('.stats'), title: 'Your money at a glance', text: 'Checking Account is money to spend. Savings Account is money in the bank. Total Investments adds up your Investment Cash, businesses and rental homes you are invested in. Net Worth is everything you own added together.'},
+  {el: onTown(() => $('hud')), title: 'Your money at a glance', text: 'Spend Now is your Checking Account, for small things. Save for Later is your Savings Account. Church Account and Tax Account are money you gave and paid: tap them to build things for the town. Checking Account is money to spend. Savings Account is money in the bank. Total Investments adds up your Investment Cash, businesses and rental homes you are invested in. Net Worth is everything you own added together.'},
   {el: onMoney('.c-week'), title: 'Today', text: 'The game follows the real calendar. Your investments keep growing every day, even when you are not playing. When you come back, "While you were away" shows what grew.'},
   {el: onTown(() => $('jobsBtn')), title: 'Town Jobs: earn money', text: 'Tap Town Jobs to play a job: the Lemonade Stand, the Money Quiz, Count the Coins, Clean the Park or the Paper Route. Each job pays game money. A parent can set how much you can earn each day.'},
-  {el: onMoney('.c-budget'), title: 'Job Money Budget: give every dollar a job', text: 'Money from jobs splits five ways: Church giving, Taxes, Investing, Savings and Checking. Tap each Pay out button to send that money where it goes, or tap Pay out everything. Left to budget shows $0.00 ✓ when every dollar has a job. A parent can change the percents.'},
+  {el: onTown(() => $('payBtn')), title: 'Pay Out: give every dollar a job', text: 'Money from jobs splits five ways: Church giving, Taxes, Investing, Savings and Checking. Tap each Pay out button to send that money where it goes, or tap Pay out everything. Left to budget shows $0.00 ✓ when every dollar has a job. A parent can change the percents.'},
   {el: onMoney('.c-civic'), title: 'Church & Taxes', text: 'Church giving and taxes help everyone in town. The big number is what is left to build with. Use it to build things like a Food Pantry, a Library or a Fire Station on your map. These don\'t grow or sell. They are your gift to the town.'},
   {el: onMoney('.c-invest'), title: 'Investments: money that grows', text: 'Ready to invest is your Investment Cash. Buy businesses ($1, $3 or $5). They grow most weeks, but 8 weeks a year they dip a little. Buy rental homes ($1, $3 or $5). Renters pay you on the 1st of each month, and homes gain 5% a year.'},
   {el: onTown(() => $('hsBtn')), title: 'Hide & Seek and going inside', text: 'Tap Hide & Seek to hide in another of your towns, or in a friend\'s town after your parents say yes. Tap the Bank, the Shopping Center or your house on the map, then Go inside to move money, shop and see your room.'},
@@ -8267,7 +8336,7 @@ const TOUR = [
   {el: onMoney('#reportCard'), title: 'Reports: how did you do?', text: 'Since Last Job Day shows what you earned, how much your investments grew, what you spent and your Net Income. Tap Profit/Loss Statement for the details and a Year End Investment Projection. Pick a month to look back.'},
   {el: onMoney('.c-goals'), title: 'Challenges', text: 'Take on challenges, like saving $5 or giving $3 to church. Your next challenges show at the top. When you reach one, tap Celebrate! for fireworks and a party song. Parents can add their own.'},
   {el: onTown(() => { setBuild(true); return $('kidBar'); }), title: 'Build your town', text: 'Tap Build, then Buildings, to buy rental homes, businesses, and church and town buildings. Each one opens a big window with 18 choices at each price. Use the other tools to move things, draw roads, plant trees, add playgrounds, animals, fences and land. Tap Party! for fireworks.'},
-  {el: onTown(() => $('undoBtn')), title: 'You\'re ready to play!', text: 'Made a mistake? Tap Undo to take back the last thing you did. Tap Settings at the top to switch towns or make a backup, and How to play to see this again. Have fun growing your town!'}
+  {el: onMoney(() => $('undoBtn')), title: 'You\'re ready to play!', text: 'Made a mistake? Tap Undo to take back the last thing you did. Tap Settings at the top to switch towns or make a backup, and How to play to see this again. Have fun growing your town!'}
 ];
 let tourI = -1, tourList = null, tourDone = null;   // tourList: the steps being shown (How to play, or a one-step pointer)
 function startTour(){
@@ -8297,11 +8366,11 @@ function spotlightPayOut(first){
   if (allPaid(S.wk)) return;
   payNudge = true; ui();
   const left = r2(PKEYS.reduce((a, k) => a + (S.wk.paid[k] ? 0 : oweOf(S.wk, k)), 0));
-  spotlight({el: () => { showPhone('money'); return document.querySelector('.c-budget'); },
+  spotlight({el: () => { showPhone('town'); return $('payBtn'); },
     title: first ? 'Now pay out your money!' : '💰 Pay out your job money',
     text: first ? `You earned ${fmt(S.wk.earn, true)}. Tap each Pay out button to send it to Church, Taxes, Investing, Savings and Checking, or tap Pay out everything. Watch your character walk it around town!`
-      : `You have ${fmt(left, true)} to pay out. Tap each Pay out button to give every dollar a job: Church, Taxes, Investing, Savings and Checking. Or tap Pay out everything.`},
-    first ? 'OK, let\'s go' : 'OK');
+      : `You have ${fmt(left, true)} to pay out. Tap Pay Out, then each Pay out button to give every dollar a job: Church, Taxes, Investing, Savings and Checking. Or tap Pay out everything.`},
+    first ? 'Open Pay Out' : 'Open Pay Out', openPay);
 }
 function promptBuild(){
   if (store.onboard !== 'build') return;
@@ -9739,6 +9808,7 @@ function prObs(c, o, x, y){
 let gm = null, gmRaf = 0;
 window.__evGm = () => gm;
 window.__evS = () => S;
+window.__evBldXY = n => { const b = S.map.bld[n]; if (!b) return null; const [w, d] = bldSize(n), r = cv.getBoundingClientRect(), s = toScreen(P(b[0] + w / 2, b[1] + d / 2, (BLD[n] && BLD[n].h) || 40)); return [r.left + s[0], r.top + s[1]]; };
 window.__evMe = () => { if (!evMe) return null; const r = cv.getBoundingClientRect(), s = toScreen(P(evMe.rob.x, evMe.rob.y, 6)), m = toScreen(P(evMe.x, evMe.y, 6)); return {me: [evMe.x, evMe.y], rob: [evMe.rob.x, evMe.rob.y], robScreen: [r.left + s[0], r.top + s[1]], meScreen: [r.left + m[0], r.top + m[1]], task: evMe.rob.task}; };
 window.__evHider = () => { if (!hsVisit || !hsVisit.pos) return null; const r = cv.getBoundingClientRect(), [x, y] = toScreen(P(hsVisit.pos.x, hsVisit.pos.y)); return [r.left + x, r.top + y - 8 * SC]; };
 window.__evPeek = () => { const r = cv.getBoundingClientRect(); return hidesHere().map(h => { const [x, y] = h.bld === 'drag' ? toScreen(P(h.x, h.y, 8)) : toScreen(peekPos(h)); return [r.left + x, r.top + y]; }); };   // lets automated tests read the game
@@ -10762,6 +10832,129 @@ function drawTreehouse(x, y, now, stage){
     const wv = Math.sin(now / 300) * 1.5; ctx.fillStyle = C(th.flag); ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(8, -10 + wv); ctx.lineTo(0, -7); ctx.closePath(); ctx.fill(); ctx.restore(); }
   ctx.restore();
 }
+
+/* ---------- No side bar ---------- */
+document.body.classList.add('nosb');
+(function setupNoSidebar(){
+  const panel = document.querySelector('.panel');
+  // the old top bar's buttons (Settings, How to play, Undo, towns) move into the ☰ menu
+  const head = document.createElement('div'); head.className = 'drawerhead';
+  const brand = document.querySelector('header.top .brand');
+  if (brand) head.appendChild(brand);
+  const x = document.createElement('button'); x.type = 'button'; x.className = 'dclose'; x.setAttribute('aria-label', 'Close menu'); x.textContent = '✕'; x.onclick = () => closeDrawer();
+  head.appendChild(x);
+  panel.insertBefore(head, panel.firstChild);
+  // the budget moves into the Pay Out panel
+  const bud = document.querySelector('.c-budget'); if (bud) $('payHolder').appendChild(bud);
+})();
+function openDrawer(){ document.body.classList.add('drawer'); $('drawerDim').hidden = false; }
+function closeDrawer(){ document.body.classList.remove('drawer'); $('drawerDim').hidden = true; }
+showPhone = function(which){ if (which === 'money') openDrawer(); else closeDrawer(); setTimeout(resize, 0); for (const ms of [120, 300]) setTimeout(() => { if (!$('tour').hidden) placeTour(); }, ms); };
+function openPay(){ closeDrawer(); if (buildOpen) setBuild(false); $('paySheet').hidden = false; ui(); }
+function closePay(){ $('paySheet').hidden = true; }
+$('hudMenu').onclick = () => document.body.classList.contains('drawer') ? closeDrawer() : openDrawer();
+$('drawerDim').onclick = closeDrawer;
+$('payBtn').onclick = openPay;
+$('payClose').onclick = closePay;
+$('paySheet').addEventListener('click', e => { if (e.target === $('paySheet')) closePay(); });
+$('hcChurch').onclick = () => { closeDrawer(); openBuy('church'); };
+$('hcTax').onclick = () => { closeDrawer(); openBuy('tax'); };
+$('hcSave').onclick = () => goInside('bank');
+$('hcSpend').onclick = () => goInside('shop');
+$('hcInv').onclick = () => { openDrawer(); const c = document.querySelector('.c-invest'); if (c) c.scrollIntoView({behavior: 'smooth', block: 'start'}); };
+$('hcWorth').onclick = () => goInside('myhouse');
+function hudUpdate(){
+  if (!S || hsVisit) return;
+  const set = (id, v) => { const el = $(id); if (el && el.textContent !== v) el.textContent = v; };
+  set('hSpend', $('spendVal').textContent); set('hSave', $('savVal').textContent); set('hInv', $('totInvVal').textContent); set('hWorth', $('worthVal').textContent);
+  set('hChurch', fmt(civLeft('church'), true)); set('hTax', fmt(civLeft('tax'), true));
+  const due = S.wk && !allPaid(S.wk) ? r2(PKEYS.reduce((a, k) => a + (S.wk.paid[k] ? 0 : oweOf(S.wk, k)), 0)) : 0;
+  const b = $('payBtn'); b.classList.toggle('due', due > 0);
+  const txt = due > 0 ? `💰 Pay Out ${fmt(due, true)}` : '💰 Pay Out';
+  if (b.textContent !== txt) b.textContent = txt;
+  if (!due && !$('paySheet').hidden && S.wk && S.wk.paid && allPaid(S.wk) && !hudUpdate.closing) { hudUpdate.closing = true; setTimeout(() => { closePay(); hudUpdate.closing = false; }, 1400); }
+}
+for (const [id, e] of [['hSpend', '🛍️'], ['hSave', '🏦'], ['hInv', '📈'], ['hChurch', '⛪'], ['hTax', '🏛️'], ['hWorth', '⭐']]) $(id).dataset.e = e;
+const _evUi = ui;
+ui = function(){ _evUi.apply(this, arguments); try { hudUpdate(); noteWorth(); } catch (e) {} };
+setTimeout(resize, 50);
+
+/* ---------- Statement: everything that happened between any two dates ---------- */
+const dISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function jAdd(k, text, a, day){
+  if (!S || hsVisit) return;
+  if (!Array.isArray(S.journal)) S.journal = [];
+  S.journal.push({d: day || todayISO(), k, t: String(text || ''), a: a == null ? null : r2(a)});
+  if (S.journal.length > 2000) S.journal.splice(0, S.journal.length - 2000);
+}
+const _evAct = act;
+act = function(k, text, amt){ _evAct(k, text, amt); jAdd(k, text, amt); };
+const _evAddSince = addSince;
+addSince = function(mk, rd){
+  _evAddSince(mk, rd);
+  let d; try { d = dISO(weekStart(S, S.week)); } catch (e) { d = todayISO(); }
+  if (d > todayISO()) d = todayISO();
+  if (mk && mk.gain) jAdd('grow', mk.gain >= 0 ? 'Your investments grew' : 'Your investments dipped', mk.gain, d);
+  if (rd && rd.rent) jAdd('rent', 'Rent collected from your homes', rd.rent, d);
+  const hc = rd ? r2((rd.util || 0) + (rd.rep || 0) + (rd.repairs || 0)) : 0;
+  if (hc) jAdd('homecost', 'Home costs: utilities and repairs', -hc, d);
+};
+const _evInt = evInterest;
+evInterest = function(){ const b = S.savings || 0; _evInt(); const i = r2((S.savings || 0) - b); if (i > 0) { let d; try { d = dISO(weekStart(S, S.week)); } catch (e) { d = todayISO(); } jAdd('interest', 'Interest from the bank on your Savings', i, d > todayISO() ? todayISO() : d); } };
+function noteWorth(){ if (!S || hsVisit) return; if (!S.dw) S.dw = {}; S.dw[todayISO()] = r2(worth(S)); }
+let stRange = 'month';
+function stDates(){
+  const today = parseISO(todayISO()), first = (S.journal && S.journal[0] && S.journal[0].d) || todayISO();
+  if (stRange === 'today') return [todayISO(), todayISO()];
+  if (stRange === 'week') { const a = new Date(today); a.setDate(a.getDate() - 6); return [dISO(a), todayISO()]; }
+  if (stRange === 'month') return [todayISO().slice(0, 8) + '01', todayISO()];
+  if (stRange === 'all') return [first < todayISO() ? first : todayISO(), todayISO()];
+  return [stRange.from, stRange.to];
+}
+function worthOn(day, before){   // net worth at the end of a day (or the day before)
+  const dw = S.dw || {}, ks = Object.keys(dw).sort();
+  let v = null; for (const k of ks) { if (before ? k < day : k <= day) v = dw[k]; }
+  return v;
+}
+function openStatement(){ closeDrawer(); noteWorth(); $('stmtSheet').hidden = false; renderStatement(); }
+function renderStatement(){
+  const [from, to] = stDates();
+  const rows = (S.journal || []).filter(e => e.d >= from && e.d <= to);
+  const sum = (...ks) => r2(rows.filter(e => ks.includes(e.k) && e.a != null).reduce((a, e) => a + e.a, 0));
+  const box = (label, v, sign) => `<div class="stbox ${sign && v ? (v > 0 ? 'pos' : 'neg') : ''}"><small>${label}</small><b>${sign && v > 0 ? '+' : ''}${fmt(v, true)}</b></div>`;
+  const ws = worthOn(from, true), we = worthOn(to, false);
+  const fmtDay = d => { const x = parseISO(d); return x.toLocaleDateString(undefined, {weekday: 'short', month: 'short', day: 'numeric'}); };
+  const chip = (k, l) => `<button type="button" data-st="${k}" class="${stRange === k ? 'on' : ''}">${l}</button>`;
+  const byDay = {};
+  for (const e of rows.slice().reverse()) (byDay[e.d] = byDay[e.d] || []).push(e);
+  $('stmtBody').innerHTML = `
+    <div class="stchips">${chip('today', 'Today')}${chip('week', 'Last 7 days')}${chip('month', 'This month')}${chip('all', 'All time')}
+      <label>From <input type="date" id="stFrom" value="${from}" max="${todayISO()}"></label><label>To <input type="date" id="stTo" value="${to}" max="${todayISO()}"></label></div>
+    <div class="stnw"><div><small>Net worth ${from === to ? 'at the start of the day' : 'on ' + fmtDay(from)}</small><b>${ws == null ? '—' : fmt(ws, true)}</b></div><div class="ar">➜</div><div><small>Net worth ${to === todayISO() ? 'now' : 'on ' + fmtDay(to)}</small><b>${we == null ? fmt(worth(S), true) : fmt(we, true)}</b></div>
+      ${ws != null ? `<div class="chg">${(we ?? worth(S)) - ws >= 0 ? '📈 Up' : '📉 Down'} ${fmt(Math.abs((we ?? worth(S)) - ws), true)}</div>` : ''}</div>
+    <div class="stgrid">
+      ${box('💼 Earned from jobs', sum('job'), 1)}
+      ${box('📈 Investments grew', sum('grow'), 1)}
+      ${box('🏠 Rent collected', sum('rent'), 1)}
+      ${box('🔧 Home costs', sum('homecost'), 1)}
+      ${box('🏦 Interest earned', sum('interest'), 1)}
+      ${box('⛪ Given to church', sum('church'))}
+      ${box('🏛️ Taxes paid', sum('tax'))}
+      ${box('📈 Put into investing', sum('cash'))}
+      ${box('🏦 Put into savings', sum('save'))}
+      ${box('🛍️ Put into checking', sum('spend'))}
+      ${box('🛒 Spent', sum('spent', 'bought'))}
+      ${box('🏪 Bought homes & businesses', sum('home', 'biz', 'land'))}
+    </div>
+    <div class="stlist">${rows.length ? Object.keys(byDay).sort().reverse().map(d => `<div class="stday">${fmtDay(d)}</div>` + byDay[d].map(e => `<div class="strow"><span>${ACT_ICON[e.k] || {grow: '📈', rent: '🏠', homecost: '🔧', interest: '🏦', job: '💼'}[e.k] || '•'} ${esc(e.t)}</span>${e.a == null ? '' : `<b class="${e.a >= 0 ? 'p' : 'n'}">${fmt(e.a, true)}</b>`}</div>`).join('')).join('')
+      : '<p class="evnote">Nothing happened in these dates yet. Your statement keeps track of everything from today on.</p>'}</div>`;
+  $('stmtBody').querySelectorAll('[data-st]').forEach(b => b.onclick = () => { stRange = b.dataset.st; renderStatement(); });
+  const custom = () => { const f = $('stFrom').value, tt = $('stTo').value; if (f && tt) { stRange = f <= tt ? {from: f, to: tt} : {from: tt, to: f}; renderStatement(); } };
+  $('stFrom').onchange = custom; $('stTo').onchange = custom;
+}
+$('stmtBtn').onclick = openStatement;
+$('stmtClose').onclick = () => { $('stmtSheet').hidden = true; };
+$('stmtSheet').addEventListener('click', e => { if (e.target === $('stmtSheet')) $('stmtSheet').hidden = true; });
 
 function evBootExtras(){
   setTimeout(evNotes, 4000); setInterval(evNotes, 60000);
