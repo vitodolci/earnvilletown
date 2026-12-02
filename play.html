@@ -3680,9 +3680,9 @@ function funPoke(key){
     const kind = funKind(v);
     if (kind === 0) { for (let i = 0; i < 10; i++) funFx.push({k: 'fly', x: x + .5, y: y + .5, z: 6, vx: (Math.random() - .5) * .9, vy: (Math.random() - .5) * .9, vz: 14 + Math.random() * 16, col: pickOf(['#4fb3ff', '#ef6c2f', '#e5487f', '#f4b400']), t0: now, life: 2600}); pop('🦋 Butterflies!', '#8a4fa3'); }
     else if (kind === 1) { funFx.push({k: 'coin', x: x + .5, y: y + .9, z: 4, t0: now, life: 900, tx: x + .5, ty: y + .5}); setTimeout(() => { for (let i = 0; i < 12; i++) funFx.push({k: 'drop', x: x + .5, y: y + .5, z: 10, vx: (Math.random() - .5) * .6, vy: (Math.random() - .5) * .6, vz: 20 + Math.random() * 14, t0: performance.now(), life: 900}); pop('🪙 You made a wish!', '#2f6fd0'); }, 850); }
-    else if (kind === 2) { for (let i = 0; i < 22; i++) funFx.push({k: 'drop', x: x + .5, y: y + .5, z: 2, vx: (Math.random() - .5) * 1.2, vy: (Math.random() - .5) * 1.2, vz: 24 + Math.random() * 22, t0: now, life: 1100}); pop('💦 Cannonball!', '#2f6fd0'); }
+    else if (kind === 2) { funFx.push({k: 'kid', x: x + .95, y: y + .5, tx: x + .5, ty: y + .5, z: 0, t0: now, life: 700, shirt: pickOf(['#e5487f', '#2f6fd0', '#1f9a5a'])}); setTimeout(() => { const n2 = performance.now(); for (let i = 0; i < 22; i++) funFx.push({k: 'drop', x: x + .5, y: y + .5, z: 2, vx: (Math.random() - .5) * 1.2, vy: (Math.random() - .5) * 1.2, vz: 24 + Math.random() * 22, t0: n2, life: 1100}); }, 650); if (false) for (let i = 0; i < 22; i++) funFx.push({k: 'drop', x: x + .5, y: y + .5, z: 2, vx: (Math.random() - .5) * 1.2, vy: (Math.random() - .5) * 1.2, vz: 24 + Math.random() * 22, t0: now, life: 1100}); pop('💦 Cannonball!', '#2f6fd0'); }
     else if (kind === 3) pop(pickOf(['🎡 Wheee!', '🎡 Faster!', '🎡 Round and round!']), '#e5487f');
-    else { pop(pickOf(['🍦 Yum!', '🍨 Sprinkles!', '🍧 Brain freeze!']), '#ef6c2f'); }
+    else { const e = pickOf(['🍦', '🍨', '🍧']); funFx.push({k: 'stand', x: x + .85, y: y + .75, z: 0, t0: now, life: 2600, shirt: pickOf(['#e5487f', '#2f6fd0', '#8a4fd0']), e}); pop(pickOf(['Yum!', 'Sprinkles!', 'Brain freeze!']), '#ef6c2f'); }
   } else {
     const kind = dropKind(v);
     if (kind === 0) pop(p.n >= 3 ? pickOf(['🤸 Flip!', '🤸 Double flip!', '🤸 Super bounce!']) : '🤸 Boing!', '#1f9a5a');
@@ -3692,6 +3692,18 @@ function funPoke(key){
     else { for (let i = 0; i < 18; i++) funFx.push({k: 'bub', x: x + .5, y: y + .45, z: 10, vx: (Math.random() - .3) * .5, vy: (Math.random() - .7) * .5, vz: 8 + Math.random() * 10, r: 2 + Math.random() * 3, t0: now + i * 60, life: 3200}); pop('🫧 Bubbles!', '#2f8fd8'); }
   }
   playSound('tap');
+}
+const ANIMAL_SAYS = {Dog: 'Woof!', Cat: 'Meow!', Bunny: 'Hop hop!', Cow: 'Moo!', Horse: 'Neigh!', Pig: 'Oink!', Sheep: 'Baa!', Goat: 'Maa!', Chicken: 'Cluck!', Duck: 'Quack!'};
+function townPoke(x, y){   // screen point: animals, playgrounds, trees and lakes react
+  const t = tileAt(x, y), k = K(t[0], t[1]), now = performance.now(), M = S.map;
+  const pop = (tx, ty, txt, col) => funFx.push({k: 'txt', x: tx, y: ty, z: 24, t: txt, col, t0: now, life: 1500});
+  const an = animalAt(t[0], t[1]);
+  if (an) { const r = animalRT(an), A = ANIMALS[an.k] || {}; for (let i = 0; i < 4; i++) funFx.push({k: 'heart', x: r.px + (Math.random() - .5) * .3, y: r.py, z: 8, t0: now + i * 120, life: 1300}); pop(r.px, r.py, `${A.icon || ''} ${ANIMAL_SAYS[A.name] || 'Hi!'}`, '#e5487f'); playSound('tap'); return true; }
+  const v = M.play && M.play[k];
+  if (v != null && !isFun(v) && !isDrop(v)) { for (let i = 0; i < 2; i++) funFx.push({k: 'kid', x: t[0] + .2 + i * .5, y: t[1] + .3, tx: t[0] + .4 + i * .4, ty: t[1] + .75, z: 0, t0: now + i * 250, life: 900, shirt: pickOf(['#e5487f', '#2f6fd0', '#1f9a5a', '#f4b400'])}); pop(t[0] + .5, t[1] + .5, pickOf(['🛝 Wheee!', '🎉 Recess!', '😄 Tag, you\'re it!']), '#1f9a5a'); playSound('tap'); return true; }
+  if (M.trees && M.trees[k]) { const tr = M.trees[k], apple = Array.isArray(tr) && tr[0] && tr[0][3] === 4; for (let i = 0; i < 9; i++) funFx.push({k: 'leaf', x: t[0] + .2 + Math.random() * .6, y: t[1] + .2 + Math.random() * .6, z: 20 + Math.random() * 14, col: pickOf(['#3f9a52', '#7cc864', '#e2a23a', '#c8553d']), e: apple && i < 3 ? '🍎' : '', t0: now + i * 70, life: 2200}); pop(t[0] + .5, t[1] + .5, apple ? '🍎 Apples!' : '🍃 Rustle rustle', '#2f8f3a'); playSound('tap'); return true; }
+  if (M.lake && M.lake[k]) { funFx.push({k: 'fish', x: t[0] + .3, y: t[1] + .5, z: 0, col: pickOf(['#ef6c2f', '#f4b400', '#7cc4ff']), t0: now, life: 900}); for (let i = 0; i < 10; i++) funFx.push({k: 'drop', x: t[0] + .6, y: t[1] + .5, z: 1, vx: (Math.random() - .5) * .6, vy: (Math.random() - .5) * .6, vz: 14 + Math.random() * 10, t0: now + 800, life: 800}); pop(t[0] + .5, t[1] + .5, '🐟 Splash!', '#2f6fd0'); playSound('tap'); return true; }
+  return false;
 }
 function launchRocket(x, y){
   const now = performance.now(), col = pickOf(['#ff5d5d', '#ffd34d', '#7ee081', '#7cc4ff', '#d48bff', '#ff9bd2']), tz = 90 + Math.random() * 40, ox = (Math.random() - .5) * .8, oy = (Math.random() - .5) * .8;
@@ -3706,6 +3718,11 @@ function drawFunFx(now){
     const a = (now - f.t0) / f.life; if (a < 0) continue;
     if (f.k === 'txt') { const g = P(f.x, f.y, f.z + a * 26); ctx.globalAlpha = Math.min(1, (1 - a) * 2); ctx.font = 'bold 11px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText(f.t, g[0], g[1]); ctx.fillStyle = f.col; ctx.fillText(f.t, g[0], g[1]); ctx.globalAlpha = 1; continue; }
     if (f.k === 'coin') { const k = Math.min(1, a), g = P(f.x + (f.tx - f.x) * k, f.y + (f.ty - f.y) * k, f.z + Math.sin(k * Math.PI) * 30); circ(g[0], g[1], 2.6, '#f4b400'); continue; }
+    if (f.k === 'kid') { const k = Math.min(1, a), g = P(f.x + (f.tx - f.x) * k, f.y + (f.ty - f.y) * k, Math.sin(k * Math.PI) * 26); kidAt(g[0], g[1], f.shirt, k * Math.PI * 1.5); continue; }
+    if (f.k === 'stand') { const g = P(f.x, f.y, 0), hop = a < .2 ? 0 : Math.abs(Math.sin((now - f.t0) / 160)) * 2; kidAt(g[0], g[1] - hop, f.shirt, 0); ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(f.e, g[0] + 4, g[1] - 9 - hop); continue; }
+    if (f.k === 'heart') { const g = P(f.x, f.y, f.z + a * 22); ctx.globalAlpha = 1 - a; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(f.e || '💖', g[0] + Math.sin(a * 8 + f.t0) * 3, g[1]); ctx.globalAlpha = 1; continue; }
+    if (f.k === 'leaf') { f.z = Math.max(0, f.z - 14 * dt); f.x += Math.sin(now / 300 + f.t0) * .004; const g = P(f.x, f.y, f.z); ctx.globalAlpha = Math.min(1, (1 - a) * 3); if (f.e) { ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(f.e, g[0], g[1]); } else { ctx.fillStyle = f.col; ctx.beginPath(); ctx.ellipse(g[0], g[1], 2.2, 1.2, now / 300 + f.t0, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; continue; }
+    if (f.k === 'fish') { const k = a, g = P(f.x + k * .4, f.y, Math.sin(k * Math.PI) * 16); ctx.save(); ctx.translate(g[0], g[1]); ctx.rotate(-1 + k * 2); ctx.fillStyle = f.col; ctx.beginPath(); ctx.ellipse(0, 0, 4, 2, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(-7, -2.5); ctx.lineTo(-7, 2.5); ctx.fill(); ctx.restore(); continue; }
     if (f.k === 'rocket') { const k = Math.min(1, a), g = P(f.x + f.ox * k, f.y + f.oy * k, f.z + (f.tz - f.z) * k), b = P(f.x + f.ox * k * .8, f.y + f.oy * k * .8, f.z + (f.tz - f.z) * Math.max(0, k - .12)); line(b, g, '#ffd34d', 1.5); circ(g[0], g[1], 1.8, '#fff'); continue; }
     f.x += (f.vx || 0) * dt; f.y += (f.vy || 0) * dt; f.z += (f.vz || 0) * dt;
     if (f.k === 'drop') { f.vz -= 70 * dt; if (f.z < 0) f.z = 0; const g = P(f.x, f.y, f.z); circ(g[0], g[1], 1.5, '#7cc4ff'); }
@@ -10857,6 +10874,7 @@ function evTap(x, y){
   if (['bike', 'scooter', 'skate'].some(owns)) { const [mx, my] = toScreen(P(evMe.x, evMe.y, 8)); if (Math.hypot(mx - x, my - y) < Math.max(20, 12 * SC)) { openRides(); return true; } }
   const o = pick(x, y);
   if (o && o.type === 'play' && S.map.play[o.key] != null && (isFun(S.map.play[o.key]) || isDrop(S.map.play[o.key]))) funPoke(o.key);
+  else if (!o || o.type === 'play') townPoke(x, y);
   let tx, ty;
   if (o && o.type === 'bld' && S.map.bld[o.name]) { const b = S.map.bld[o.name], dd = DOOR[o.name] || [1, 2]; tx = b[0] + dd[0] + .5; ty = b[1] + dd[1] + .5; }
   else { const w = screenToWorldTile(x, y); tx = w.x; ty = w.y; }
