@@ -10209,6 +10209,7 @@ function prObs(c, o, x, y){
 /* ---------- Shared game window for Clean the Park, Count the Coins and the Money Quiz ---------- */
 let gm = null, gmRaf = 0;
 window.__evGm = () => gm;
+window.__evItemAct = id => itemAct(id);
 window.__evS = () => S;
 window.__evInside = n => goInside(n);
 window.__evBldXY = n => { const b = S.map.bld[n]; if (!b) return null; const [w, d] = bldSize(n), r = cv.getBoundingClientRect(), s = toScreen(P(b[0] + w / 2, b[1] + d / 2, (BLD[n] && BLD[n].h) || 40)); return [r.left + s[0], r.top + s[1]]; };
@@ -11715,7 +11716,7 @@ function lgRoundCtx(x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.a
 function funButtons(){
   const b = [];
   if (['bike', 'scooter', 'skate'].some(owns)) b.push(`<button type="button" data-fun="ride"><span>${RIDES[curRide()].e}</span><div>Ride around<small>Pick: ${['bike', 'scooter', 'skate'].filter(owns).map(k => RIDES[k].n).join(', ')}${owns('skate') ? ' · do tricks' : ''}</small></div></button>`);
-  if (owns('game')) b.push(`<button type="button" data-fun="game"><span>🎮</span><div>Play Coin Catcher<small>${S.arcadeBest ? 'Best: ' + S.arcadeBest : 'Just for fun'}</small></div></button>`);
+  if (owns('game')) b.push(`<button type="button" data-fun="game"><span>🎮</span><div>Play Coin Catcher<small>${S.arcadeBest ? 'Best: ' + S.arcadeBest + (S.arcadeStreak ? ' · 🔥 ' + S.arcadeStreak + ' in a row' : '') : 'Just for fun'}</small></div></button>`);
   if (owns('scope')) b.push(`<button type="button" data-fun="scope"><span>🔭</span><div>Look at the stars<small>${(S.consts || []).length} of ${CONSTS.length} found</small></div></button>`);
   if (owns('guitar')) b.push(S.stringsBroken ? `<button type="button" data-fun="guitar" class="warn"><span>🎸</span><div>Fix my strings<small>$1.00 from Checking</small></div></button>` : `<button type="button" data-fun="guitar"><span>🎸</span><div>Play a park concert<small>${S.concertDay === todayISO() ? 'Tips again tomorrow' : 'Earn tips up to 50¢'}</small></div></button>`);
   if (owns('kart')) b.push(`<button type="button" data-fun="kart"><span>🏎️</span><div>Race my go-kart<small>${S.kartBest2 ? 'Best: ' + S.kartBest2.toFixed(1) + ' s' : 'Drive the track with arrows'}</small></div></button>`);
@@ -11740,7 +11741,7 @@ function funDone(line, extra){
 /* 🎮 Video game: Coin Catcher. Slide the basket to catch coins and gems, dodge the rocks. */
 function arcadeStart(){
   gmOpen({title: '🎮 Coin Catcher', help: 'Drag or tap to move your basket. Catch coins and gems, dodge the rocks!',
-    x: 480, items: [], next: 0, score: 0, left: 30, shake: 0,
+    x: 480, items: [], next: 0, score: 0, left: 30, shake: 0, streak: 0, top: 0,
     step(dt){
       this.left -= dt; if (this.left <= 0) { this.over = true; return; }
       if (this.t >= this.next) { const r = Math.random(); this.items.push({x: 60 + Math.random() * 840, y: -20, k: r < .65 ? 'coin' : r < .8 ? 'gem' : 'rock', v: 200 + (30 - this.left) * 9 + Math.random() * 60}); this.next = this.t + Math.max(.28, .7 - (30 - this.left) * .012); }
@@ -11748,13 +11749,14 @@ function arcadeStart(){
         it.y += it.v * dt;
         if (!it.hit && it.y > 505 && it.y < 560 && Math.abs(it.x - this.x) < 62) {
           it.hit = true;
-          if (it.k === 'rock') { this.score = Math.max(0, this.score - 3); this.shake = .35; gmPop(it.x, 470, '−3', '#d9381e'); playSound('tap'); }
-          else { const v = it.k === 'gem' ? 5 : 1; this.score += v; gmPop(it.x, 470, '+' + v, '#1f7a55'); playSound('jar'); }
+          if (it.k === 'rock') { this.score = Math.max(0, this.score - 3); this.shake = .35; if (this.streak >= 3) gmPop(this.x, 430, 'Streak lost!', '#d9381e'); this.streak = 0; gmPop(it.x, 470, '−3', '#d9381e'); playSound('tap'); }
+          else { const v = it.k === 'gem' ? 5 : 1; this.score += v; this.streak++; this.top = Math.max(this.top, this.streak); gmPop(it.x, 470, '+' + v, '#1f7a55'); playSound('jar'); if (this.streak % 10 === 0) gmPop(this.x, 430, '🔥 ' + this.streak + ' in a row!', '#f0a020'); }
         }
       }
+      for (const it of this.items) if (!it.hit && it.k !== 'rock' && it.y >= 640) this.streak = 0;
       this.items = this.items.filter(it => !it.hit && it.y < 640);
       if (this.shake > 0) this.shake -= dt;
-      gmStats(`⏱ <b>${Math.ceil(this.left)}</b> s · Score <b>${this.score}</b> · Best <b>${S.arcadeBest || 0}</b>`);
+      gmStats(`⏱ <b>${Math.ceil(this.left)}</b> s · Score <b>${this.score}</b> · 🔥 Streak <b>${this.streak}</b> · Best <b>${S.arcadeBest || 0}</b> · Best streak <b>${Math.max(S.arcadeStreak || 0, this.top)}</b>`);
     },
     draw(c){
       const g = c.createLinearGradient(0, 0, 0, 600); g.addColorStop(0, '#2a1760'); g.addColorStop(1, '#5b3fb8'); c.fillStyle = g; c.fillRect(0, 0, 960, 600);
@@ -11763,13 +11765,14 @@ function arcadeStart(){
       for (const it of this.items) c.fillText(it.k === 'coin' ? '🪙' : it.k === 'gem' ? '💎' : '🪨', it.x, it.y);
       const sx = this.shake > 0 ? Math.sin(this.t * 80) * 6 : 0;
       c.fillStyle = '#c98b4f'; lgRound(c, this.x - 60 + sx, 520, 120, 40, 12); c.fill(); c.fillStyle = '#a86d36'; c.fillRect(this.x - 60 + sx, 520, 120, 8);
-      c.fillStyle = '#fff'; c.font = 'bold 30px Fredoka, sans-serif'; c.fillText(this.score, 480, 50);
+      c.fillStyle = '#fff'; c.font = 'bold 30px Fredoka, sans-serif'; c.fillText(this.score, 480, 50); if (this.streak >= 3) { c.font = 'bold 20px Fredoka, sans-serif'; c.fillStyle = '#ffd23f'; c.fillText('🔥 ' + this.streak + ' in a row', 480, 80); }
     },
     tap(ev){ this.x = Math.max(60, Math.min(900, gmXY(ev)[0])); },
     move(ev){ this.x = Math.max(60, Math.min(900, gmXY(ev)[0])); },
     result(){
-      const best = Math.max(S.arcadeBest || 0, this.score), nb = this.score > (S.arcadeBest || 0); S.arcadeBest = best; save();
-      job = null; funDone(`You scored ${this.score}!`, `<p>${nb ? '🏆 New best score!' : `Your best is ${best}.`}</p>`);
+      const best = Math.max(S.arcadeBest || 0, this.score), nb = this.score > (S.arcadeBest || 0); S.arcadeBest = best;
+      const bs = Math.max(S.arcadeStreak || 0, this.top), ns = this.top > (S.arcadeStreak || 0); S.arcadeStreak = bs; save();
+      job = null; funDone(`You scored ${this.score}!`, `<p>${nb ? '🏆 New best score!' : `Your best is ${best}.`}</p><p>🔥 Longest streak this game: <b>${this.top}</b> in a row. ${ns ? '🏆 New best streak!' : `Your best streak is ${bs}.`}</p>`);
       return [0, ''];
     }});
 }
