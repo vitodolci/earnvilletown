@@ -1384,6 +1384,22 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 .hpopt canvas{display:block;max-width:100%;height:auto}
 .bigbuy{width:min(980px,100%);max-height:calc(100vh - 40px);overflow:auto}
 .bbtier{border-radius:14px;padding:10px 12px 12px;margin-top:10px}
+.chtier{background:linear-gradient(135deg,#fff3c9,#fde2f0 55%,#e2ecff)!important;border:2px solid #f4b400}.chgo{margin-top:8px;width:100%;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:16px;color:#fff;background:linear-gradient(90deg,#e5487f,#8a4fd0);cursor:pointer}.chgo:disabled{opacity:.45}
+.chsheet{max-width:860px;width:calc(100vw - 32px)}
+.chwrap{display:grid;grid-template-columns:270px 1fr;gap:14px;align-items:start}
+.chprev{background:linear-gradient(#cfeaff,#eaf7e2);border-radius:18px;display:flex;justify-content:center;align-items:end;padding:8px 0;min-height:236px}
+.chtabs{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:10px}
+.chtabs button{border:0;border-radius:12px;padding:6px 2px;background:#eef3f8;font:inherit;font-weight:800;font-size:11px;color:#1f3550;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;position:relative}
+.chtabs button span{font-size:20px}.chtabs button b{position:absolute;top:2px;left:5px;font-size:9px;opacity:.6}.chtabs button.on{background:#1f3550;color:#fff}
+.chpane{background:#f7f9fc;border-radius:14px;padding:10px 12px;min-height:150px}.chpane h4{margin:0 0 8px;font-family:var(--display);font-size:18px}
+.chl{display:block;font-weight:800;font-size:12px;color:#5a6b7d;margin:6px 0 4px}
+.chsw{display:flex;flex-wrap:wrap;gap:8px}.chsw button{width:38px;height:38px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #c8d2dd;cursor:pointer}.chsw button.on{box-shadow:0 0 0 3px #1f3550}
+.chsw button.none{width:auto;border-radius:19px;padding:0 12px;background:#fff;font:inherit;font-weight:800;font-size:12px}
+.chtogs{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.chtog{border:2px solid #dbe3ec;border-radius:12px;background:#fff;padding:8px 12px;font:inherit;font-weight:800;font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer}.chtog span{font-size:20px}.chtog.on{border-color:#1f9d6b;background:#e3f7ee}
+.chshapes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.chshapes button{border:2px solid #dbe3ec;border-radius:12px;background:#eaf6e4;padding:2px;cursor:pointer;display:flex;justify-content:center}.chshapes button.on{border-color:#1f3550;box-shadow:0 0 0 2px #1f3550}
+.chfoot{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.chnext{flex:1;border:0;border-radius:12px;padding:12px;background:#eef3f8;font:inherit;font-weight:800;font-size:15px;color:#1f3550;cursor:pointer}
+.chbuild{flex:1;border:0;border-radius:12px;padding:12px;background:#1f9d6b;color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer}.chbuild:disabled{opacity:.45}
+@media (max-width:700px){.chwrap{grid-template-columns:1fr}.chtabs{grid-template-columns:repeat(4,1fr)}.chshapes{grid-template-columns:repeat(4,1fr)}}
 .bbtier h3{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:0 0 8px;font-size:16px;color:var(--ink)}
 .bbtier h3 .pr{font-family:var(--display);font-weight:600;font-size:28px;line-height:1}
 .bbtier h3 small{font-size:12.5px;font-weight:700;color:var(--muted)}
@@ -1952,6 +1968,12 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   </div>
 </div>
 
+<div id="chDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="chTitle">
+  <div class="sheet chsheet">
+    <div class="sheet-head"><h2 id="chTitle">🎨 Design Your Custom Home</h2><button id="chClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
+    <div id="chBody"></div>
+  </div>
+</div>
 <div id="bigBuyDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="bbTitle">
   <div class="sheet bigbuy">
     <div class="sheet-head"><h2 id="bbTitle">Buy</h2><button id="bbClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
@@ -2371,6 +2393,8 @@ const HOME_TIERS = {
   5: {tier:3, name:'3-story home', styles:[13, 14, 15, 16]}
 };
 const HOME_PRICES = [1, 3, 5];
+const CUSTOM_P = 8;   // 🎨 Custom Home: design it yourself
+HOME_TIERS[CUSTOM_P] = {tier: 3, name: 'custom home', styles: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]};
 const homeRent = h => h.tier ? r2(RENT * h.price / HOME_PRICE) : RENT;   // older homes keep their $0.10 rent
 const homeKeep = h => homeRent(h) * (1 - PROP_TAX_PCT - REPAIR_PCT * REPAIR_CHANCE);
 let buyPrice = 1;
@@ -7066,6 +7090,14 @@ function openBigBuy(kind){
     }
     sec.appendChild(grid); body.appendChild(sec);
   });
+  if (kind === 'home' || kind === 'flip') {   // 🎨 Custom Home: the priciest one, and you design it
+    const off = left < CUSTOM_P - .001, sec = document.createElement('section');
+    sec.className = 'bbtier chtier' + (off ? ' off' : '');
+    sec.innerHTML = `<h3><span class="pr">${fmt(CUSTOM_P, true)}</span>🎨 Custom Home<small>${kind === 'flip' ? 'a family buys it for ' + fmt(flipSell(CUSTOM_P), true) : 'earns ' + fmt(r2(RENT * CUSTOM_P / HOME_PRICE), true) + ' a month'} · you design 7 parts</small>${off ? `<span class="bbneed">Need ${fmt(r2(CUSTOM_P - left), true)} more</span>` : ''}</h3>
+      <button type="button" class="chgo" ${off ? 'disabled' : ''}>🎨 Design my home</button>`;
+    sec.querySelector('.chgo').onclick = () => { $('bigBuyDlg').hidden = true; openCustomHome(kind); };
+    body.insertBefore(sec, body.firstChild);
+  }
   $('bigBuyDlg').hidden = false; $('bigBuyDlg').querySelector('.sheet').scrollTop = 0;
 }
 $('bbBody').addEventListener('click', e => {
@@ -7087,6 +7119,55 @@ $('bbBody').addEventListener('click', e => {
 });
 $('bbClose').onclick = () => { $('bigBuyDlg').hidden = true; };
 $('bigBuyDlg').addEventListener('click', e => { if (e.target === $('bigBuyDlg')) $('bigBuyDlg').hidden = true; });
+/* 🎨 Custom Home designer: shape, walls, siding, roof, door, windows and yard */
+const CH_WALL = ['#f6efe2', '#ffffff', '#dcecf7', '#c9e4ff', '#f7dfe4', '#e2f2df', '#fbecc4', '#ffd8a8', '#e9e3f5', '#cfd8dc'];
+const CH_ROOF = ['#c8553d', '#b8405e', '#d9902f', '#2f8f6b', '#3d6fb6', '#8a4fa3', '#5b6b80', '#2b2b2b', '#7a4a22'];
+const CH_DOOR = ['#c63f32', '#e5487f', '#f4b400', '#1f9a5a', '#2f63b8', '#1f3550', '#5a3a22', '#ffffff'];
+const CH_MAT = [['', '🎨', 'Smooth paint'], ['siding', '📏', 'Siding'], ['brick', '🧱', 'Brick'], ['stone', '🪨', 'Stone'], ['log', '🪵', 'Log cabin'], ['tudor', '🏰', 'Tudor']];
+const CH_PARTS = [['shape', '🏠', 'Shape'], ['walls', '🖌️', 'Walls'], ['mat', '🧱', 'Siding'], ['roof', '🔺', 'Roof'], ['door', '🚪', 'Door'], ['win', '🪟', 'Windows'], ['yard', '🌳', 'Yard']];
+let chd = null;
+function openCustomHome(kind){
+  if (!chd || chd.kind !== kind) chd = {kind, tab: 'shape', s: 13, dz: {wc: '#f6efe2', rc: '#c8553d', mat: '', sh: null, porch: 0, awn: null, box: 0, fence: 0, bush: 0, mail: null, gar: 0, dc: '#c63f32'}};
+  renderCustomHome(); $('chDlg').hidden = false;
+}
+function renderCustomHome(){
+  const d = chd.dz, sw = (key, list) => `<div class="chsw">${list.map(c => `<button type="button" data-chc="${key}" data-v="${c}" class="${d[key] === c ? 'on' : ''}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>`;
+  const tog = (key, e, n, on = 1) => `<button type="button" class="chtog${d[key] ? ' on' : ''}" data-cht="${key}" data-v="${on}"><span>${e}</span>${n}</button>`;
+  const panes = {
+    shape: `<div class="chshapes">${HOME_TIERS[CUSTOM_P].styles.map(st => `<button type="button" data-chs="${st}" class="${chd.s === st ? 'on' : ''}"></button>`).join('')}</div>`,
+    walls: `<small class="chl">Wall color</small>${sw('wc', CH_WALL)}`,
+    mat: `<div class="chtogs">${CH_MAT.map(([k, e, n]) => `<button type="button" class="chtog${(d.mat || '') === k ? ' on' : ''}" data-chm="${k}"><span>${e}</span>${n}</button>`).join('')}</div>`,
+    roof: `<small class="chl">Roof color</small>${sw('rc', CH_ROOF)}`,
+    door: `<small class="chl">Front door color</small>${sw('dc', CH_DOOR)}`,
+    win: `<small class="chl">Shutters</small><div class="chsw"><button type="button" data-chc="sh" data-v="" class="none${!d.sh ? ' on' : ''}">None</button>${CH_DOOR.slice(0, 7).map(c => `<button type="button" data-chc="sh" data-v="${c}" class="${d.sh === c ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div>
+      <small class="chl">Awning</small><div class="chsw"><button type="button" data-chc="awn" data-v="" class="none${!d.awn ? ' on' : ''}">None</button>${['#e5487f', '#2f8fd8', '#1f9a5a', '#f4b400', '#ef6c2f'].map(c => `<button type="button" data-chc="awn" data-v="${c}" class="${d.awn === c ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div>
+      <div class="chtogs">${tog('box', '🌷', 'Flower boxes')}</div>`,
+    yard: `<div class="chtogs">${tog('porch', '🪑', 'Porch')}${tog('gar', '🚗', 'Garage')}${tog('fence', '🏡', 'Picket fence')}${tog('bush', '🌳', 'Bushes')}${tog('mail', '📬', 'Mailbox', '#2f63b8')}</div>`
+  };
+  const left = S.cash, i = CH_PARTS.findIndex(x => x[0] === chd.tab);
+  $('chBody').innerHTML = `<div class="chwrap"><div class="chprev" id="chPrev"></div>
+    <div class="chright"><div class="chtabs">${CH_PARTS.map(([k, e, n], j) => `<button type="button" data-cht2="${k}" class="${k === chd.tab ? 'on' : ''}"><b>${j + 1}</b><span>${e}</span>${n}</button>`).join('')}</div>
+    <div class="chpane"><h4>${i + 1}. ${CH_PARTS[i][1]} ${CH_PARTS[i][2]}</h4>${panes[chd.tab]}</div>
+    <div class="chfoot">${i < 6 ? `<button type="button" class="chnext" id="chNext">Next: ${CH_PARTS[i + 1][1]} ${CH_PARTS[i + 1][2]} ▸</button>` : ''}
+      <button type="button" class="chbuild" id="chBuild" ${left < CUSTOM_P - .001 ? 'disabled' : ''}>🔨 Build it · ${fmt(CUSTOM_P)}</button></div></div></div>`;
+  const prev = homePreview({x: 0, y: 0, s: chd.s, r: 0, w: 0, dz: d}, 260, 230, chd.s >= 13 ? 2.5 : chd.s >= 9 ? 2.9 : 3.5);
+  $('chPrev').appendChild(prev);
+  $('chBody').querySelectorAll('[data-chs]').forEach(b => { b.appendChild(homePreview({x: 0, y: 0, s: +b.dataset.chs, r: 0, w: 0, dz: d}, 64, 56, +b.dataset.chs >= 13 ? .5 : +b.dataset.chs >= 9 ? .6 : .75)); b.onclick = () => { chd.s = +b.dataset.chs; playSound('tap'); renderCustomHome(); }; });
+  $('chBody').querySelectorAll('[data-chc]').forEach(b => b.onclick = () => { d[b.dataset.chc] = b.dataset.v || null; playSound('tap'); renderCustomHome(); });
+  $('chBody').querySelectorAll('[data-chm]').forEach(b => b.onclick = () => { d.mat = b.dataset.chm; playSound('tap'); renderCustomHome(); });
+  $('chBody').querySelectorAll('[data-cht]').forEach(b => b.onclick = () => { const k = b.dataset.cht; d[k] = d[k] ? (k === 'mail' ? null : 0) : (k === 'mail' ? b.dataset.v : 1); playSound('tap'); renderCustomHome(); });
+  $('chBody').querySelectorAll('[data-cht2]').forEach(b => b.onclick = () => { chd.tab = b.dataset.cht2; renderCustomHome(); });
+  if ($('chNext')) $('chNext').onclick = () => { chd.tab = CH_PARTS[i + 1][0]; renderCustomHome(); };
+  $('chBuild').onclick = () => {
+    if (S.cash < CUSTOM_P - .001) { toast(`You need ${fmt(r2(CUSTOM_P - S.cash), true)} more Investment Cash.`, 'warn'); return; }
+    $('chDlg').hidden = true;
+    buyFlip = chd.kind === 'flip';
+    hpPrice = CUSTOM_P; buyLook = {p: CUSTOM_P, s: chd.s, r: 0, w: 0, name: 'Custom Home', dz: {...d}};
+    buyPrice = CUSTOM_P; setPlacing(true); ui(); kidHint();
+    toast(`🎨 Now tap a glowing lot to build your Custom Home${buyFlip ? '. You\'ll put it up for sale!' : '.'}`, 'good');
+  };
+}
+$('chClose').onclick = () => { $('chDlg').hidden = true; };
 function setupScoreboard(){
   for (const [sel, id] of [['.c-invest', 'invData'], ['.c-civic', 'civData']]) {
     const card = document.querySelector(sel); if (!card || $(id)) continue;
