@@ -6850,7 +6850,7 @@ $('buyPick').addEventListener('click', e => {
 function openBuy(kind){
   if (viewingPast()) return;
   showPhone('town');
-  setBuild(true); tool = 'buy'; buyStage = null; kidHint();
+  setBuild(true); tool = 'move'; held = null; buyStage = null; kidHint();   // the main Build screen, with the four building boxes on top
   if (kind) openBigBuy(kind);
 }
 /* One big window for each kind: every size, grouped by price, with all its choices showing. Tap one to buy it and place it. */
@@ -7741,14 +7741,15 @@ let down = null;
 function homeAt(x, y){ return S.homes.find(h => h.x === x && h.y === y); }
 function pick(sx, sy){
   buildOcc();
+  let best = null;   // the front-most thing covering the tap (a tall building in front beats the flat park behind it)
   for (let z = 0; z <= 170; z += 5) {
     const [x, y] = tileAt(sx, sy + z * SC);
     const o = occ[K(x, y)];
     if (!o || (o.type === 'job' && buildOpen)) continue;
     const hgt = o.type === 'home' ? homeTop(S.homes[o.i]) : o.type === 'biz' ? 26 + ((S.biz[o.i] && S.biz[o.i].size) || 1) * 17 : o.type === 'play' ? (isFun(S.map.play[o.key]) || isDrop(S.map.play[o.key]) ? 48 : 24) : o.type === 'job' ? 44 : BLD[o.name].h;
-    if (z <= hgt) return o;
+    if (z <= hgt) best = o;
   }
-  return null;
+  return best;
 }
 function localXY(e){ const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
 cv.addEventListener('pointerdown', e => {
@@ -8725,7 +8726,7 @@ const TOUR = [
   {el: onMoney('.c-exp'), title: 'Expenses: spending money', text: 'Your Checking Account is money you can spend. Type what you bought and how much, then tap Spend it. Need to move money between accounts? Use Move money between accounts.'},
   {el: onMoney('#reportCard'), title: 'Reports: how did you do?', text: 'Since Last Job Day shows what you earned, how much your investments grew, what you spent and your Net Income. Tap Profit/Loss Statement for the details and a Year End Investment Projection. Pick a month to look back.'},
   {el: onMoney('.c-goals'), title: 'Challenges', text: 'Take on challenges, like saving $5 or giving $3 to church. Your next challenges show at the top. When you reach one, tap Celebrate! for fireworks and a party song. Parents can add their own.'},
-  {el: onTown(() => { setBuild(true); return $('kidBar'); }), title: 'Build your town', text: 'Tap Build, then Buildings, to buy rental homes, businesses, and church and town buildings. Each one opens a big window with 18 choices at each price. Use the other tools to move things, draw roads, plant trees, add playgrounds, animals, fences and land. Tap Party! for fireworks.'},
+  {el: onTown(() => { setBuild(true); return $('kidBar'); }), title: 'Build your town', text: 'Tap Build to buy rental homes, businesses, and church and town buildings from the boxes at the top. Each one opens a big window with 18 choices at each price. Use the other tools to move things, draw roads, plant trees, add playgrounds, animals, fences and land. Tap Party! for fireworks.'},
   {el: onMoney(() => $('undoBtn')), title: 'You\'re ready to play!', text: 'Made a mistake? Tap Undo to take back the last thing you did. Tap Settings at the top to switch towns or make a backup, and How to play to see this again. Have fun growing your town!'}
 ];
 let tourI = -1, tourList = null, tourDone = null;   // tourList: the steps being shown (How to play, or a one-step pointer)
@@ -8766,7 +8767,7 @@ function promptBuild(){
   if (store.onboard !== 'build') return;
   store.onboard = 'done'; save(); ui();
   spotlight({el: () => { showPhone('town'); return $('buildBtn'); }, title: 'Great job! Now start building',
-    text: `Every dollar has a job! You have ${fmt(S.cash, true)} of Investment Cash. Tap Build, then Buildings, to buy your first business or rental home and put it on your map.`},
+    text: `Every dollar has a job! You have ${fmt(S.cash, true)} of Investment Cash. Tap Build, then tap Business or Rental Home at the top, and put it on your map.`},
     'Start building', () => openBuy(null));
 }
 function endTour(ok){
