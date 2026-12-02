@@ -1,5 +1,12 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* ---- Town Jobs, Go inside, Hide & Seek ---- */
+.thpanel{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:6;background:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 8px 26px #0004;width:min(470px,calc(100% - 24px))}
+.thtop{display:flex;justify-content:space-between;align-items:center;gap:10px}.thtop b{font-size:17px}
+.thx{border:0;background:#eef3f7;border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer}
+.thdots{display:flex;gap:6px;margin:8px 0}.thdots span{flex:1;text-align:center;font-size:18px;padding:4px 0;border-radius:10px;background:#f3f6f9;opacity:.45}.thdots span.done{opacity:1;background:#dff5e6}.thdots span.now{opacity:1;background:#fff4d6;box-shadow:inset 0 0 0 2px #f4b400}
+.thstep{display:flex;gap:10px;align-items:center}.thstep .e{font-size:34px}.thstep b{display:block}.thstep small{color:var(--muted);font-weight:700}
+.thsw{display:flex;gap:10px;margin:10px 0 2px}.thsw button{width:38px;height:38px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #dbe4ec;cursor:pointer}.thsw button.on{box-shadow:0 0 0 3px #1f3550}
+
 .evbig{display:grid;gap:8px}.evbigrow{display:flex;gap:12px;align-items:center;border:2px solid #e3eaf1;border-radius:14px;padding:8px 12px;background:#fff}
 .evbigrow.goal{border-color:#2f63b8;background:#f2f6fd}.evbigrow .e{font-size:34px}.evbigrow .t{flex:1}.evbigrow i{font-style:normal;font-weight:800;color:#2f63b8}.evbigrow small{color:var(--muted);font-weight:700}
 .bar.evblue{height:10px;background:#e6ebf1;border-radius:9px;overflow:hidden;margin:4px 0}.bar.evblue span{display:block;height:100%;background:#2f63b8;border-radius:9px}
@@ -1238,6 +1245,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       </div>
       <div class="playbar" id="playBar"><button id="jobsBtn" type="button">💼 Town Jobs</button><button id="buildBtn" class="buildfab" type="button"><span aria-hidden="true">🛠️</span> Build</button><button id="hsBtn" type="button">🙈 Hide &amp; Seek<span class="evbadge" hidden>0</span></button><button id="fixBtn" type="button" class="fixbtn" hidden>🔧 Fix it</button></div>
       <div id="evHsBar" class="evhsbar" hidden></div>
+      <div id="thPanel" class="thpanel" hidden></div>
       <div id="kidTag" class="kidtag" hidden>Kids Mode</div>
       <div id="sellBar" class="placebar sellbar" hidden>
         <span>Tap a business on the map to sell it</span>
@@ -10054,7 +10062,7 @@ function renderInside(){
       <div class="evnw"><span>Net Worth</span><b>${fmt(worth(S), true)}</b></div>
       <h4 class="evh">🧸 My shelf</h4><div class="evshelf">${mine.length ? mine.map(it => `<span title="${esc(it.n)}">${it.e}</span>`).join('') : '<i>Nothing yet. Visit the Shopping Center!</i>'}</div>
       ${next.length ? `<h4 class="evh">🎯 Next challenges</h4><ul class="evgoals">${next.map(g => `<li>${esc(goalText(g))}</li>`).join('')}</ul>` : ''}
-      ${owns('treehouse') ? `<div class="evbtns"><button class="${S.treehouse ? 'evsec' : 'evgo'}" type="button" id="evThBuild">🏡 ${S.treehouse ? 'Move my treehouse' : 'Build my treehouse in the backyard'}</button></div>` : ''}
+      ${owns('treehouse') ? `<div class="evbtns">${!S.treehouse || thStage() < TH_STEPS.length ? `<button class="evgo" type="button" id="evThBuild">🔨 ${S.treehouse ? 'Keep building my treehouse' : 'Build my treehouse in the backyard'}</button>` : ''}${S.treehouse ? '<button class="evsec" type="button" id="evThMove">🏡 Move my treehouse</button>' : ''}</div>` : ''}
       <div class="evbtns"><button class="evsec" type="button" data-jobgo="paper">📰 Job: paper route</button><button class="evsec" type="button" data-jobgo="quiz">🧠 Job: money quiz</button></div>`;
   }
   $('evInBody').innerHTML = h;
@@ -10062,7 +10070,8 @@ function renderInside(){
   $('evInBody').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => shopBuy(b.dataset.buy));
   $('evInBody').querySelectorAll('[data-bigbuy]').forEach(b => b.onclick = () => bigBuy(b.dataset.bigbuy));
   $('evInBody').querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { S.goal = S.goal === b.dataset.goal ? null : b.dataset.goal; save(); ui(); renderInside(); });
-  if ($('evThBuild')) $('evThBuild').onclick = () => startTreehousePlace(!!S.treehouse);
+  if ($('evThBuild')) $('evThBuild').onclick = () => openThBuilder();
+  if ($('evThMove')) $('evThMove').onclick = () => openThBuilder(true);
   if ($('evMoveGo')) $('evMoveGo').onclick = () => {
     const amt = money($('evAmt').value), from = $('evFrom').value, to = $('evTo').value;
     if (from === to) { toast('Pick two different accounts.', 'warn'); return; }
@@ -10453,7 +10462,7 @@ function bigBuy(id){
   const extra = {bike: ' Now you ride your bike around town!', robot: ' Your robot follows you around town. Tap it to send it to do a job!', treehouse: ''}[it.id] || ' It\'s in your room at home.';
   toast(`🎉 You saved up and bought a ${it.n} ${it.e}!${extra}`, 'good');
   afterChange();
-  if (it.id === 'treehouse') { startTreehousePlace(); return; }
+  if (it.id === 'treehouse') { openThBuilder(); return; }
   renderInside();
 }
 /* Rainy-day surprises: now and then something in town breaks. Pay with Savings, or wait (the price goes up 50¢ a day). */
@@ -10522,7 +10531,8 @@ function landAt(x, y){ return !!(S.map.land && S.map.land[K(Math.floor(x), Math.
 function evTap(x, y){
   if (hsVisit) return false;
   evMeInit();
-  if (evPlace === 'treehouse') { placeTreehouse(x, y); return true; }
+  if (thb && thb.mode === 'spot') { thPickSpot(x, y); return true; }
+  if (S.treehouse && thStage() < TH_STEPS.length) { const tt = tileAt(x, y); if (tt[0] === S.treehouse[0] && tt[1] === S.treehouse[1]) { openThBuilder(); return true; } }
   const r = evMe.rob;
   if (owns('robot')) { const [rx, ry] = toScreen(P(r.x, r.y, 6)); if (Math.hypot(rx - x, ry - y) < Math.max(22, 14 * SC)) { robotJob(); return true; } }
   const o = pick(x, y);
@@ -10539,6 +10549,7 @@ function evStep(dt){
   const dx = me.tx - me.x, dy = me.ty - me.y, dist = Math.hypot(dx, dy);
   if (dist > .03) { const s = Math.min(dist, speed * dt); me.x += dx / dist * s; me.y += dy / dist * s; me.k += s; me.moving = true; }
   else if (me.moving) { me.moving = false; S.me = {x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100}; save(); }
+  thHammerStep(dt);
   const r = evMe.rob; if (!owns('robot')) return;
   let gx, gy, rs = 2.6;
   if (r.task) {
@@ -10577,30 +10588,11 @@ function thBestSpot(){   // the free spot closest to My House, behind it first
   out.sort((a, b) => a[0] - b[0]);
   return out.length ? [out[0][1], out[0][2]] : null;
 }
-function placeTreehouse(x, y, auto){
-  const t = auto ? [x, y] : tileAt(x, y);
-  if (!thNear(t[0], t[1])) { toast('Keep it close to home: tap a spot near My House.', 'warn'); return; }
-  if (!thFree(t[0], t[1])) { toast('Something is already there. Pick an empty grassy spot near My House.', 'warn'); return; }
-  const k = K(t[0], t[1]);
-  S.treehouse = [t[0], t[1]]; evPlace = null; $('evHsBar').hidden = true;
-  if (S.map.trees) delete S.map.trees[k];
-  burst(); playSound('stars'); save();
-  toast('🏡 Your treehouse is built in your backyard!', 'good');
-}
-function startTreehousePlace(move){
-  if (!owns('treehouse')) return;
-  closeInside(); showPhone('town'); if (buildOpen) setBuild(false);
-  if (!move) { const sp = thBestSpot(); if (sp) { placeTreehouse(sp[0], sp[1], true); return; } }
-  evPlace = 'treehouse';
-  $('evHsBar').hidden = false;
-  $('evHsBar').innerHTML = `<span>🏡 Tap an empty grassy spot near My House for your treehouse.</span><button type="button" id="evThCancel">Later</button>`;
-  $('evThCancel').onclick = () => { evPlace = null; $('evHsBar').hidden = true; };
-}
 function evMapObjs(objs, dt, now){
   if (hsVisit || !S || !S.map || !S.map.bld || !S.map.bld.myhouse) return;
   evMeInit(); evStep(dt);
-  if (S.treehouse) { const [x, y] = S.treehouse; objs.push([x + y + 1, () => drawTreehouse(x, y, now)]); }
-  if (evPlace === 'treehouse') { const mh = S.map.bld.myhouse; objs.push([mh[0] + mh[1] + 9, () => { const g = P(mh[0] + 1, mh[1] + 1, 70); ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('👇', g[0], g[1] + Math.sin(now / 200) * 4); }]); }
+  if (S.treehouse && !(thb && thb.mode === 'spot')) { const [x, y] = S.treehouse; objs.push([x + y + 1, () => drawTreehouse(x, y, now, thStage())]); }
+  if (thb && thb.mode === 'spot' && thb.spot) { const [x, y] = thb.spot; objs.push([x + y + .5, () => drawThGhost(x, y, now)]); }
   if (walkers.length) return;   // while paying out, the usual walker is your person
   const me = evMe;
   objs.push([me.x + me.y + .02, () => drawMe(me, now)]);
@@ -10618,6 +10610,7 @@ function drawMe(me, now){
     ctx.restore();
     ctx.save(); ctx.translate(0, -4); drawPerson(w); ctx.restore();
   } else drawPerson(w);
+  if (thb && thb.pending && thb.hammer > 0) drawHammer(me, now);
   if (!S.meHint) { const g = P(me.x, me.y, 22); ctx.font = 'bold 9px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText('That\'s you! Tap to walk', g[0], g[1]); ctx.fillStyle = '#1f3550'; ctx.fillText('That\'s you! Tap to walk', g[0], g[1]); }
 }
 function drawRobot(r, now){
@@ -10635,20 +10628,138 @@ function drawRobot(r, now){
   if (r.task && r.task.stage === 'work') { ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('✨', 7 * Math.sin(now / 200), -30); }
   ctx.restore();
 }
-function drawTreehouse(x, y, now){
-  const g = P(x + .5, y + .5);
+
+/* ---------- Build your own treehouse, step by step ---------- */
+const TH_STEPS = [
+  {k: 'tree', e: '🌳', t: 'Plant a big, strong tree', say: 'Every treehouse needs a sturdy tree.'},
+  {k: 'deck', e: '🪵', t: 'Build the wooden deck', say: 'Nail boards across the branches.'},
+  {k: 'walls', e: '🧱', t: 'Put up the walls', say: 'Pick a color for your walls.', pick: 'wall', colors: ['#c98b4f', '#f6c86b', '#9ad0f5', '#f7a3b8']},
+  {k: 'roof', e: '🔺', t: 'Add the roof', say: 'Pick a roof color.', pick: 'roof', colors: ['#b5402a', '#2c5d8a', '#3e6b48', '#5b4a8a']},
+  {k: 'ladder', e: '🪜', t: 'Build the ladder', say: 'So you can climb up!'},
+  {k: 'flag', e: '🚩', t: 'Hang your flag', say: 'Pick a flag color. Last step!', pick: 'flag', colors: ['#e5487f', '#f4b400', '#2f8fd8', '#1f9a5a']}];
+let thb = null;   // the builder while it's open
+function thStage(){ return S.treehouse ? (S.th ? S.th.stage : TH_STEPS.length) : 0; }
+function thFree(x, y){ buildOcc(); const k = K(x, y); return landAt(x, y) && !occ[k] && !(S.map.road && S.map.road[k]) && !(S.map.lake && S.map.lake[k]) && !(S.map.play && S.map.play[k]); }
+function thNear(x, y){ const mh = S.map.bld.myhouse, [w, d] = bldSize('myhouse'); return x >= mh[0] - 4 && x <= mh[0] + w + 3 && y >= mh[1] - 4 && y <= mh[1] + d + 3; }
+function thBestSpot(){
+  const mh = S.map.bld.myhouse, [w, d] = bldSize('myhouse'), cx = mh[0] + w / 2, cy = mh[1] + d / 2, out = [];
+  for (let x = mh[0] - 4; x <= mh[0] + w + 3; x++) for (let y = mh[1] - 4; y <= mh[1] + d + 3; y++)
+    if (thFree(x, y)) out.push([Math.hypot(x + .5 - cx, y + .5 - cy) + ((x + y) > (cx + cy) ? .6 : 0), x, y]);
+  out.sort((a, b) => a[0] - b[0]);
+  return out.length ? [out[0][1], out[0][2]] : null;
+}
+function openThBuilder(move){
+  if (!owns('treehouse') || hsVisit) return;
+  if (inside) closeInside(); showPhone('town'); if (buildOpen) setBuild(false);
+  evMeInit();
+  if (!S.treehouse || move) thb = {mode: 'spot', spot: thBestSpot(), move: !!move};
+  else thb = {mode: 'build', pending: false, hammer: 0};
+  if (!S.th && S.treehouse && !move) S.th = {stage: TH_STEPS.length, wall: '#c98b4f', roof: '#b5402a', flag: '#e5487f'};
+  $('playBar').hidden = true;
+  thPanel();
+}
+function thClose(){ thb = null; const p = $('thPanel'); if (p) p.hidden = true; if ($('playBar')) $('playBar').hidden = !!buildOpen; }
+function thPickSpot(x, y){
+  const t = tileAt(x, y);
+  if (!thNear(t[0], t[1])) { toast('Keep it close to home: tap a grassy spot near My House.', 'warn'); return; }
+  if (!thFree(t[0], t[1])) { toast('Something is already there. Pick an empty grassy spot.', 'warn'); return; }
+  thb.spot = [t[0], t[1]]; playSound('tap'); thPanel();
+}
+function thPanel(){
+  const P2 = $('thPanel'); if (!thb) { P2.hidden = true; return; }
+  P2.hidden = false;
+  if (thb.mode === 'spot') {
+    P2.innerHTML = `<div class="thtop"><b>🏡 ${thb.move ? 'Move your treehouse' : 'Where should your treehouse go?'}</b><button type="button" class="thx" id="thLater" aria-label="Later">✕</button></div>
+      <p class="evnote">The dotted square shows the spot. Tap a different grassy spot near My House to change it.</p>
+      <div class="evbtns"><button class="evgo" type="button" id="thHere" ${thb.spot ? '' : 'disabled'}>📍 Build it here</button></div>`;
+    $('thHere').onclick = () => {
+      if (!thb.spot) return;
+      const k = K(thb.spot[0], thb.spot[1]); if (S.map.trees) delete S.map.trees[k];
+      S.treehouse = thb.spot.slice();
+      if (!S.th) S.th = {stage: 0, wall: '#c98b4f', roof: '#b5402a', flag: '#e5487f'};
+      save();
+      if (thb.move || S.th.stage >= TH_STEPS.length) { thClose(); toast('🏡 Treehouse moved!', 'good'); return; }
+      thb = {mode: 'build', pending: false, hammer: 0}; thPanel();
+    };
+  } else {
+    const st = S.th.stage, step = TH_STEPS[st];
+    const dots = TH_STEPS.map((s, i) => `<span class="${i < st ? 'done' : i === st ? 'now' : ''}" title="${s.t}">${s.e}</span>`).join('');
+    if (!step) {
+      P2.innerHTML = `<div class="thtop"><b>🎉 Your treehouse is finished!</b><button type="button" class="thx" id="thLater" aria-label="Close">✕</button></div><div class="thdots">${dots}</div>
+        <p class="evnote">You saved up for it and built it yourself. Nice work!</p><div class="evbtns"><button class="evgo" type="button" id="thDone">Yay! 🏡</button></div>`;
+      $('thDone').onclick = thClose;
+    } else {
+      const pick = step.pick ? `<div class="thsw">${step.colors.map(c => `<button type="button" data-thc="${c}" class="${S.th[step.pick] === c ? 'on' : ''}" style="background:${c}" aria-label="Color"></button>`).join('')}</div>` : '';
+      P2.innerHTML = `<div class="thtop"><b>🔨 Build your treehouse</b><button type="button" class="thx" id="thLater" aria-label="Later">✕</button></div><div class="thdots">${dots}</div>
+        <div class="thstep"><span class="e">${step.e}</span><div><b>Step ${st + 1} of ${TH_STEPS.length}: ${step.t}</b><small>${step.say}</small></div></div>${pick}
+        <div class="evbtns"><button class="evgo" type="button" id="thGo" ${thb.pending ? 'disabled' : ''}>${thb.pending ? '🔨 Building…' : '🔨 Build it!'}</button></div>`;
+      P2.querySelectorAll('[data-thc]').forEach(b => b.onclick = () => { S.th[step.pick] = b.dataset.thc; save(); thPanel(); });
+      $('thGo').onclick = thStartStep;
+    }
+  }
+  $('thLater').onclick = () => { thClose(); if (S.treehouse && thStage() < TH_STEPS.length) toast('You can keep building any time: tap your treehouse on the map.', 'good'); };
+}
+function thStartStep(){
+  if (!thb || thb.pending) return;
+  const [x, y] = S.treehouse;
+  evMe.tx = x + .5; evMe.ty = y + 1.15;   // walk to the front of the tree
+  thb.pending = true; thb.hammer = 1.6; thb.arrived = false;
+  thPanel();
+}
+function thHammerStep(dt){
+  if (!thb || !thb.pending) return;
+  if (evMe.moving) return;
+  if (!thb.arrived) { thb.arrived = true; }
+  const before = thb.hammer; thb.hammer -= dt;
+  if (Math.floor(before * 3) !== Math.floor(thb.hammer * 3)) playSound('tap');
+  if (thb.hammer <= 0) {
+    thb.pending = false; S.th.stage++; save();
+    const done = S.th.stage >= TH_STEPS.length;
+    if (done) { burst(); makeRain('home'); playSound('stars'); toast('🎉 Your treehouse is finished!', 'good'); }
+    else playSound('jar');
+    thPanel();
+  }
+}
+function drawHammer(me, now){
+  const g = P(me.x, me.y, 16), a = Math.sin(now / 70) * .9;
+  ctx.save(); ctx.translate(g[0] + 6, g[1]); ctx.rotate(a);
+  ctx.fillStyle = C('#7a5230'); ctx.fillRect(-.8, -1, 1.6, 9);
+  ctx.fillStyle = C('#5f6b76'); ctx.fillRect(-3.5, -2.5, 7, 3);
+  ctx.restore();
+  if (Math.sin(now / 70) > .8) { ctx.font = 'bold 7px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#1f3550'; ctx.fillText('bang!', g[0] + 12, g[1] - 6); }
+}
+function drawThGhost(x, y, now){
+  const a = .5 + Math.sin(now / 250) * .3;
+  ctx.save(); ctx.setLineDash([4, 3]); ctx.lineWidth = 2; ctx.strokeStyle = `rgba(244,180,0,${a + .2})`; ctx.fillStyle = `rgba(244,180,0,${a * .35})`;
+  const pts = [P(x, y), P(x + 1, y), P(x + 1, y + 1), P(x, y + 1)];
+  ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+  const g = P(x + .5, y + .5, 30 + Math.sin(now / 200) * 4); ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('👇', g[0], g[1]);
+}
+function drawTreehouse(x, y, now, stage){
+  const g = P(x + .5, y + .5), th = S.th || {wall: '#c98b4f', roof: '#b5402a', flag: '#e5487f'};
+  const building = thb && thb.pending && thb.arrived ? 1 - Math.max(0, thb.hammer) / 1.6 : 1;   // the part being built pops in
+  const st = stage + (thb && thb.pending && thb.arrived ? 1 : 0);
+  if (st <= 0) { // just the spot, marked with stakes
+    ctx.save(); ctx.translate(g[0], g[1]); ctx.strokeStyle = C('#a86d36'); ctx.lineWidth = 2;
+    for (const [dx, dy] of [[-12, -2], [12, -2], [0, 5], [0, -8]]) { ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(dx, dy - 8); ctx.stroke(); }
+    ctx.restore(); return;
+  }
+  const pop = n => (st - 1 === n ? building : 1);   // newest part grows in while hammering
   ctx.save(); ctx.translate(g[0], g[1]);
   ctx.fillStyle = 'rgba(28,61,28,.25)'; ctx.beginPath(); ctx.ellipse(0, 0, 22, 8, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = C('#7a5230'); ctx.fillRect(-4, -40, 8, 40); ctx.fillStyle = C('#6a4527'); ctx.fillRect(0, -40, 4, 40);
-  ctx.fillStyle = C('#4f9a3f'); ctx.beginPath(); ctx.arc(-14, -50, 15, 0, 7); ctx.arc(14, -52, 14, 0, 7); ctx.arc(0, -64, 17, 0, 7); ctx.fill();
-  ctx.fillStyle = C('#62b04f'); ctx.beginPath(); ctx.arc(-5, -68, 8, 0, 7); ctx.fill();
-  ctx.fillStyle = C('#a86d36'); ctx.fillRect(-16, -42, 32, 3);
-  ctx.fillStyle = C('#c98b4f'); ctx.fillRect(-12, -56, 24, 14);
-  ctx.fillStyle = C('#b5402a'); ctx.beginPath(); ctx.moveTo(-15, -56); ctx.lineTo(0, -66); ctx.lineTo(15, -56); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = C('#cfeeff'); ctx.fillRect(-8, -53, 6, 5); ctx.fillStyle = C('#6b4a2b'); ctx.fillRect(3, -52, 5, 10);
-  ctx.strokeStyle = C('#e0a800'); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(8, -41); ctx.lineTo(12, 0); ctx.moveTo(13, -41); ctx.lineTo(17, 0);
-  for (let i = 1; i < 7; i++) { const yy = -41 + i * 6; ctx.moveTo(8 + i * .6, yy); ctx.lineTo(13 + i * .6, yy); } ctx.stroke();
-  ctx.fillStyle = C('#e5487f'); ctx.beginPath(); ctx.moveTo(-12, -58); ctx.lineTo(-12, -66); ctx.lineTo(-6, -64); ctx.closePath(); ctx.fill();
+  // tree
+  { const s = pop(0); ctx.save(); ctx.scale(s, s);
+    ctx.fillStyle = C('#7a5230'); ctx.fillRect(-4, -40, 8, 40); ctx.fillStyle = C('#6a4527'); ctx.fillRect(0, -40, 4, 40);
+    ctx.fillStyle = C('#4f9a3f'); ctx.beginPath(); ctx.arc(-14, -50, 15, 0, 7); ctx.arc(14, -52, 14, 0, 7); ctx.arc(0, -64, 17, 0, 7); ctx.fill();
+    ctx.fillStyle = C('#62b04f'); ctx.beginPath(); ctx.arc(-5, -68, 8, 0, 7); ctx.fill(); ctx.restore(); }
+  if (st >= 2) { ctx.globalAlpha = pop(1); ctx.fillStyle = C('#a86d36'); ctx.fillRect(-17, -42, 34, 3.5); ctx.fillStyle = C('#8a5a3a'); for (let i = -15; i < 17; i += 6) ctx.fillRect(i, -42, 1, 3.5); ctx.globalAlpha = 1; }
+  if (st >= 3) { const s = pop(2); ctx.save(); ctx.translate(0, -42); ctx.scale(1, s); ctx.fillStyle = C(th.wall); ctx.fillRect(-12, -14, 24, 14);
+    ctx.fillStyle = C('#cfeeff'); ctx.fillRect(-8, -11, 6, 5); ctx.fillStyle = C('#6b4a2b'); ctx.fillRect(3, -10, 5, 10); ctx.restore(); }
+  if (st >= 4) { const s = pop(3); ctx.save(); ctx.translate(0, -56); ctx.scale(s, s); ctx.fillStyle = C(th.roof); ctx.beginPath(); ctx.moveTo(-15, 0); ctx.lineTo(0, -10); ctx.lineTo(15, 0); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  if (st >= 5) { const s = pop(4); ctx.save(); ctx.translate(0, -41); ctx.scale(1, s); ctx.strokeStyle = C('#e0a800'); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(12, 41); ctx.moveTo(13, 0); ctx.lineTo(17, 41);
+    for (let i = 1; i < 7; i++) { const yy = i * 6; ctx.moveTo(8 + i * .6, yy); ctx.lineTo(13 + i * .6, yy); } ctx.stroke(); ctx.restore(); }
+  if (st >= 6) { const s = pop(5); ctx.save(); ctx.translate(-12, -58); ctx.scale(s, s); ctx.strokeStyle = C('#5f6b76'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -12); ctx.stroke();
+    const wv = Math.sin(now / 300) * 1.5; ctx.fillStyle = C(th.flag); ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(8, -10 + wv); ctx.lineTo(0, -7); ctx.closePath(); ctx.fill(); ctx.restore(); }
   ctx.restore();
 }
 
@@ -10662,7 +10773,7 @@ function evBootExtras(){
   setInterval(loadInbox, 120000);
 }
 const _evSwitch = switchTown;
-switchTown = function(id){ evMe = null; evPlace = null; if (hsVisit) endVisit(); if (hsSeek) stopSeek(); _evSwitch(id); hsBadge(); setTimeout(evNotes, 800); };
+switchTown = function(id){ evMe = null; evPlace = null; thClose(); if (hsVisit) endVisit(); if (hsSeek) stopSeek(); _evSwitch(id); hsBadge(); setTimeout(evNotes, 800); };
 
 /* First time: after placing the buildings, point at Town Jobs */
 function promptJobs(){
