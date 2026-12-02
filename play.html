@@ -5915,11 +5915,11 @@ function buyAt(x, y){
 }
 
 /* 🪧 Houses to sell: build one with Investment Cash, put a For Sale sign out front, and a family buys it
-   (usually later today or tomorrow) for 10% more. The money goes back to Investment Cash, and the family stays in town. */
+   (45 minutes to 3 hours later) for 10% more. The money goes back to Investment Cash, and the family stays in town. */
 function flipBuild(x, y, price, T){
   checkpoint('building a house to sell');
   const look = buyLook && buyLook.p === price ? buyLook : newHomeLook(T); buyLook = null;
-  const h = {x, y, s: look.s, r: look.r, w: look.w, ...(look.dz ? {dz: look.dz} : {}), tier: T.tier, price, sell: flipSell(price), listed: Date.now(), sellAt: Date.now() + (3 + Math.random() * 15) * 3600e3, sold: 0};
+  const h = {x, y, s: look.s, r: look.r, w: look.w, ...(look.dz ? {dz: look.dz} : {}), tier: T.tier, price, sell: flipSell(price), listed: Date.now(), sellAt: Date.now() + (.75 + Math.random() * 2.25) * 3600e3, sold: 0};
   if (!Array.isArray(S.flips)) S.flips = [];
   S.flips.push(h);
   delete S.map.trees[K(x, y)]; bornAt.set(K(x, y), performance.now());
@@ -5927,7 +5927,7 @@ function flipBuild(x, y, price, T){
   popText(x + .5, y + .5, 44, '−' + fmt(price), '#c63f32');
   setPlacing(false);
   act('home', `Built a house to sell on ${address(h)}`, price);
-  toast(`🪧 Your ${T.name} is up for sale! A family will buy it for ${fmt(h.sell, true)} soon. Check back later today or tomorrow.`, 'good');
+  toast(`🪧 Your ${T.name} is up for sale! A family will buy it for ${fmt(h.sell, true)} in the next few hours.`, 'good');
   playSound('home'); burst(); afterChange();
 }
 function flipCheck(){
@@ -11376,7 +11376,7 @@ function evTap(x, y){
   const o = pick(x, y);
   if (o && o.type === 'play' && S.map.play[o.key] != null) { actGo(o.key); return true; }
   if (o && o.type === 'bld' && o.name === 'park' && S.map.bld.park) { actGoPark(); return true; }
-  if (o && o.type === 'flip') { const h = S.flips[o.i]; toast(h.sold ? `🏡 A family lives here now. You sold it for ${fmt(h.sell, true)}.` : `🪧 For sale! A family will buy it for ${fmt(h.sell, true)} ${Date.now() > h.sellAt - 6 * 3600e3 ? 'very soon' : 'later today or tomorrow'}.`, 'good'); return true; }
+  if (o && o.type === 'flip') { const h = S.flips[o.i]; toast(h.sold ? `🏡 A family lives here now. You sold it for ${fmt(h.sell, true)}.` : `🪧 For sale! A family will buy it for ${fmt(h.sell, true)} ${h.sellAt - Date.now() < 45 * 60e3 ? 'very soon' : 'in the next few hours'}.`, 'good'); return true; }
   if (evAct) actEnd();
   if (!o) townPoke(x, y);
   let tx, ty;
