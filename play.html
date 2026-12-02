@@ -1335,7 +1335,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
         <button id="zoomFit" type="button" aria-label="Show whole town" style="font-size:14px">⤢</button>
       </div>
-      <div class="playbar" id="playBar"><button id="jobsBtn" type="button"><span class="ic" aria-hidden="true">💼</span><span class="lb">Town Jobs</span></button><button id="payBtn" type="button" class="paybtn"><span class="ic" aria-hidden="true">💰</span><span class="lb">Pay Out</span></button><button id="buildBtn" class="buildfab" type="button"><span class="ic" aria-hidden="true">🛠️</span><span class="lb">Build</span></button><button id="hsBtn" type="button"><span class="ic" aria-hidden="true">🙈</span><span class="lb">Hide &amp; Seek</span><span class="evbadge" hidden>0</span></button><button id="fixBtn" type="button" class="fixbtn" hidden>🔧 Fix it</button></div>
+      <div class="playbar" id="playBar"><button id="jobsBtn" type="button"><span class="ic" aria-hidden="true">💼</span><span class="lb">Town Jobs</span></button><button id="payBtn" type="button" class="paybtn"><span class="ic" aria-hidden="true">💰</span><span class="lb">Pay Out</span></button><button id="shopBtn" type="button"><span class="ic" aria-hidden="true">🛍️</span><span class="lb">Shop</span></button><button id="playStuffBtn" type="button"><span class="ic" aria-hidden="true">🎉</span><span class="lb">Play</span></button><button id="buildBtn" class="buildfab" type="button"><span class="ic" aria-hidden="true">🛠️</span><span class="lb">Build</span></button><button id="hsBtn" type="button"><span class="ic" aria-hidden="true">🙈</span><span class="lb">Hide &amp; Seek</span><span class="evbadge" hidden>0</span></button><button id="fixBtn" type="button" class="fixbtn" hidden>🔧 Fix it</button></div>
       <button type="button" id="stmtBtn" class="stmtbtn">📄 Statement</button>
       <div class="hud" id="hud">
         <button type="button" id="hudMenu" class="hudmenu" aria-label="Menu">☰</button>
@@ -10690,7 +10690,7 @@ function evTap(x, y){
   if (o && o.type === 'bld' && S.map.bld[o.name]) { const b = S.map.bld[o.name], dd = DOOR[o.name] || [1, 2]; tx = b[0] + dd[0] + .5; ty = b[1] + dd[1] + .5; }
   else { const w = screenToWorldTile(x, y); tx = w.x; ty = w.y; }
   if (!landAt(tx, ty)) return false;
-  evMe.tx = tx; evMe.ty = ty;
+  evMe.tx = tx; evMe.ty = ty; evMe.arrive = null;
   if (!S.meHint) { S.meHint = 1; save(); }
   return false;   // still let the tap show what's there
 }
@@ -10698,7 +10698,7 @@ function evStep(dt){
   const me = evMe, speed = RIDES[curRide()].speed * (Date.now() < sugarUntil ? 1.8 : 1);
   const dx = me.tx - me.x, dy = me.ty - me.y, dist = Math.hypot(dx, dy);
   if (dist > .03) { const s = Math.min(dist, speed * dt); me.x += dx / dist * s; me.y += dy / dist * s; me.k += s; me.moving = true; }
-  else if (me.moving) { me.moving = false; S.me = {x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100}; save(); }
+  else if (me.moving) { me.moving = false; S.me = {x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100}; save(); if (me.arrive) { const f = me.arrive; me.arrive = null; f(); } }
   thHammerStep(dt);
   const r = evMe.rob; if (!owns('robot')) return;
   let gx, gy, rs = 2.6;
@@ -10938,6 +10938,22 @@ document.body.classList.add('nosb');
 })();
 function fitHud(){ const h = document.querySelector('.hud'); if (h) document.documentElement.style.setProperty('--hudh', (h.offsetTop + h.offsetHeight) + 'px'); }
 window.addEventListener('resize', fitHud); setTimeout(fitHud, 0); setInterval(fitHud, 2000);
+/* Shop: walk your person to the Shopping Center, then go inside. Play: open your house to your stuff. */
+function walkInto(name){
+  if (hsVisit || !S || !S.map || !S.map.bld || !S.map.bld[name]) { goInside(name); return; }
+  closeDrawer(); closePay(); closeJobs(); if (inside) closeInside(); if (buildOpen) setBuild(false);
+  evMeInit();
+  const b = S.map.bld[name], dd = DOOR[name] || [1, 2], tx = b[0] + dd[0] + .5, ty = b[1] + dd[1] + .5;
+  if (Math.hypot(evMe.x - tx, evMe.y - ty) < .3) { goInside(name); return; }
+  evMe.tx = tx; evMe.ty = ty;
+  let done = false; const go = () => { if (done) return; done = true; evMe.arrive = null; goInside(name); };
+  evMe.arrive = go;
+  const speed = RIDES[curRide()].speed * (Date.now() < sugarUntil ? 1.8 : 1), secs = Math.hypot(evMe.x - tx, evMe.y - ty) / speed;
+  setTimeout(() => { if (evMe && evMe.arrive === go) go(); }, Math.min(15000, secs * 1000 + 2500));   // in case something stops the walk
+  toast(name === 'shop' ? `🛍️ Walking to the Shopping Center…` : `🏠 Walking home…`, 'good');
+}
+$('shopBtn').onclick = () => walkInto('shop');
+$('playStuffBtn').onclick = () => { closeDrawer(); closePay(); closeJobs(); if (buildOpen) setBuild(false); goInside('myhouse'); setTimeout(() => { const h = $('evPlayH'); if (h) h.scrollIntoView({block: 'start', behavior: 'smooth'}); }, 80); };
 function openDrawer(){ document.body.classList.add('drawer'); $('drawerDim').hidden = false; }
 function closeDrawer(){ document.body.classList.remove('drawer'); $('drawerDim').hidden = true; }
 showPhone = function(which){
@@ -11209,7 +11225,7 @@ function funButtons(){
   if (owns('guitar')) b.push(S.stringsBroken ? `<button type="button" data-fun="guitar" class="warn"><span>🎸</span><div>Fix my strings<small>$1.00 from Checking</small></div></button>` : `<button type="button" data-fun="guitar"><span>🎸</span><div>Play a park concert<small>${S.concertDay === todayISO() ? 'Tips again tomorrow' : 'Earn tips up to 50¢'}</small></div></button>`);
   if (owns('kart')) b.push(`<button type="button" data-fun="kart"><span>🏎️</span><div>Race my go-kart<small>Gas 50¢${S.kartBest ? ' · Record ' + S.kartBest.toFixed(1) + 's' : ''}</small></div></button>`);
   const sm = smallButtons();
-  return b.length || sm ? `<h4 class="evh">🎉 Play with your stuff</h4>${b.length ? `<div class="evfun">${b.join('')}</div>` : ''}${sm}` : '';
+  return `<h4 class="evh" id="evPlayH">🎉 Play with your stuff</h4>` + (b.length || sm ? `${b.length ? `<div class="evfun">${b.join('')}</div>` : ''}${sm}` : '<p class="evnote">Nothing to play with yet. Tap 🛍️ Shop to buy something fun!</p>');
 }
 /* Fun games you unlock by saving up. Results show in the Town Jobs window. */
 function funStart(id, name, e, fn){
