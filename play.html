@@ -1021,6 +1021,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .c-goals.closed #goalList,.c-goals.closed #doneBox,.c-goals.closed #addGoalBtn{display:none!important}
 .buildfab{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;border:0;border-radius:999px;padding:12px 28px;background:var(--kid,#ef6c2f);color:#fff;font-family:var(--display);font-weight:600;font-size:20px;box-shadow:0 4px 0 #b84d1c,0 8px 18px rgba(0,0,0,.18);z-index:5}
 .buildfab:hover{filter:brightness(1.06)}
+.buildback{display:none;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;padding:11px 16px;background:var(--ink);color:#fff;font:800 16px inherit;font-family:inherit;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.buildback small{font-weight:700;font-size:13px;color:#b9c8d8}.buildback small::before{content:'· ';}
+.kidbar.picking .kidtools,.kidbar.picking .builddone{display:none}
+.kidbar.picking .buildback{display:flex}
+body.nosb .kidbar.picking{padding-top:12px}
 .builddone{position:absolute;right:10px;top:-40px;border:0;border-radius:999px;padding:7px 16px;background:var(--ink);color:#fff;font-weight:800;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
 .gsheet{width:min(520px,100%);max-height:calc(100vh - 40px);overflow:auto;display:flex;flex-direction:column;gap:10px}
 .gsec{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
@@ -1363,6 +1368,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <div id="infoCard" class="infocard" hidden></div>
       <div id="kidBar" class="kidbar" hidden>
         <button id="buildDone" class="builddone" type="button" aria-label="Close the build tools">Done ✓</button>
+        <button id="buildBack" class="buildback" type="button" aria-label="Back to all build tools">← Back</button>
         <div class="kidtools" role="toolbar" aria-label="Building tools">
           <button class="ktool buytool" type="button" data-tool="buy" aria-pressed="false"><span class="dbadge" aria-hidden="true">$</span><span class="bic" aria-hidden="true">🏢</span>Buildings</button>
           <button class="ktool landtool" type="button" data-tool="land" aria-pressed="false"><span class="dbadge" aria-hidden="true">$</span><svg viewBox="0 0 24 24"><path d="M2 16c3-1 5 1 8 0s5-2 8-1 4 1 4 1v6H2z" fill="#4fb3d9"/><path d="M5 15l7-9 7 9z" fill="#83c465"/><path d="M5 15h14l-2 3H7z" fill="#b98454"/></svg>Add Land</button>
@@ -6700,7 +6706,10 @@ function kidHint(){
     fp.innerHTML = `<div class="fplabel"><span>${PICK_LBL[tool] || 'Pick one'}</span></div>` + list.map((f, i) => `<button type="button" data-pick="${i}" aria-pressed="${i === picks[tool]}"><span aria-hidden="true">${f.icon}</span>${esc(f.name)}</button>`).join('');
     fp.style.setProperty('--n', Math.max(5, list.length));   // one row of choices, so the tools box stays the same size
     fp.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { picks[tool] = +b.dataset.pick; kidHint(); });
-  }
+  }  const picking = !!list || tool === 'buy';
+  $('kidBar').classList.toggle('picking', picking);
+  const kb = document.querySelector('.ktool[data-tool="' + tool + '"]');
+  $('buildBack').innerHTML = '← Back' + (picking && kb ? '<small>' + esc([...kb.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim()) + '</small>' : '');
 }
 document.querySelectorAll('.ktool[data-tool]').forEach(b => b.onclick = () => { tool = b.dataset.tool; held = null; kidHint(); });
 /* Party! button: a dance song, fireworks and confetti, and everyone comes out to dance in the street */
@@ -7744,6 +7753,7 @@ function setBuild(open){
 }
 $('buildBtn').onclick = () => { if (!viewingPast()) setBuild(true); };
 $('buildDone').onclick = () => setBuild(false);
+$('buildBack').onclick = () => { if (tool === 'buy' && buyStage) buyStage = null; else tool = 'move'; held = null; kidHint(); };
 /* Phones: Town and Money tabs */
 function showPhone(which){
   document.body.classList.toggle('show-money', which === 'money');
