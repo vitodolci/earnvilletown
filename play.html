@@ -267,6 +267,7 @@ body:not(.evvisit) .evhsbar{top:64px}
 .evrides{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.evrides button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px;border-radius:16px;border:2px solid #e3dccf;background:#fff;font:600 16px Fredoka,Trebuchet MS,sans-serif;color:#1f3550;min-height:96px}.evrides button span{font-size:40px}.evrides button.on{border-color:#1f9a5a;background:#e8f7ee}
 .evart{display:flex;gap:8px;flex-wrap:wrap}.evart img{width:132px;height:69px;border-radius:8px;border:5px solid #c98b4f;box-shadow:0 2px 6px #0003;background:#fff}
 .evhspct{font-weight:800;background:#1f9a5a;color:#fff;border-radius:999px;padding:4px 10px;white-space:nowrap}.evhspct:empty{display:none}.evhspct.low{background:#d9381e}
+.evkb{background:#f3f6f9;border-radius:16px;padding:10px 14px;margin:10px auto 4px;max-width:360px;text-align:left}.evkb h4{margin:0 0 6px;text-align:center}.evkb div{display:flex;justify-content:space-between;padding:6px 10px;border-radius:10px;font-weight:700}.evkb div.me{background:#ffe9a8}
 .evbook{background:#fffaf0;border:2px solid #ead9b8;border-radius:16px;padding:18px 20px;margin-bottom:10px;min-height:150px}.evbook small{color:var(--muted);font-weight:700}.evbook h3{margin:6px 0 8px;font-size:22px}.evbook p{font-size:18px;line-height:1.45;margin:0}
 .evbearin{font:600 18px inherit;font-family:inherit;padding:12px;border:2px solid #dbe4ec;border-radius:12px;width:min(280px,100%);text-align:center}.evbearck{display:flex;gap:8px;justify-content:center;align-items:center;margin:12px 0;font-weight:700}.evbearck input{width:22px;height:22px}
 .evstickdone{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:30;border:0;border-radius:999px;padding:14px 26px;background:#1f9a5a;color:#fff;font:700 18px Fredoka,Trebuchet MS,sans-serif;box-shadow:0 6px 18px #0004}.evstickdone[hidden]{display:none}
@@ -10040,6 +10041,7 @@ window.__evBldXY = n => { const b = S.map.bld[n]; if (!b) return null; const [w,
 window.__evMe = () => { if (!evMe) return null; const r = cv.getBoundingClientRect(), s = toScreen(P(evMe.rob.x, evMe.rob.y, 6)), m = toScreen(P(evMe.x, evMe.y, 6)); return {me: [evMe.x, evMe.y], rob: [evMe.rob.x, evMe.rob.y], robScreen: [r.left + s[0], r.top + s[1]], meScreen: [r.left + m[0], r.top + m[1]], task: evMe.rob.task}; };
 window.__evHider = () => { if (!hsVisit || !hsVisit.pos) return null; const r = cv.getBoundingClientRect(), [x, y] = toScreen(P(hsVisit.pos.x, hsVisit.pos.y)); return [r.left + x, r.top + y - 8 * SC]; };
 window.__evVisit = () => startVisit(JSON.parse(JSON.stringify(S)), {familyUid: "f", townUid: "t", townName: "Test Town", who: "friend@example.com"});
+window.__evStore = () => store;
 window.kartPath = () => kartPath();
 window.__evSetHider = (x, y) => { if (hsVisit) { hsVisit.pos = {x, y}; hsVisit.target = null; } };
 window.__evFree = () => { buildOcc(); const M = S.map, out = []; for (const k of Object.keys(M.land)) if (!occ[k] && !M.road[k] && !(M.lake && M.lake[k]) && !(M.fence && M.fence[k]) && !(M.trees && M.trees[k]) && !(M.play && M.play[k])) out.push(k); return out; };
@@ -11655,25 +11657,37 @@ function kartPath(){
   }
   return out;
 }
+function kartBoard(){   // best go-kart times from every town in this family
+  const out = [];
+  for (const [id, t] of Object.entries(store.list || {})) if (t && t.kartBest2) out.push({name: t.name || 'Town', t: t.kartBest2, me: id === store.cur});
+  return out.sort((a, b) => a.t - b.t);
+}
+function kartBoardHTML(){
+  const b = kartBoard(); if (!b.length) return '';
+  return `<div class="evkb"><h4>🏆 Family best times</h4>${b.map((r, i) => `<div class="${r.me ? 'me' : ''}"><span>${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${esc(r.name)}${r.me ? ' (you)' : ''}</span><b>${r.t.toFixed(1)} s</b></div>`).join('')}</div>`;
+}
 const KART_BTNS = [{k: 'left', x: 20, y: 498, w: 92, h: 88, e: '◀'}, {k: 'right', x: 122, y: 498, w: 92, h: 88, e: '▶'}, {k: 'down', x: 746, y: 498, w: 92, h: 88, e: '▼'}, {k: 'up', x: 848, y: 498, w: 92, h: 88, e: '▲'}];
 function kartStart(){
   const path = kartPath(), N = path.length, HW = 44;
   const a0 = Math.atan2(path[2][1] - path[0][1], path[2][0] - path[0][0]);
   gmOpen({title: '🏎️ Go-Kart Race', help: 'Steer with ◀ ▶ and drive with ▲ (▼ to brake). Keyboard arrows work too. Stay on the road: grass slows you down!',
-    kx: path[N - 6][0], ky: path[N - 6][1], ka: a0, kv: 0, idx: N - 6, lap: 0, laps: 3, quarters: {}, held: {}, keys: {}, count: 3.5, race: 0, lapT: 0, laps_t: [], dust: [], done: false, onGrass: false,
+    kx: path[N - 6][0], ky: path[N - 6][1], ka: a0, kv: 0, idx: N - 6, lap: 0, laps: 3, quarters: {}, held: {}, keys: {}, count: 3.5, ready: false, race: 0, lapT: 0, laps_t: [], dust: [], done: false, onGrass: false,
     nearest(){ let best = this.idx, bd = 1e9; for (let d = -30; d <= 30; d++) { const i = (this.idx + d + N) % N, p = path[i], dd = (p[0] - this.kx) ** 2 + (p[1] - this.ky) ** 2; if (dd < bd) { bd = dd; best = i; } } return [best, Math.sqrt(bd)]; },
     press(k){ return Object.values(this.held).includes(k) || this.keys[k]; },
     step(dt){
+      if (!this.ready) { if (this.press('up')) { this.ready = true; playSound('tap'); } gmStats('Press ▲ to start'); return; }
       if (this.count > 0) { const c0 = Math.ceil(this.count); this.count -= dt; if (Math.ceil(this.count) !== c0) playSound(this.count <= 0 ? 'stars' : 'tap'); gmStats(this.count > 0 ? 'Get ready…' : 'GO!'); return; }
       if (this.done) return;
       this.race += dt;
       const up = this.press('up'), down = this.press('down'), L = this.press('left'), R = this.press('right');
-      const [i, dist] = this.nearest(); this.onGrass = dist > HW;
-      const max = this.onGrass ? 95 : 330;
-      if (up) this.kv += 300 * dt; else if (down) this.kv -= 420 * dt; else this.kv -= Math.sign(this.kv) * Math.min(Math.abs(this.kv), 160 * dt);
-      if (this.kv > max) this.kv = Math.max(max, this.kv - 500 * dt);
-      this.kv = Math.max(-90, this.kv);
-      const steer = (R ? 1 : 0) - (L ? 1 : 0); this.ka += steer * 2.9 * dt * Math.max(-1, Math.min(1, this.kv / 140));
+      const [i] = this.nearest(); let gd = 1e9; for (const q of path) { const d2 = (q[0] - this.kx) ** 2 + (q[1] - this.ky) ** 2; if (d2 < gd) gd = d2; }
+      this.onGrass = Math.sqrt(gd) > HW + 4;
+      const max = this.onGrass ? 75 : 480;
+      if (up) this.kv += (this.onGrass ? 160 : 440) * dt; else if (down) this.kv -= 560 * dt; else this.kv -= Math.sign(this.kv) * Math.min(Math.abs(this.kv), 200 * dt);
+      if (this.onGrass && this.kv > max) this.kv -= (this.kv - max) * Math.min(1, 5 * dt) + 120 * dt;   // grass grabs the wheels
+      this.kv = Math.max(-110, Math.min(480, this.kv));
+      const steer = (R ? 1 : 0) - (L ? 1 : 0); this.ka += steer * 3.3 * dt * Math.max(-1, Math.min(1, this.kv / 160));
+      if (this.onGrass && Math.abs(this.kv) > 20) this.ka += (Math.random() - .5) * .06;
       this.kx = Math.max(12, Math.min(948, this.kx + Math.cos(this.ka) * this.kv * dt)); this.ky = Math.max(12, Math.min(588, this.ky + Math.sin(this.ka) * this.kv * dt));
       if (this.onGrass && Math.abs(this.kv) > 30 && Math.random() < .5) this.dust.push({x: this.kx, y: this.ky, l: .6});
       this.dust = this.dust.filter(d => (d.l -= dt) > 0);
@@ -11712,7 +11726,16 @@ function kartStart(){
       if (this.onGrass && this.count <= 0 && !this.done) { c.fillStyle = '#1f3550'; c.font = 'bold 18px Fredoka, sans-serif'; c.fillText('🌱 Grass slows you down!', this.kx, this.ky - 26); }
       // buttons
       for (const b of KART_BTNS) { const on = this.press(b.k); c.fillStyle = on ? '#1f3550' : '#ffffffd9'; lgRound(c, b.x, b.y, b.w, b.h, 20); c.fill(); c.fillStyle = on ? '#fff' : '#1f3550'; c.font = 'bold 40px sans-serif'; c.fillText(b.e, b.x + b.w / 2, b.y + b.h / 2 + 14); }
-      if (this.count > 0) { c.fillStyle = '#00000055'; c.fillRect(0, 0, 960, 600); c.fillStyle = '#fff'; c.font = 'bold 120px Fredoka, sans-serif'; c.fillText(this.count > .5 ? Math.ceil(this.count - .5) : 'GO!', 480, 330); }
+      if (!this.ready) {
+        c.fillStyle = '#1f3550cc'; c.fillRect(0, 0, 960, 600);
+        c.fillStyle = '#fff'; c.font = 'bold 40px Fredoka, sans-serif'; c.fillText('🏎️ Ready to race?', 480, 90);
+        const b = kartBoard();
+        c.font = 'bold 22px Fredoka, sans-serif'; c.fillText(b.length ? '🏆 Family best times' : 'No times yet. Set the first record!', 480, 140);
+        b.slice(0, 6).forEach((r, k) => { const y = 180 + k * 44; c.fillStyle = r.me ? '#f4b400' : '#ffffff22'; lgRound(c, 290, y - 30, 380, 38, 12); c.fill(); c.fillStyle = r.me ? '#1f3550' : '#fff'; c.font = 'bold 20px Fredoka, sans-serif'; c.textAlign = 'left'; c.fillText(`${['🥇', '🥈', '🥉'][k] || (k + 1) + '.'} ${r.name}${r.me ? ' (you)' : ''}`, 305, y - 4); c.textAlign = 'right'; c.fillText(r.t.toFixed(1) + ' s', 655, y - 4); c.textAlign = 'center'; });
+        c.fillStyle = '#fff'; c.font = 'bold 26px Fredoka, sans-serif'; c.fillText('Press ▲ to start!', 480, 470);
+      }
+      else if (this.count > 0) { c.fillStyle = '#00000055'; c.fillRect(0, 0, 960, 600); c.fillStyle = '#fff'; c.font = 'bold 120px Fredoka, sans-serif'; c.fillText(this.count > .5 ? Math.ceil(this.count - .5) : 'GO!', 480, 330); }
+      if (!this.ready) for (const b of KART_BTNS) { const on = this.press(b.k); c.fillStyle = on ? '#f4b400' : '#ffffffd9'; lgRound(c, b.x, b.y, b.w, b.h, 20); c.fill(); c.fillStyle = '#1f3550'; c.font = 'bold 40px sans-serif'; c.fillText(b.e, b.x + b.w / 2, b.y + b.h / 2 + 14); }
       if (this.done) { c.fillStyle = '#1f3550cc'; lgRound(c, 300, 230, 360, 110, 24); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 44px Fredoka, sans-serif'; c.fillText(`🏁 ${this.race.toFixed(1)} s`, 480, 300); }
     },
     btnAt(ev){ const [x, y] = gmXY(ev); const b = KART_BTNS.find(q => x > q.x - 10 && x < q.x + q.w + 10 && y > q.y - 10 && y < q.y + q.h + 10); return b && b.k; },
@@ -11721,10 +11744,10 @@ function kartStart(){
     up(ev){ if (ev && ev.pointerId !== undefined) delete this.held[ev.pointerId]; else this.held = {}; },
     key(e){ const m = {ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down'}[e.key]; if (m) { this.keys[m] = e.type === 'keydown'; e.preventDefault(); } },
     result(){
-      if (!this.done) { job = null; funDone('Race stopped.', '<p>Finish all 3 laps to set a best time!</p>'); return [0, '']; }
+      if (!this.done) { job = null; funDone('Race stopped.', '<p>Finish all 3 laps to set a best time!</p>' + kartBoardHTML()); return [0, '']; }
       const tt = this.race, rec = !S.kartBest2 || tt < S.kartBest2; if (rec) S.kartBest2 = tt; save();
       const fast = Math.min(...this.laps_t);
-      job = null; funDone(`You finished in ${tt.toFixed(1)} seconds!`, `<p>${rec ? '🏆 New best time!' : `Your best is ${S.kartBest2.toFixed(1)} seconds.`}</p><p class="evnote">Fastest lap: ${fast.toFixed(1)} s</p>`);
+      job = null; funDone(`You finished in ${tt.toFixed(1)} seconds!`, `<p>${rec ? '🏆 New best time!' : `Your best is ${S.kartBest2.toFixed(1)} seconds.`}</p><p class="evnote">Fastest lap: ${fast.toFixed(1)} s</p>${kartBoardHTML()}`);
       return [0, ''];
     }});
 }
