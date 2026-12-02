@@ -101,6 +101,7 @@ body.nosb .hudmenu,body.nosb .hud{scroll-margin-top:env(safe-area-inset-top,0px)
 .hud{position:absolute;left:10px;right:10px;top:10px;z-index:4;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
 .hud>*{pointer-events:auto}.hudsp{flex:1}
 .hudgrp{display:flex;gap:6px;flex-wrap:wrap}
+.penv .nm .pct{display:block;font-size:11px;font-weight:700;opacity:.7;line-height:1.1;margin-top:1px}
 .hudhow{flex:none;align-self:center;height:44px;border:0;border-radius:22px;padding:0 16px;background:#fffffff2;box-shadow:0 4px 14px #0002;font:inherit;font-weight:800;font-size:15px;color:#1f3550;cursor:pointer;display:flex;align-items:center;gap:6px}.hudhow:active{transform:scale(.96)}
 @media (max-width:900px){.hudhow span{display:none}.hudhow{width:44px;padding:0;justify-content:center;font-size:20px}}
 .hudmenu{width:50px;height:50px;border:0;border-radius:50%;background:#fffffff2;box-shadow:0 4px 14px #0002;font-size:24px;cursor:pointer;flex:none}
@@ -12278,10 +12279,11 @@ function renderPayEnv(){
   const box = $('payEnv'); if (!box || !S || !S.wk) return;
   const w = S.wk, owe = k => r2(Math.max(0, (w[k] || 0) - gotOf(w, k)));
   const left = r2(ENV.reduce((a, r) => a + (w.paid[r.k] ? 0 : owe(r.k)), 0)), some = ENV.filter(r => w[r.k] > 0 && !w.paid[r.k]).length;
+  const PCT = pctOf(S);
   const rows = ENV.map(r => {
     const has = w[r.k] > 0, paid = has && w.paid[r.k], amt = paid ? w[r.k] : owe(r.k);
     return `<button type="button" class="penv ${paid ? 'sealed' : ''} ${has ? '' : 'none'}" data-envpay="${r.k}" style="--c:${r.c};--l:${r.l}" ${!has || paid ? 'disabled' : ''}>
-      <span class="flap"></span><span class="ic">${r.e}</span><span class="nm">${r.n}</span><span class="am">${has ? fmt(amt, true) : '—'}</span>
+      <span class="flap"></span><span class="ic">${r.e}</span><span class="nm">${r.n}<small class="pct">${PCT[r.k] != null ? PCT[r.k] + '%' : ''}</small></span><span class="am">${has ? fmt(amt, true) : '—'}</span>
       <span class="st">${paid ? `<i class="stamp">${r.k === 'church' ? 'GIVEN ✓' : r.k === 'tax' ? 'PAID ✓' : 'SAVED ✓'}</i>` : has ? `<i class="envact">${ENV_ACT[r.k]}</i>` : ''}</span></button>`; }).join('');
   const html = `<div class="penvtop"><span class="bank">🏦</span><div><b>${some ? fmt(left, true) : '✓ All paid!'}</b><small>${some ? 'job money to budget' : 'Every dollar has a job'}</small></div></div>
     <div class="penvs">${rows}</div>
