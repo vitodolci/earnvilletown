@@ -3428,7 +3428,7 @@ function drawHolidayBanner(){
   let x = cw / 2, y = (cw < 1000 ? (cw < 640 ? 112 : 70) : 14) + (document.documentElement.classList.contains('evapp') ? 24 : 0);
   try {   // sit in the gap between the left and right boxes of the top bar; if it doesn't fit, go just under the bar
     const cr = cv.getBoundingClientRect(), L = $('hudHow').getBoundingClientRect(), R = $('hcSpend').getBoundingClientRect();
-    if (L.width && R.width) { const a = L.right - cr.left, b = R.left - cr.left; if (b - a >= tw + 16) { x = (a + b) / 2; y = L.top - cr.top + (L.height - 30) / 2; } else { x = Math.max(tw / 2 + 12, Math.min(cw - tw / 2 - 90, (a + b) / 2)); y = Math.max(L.bottom, R.bottom) - cr.top + 8; } }
+    if (L.width && R.width) { const a = L.right - cr.left, b = R.left - cr.left; x = cw / 2; if (x - tw / 2 >= a + 8 && x + tw / 2 <= b - 8) y = L.top - cr.top + (L.height - 30) / 2; else y = Math.max(L.bottom, R.bottom) - cr.top + 8; }   // always centered on the page
   } catch (e) {}
   ctx.fillStyle = 'rgba(255,255,255,.94)'; roundRect(x - tw / 2, y, tw, 30, 15); ctx.fill();
   ctx.strokeStyle = 'rgba(23,40,58,.15)'; ctx.lineWidth = 1; ctx.stroke();
