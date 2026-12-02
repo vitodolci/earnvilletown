@@ -5176,6 +5176,7 @@ function drawFrame(now){
     const nearRoad = isRoad(x + 1, y) || isRoad(x - 1, y) || isRoad(x, y + 1) || isRoad(x, y - 1);
     if (nearRoad) { const walk = C('#cfd6d6'); poly(pts, walk, walk, 1); poly(tileDiamond(x, y, .07), C(col)); }
     else { const c = C(col); poly(pts, c, c, 1); }
+    if (!o && !M.trees[k] && !penNow[k] && !hsVisit) grassTile(x, y, k, now);
     // little flowers: lots in spring, some in summer, fallen leaves in fall, none under the snow
     const fa = 1 - SW[0], fmax = .3 + SW[1] * .4 + SW[2] * .25 + SW[3] * .35;
     if (!o && !M.trees[k] && fa > .03) for (let i = 0; i < 3; i++) {
@@ -9323,7 +9324,6 @@ ACT_ICON.job = '💼'; ACT_GROUP.job = 'Earned';
 const JOBS = [
   {id: 'diner', e: '🍔', name: 'Diner', pay: '$1 a dish + tips', text: 'Be the waiter: carry food from the kitchen to hungry customers.'},
   {id: 'mowtown', e: '🏡', name: 'Mow My Town', pay: '5–15¢ a patch + $1 bonus', text: 'Your grass grows every day. Mow it! Longer grass pays more.'},
-  {id: 'mow', e: '🌱', name: 'Lawn Mowing', pay: '$3 a lawn', text: 'Drag the mower over every bit of grass. Skip the flowers!'},
   {id: 'wash', e: '🚗', name: 'Car Wash', pay: '$2 a car + tips', text: 'Town cars pull into your driveway. Wash, dry and wax them before they leave!'},
   {id: 'pizza', e: '🍕', name: 'Pizza Shop', pay: '$1.50 a pizza + tips', text: 'Be the cook! Make each order, bake it and carry it to the customer.'},
   {id: 'quiz', e: '🧠', name: 'Money Quiz', pay: 'Up to $2.00', text: 'Be a contestant on the money game show.'},
@@ -12666,14 +12666,15 @@ function shopScene(){
    day 3+ it's really long. Mowing pays more for longer grass: 5¢, 10¢ or 15¢ a patch, +$1 for mowing it all. */
 let mowT = null, freeCache = {t: 0, list: []};
 const dayDiff = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
-function grassInit(){ if (S && !S.grassBorn) { const d = new Date(); d.setDate(d.getDate() - 2); S.grassBorn = isoDate(d); } }
+function grassInit(){ if (S && S.grassV !== 2) { S.grassBorn = todayISO(); S.mowed = {}; S.grassV = 2; } }
 function grassAge(k){ grassInit(); const last = (S.mowed && S.mowed[k]) || S.grassBorn; return Math.max(0, dayDiff(last, todayISO())); }
 const GRASS_PAY = [0, .05, .10, .15];
 function freeTiles(){
   const now = performance.now(); if (now - freeCache.t < 1500 && freeCache.uid === S.uid) return freeCache.list;
   buildOcc(); const M = S.map, out = [];
   for (const k of Object.keys(M.land)) if (!occ[k] && !M.road[k] && !(M.lake && M.lake[k]) && !(M.fence && M.fence[k]) && !(M.trees && M.trees[k]) && !(M.play && M.play[k])) out.push(k);
-  freeCache = {t: now, list: out, uid: S.uid}; return out;
+  const ages = new Map(); for (const k of out) ages.set(k, Math.min(3, grassAge(k)));
+  freeCache = {t: now, list: out, uid: S.uid, ages}; return out;
 }
 function mowTownStart(){
   const grown = freeTiles().filter(k => grassAge(k) >= 1);
@@ -12698,7 +12699,7 @@ function mowTownStart(){
     for (const k of [...mowT.tiles]) { const [x, y] = unK(k); if (Math.abs(me.x - (x + .5)) < .62 && Math.abs(me.y - (y + .5)) < .62) {
       const age = Math.min(3, grassAge(k)), v = GRASS_PAY[age];
       mowT.tiles.delete(k); mowT.cut++; mowT.earned = r2(mowT.earned + v); playSound('tap');
-      if (!S.mowed) S.mowed = {}; S.mowed[k] = todayISO();
+      if (!S.mowed) S.mowed = {}; S.mowed[k] = todayISO(); freeCache.t = 0;
       for (let i = 0; i < 4 + age * 3; i++) funFx.push({k: 'leaf', x: x + .2 + Math.random() * .6, y: y + .2 + Math.random() * .6, z: 4 + Math.random() * (4 + age * 4), col: pickOf(['#3f9a3a', '#7cc864', '#2f7d2c']), t0: now + i * 30, life: 900});
       funFx.push({k: 'txt', x: x + .5, y: y + .5, z: 14, t: '+' + Math.round(v * 100) + '¢', col: '#1f7a55', t0: now, life: 900}); } }
     paint();
@@ -12713,26 +12714,22 @@ function mowTownEnd(quiet){
   $('evJobDlg').hidden = false; $('evJobTitle').textContent = '🏡 Mow My Town';
   jobDone(pay, `You mowed ${m.cut} of ${m.total} patches${all ? ' — the whole town! +$1.00 bonus' : ''}. The grass grows back over the next few days.`);
 }
-function drawTufts(objs, now){
-  if (!S || !S.map || !S.map.land || hsVisit) return;
-  const today = todayISO();
-  for (const k of freeTiles()) {
-    const age = Math.min(3, grassAge(k)), [x, y] = unK(k);
-    if (age === 0) { objs.push([x + y + .01, () => {   // freshly mowed: neat light stripes
-      ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 2;
-      for (const f of [.3, .6]) { const a = P(x + f, y + .1, 0), b = P(x + f, y + .9, 0); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } }]); continue; }
-    const h = [0, 3.5, 6.5, 10][age], n = age === 3 ? 7 : 5, col = age === 3 ? '#2c6e2a' : '#2f7d2c';
-    const spots = [[.3, .35], [.65, .3], [.5, .6], [.25, .7], [.75, .7], [.45, .2], [.8, .5]].slice(0, n);
-    objs.push([x + y + .3, () => {
-      ctx.strokeStyle = C(col); ctx.lineWidth = age === 3 ? 1.5 : 1.2;
-      for (const [u, w] of spots) { const g = P(x + u, y + w, 0), sw = Math.sin(now / 450 + u * 9 + x) * (age * .5);
-        ctx.beginPath(); for (const d of [-2, 0, 2]) { ctx.moveTo(g[0] + d, g[1]); ctx.lineTo(g[0] + d * 1.3 + sw, g[1] - h); } ctx.stroke(); }
-      if (age === 3) { const g = P(x + .55, y + .45, 0); ctx.fillStyle = C('#f4e04d'); ctx.beginPath(); ctx.arc(g[0], g[1] - h - 1, 1.6, 0, 7); ctx.fill(); }
-      if (mowT && mowT.tiles.has(k)) { const g = P(x + .5, y + .5, 0); ctx.strokeStyle = 'rgba(244,180,0,.7)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.ellipse(g[0], g[1], 14, 7, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
-    }]);
+function grassTile(x, y, k, now){
+  if (!freeCache.ages || freeCache.uid !== S.uid || performance.now() - freeCache.t > 1500) freeTiles();
+  const age = freeCache.ages && freeCache.ages.get(k); if (age == null) return;
+  if (age === 0) {   // freshly mowed: neat light and dark stripes
+    for (let i = 0; i < 4; i++) if (i % 2 === 0) poly([P(x + i * .25, y), P(x + (i + 1) * .25, y), P(x + (i + 1) * .25, y + 1), P(x + i * .25, y + 1)], 'rgba(255,255,255,.13)');
+  } else {
+    poly(tileDiamond(x, y, .02), `rgba(20,70,20,${[0, .06, .14, .24][age]})`);
+    const n = [0, 4, 9, 14][age];
+    for (let i = 0; i < n; i++) { const h1 = hash(x * 31.7 + y * 17.3 + i * 5.1), h2 = hash(x * 11.3 + y * 41.9 + i * 2.7), q = P(x + .08 + h1 * .84, y + .08 + h2 * .84);
+      if (age === 1) circ(q[0], q[1], .8, 'rgba(30,90,30,.45)');
+      else { ctx.strokeStyle = age === 3 ? 'rgba(20,70,20,.75)' : 'rgba(30,90,30,.6)'; ctx.lineWidth = .9; ctx.beginPath(); ctx.moveTo(q[0] - 1.2, q[1]); ctx.lineTo(q[0] - .4, q[1] - (age === 3 ? 2.6 : 1.6)); ctx.moveTo(q[0] + .4, q[1]); ctx.lineTo(q[0] + 1.2, q[1] - (age === 3 ? 2.6 : 1.6)); ctx.stroke(); } }
+    if (age === 3 && hash(x * 7.7 + y * 3.3) < .5) { const q = P(x + .3 + hash(x + y * 9) * .4, y + .3 + hash(x * 5 + y) * .4); circ(q[0], q[1], 1.1, '#f4e04d'); }
   }
-  void today;
+  if (mowT && mowT.tiles.has(k)) poly(tileDiamond(x, y, .08), null, `rgba(244,180,0,${.55 + Math.sin(now / 250) * .3})`, 1.5);
 }
+function drawTufts(){}   // grass length is drawn on the ground itself now (see grassTile)
 function start(data){
   store = (data && data.store) ? data.store : loadStore();
   prepareStore(); evPrep();
