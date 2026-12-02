@@ -2695,7 +2695,7 @@ function newState(name, startMonth, startYear, startWeek, person, startDate){
   const s = {v:6, uid: newUid(), made: todayISO(), name, person: person === 'girl' ? 'girl' : 'boy', biz: [], startDate: isoDate(sd), startMonth:sm, startYear:sy, startWeek:sw, week:sw,
     cash:0, savings:0, spending:0, invested:0, contributed:0, growth:0, homes:[], index:[100],
     rentTotal:0, churchTotal:0, taxTotal:0, spentTotal:0, report:null, tip:0, seed,
-    pChurch:10, pTax:15, pSave:25, pSpend:20, pCash:30, baseEarn:0, m:zeroM(), wk:null, wishes:[], log:[], goalDefs:defaultGoals(), goalNext:START_GOALS, map:genMap(seed, []), past:[], future:[]};
+    pChurch:10, pTax:15, pSave:25, pSpend:10, pCash:40, baseEarn:0, m:zeroM(), wk:null, wishes:[], log:[], goalDefs:defaultGoals(), goalNext:START_GOALS, map:genMap(seed, []), past:[], future:[]};
   beginWeek(s, s.baseEarn);
   s.wk.day = todayISO(); s.lastSeen = todayISO(); s.rt = 1; s.payN = 1; s.wk.n = 1; s.wk.since = NO_SINCE();
   s.weekStart = weekStartOf(s);
@@ -11876,6 +11876,13 @@ document.body.classList.add('nosb');
   { const pn = document.querySelector('.panel'); pn.insertBefore(btn, pn.children[1] || null); }
   const isOwner = () => { const u = meUser(); return !!(u && (u.email || '').toLowerCase() === 'vito@dolcigroup.com'); };
   setInterval(() => { btn.hidden = !isOwner(); }, 1500);
+  // the owner asked for a new split on their towns: Checking 10%, Investments 40% (Church 10, Taxes 15, Savings 25). Done once per town.
+  setInterval(() => {
+    if (!isOwner() || hsVisit || !store || !store.list) return;
+    let changed = 0;
+    for (const t of Object.values(store.list)) if (t && !t.splitV2) { Object.assign(t, {pChurch: 10, pTax: 15, pSave: 25, pSpend: 10, pCash: 40, splitV2: 1}); t.savedAt = Date.now(); changed++; if (t !== S && t.uid && typeof queuePush === 'function') queuePush(t.uid); }
+    if (changed) { save(); try { ui(); } catch (e) {} toast('⚙️ Your Budget split is now Church 10%, Taxes 15%, Investments 40%, Savings 25%, Checking 10%.', 'good'); }
+  }, 2500);
   btn.onclick = () => {
     if (!isOwner() || hsVisit) return;
     checkpoint('adding tester money');
