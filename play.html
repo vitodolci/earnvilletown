@@ -1306,14 +1306,14 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <div class="hud" id="hud">
         <button type="button" id="hudMenu" class="hudmenu" aria-label="Menu">☰</button>
         <div class="hudgrp">
-          <button type="button" class="hc hc-spend" id="hcSpend"><small>🛍️ Spend Now</small><b id="hSpend">$0</b></button>
-          <button type="button" class="hc hc-save" id="hcSave"><small>🏦 Save for Later</small><b id="hSave">$0</b></button>
-          <button type="button" class="hc hc-inv" id="hcInv"><small>📈 Invested</small><b id="hInv">$0</b></button>
+          <button type="button" class="hc hc-church" id="hcChurch" title="Church Account: build church things"><small>⛪ Church Account</small><b id="hChurch">$0</b></button>
+          <button type="button" class="hc hc-tax" id="hcTax" title="Tax Account: build town things"><small>🏛️ Tax Account</small><b id="hTax">$0</b></button>
         </div>
         <div class="hudsp"></div>
         <div class="hudgrp">
-          <button type="button" class="hc hc-church" id="hcChurch" title="Church Account: build church things"><small>⛪ Church Account</small><b id="hChurch">$0</b></button>
-          <button type="button" class="hc hc-tax" id="hcTax" title="Tax Account: build town things"><small>🏛️ Tax Account</small><b id="hTax">$0</b></button>
+          <button type="button" class="hc hc-spend" id="hcSpend"><small>🛍️ Checking</small><b id="hSpend">$0</b></button>
+          <button type="button" class="hc hc-save" id="hcSave"><small>🏦 Savings</small><b id="hSave">$0</b></button>
+          <button type="button" class="hc hc-inv" id="hcInv"><small>📈 Investments</small><b id="hInv">$0</b></button>
           <button type="button" class="hc hc-worth" id="hcWorth"><small>Net Worth</small><b id="hWorth">$0</b></button>
         </div>
       </div>
@@ -8337,7 +8337,7 @@ const onMoney = sel => () => { if (buildOpen) setBuild(false); showPhone('money'
 const onTown = get => () => { showPhone('town'); return get(); };
 const TOUR = [
   {el: onTown(() => $('stage')), title: 'Welcome to Earnville!', text: 'This is your town. Play Town Jobs to earn money, then decide where it goes. Watch your town grow as you give, save, spend and invest. Your character walks to the Bank, Church, City Hall and the stores when you use your money.'},
-  {el: onTown(() => $('hud')), title: 'Your money at a glance', text: 'Spend Now is your Checking Account, for small things. Save for Later is your Savings Account. Church Account and Tax Account are money you gave and paid: tap them to build things for the town. Checking Account is money to spend. Savings Account is money in the bank. Total Investments adds up your Investment Cash, businesses and rental homes you are invested in. Net Worth is everything you own added together.'},
+  {el: onTown(() => $('hud')), title: 'Your money at a glance', text: 'On the left, your Church Account and Tax Account are money you gave and paid: tap them to build things for the town. On the right are your Checking, Savings, Investments and Net Worth. Checking Account is money to spend. Savings Account is money in the bank. Total Investments adds up your Investment Cash, businesses and rental homes you are invested in. Net Worth is everything you own added together.'},
   {el: onMoney('.c-week'), title: 'Today', text: 'The game follows the real calendar. Your investments keep growing every day, even when you are not playing. When you come back, "While you were away" shows what grew.'},
   {el: onTown(() => $('jobsBtn')), title: 'Town Jobs: earn money', text: 'Tap Town Jobs to play a job: the Lemonade Stand, the Money Quiz, Count the Coins, Clean the Park or the Paper Route. Each job pays game money. A parent can set how much you can earn each day.'},
   {el: onTown(() => $('payBtn')), title: 'Pay Out: give every dollar a job', text: 'Money from jobs splits five ways: Church giving, Taxes, Investing, Savings and Checking. Tap each Pay out button to send that money where it goes, or tap Pay out everything. Left to budget shows $0.00 ✓ when every dollar has a job. A parent can change the percents.'},
