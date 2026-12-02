@@ -11138,13 +11138,22 @@ function hsBadge(){
 }
 /* Open a town where someone is hiding: tell them right away (once per town each time the game opens) */
 const hsAlerted = new Set();
+const HS_T0 = 1e6;   // tries = HS_T0 + seconds it took × 10 + message number (1-4, 0 = none)
+function seekStarted(h){ if (!h) return; if (!store.seekStart || typeof store.seekStart !== 'object') store.seekStart = {}; if (!store.seekStart[h.id]) { store.seekStart[h.id] = Date.now(); save(); } }
+const seekSecs = h => Math.max(1, Math.round((Date.now() - ((store.seekStart && store.seekStart[h.id]) || Date.now())) / 1000));
+function durText(sec){
+  if (sec < 60) return `${sec} second${sec === 1 ? '' : 's'}`;
+  const m = Math.round(sec / 60); if (m < 60) return `${m} minute${m === 1 ? '' : 's'}`;
+  const hr = Math.round(sec / 3600); if (hr < 24) return `${hr} hour${hr === 1 ? '' : 's'}`;
+  const d = Math.round(sec / 86400); return `${d} day${d === 1 ? '' : 's'}`;
+}
 const HS_MSGS = ['🎉 Found you!', '😄 Great hiding spot!', '🙈 Your turn to find me!', '👋 Thanks for playing!'];
 function hsPop(html, wire){ $('hsPopBody').innerHTML = html; $('hsPopDlg').hidden = false; wire && wire(); }
 function hsPopClose(){ $('hsPopDlg').hidden = true; }
 function hsHereAlert(){
   if (hsVisit || !S || !$('hsPopDlg').hidden || !$('tour').hidden || firstMe) return;
   const here = hidesHere().filter(h => !hsAlerted.has(h.id)); if (!here.length) return;
-  here.forEach(h => hsAlerted.add(h.id));
+  here.forEach(h => { hsAlerted.add(h.id); seekStarted(h); });
   const h = here[0];
   hsPop(`<div class="hsbig">🙈</div><h2>${esc(h.fromName)} is hiding in ${esc(S.name)}!</h2><p>Someone sneaked into your town. Look for a tiny person peeking out, then tap them to find them.${here.length > 1 ? ` ${here.length} people are hiding here!` : ''}</p>
     <div class="hsbtns"><button type="button" class="hslater">Later</button><button type="button" class="hsgo">🔎 Go find them!</button></div>`,
@@ -11153,12 +11162,12 @@ function hsHereAlert(){
 }
 /* After you find someone: send them a message */
 function hsSendMsg(h){
-  hsPop(`<div class="hsbig">🎉</div><h2>You found ${esc(h.fromName)}!</h2><p>Send them a message so they know:</p>
+  hsPop(`<div class="hsbig">🎉</div><h2>You found ${esc(h.fromName)}!</h2><p>It took you <b>${durText(h.secs || 0)}</b>. Send them a message so they know:</p>
     <div class="hsmsgs">${HS_MSGS.map((m, i) => `<button type="button" data-hsm="${i}">${m}</button>`).join('')}</div>
     <div class="hsbtns"><button type="button" class="hslater">No message</button></div>`,
     () => { $('hsPopBody').querySelectorAll('[data-hsm]').forEach(b => b.onclick = () => {
               const u = meUser(), i = +b.dataset.hsm;
-              if (u) fdb().collection('hides/' + u.uid + '/items').doc(h.id).update({tries: 10 + i}).catch(e => console.warn(e));   // tries 10-13 carries the message
+              if (u) fdb().collection('hides/' + u.uid + '/items').doc(h.id).update({tries: HS_T0 + (h.secs || 0) * 10 + i + 1}).catch(e => console.warn(e));   // tries 10-13 carries the message
               hsPopClose(); toast(`💬 Sent "${HS_MSGS[i]}" to ${h.fromName}!`, 'good'); });
             $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; });
 }
@@ -11173,11 +11182,12 @@ async function hsCheckFound(){
       const d = await fdb().doc(o.path).get();
       if (!d.exists) { store.hidesSeen.push(o.path); continue; }
       const v = d.data(); if (!v.found) continue;
-      const msg = v.tries >= 10 && v.tries <= 13 ? HS_MSGS[v.tries - 10] : null;
+      const nw = v.tries >= HS_T0, code = nw ? (v.tries - HS_T0) % 10 : 0, secs = nw ? Math.floor((v.tries - HS_T0) / 10) : null;
+      const msg = nw ? (code ? HS_MSGS[code - 1] : null) : v.tries >= 10 && v.tries <= 13 ? HS_MSGS[v.tries - 10] : null;
       if (!msg && v.foundAt && Date.now() - v.foundAt < 60e3) continue;   // give them a minute to pick a message
       store.hidesSeen.push(o.path); store.hidesSeen = store.hidesSeen.slice(-40); save();
       if (!$('hsPopDlg').hidden) { setTimeout(hsCheckFound, 8000); return; }
-      hsPop(`<div class="hsbig">👀</div><h2>${esc(o.townName || 'Someone')} found you!</h2><p>${o.fromName ? `<b>${esc(o.fromName)}</b>, you` : 'You'} were hiding in <b>${esc(o.townName || 'their town')}</b>, and they found you.</p>${msg ? `<div class="hsgot">💬 They said: <b>${esc(msg)}</b></div>` : ''}
+      hsPop(`<div class="hsbig">👀</div><h2>${esc(o.townName || 'Someone')} found you${secs != null ? ` in ${durText(secs)}` : ''}!</h2><p>${o.fromName ? `<b>${esc(o.fromName)}</b>, you` : 'You'} were hiding in <b>${esc(o.townName || 'their town')}</b>.${secs != null ? ` It took them <b>${durText(secs)}</b> to find you${secs >= 600 ? '. Great hiding spot!' : '.'}` : ' They found you.'}</p>${msg ? `<div class="hsgot">💬 They said: <b>${esc(msg)}</b></div>` : ''}
         <div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; });
       playSound('stars');
       return;   // one at a time
@@ -11308,6 +11318,7 @@ function hsTap(x, y){
 }
 function startSeek(h){
   closeHS(); if (!h) return;
+  seekStarted(h);
   if (buildOpen) setBuild(false);
   showPhone('town');
   toast(`👀 ${h.fromName} is hiding somewhere in your town. Look closely for a tiny person (zoom in with + if you need to), then tap them!`, 'good');
@@ -11318,9 +11329,10 @@ function foundHider(h){
   burst(); makeRain('home'); playSound('stars');
   hsInbox = hsInbox.filter(x => x.id !== h.id); hsBadge();
   const u = meUser();
-  if (u) fdb().collection('hides/' + u.uid + '/items').doc(h.id).update({found: true, foundAt: Date.now(), tries: 1}).catch(e => console.warn(e));
+  h.secs = seekSecs(h);
+  if (u) fdb().collection('hides/' + u.uid + '/items').doc(h.id).update({found: true, foundAt: Date.now(), tries: HS_T0 + h.secs * 10}).catch(e => console.warn(e));
   const got = earnJob(.5, 'Hide & Seek');
-  toast(`🎉 You found ${h.fromName}!${got > 0 ? ` You earned ${fmt(got, true)}.` : ''}`, 'good');
+  toast(`🎉 You found ${h.fromName} in ${durText(h.secs)}!${got > 0 ? ` You earned ${fmt(got, true)}.` : ''}`, 'good');
   setTimeout(() => hsSendMsg(h), 2200);
 }
 function drawPeeker(h, now, full){
