@@ -11168,6 +11168,7 @@ async function hsCheckFound(){
   if (!Array.isArray(store.hidesSeen)) store.hidesSeen = [];
   for (const o of out) {
     if (store.hidesSeen.includes(o.path)) continue;
+    if (o.fromTown && (!S || o.fromTown !== S.uid)) continue;   // only the town that hid hears about it
     try {
       const d = await fdb().doc(o.path).get();
       if (!d.exists) { store.hidesSeen.push(o.path); continue; }
@@ -11176,7 +11177,7 @@ async function hsCheckFound(){
       if (!msg && v.foundAt && Date.now() - v.foundAt < 60e3) continue;   // give them a minute to pick a message
       store.hidesSeen.push(o.path); store.hidesSeen = store.hidesSeen.slice(-40); save();
       if (!$('hsPopDlg').hidden) { setTimeout(hsCheckFound, 8000); return; }
-      hsPop(`<div class="hsbig">👀</div><h2>You were found!</h2><p>Someone found you hiding in <b>${esc(o.townName || 'their town')}</b>.</p>${msg ? `<div class="hsgot">💬 They said: <b>${esc(msg)}</b></div>` : ''}
+      hsPop(`<div class="hsbig">👀</div><h2>${esc(o.townName || 'Someone')} found you!</h2><p>${o.fromName ? `<b>${esc(o.fromName)}</b>, you` : 'You'} were hiding in <b>${esc(o.townName || 'their town')}</b>, and they found you.</p>${msg ? `<div class="hsgot">💬 They said: <b>${esc(msg)}</b></div>` : ''}
         <div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; });
       playSound('stars');
       return;   // one at a time
@@ -11184,7 +11185,7 @@ async function hsCheckFound(){
   }
 }
 $('hsTab').onclick = () => { const h = hidesHere()[0]; if (h) startSeek(h); };
-window.__evHs = {found: id => foundHider(hsInbox.find(x => x.id === id)), check: hsCheckFound, out: o => { store.hidesOut = [o]; store.hidesSeen = []; }};
+window.__evHs = {found: id => foundHider(hsInbox.find(x => x.id === id)), check: hsCheckFound, out: o => { store.hidesOut = [o]; store.hidesSeen = []; }, uid: () => S.uid};
 function townCopy(s){
   const t = JSON.parse(JSON.stringify(s));
   for (const k of ['road', 'trees', 'play', 'lake', 'bld']) if (!t.map[k]) t.map[k] = {};
@@ -11371,7 +11372,7 @@ async function saveHide(sp){
   try {
     const ref = await fdb().collection('hides/' + v.info.familyUid + '/items').add(doc);
     if (!Array.isArray(store.hidesOut)) store.hidesOut = [];
-    store.hidesOut.unshift({path: 'hides/' + v.info.familyUid + '/items/' + ref.id, townName: doc.townName, who: v.info.who || '', at: doc.at});
+    store.hidesOut.unshift({path: 'hides/' + v.info.familyUid + '/items/' + ref.id, townName: doc.townName, who: v.info.who || '', at: doc.at, fromTown: v.home.uid || null, fromName: doc.fromName});
     store.hidesOut = store.hidesOut.slice(0, 20);
     playSound('stars');
     setTimeout(() => { endVisit(`You're hidden in ${doc.townName}! When they play, they'll have to find you.`); if (v.info.familyUid === u.uid) loadInbox(); }, 900);
@@ -12590,7 +12591,7 @@ function evBootExtras(){
   setInterval(() => { loadInbox().then(hsHereAlert); }, 120000); setInterval(hsCheckFound, 60000);
 }
 const _evSwitch = switchTown;
-switchTown = function(id){ evMe = null; evPlace = null; thClose(); if (hsVisit) endVisit(); if (hsSeek) stopSeek(); _evSwitch(id); hsBadge(); setTimeout(evNotes, 800); setTimeout(hsHereAlert, 1200); };
+switchTown = function(id){ evMe = null; evPlace = null; thClose(); if (hsVisit) endVisit(); if (hsSeek) stopSeek(); _evSwitch(id); hsBadge(); setTimeout(evNotes, 800); setTimeout(hsHereAlert, 1200); setTimeout(hsCheckFound, 1800); };
 
 /* First time: after placing the buildings, point at Town Jobs */
 function promptJobs(){
