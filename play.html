@@ -1,6 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* ---- Town Jobs, Go inside, Hide & Seek ---- */
 .playbar button .ic{margin-right:5px}
+.budic{width:1.15em;height:1.15em;vertical-align:-.2em;display:inline-block}.playbar .budic{width:1.3em;height:1.3em}.pstitle{display:inline-flex;align-items:center;gap:6px}.pstitle .budic{width:30px;height:30px}
 /* iPads and computers: the buttons stack down the left side, and what they open sits right beside them */
 @media (min-width:700px){
   body.nosb .playbar{left:12px;right:auto;top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;justify-content:center;gap:10px;border-radius:28px;padding:10px;width:108px;max-width:none;max-height:calc(100% - 100px)}
@@ -1420,7 +1421,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
         <button id="zoomFit" type="button" aria-label="Show whole town" style="font-size:14px">⤢</button>
       </div>
-      <div class="playbar" id="playBar"><button id="jobsBtn" type="button"><span class="ic" aria-hidden="true">💼</span><span class="lb">Town Jobs</span></button><button id="payBtn" type="button" class="paybtn"><span class="ic" aria-hidden="true">💰</span><span class="lb">Pay Out</span></button><button id="buildBtn" class="buildfab" type="button"><span class="ic" aria-hidden="true">🛠️</span><span class="lb">Build</span></button><button id="shopBtn" type="button"><span class="ic" aria-hidden="true">🛍️</span><span class="lb">Shop</span></button><button id="playStuffBtn" type="button"><span class="ic" aria-hidden="true">🎉</span><span class="lb">Play</span></button><button id="hsBtn" type="button"><span class="ic" aria-hidden="true">🙈</span><span class="lb">Hide &amp; Seek</span><span class="evbadge" hidden>0</span></button><button id="meBtn" type="button"><span class="ic" aria-hidden="true">🧒</span><span class="lb">Me</span></button><button id="fixBtn" type="button" class="fixbtn" hidden>🔧 Fix it</button></div>
+      <div class="playbar" id="playBar"><button id="jobsBtn" type="button"><span class="ic" aria-hidden="true">💼</span><span class="lb">Town Jobs</span></button><button id="payBtn" type="button" class="paybtn"><span class="ic" aria-hidden="true"><svg class="budic" viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="4" width="36" height="30" rx="3" fill="#7fc96b" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(-10 32 20)"/><circle cx="32" cy="19" r="7" fill="#b9e3a8" stroke="#2f7a3a" stroke-width="2" transform="rotate(-10 32 20)"/><text x="32" y="24" text-anchor="middle" font-size="12" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(-10 32 20)">$</text><rect x="20" y="10" width="34" height="26" rx="3" fill="#a5dc8e" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(8 37 23)"/><text x="37" y="28" text-anchor="middle" font-size="13" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(8 37 23)">$</text><path d="M6 28 h52 v30 a3 3 0 0 1 -3 3 h-46 a3 3 0 0 1 -3 -3z" fill="#f6d9a6" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 30 L32 47 L58 30" fill="none" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 58 L25 42 M58 58 L39 42" stroke="#d6a868" stroke-width="2"/></svg></span><span class="lb">Budget</span></button><button id="buildBtn" class="buildfab" type="button"><span class="ic" aria-hidden="true">🛠️</span><span class="lb">Build</span></button><button id="shopBtn" type="button"><span class="ic" aria-hidden="true">🛍️</span><span class="lb">Shop</span></button><button id="playStuffBtn" type="button"><span class="ic" aria-hidden="true">🎉</span><span class="lb">Play</span></button><button id="hsBtn" type="button"><span class="ic" aria-hidden="true">🙈</span><span class="lb">Hide &amp; Seek</span><span class="evbadge" hidden>0</span></button><button id="meBtn" type="button"><span class="ic" aria-hidden="true">🧒</span><span class="lb">Me</span></button><button id="fixBtn" type="button" class="fixbtn" hidden>🔧 Fix it</button></div>
       <button type="button" id="stmtBtn" class="stmtbtn">📄 Statement</button>
       <div class="hud" id="hud">
         <button type="button" id="hudMenu" class="hudmenu" aria-label="Menu">☰</button>
@@ -1651,8 +1652,8 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   <div class="evinbox" id="evInBox"><div class="evinhead"><h2 id="evInTitle">Inside</h2><button id="evInClose" class="x" type="button" aria-label="Go back outside">×</button></div>
   <div class="evinscene" id="evInScene"></div><div class="evinbody" id="evInBody"></div></div>
 </div>
-<div id="paySheet" class="paysheet" hidden role="dialog" aria-modal="true" aria-label="Pay out your job money">
-  <div class="psbox"><div class="psgrab"></div><div class="pshead"><b>💰 Pay Out</b><span><button type="button" class="thx" id="payGear" aria-label="Change the percents (parents)" title="Change the percents">⚙️</button><button type="button" class="thx" id="payClose" aria-label="Close">✕</button></span></div><div id="payEnv"></div><div id="payHolder" hidden></div></div>
+<div id="paySheet" class="paysheet" hidden role="dialog" aria-modal="true" aria-label="Budget your job money">
+  <div class="psbox"><div class="psgrab"></div><div class="pshead"><b class="pstitle"><svg class="budic" viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="4" width="36" height="30" rx="3" fill="#7fc96b" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(-10 32 20)"/><circle cx="32" cy="19" r="7" fill="#b9e3a8" stroke="#2f7a3a" stroke-width="2" transform="rotate(-10 32 20)"/><text x="32" y="24" text-anchor="middle" font-size="12" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(-10 32 20)">$</text><rect x="20" y="10" width="34" height="26" rx="3" fill="#a5dc8e" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(8 37 23)"/><text x="37" y="28" text-anchor="middle" font-size="13" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(8 37 23)">$</text><path d="M6 28 h52 v30 a3 3 0 0 1 -3 3 h-46 a3 3 0 0 1 -3 -3z" fill="#f6d9a6" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 30 L32 47 L58 30" fill="none" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 58 L25 42 M58 58 L39 42" stroke="#d6a868" stroke-width="2"/></svg> Budget</b><span><button type="button" class="thx" id="payGear" aria-label="Change the percents (parents)" title="Change the percents">⚙️</button><button type="button" class="thx" id="payClose" aria-label="Close">✕</button></span></div><div id="payEnv"></div><div id="payHolder" hidden></div></div>
 </div>
 <div id="drawerDim" class="drawerdim" hidden></div>
 <div id="stmtSheet" class="paysheet" hidden role="dialog" aria-modal="true" aria-label="Statement">
@@ -7809,7 +7810,7 @@ function startNextPayday(){
   savePaycheck(p);
   $('starCard').open = true; pctOpen = false; nextInitFor = null; ui();
   const sh = $('grownDlg').querySelector('.sheet'); if (sh) sh.scrollTop = 0;
-  setTimeout(() => toast(`💰 It's Payday! ${fmt(S.wk.earn, true)} is ready for your child to pay out.`, 'good'), 400);
+  setTimeout(() => toast(`💰 It's Payday! ${fmt(S.wk.earn, true)} is ready for your child to budget.`, 'good'), 400);
 }
 function savePaycheck(pp){
   if (KIDS) return;
@@ -7834,7 +7835,7 @@ function savePaycheck(pp){
   const before = S.wk.earn;
   if (paidNow > 0) rebudget(p.total); else resetWeek(p.total);
   finish();
-  if (paidNow > 0 && p.total > before) setTimeout(() => toast(`The extra ${fmt(r2(p.total - before), true)} is ready to pay out.`, 'good'), 300);
+  if (paidNow > 0 && p.total > before) setTimeout(() => toast(`The extra ${fmt(r2(p.total - before), true)} is ready to budget.`, 'good'), 300);
 }
 $('savePayBtn').onclick = () => { if (nextMode()) startNextPayday(); else savePaycheck(); };
 $('pcLastEdit').onclick = () => $('editPayBtn').click();
@@ -8651,7 +8652,7 @@ const TOUR = [
   {el: onTown(() => $('hud')), title: 'Your money at a glance', text: 'On the left, your Church Account and Tax Account are money you gave and paid: tap them to build things for the town. On the right are your Checking, Savings, Investments and Net Worth. Checking Account is money to spend. Savings Account is money in the bank. Total Investments adds up your Investment Cash, businesses and rental homes you are invested in. Net Worth is everything you own added together.'},
   {el: onMoney('.c-week'), title: 'Today', text: 'The game follows the real calendar. Your investments keep growing every day, even when you are not playing. When you come back, "While you were away" shows what grew.'},
   {el: onTown(() => $('jobsBtn')), title: 'Town Jobs: earn money', text: 'Tap Town Jobs to play a job: the Lemonade Stand, the Money Quiz, Count the Coins, Clean the Park or the Paper Route. Each job pays game money. A parent can set how much you can earn each day.'},
-  {el: onTown(() => $('payBtn')), title: 'Pay Out: give every dollar a job', text: 'Money from jobs splits five ways: Church giving, Taxes, Investing, Savings and Checking. Tap each Pay out button to send that money where it goes, or tap Pay out everything. Left to budget shows $0.00 ✓ when every dollar has a job. A parent can change the percents.'},
+  {el: onTown(() => $('payBtn')), title: 'Budget: give every dollar a job', text: 'Money from jobs splits five ways: Church giving, Taxes, Investing, Savings and Checking. Tap each envelope to send that money where it goes, or tap Pay out everything. Left to budget shows $0.00 ✓ when every dollar has a job. A parent can change the percents.'},
   {el: onMoney('.c-civic'), title: 'Church & Taxes', text: 'Church giving and taxes help everyone in town. The big number is what is left to build with. Use it to build things like a Food Pantry, a Library or a Fire Station on your map. These don\'t grow or sell. They are your gift to the town.'},
   {el: onMoney('.c-invest'), title: 'Investments: money that grows', text: 'Ready to invest is your Investment Cash. Buy businesses ($1, $3 or $5). They grow most weeks, but 8 weeks a year they dip a little. Buy rental homes ($1, $3 or $5). Renters pay you on the 1st of each month, and homes gain 5% a year.'},
   {el: onTown(() => $('hsBtn')), title: 'Hide & Seek and going inside', text: 'Tap Hide & Seek to hide in another of your towns, or in a friend\'s town after your parents say yes. Tap the Bank, the Shopping Center or your house on the map, then Go inside to move money, shop and see your room.'},
@@ -8690,10 +8691,10 @@ function spotlightPayOut(first){
   payNudge = true; ui();
   const left = r2(PKEYS.reduce((a, k) => a + (S.wk.paid[k] ? 0 : oweOf(S.wk, k)), 0));
   spotlight({el: () => { showPhone('town'); return $('payBtn'); },
-    title: first ? 'Now pay out your money!' : '💰 Pay out your job money',
-    text: first ? `You earned ${fmt(S.wk.earn, true)}! Tap each envelope to pay it out, or tap Pay all.`
-      : `You have ${fmt(left, true)} to pay out. Tap each envelope, or Pay all.`},
-    first ? 'Open Pay Out' : 'Open Pay Out', openPay);
+    title: first ? 'Now budget your money!' : '✉️ Budget your job money',
+    text: first ? `You earned ${fmt(S.wk.earn, true)}! Tap each envelope to fill it, or tap Pay all.`
+      : `You have ${fmt(left, true)} to budget. Tap each envelope, or Pay all.`},
+    'Open Budget', openPay);
 }
 function promptBuild(){
   if (store.onboard !== 'build') return;
@@ -9523,7 +9524,7 @@ function jobDone(pay, line){
   const capNote = got < r2(pay) - 0.001 ? `<p class="evnote warn">${got > 0 ? `You earned ${fmt(pay, true)}, but only ${fmt(got, true)} fit under today's limit.` : 'Today\'s job limit is reached, so this one was just for fun.'}</p>` : '';
   if (got > 0) { burst(); }
   $('evJobBody').innerHTML = `<div class="evdone"><div class="big">${got > 0 ? '🎉' : '👍'}</div><h3>${got > 0 ? `You earned ${fmt(got, true)}!` : 'Nice work!'}</h3><p>${esc(line)}</p>${capNote}
-    ${got > 0 ? '<p class="evnote">It\'s in your Job Money Budget. Tap Pay out to give every dollar a job.</p>' : ''}
+    ${got > 0 ? '<p class="evnote">It\'s in your Job Money Budget. Tap Budget to give every dollar a job.</p>' : ''}
     <div class="evbtns">${got > 0 ? '<button class="evgo" type="button" id="evPayNow">💰 Pay it out</button>' : ''}<button class="evsec" type="button" id="evMore">💼 Another job</button></div></div>`;
   $('evMore').onclick = renderJobList;
   if ($('evPayNow')) $('evPayNow').onclick = () => { closeJobs(); spotlightPayOut(store.onboard === 'pay'); };
@@ -10620,7 +10621,7 @@ function renderInside(){
 function shopBuy(id){
   const it = SHOP.find(x => x.id === id); if (!it) return;
   if (PUZZLES[id] && owns(id)) { toast('You already have that puzzle! Try a bigger one.', 'warn'); return; }
-  if (S.spending + 0.001 < it.p) { toast(`The ${it.n} costs ${fmt(it.p)}. Your Checking Account has ${fmt(S.spending, true)}. Do a job, then pay out to Checking!`, 'warn'); return; }
+  if (S.spending + 0.001 < it.p) { toast(`The ${it.n} costs ${fmt(it.p)}. Your Checking Account has ${fmt(S.spending, true)}. Do a job, then budget money to Checking!`, 'warn'); return; }
   checkpoint('buying a ' + it.n);
   S.spending = r2(S.spending - it.p); S.spentTotal = r2(S.spentTotal + it.p);
   if (!Array.isArray(S.owned)) S.owned = [];
@@ -11439,7 +11440,7 @@ function renderPayEnv(){
     return `<button type="button" class="penv ${paid ? 'sealed' : ''} ${has ? '' : 'none'}" data-envpay="${r.k}" style="--c:${r.c};--l:${r.l}" ${!has || paid ? 'disabled' : ''}>
       <span class="flap"></span><span class="ic">${r.e}</span><span class="nm">${r.n}</span><span class="am">${has ? fmt(amt, true) : '—'}</span>
       <span class="st">${paid ? '<i class="stamp">PAID ✓</i>' : has ? '👆' : ''}</span></button>`; }).join('');
-  const html = `<div class="penvtop"><span class="bank">🏦</span><div><b>${some ? fmt(left, true) : '✓ All paid!'}</b><small>${some ? 'job money to pay out' : 'Every dollar has a job'}</small></div></div>
+  const html = `<div class="penvtop"><span class="bank">🏦</span><div><b>${some ? fmt(left, true) : '✓ All paid!'}</b><small>${some ? 'job money to budget' : 'Every dollar has a job'}</small></div></div>
     <div class="penvs">${rows}</div>
     ${some > 1 ? '<button type="button" class="penvall" id="penvAll">Pay all ✓</button>' : ''}`;
   if (box.dataset.h === html) return;
@@ -11508,6 +11509,7 @@ $('hcSave').onclick = () => goInside('bank');
 $('hcSpend').onclick = () => goInside('shop');
 $('hcInv').onclick = () => { openDrawer(); const c = document.querySelector('.c-invest'); if (c) c.scrollIntoView({behavior: 'smooth', block: 'start'}); };
 $('hcWorth').onclick = () => goInside('myhouse');
+const BUDGET_IC = '<svg class="budic" viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="4" width="36" height="30" rx="3" fill="#7fc96b" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(-10 32 20)"/><circle cx="32" cy="19" r="7" fill="#b9e3a8" stroke="#2f7a3a" stroke-width="2" transform="rotate(-10 32 20)"/><text x="32" y="24" text-anchor="middle" font-size="12" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(-10 32 20)">$</text><rect x="20" y="10" width="34" height="26" rx="3" fill="#a5dc8e" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(8 37 23)"/><text x="37" y="28" text-anchor="middle" font-size="13" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(8 37 23)">$</text><path d="M6 28 h52 v30 a3 3 0 0 1 -3 3 h-46 a3 3 0 0 1 -3 -3z" fill="#f6d9a6" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 30 L32 47 L58 30" fill="none" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 58 L25 42 M58 58 L39 42" stroke="#d6a868" stroke-width="2"/></svg>';
 function hudUpdate(){
   if (!S || hsVisit) return;
   const set = (id, v) => { const el = $(id); if (el && el.textContent !== v) el.textContent = v; };
@@ -11515,7 +11517,7 @@ function hudUpdate(){
   set('hChurch', fmt(civLeft('church'), true)); set('hTax', fmt(civLeft('tax'), true));
   const due = S.wk && !allPaid(S.wk) ? r2(PKEYS.reduce((a, k) => a + (S.wk.paid[k] ? 0 : oweOf(S.wk, k)), 0)) : 0;
   const b = $('payBtn'); b.classList.toggle('due', due > 0);
-  const html = `<span class="ic" aria-hidden="true">💰</span><span class="lb">Pay Out${due > 0 ? ` <b>${fmt(due, true)}</b>` : ''}</span>`;
+  const html = `<span class="ic" aria-hidden="true">${BUDGET_IC}</span><span class="lb">Budget${due > 0 ? ` <b>${fmt(due, true)}</b>` : ''}</span>`;
   if (b.dataset.h !== html) { b.dataset.h = html; b.innerHTML = html; }
   if (!due && !$('paySheet').hidden && S.wk && S.wk.paid && allPaid(S.wk) && !hudUpdate.closing) { hudUpdate.closing = true; setTimeout(() => { closePay(); hudUpdate.closing = false; }, 1400); }
 }
@@ -11956,7 +11958,7 @@ function guitarStart(){
   bandStart(gm, .62, 28);
 }
 function buyStrings(){
-  if ((S.spending || 0) + .001 < 1) { toast('New strings cost $1.00 from your Checking Account. Do a job and pay out to Checking!', 'warn'); return; }
+  if ((S.spending || 0) + .001 < 1) { toast('New strings cost $1.00 from your Checking Account. Do a job and budget money to Checking!', 'warn'); return; }
   checkpoint('buying guitar strings');
   S.spending = r2(S.spending - 1); S.spentTotal = r2(S.spentTotal + 1); S.stringsBroken = false;
   logEvent({w: S.week, t: 'spent', amt: 1, name: 'Guitar strings'}); act('spent', 'New guitar strings', 1);
