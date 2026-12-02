@@ -601,6 +601,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .bizlist .bn{flex:1;min-width:0;padding:5px 8px;font-size:13px}
 .bizlist .bv{font-family:var(--display);font-weight:600;color:var(--teal);text-align:right;font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap}
 .bizlist .bv small{display:block;font-family:var(--body);font-size:11px;color:var(--muted);font-weight:700}
+.bldpop{position:absolute;z-index:6;transform:translate(-50%,-100%);width:250px;background:#fff;border-radius:18px;padding:12px 14px 14px;box-shadow:0 10px 28px rgba(10,40,70,.3);text-align:center}
+.bldpop::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-10px;border:10px solid transparent;border-bottom:0;border-top-color:#fff}
+.bldpop b{display:block;font-family:var(--display);font-size:19px;color:#1f3550;margin:0 18px 4px}.bldpop p{margin:0 0 10px;font-size:13.5px;font-weight:600;color:#4a5a6a;line-height:1.35}
+.bldpop .bpgo{width:100%;border:0;border-radius:12px;padding:11px;background:#2f6fd0;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 3px 0 #1f4f9a}
+.bldpop .bpx{position:absolute;top:6px;right:8px;border:0;background:#eef3f8;border-radius:50%;width:26px;height:26px;font-size:12px;cursor:pointer;color:#5a6b7d}
 .infocard{position:absolute;left:12px;top:calc(var(--hudh,84px) + 8px);z-index:5;width:min(310px,calc(100% - 24px));background:var(--paper);border-radius:14px;padding:14px 16px;box-shadow:0 8px 24px rgba(10,40,70,.25)}
 .infocard h3{margin:0 0 2px;font-family:var(--display);font-weight:600;font-size:18px;padding-right:30px}
 .infocard .sub{color:var(--muted);font-size:13px;margin:0 0 10px}
@@ -1542,6 +1547,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <span id="bizBarText">Tap a glowing square to place your business</span>
       </div>
       <div id="infoCard" class="infocard" hidden></div>
+      <div id="bldPop" class="bldpop" hidden></div>
       <div id="kidBar" class="kidbar" hidden>
         <button id="buildDone" class="builddone" type="button" aria-label="Close the build tools">Done ✓</button>
         <button id="buildBack" class="buildback" type="button" aria-label="Back to all build tools">← Back</button>
@@ -7933,6 +7939,9 @@ function drawSpark(){
 }
 function renderInfo(){
   const el = $('infoCard');
+  const popName = selected && selected.type === 'bld' && BLD_POP[selected.name] && !buildOpen && !hsVisit ? selected.name : null;
+  showBldPop(popName);
+  if (popName) { el.hidden = true; return; }
   if (!selected || KIDS) { el.hidden = true; return; }
   el.hidden = false;
   const close = '<button class="x evdonebtn" type="button" aria-label="Close" data-close>Done ✓</button>';
@@ -8020,6 +8029,34 @@ function renderInfo(){
   }
   const x = el.querySelector('[data-close]'); if (x) x.onclick = () => { selected = null; renderInfo(); };
   const gi = el.querySelector('[data-inside]'); if (gi) gi.onclick = () => goInside(gi.dataset.inside);
+}
+
+/* Tap My House, the Bank or the Shopping Center: a bubble pops up right by it, says what it is, and has Go inside */
+const BLD_POP = {
+  myhouse: {e: '🏠', t: 'Your room! Everything you buy shows up here, and you can play with your toys.'},
+  shop: {e: '🛍️', t: 'The mall with 4 stores. Spend Checking on toys, or save up for big dreams with Savings.'},
+  bank: {e: '🏦', t: 'Your money is kept safe here. Move money between accounts. Savings earns interest every Sunday!'}};
+let bldPopName = null, bldPopRaf = 0;
+function showBldPop(name){
+  const el = $('bldPop'); bldPopName = name || null;
+  cancelAnimationFrame(bldPopRaf);
+  if (!name) { el.hidden = true; return; }
+  const d = BLD_POP[name];
+  el.innerHTML = `<button type="button" class="bpx" aria-label="Close">✕</button><b>${d.e} ${esc(BLD[name].name)}</b><p>${d.t}</p><button type="button" class="bpgo">🚪 Go inside</button>`;
+  el.querySelector('.bpx').onclick = () => { selected = null; renderInfo(); };
+  el.querySelector('.bpgo').onclick = () => { const n = bldPopName; selected = null; renderInfo(); walkInto(n); };
+  el.hidden = false;
+  const place = () => {
+    if (!bldPopName || el.hidden || !S.map.bld[bldPopName]) return;
+    const b = S.map.bld[bldPopName], r = cv.getBoundingClientRect(), sc = toScreen(P(b[0] + 1, b[1] + 1, (BLD[bldPopName].h || 50) + 6));
+    const host = el.offsetParent ? el.offsetParent.getBoundingClientRect() : {left: 0, top: 0, width: innerWidth, height: innerHeight};
+    let x = r.left + sc[0] - host.left, y = r.top + sc[1] - host.top;
+    const w = el.offsetWidth, h = el.offsetHeight;
+    x = Math.max(w / 2 + 8, Math.min(host.width - w / 2 - 8, x)); y = Math.max(h + 70, Math.min(host.height - 8, y));
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    bldPopRaf = requestAnimationFrame(place);
+  };
+  place();
 }
 
 /* ---------- Input ---------- */
@@ -10651,6 +10688,7 @@ function prObs(c, o, x, y){
 let gm = null, gmRaf = 0;
 window.__evGm = () => gm;
 window.__evAct = () => evAct;
+window.__evSel = () => ({selected, buildOpen, hs: !!hsVisit, pop: typeof BLD_POP});
 window.__evPr = () => pr;
 window.__evPrThrow = () => prThrow();
 window.__evFinish = (id, pay) => { $('evJobDlg').hidden = false; job = {id, o: JOBS.find(j => j.id === id)}; jobDone(pay, 'test'); return $('evJobBody').innerText; };
