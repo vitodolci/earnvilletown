@@ -8049,16 +8049,18 @@ function renderInfo(){
 const BLD_POP = {
   myhouse: {e: '🏠', t: 'Your room! Everything you buy shows up here, and you can play with your toys.'},
   shop: {e: '🛍️', t: 'The mall with 4 stores. Spend Checking on toys, or save up for big dreams with Savings.'},
-  bank: {e: '🏦', t: 'Your money is kept safe here. Move money between accounts. Savings earns interest every Sunday!'}};
+  bank: {e: '🏦', t: 'Your money is kept safe here. Move money between accounts. Savings earns interest every Sunday!'},
+  church: {e: '⛪', t: () => `Your church giving goes here. Church Account has ${fmt(BUY_KINDS.church.left() || 0, true)} to build things that help people.`, b: '⛪ Build for your church', go: () => openBuy('church')},
+  irs: {e: '🏛️', t: () => `Your taxes go here. They pay for roads, parks and schools. Tax Account has ${fmt(BUY_KINDS.tax.left() || 0, true)} to build town things.`, b: '🏛️ Invest in your town', go: () => openBuy('tax')}};
 let bldPopName = null, bldPopRaf = 0;
 function showBldPop(name){
   const el = $('bldPop'); bldPopName = name || null;
   cancelAnimationFrame(bldPopRaf);
   if (!name) { el.hidden = true; return; }
   const d = BLD_POP[name];
-  el.innerHTML = `<button type="button" class="bpx" aria-label="Close">✕</button><b>${d.e} ${esc(BLD[name].name)}</b><p>${d.t}</p><button type="button" class="bpgo">🚪 Go inside</button>`;
+  el.innerHTML = `<button type="button" class="bpx" aria-label="Close">✕</button><b>${d.e} ${esc(BLD[name].name)}</b><p>${typeof d.t === 'function' ? d.t() : d.t}</p><button type="button" class="bpgo">${d.b || '🚪 Go inside'}</button>`;
   el.querySelector('.bpx').onclick = () => { selected = null; renderInfo(); };
-  el.querySelector('.bpgo').onclick = () => { const n = bldPopName; selected = null; renderInfo(); walkInto(n); };
+  el.querySelector('.bpgo').onclick = () => { const n = bldPopName; selected = null; renderInfo(); if (d.go) d.go(); else walkInto(n); };
   el.hidden = false;
   const place = () => {
     if (!bldPopName || el.hidden || !S.map.bld[bldPopName]) return;
