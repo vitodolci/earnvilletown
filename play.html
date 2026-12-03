@@ -2442,6 +2442,19 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       acctRef(uid).set({liveAt: FV.serverTimestamp(), liveTown: String(town).slice(0, 60), device: dev}, {merge: true}).catch(() => {});
     };
     setTimeout(beat, 5000); setInterval(beat, 45000);
+    // City and state for the admin page, looked up from the internet connection (not GPS), at most every 6 hours
+    (async () => {
+      try {
+        const last = +localStorage.getItem('ev-loc-at') || 0; if (Date.now() - last < 6 * 3600e3 && localStorage.getItem('ev-loc-uid') === uid) return;
+        let loc = null;
+        try { const r = await fetch('https://get.geojs.io/v1/ip/geo.json'); if (r.ok) { const j = await r.json(); loc = {city: j.city, region: j.region, country: j.country}; } } catch (e) {}
+        if (!loc || !loc.city) { try { const r = await fetch('https://ipapi.co/json/'); if (r.ok) { const j = await r.json(); loc = {city: j.city, region: j.region, country: j.country_name}; } } catch (e) {} }
+        if (!loc || !(loc.city || loc.region)) return;
+        const cut = v => String(v || '').slice(0, 60);
+        await acctRef(uid).set({city: cut(loc.city), region: cut(loc.region), country: cut(loc.country), locAt: FV.serverTimestamp()}, {merge: true});
+        localStorage.setItem('ev-loc-at', String(Date.now())); localStorage.setItem('ev-loc-uid', uid);
+      } catch (e) {}
+    })();
     addEventListener('pointerdown', () => { if (!beat.t || Date.now() - beat.t > 45000) { beat.t = Date.now(); setTimeout(beat, 500); } }, {capture: true, passive: true});
     addEventListener('pagehide', flush);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
