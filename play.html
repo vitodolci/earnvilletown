@@ -318,6 +318,13 @@ body:not(.evvisit) .evhsbar{top:64px}
 .evinbox[data-in=myhouse] .evinbody{background:#fffaf3}
 .evinbox[data-in=myhouse] .evinscene{height:auto;background:#fde7c8;overflow-x:auto;overflow-y:hidden}
 .hwrap{width:100%;min-width:760px}
+.stkroom{position:relative;width:100%;height:100%}
+.hstk{position:absolute;transform:translate(-50%,-50%) rotate(-6deg);border:0;background:none;padding:0;font-size:30px;line-height:1;z-index:400;filter:drop-shadow(0 2px 0 #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 2px 3px #0003);pointer-events:none}
+.hstk.peel{pointer-events:auto;cursor:pointer;animation:hwig .6s ease-in-out infinite alternate}
+.stkbar{position:absolute;left:8px;right:8px;bottom:8px;z-index:500;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;background:#fffffff2;border-radius:14px;padding:6px 8px;box-shadow:0 4px 14px #0002;font-weight:700;font-size:12px;color:var(--ink)}
+.stkbar>span{flex:1;min-width:150px}
+.stkpick{display:flex;gap:3px;flex-wrap:wrap}.stkpick button{border:2px solid transparent;background:#f3f6fa;border-radius:9px;font-size:18px;padding:1px 3px;line-height:1.2}.stkpick button[aria-pressed=true]{border-color:#f4b400;background:#fff6d6}
+.stkdone{border:0;border-radius:999px;background:#1f9a5a;color:#fff;font-weight:800;padding:7px 14px;font-family:inherit}
 .hroom{position:relative;width:100%;aspect-ratio:1280/520;container-type:inline-size;user-select:none;-webkit-user-select:none}
 .hroom>svg{position:absolute;inset:0;width:100%;height:100%}
 .hroom .hsign{position:absolute;left:50%;top:2.5%;transform:translateX(-50%);background:#1f3550e0;color:#fff;font:700 15px Fredoka,sans-serif;padding:6px 16px;border-radius:999px;white-space:nowrap;pointer-events:none;z-index:900}
@@ -696,9 +703,9 @@ body.evvisit .livebar{top:calc(var(--hudh,84px) + 6px)}
 .funpick button span{font-size:20px;line-height:1.1}
 .funpick button[aria-pressed="true"]{border-color:var(--kid);background:#fff4ec}
 .funpick .fpsub{margin:6px 0 2px}
-.funpick.farmpick,body.nosb .funpick.farmpick{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
-.funpick.farmpick button{padding:3px 0 2px;font-size:7.6px;border-radius:8px;letter-spacing:-.3px;line-height:1.05;overflow:hidden;justify-content:flex-start;min-height:40px}
-.funpick.farmpick button span{font-size:17px}
+.funpick.farmpick,body.nosb .funpick.farmpick{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.funpick.farmpick button{padding:4px 0 3px;font-size:10px;border-radius:10px;letter-spacing:-.2px;line-height:1.05;overflow:hidden;justify-content:flex-start;min-height:52px}
+.funpick.farmpick button span{font-size:26px}
 .funpick.farmpick .fplabel span{font-size:11px}
 .funpick .fpsubp{font-size:10px;font-weight:800;color:#1f9a5a}
 .funpick .farmcats{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:0 0 4px}
@@ -4179,7 +4186,7 @@ function drawCrop(x, y, now, kind, k){
     ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(CROPS[kind].icon, c[0], c[1] - 1 + b);
   }
 }
-const farmPick = {silo: 0, barn: 3, tractor: 6, crop: 0};   // which silo, barn and tractor is picked
+const farmPick = {silo: 1, barn: 3, tractor: 6, crop: 0};   // which silo, barn and tractor is picked
 function drawFarmObj(x, y, now, kind){
   const cx = x + .5, cy = y + .5;
   const cyl = (u, w, r, h, col, top, roof) => {   // a round silo: r and h in pixels
@@ -5411,6 +5418,11 @@ function stepWalker(w, dt){
   }
   return true;
 }
+function happyFace(x, y){   // your person smiles: eyes, a big smile and rosy cheeks
+  ctx.fillStyle = C('#2a1d14'); ctx.beginPath(); ctx.arc(x - 1.35, y - .3, .62, 0, 7); ctx.arc(x + 1.35, y - .3, .62, 0, 7); ctx.fill();
+  ctx.strokeStyle = C('#7a2e1e'); ctx.lineWidth = .75; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(x, y + .5, 1.55, .12 * Math.PI, .88 * Math.PI); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,110,130,.4)'; ctx.beginPath(); ctx.arc(x - 2.2, y + .9, .7, 0, 7); ctx.arc(x + 2.2, y + .9, .7, 0, 7); ctx.fill();
+}
 function drawPerson(w){
   const [x, y] = posAlong(w.pts, w.d), g = P(x, y, 0);
   const moving = w.phase !== 'wait', sw = moving ? Math.sin(w.d * 9) : 0, L = myLook();
@@ -5428,6 +5440,7 @@ function drawPerson(w){
   else { ctx.fillStyle = C(L.shirt); roundRect(-3.6, -14.5, 7.2, 9, 2.4); ctx.fill(); }
   ctx.fillStyle = C(L.skin); ctx.beginPath(); ctx.arc(0, -18, 3.6, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = C(L.hair); ctx.beginPath(); ctx.arc(0, -18.8, 3.7, Math.PI, 0); ctx.fill();
+  happyFace(0, -18);
   if (hatStyle(L)) drawHat(ctx, 0, -18, 3.6, L);
   else if (L.bow) { ctx.fillStyle = C('#f4b400'); ctx.beginPath(); ctx.arc(3.3, -21.6, 1.7, 0, Math.PI * 2); ctx.fill(); }   // hair bow
   if (w.phase === 'go') {   // carrying the money
@@ -5789,7 +5802,7 @@ function drawFrame(now){
     const hh = hash(x * 31.7 + y * 57.3 + HOL_SEED[HOL.id]);
     if (hh < HOL_DENS[HOL.id]) objs.push([x + y + 1, () => drawHolProp(x, y, hh, now)]);
   }
-  for (const k of Object.keys(M.play)) { const [x, y] = unK(k); objs.push([x + y + 1, () => drawPlayground(x, y, now, M.play[k])]); }
+  for (const k of Object.keys(M.play)) { if (drive && drive.key === k) continue; const [x, y] = unK(k); objs.push([x + y + 1, () => drawPlayground(x, y, now, M.play[k])]); }
   for (const k of Object.keys(M.fence)) { if (!M.land[k]) continue; const [x, y] = unK(k); objs.push([x + y + 1, () => drawFence(x, y, M.fence[k])]); }
   for (const a of M.animals) { const r = stepAnimal(a, dt); objs.push([r.px + r.py + .01, () => drawAnimal(a, now)]); }
   const tops = {};
@@ -7722,11 +7735,12 @@ function kidHint(){
     const SHORT = {'Strawberries': 'Berries', 'Sunflowers': 'Sunflower', 'Pumpkins': 'Pumpkin', 'Chicken': 'Chicken', 'Carrots': 'Carrot', 'Wood Fence': 'Wood', 'White Picket': 'Picket', 'Stone Wall': 'Stone', 'Metal Silo': 'Silo', 'Red Silo': 'Red Silo', 'Twin Silos': 'Twin Silo', 'Red Barn': 'Red Barn', 'Big White Barn': 'White Barn', 'Hay Barn': 'Hay Barn', 'Green Tractor': 'Tractor', 'Red Tractor': 'Red Tractor', 'Tractor & Hay Wagon': 'Hay Wagon'};
     const objs = c => FARM_OBJ.map((f, i) => [c, i, f]).filter(x => x[2].cat === c);
     const sec = [
-      ['🐮 Animals', ANIMALS.map((f, i) => ['animals', i, f])], ['🌱 Crops · ready in 1 day', CROPS.map((f, i) => ['crop', i, f])],
-      ['🪵 Fences & Silos', [...FENCES.map((f, i) => ['fence', i, f]), ...objs('silo')]], ['🐴 Barns & Tractors', [...objs('barn'), ...objs('tractor')]]];
+      ['🐮 Animals', [3, 4, 5, 6, 8, 9, 0, 1].map(i => ['animals', i, ANIMALS[i]])], ['🌱 Crops · ready in 1 day', [0, 1, 3, 4].map(i => ['crop', i, CROPS[i]])],
+      ['🪵 Fences & Silos', [['fence', 0, FENCES[0]], ['fence', 1, FENCES[1]], ['silo', 1, FARM_OBJ[1]], ['silo', 2, FARM_OBJ[2]]]],
+      ['🐴 Barns & Tractors', [['barn', 3, FARM_OBJ[3]], ['barn', 5, FARM_OBJ[5]], ['tractor', 6, FARM_OBJ[6]], ['tractor', 8, FARM_OBJ[8]]]]];   // the favorites, so the buttons can be big
     const on = (c, i) => c === 'animals' ? tool === 'animals' && picks.animals === i : c === 'fence' ? tool === 'fence' && picks.fence === i : c === 'crop' ? tool === 'crop' && farmPick.crop === i : tool === 'farmobj' && farmCat === c && farmPick[c] === i;
-    fp.innerHTML = sec.map(([h, items], n) => `<div class="fplabel${n ? ' fpsub' : ''}"><span>${h}</span></div>` + items.map(([c, i, f]) => `<button type="button" data-fc="${c}" data-fi="${i}" aria-pressed="${on(c, i)}" title="${esc(f.name)}"${(() => { const n = SHORT[f.name] || f.name; return n.includes(' ') ? '' : n.length >= 9 ? ' style="font-size:5.9px"' : n.length >= 7 ? ' style="font-size:6.6px"' : ''; })()}><span aria-hidden="true">${f.icon}</span>${esc(SHORT[f.name] || f.name)}</button>`).join('')).join('');
-    fp.style.setProperty('--n', 6);
+    fp.innerHTML = sec.map(([h, items], n) => `<div class="fplabel${n ? ' fpsub' : ''}"><span>${h}</span></div>` + items.map(([c, i, f]) => `<button type="button" data-fc="${c}" data-fi="${i}" aria-pressed="${on(c, i)}" title="${esc(f.name)}"${(() => { const n = SHORT[f.name] || f.name; return !n.includes(' ') && n.length >= 9 ? ' style="font-size:8.5px"' : ''; })()}><span aria-hidden="true">${f.icon}</span>${esc(SHORT[f.name] || f.name)}</button>`).join('')).join('');
+    fp.style.setProperty('--n', 4);
     fp.querySelectorAll('[data-fc]').forEach(b => b.onclick = () => { const c = b.dataset.fc, i = +b.dataset.fi; farmCat = c;
       if (c === 'animals' || c === 'fence') { tool = c; picks[c] = i; } else if (c === 'crop') { tool = 'crop'; farmPick.crop = i; } else { tool = 'farmobj'; farmPick[c] = i; }
       held = null; kidHint(); });
@@ -11500,11 +11514,11 @@ function goInside(name){
   inside = name; selected = null; renderInfo();
   $('evInDlg').hidden = false; renderInside();
 }
-function closeInside(){ hMoving = false; inside = null; $('evInDlg').hidden = true; ui(); }
+function closeInside(){ hMoving = false; inside = null; if (typeof stickerMode === 'string') stickerMode = 0; $('evInDlg').hidden = true; ui(); }
 function renderInside(){
   const n = inside; if (!n) return;
   $('evInTitle').textContent = {bank: '🏦 Inside the Bank', shop: '🛍️ Inside the Shopping Center', myhouse: '🏠 Inside My House'}[n];
-  $('evInScene').innerHTML = n === 'myhouse' ? houseRoom() : n === 'shop' ? '' : EV_SCENES[n];
+  $('evInScene').innerHTML = n === 'myhouse' ? houseRoom() : n === 'shop' ? '' : `<div class="stkroom" id="stkRoom">${EV_SCENES[n]}${stkLayer(n)}</div>`;
   $('evInScene').hidden = n === 'shop';
 
   $('evInBox') && $('evInBox').setAttribute('data-in', n);
@@ -11515,7 +11529,7 @@ function renderInside(){
     h = `<p class="evnote">The teller keeps your accounts safe. Move money between them here. 💡 Money in Savings earns 2% every Sunday; Checking earns nothing.</p>${bal}<div class="evnw" style="background:#e6eefb"><span>🏦 Interest the bank has paid you</span><b style="color:#2f63b8">${fmt(S.interestTotal || 0, true)}</b></div>
       <div class="evmove"><label>From<select id="evFrom">${opt('savings')}</select></label><label>To<select id="evTo">${opt('spending')}</select></label>
       <label>How much<span class="amt"><span>$</span><input id="evAmt" type="number" min="0" step="1" inputmode="decimal" value="1"></span></label><button class="evgo" type="button" id="evMoveGo">🔁 Move it</button></div>
-      <div class="evbtns"><button class="evsec" type="button" data-jobgo="coins">🪙 Job: count coins for the teller</button></div>`;
+      <div class="evbtns"><button class="evsec" type="button" data-jobgo="coins">🪙 Job: count coins for the teller</button>${owns('stickers') ? '<button class="evsec" type="button" id="evStkBank">🌟 Put stickers in the bank</button>' : ''}</div>`;
   } else if (n === 'shop') {
     h = shopAppHTML();
   } else if (n === 'myhouse') {
@@ -11532,6 +11546,7 @@ function renderInside(){
       <div class="evbtns"><button class="evsec" type="button" data-jobgo="paper">📰 Job: paper route</button><button class="evsec" type="button" data-jobgo="quiz">🧠 Job: money quiz</button></div>`;
   }
   $('evInBody').innerHTML = h;
+  stkBind(n);
   if (n === 'myhouse') {
     hroomBind();
     { const sc = $('evInScene'); if (sc.scrollWidth > sc.clientWidth && !sc.dataset.cx) { sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2; } }
@@ -12040,7 +12055,7 @@ function renderHS(){
   $('evHsBody').querySelectorAll('[data-hidefr]').forEach(b => b.onclick = () => friendTowns(hsFriends.find(f => f.uid === b.dataset.hidefr)));
   $('evFriendsBtn').onclick = () => askCode('Friends', 'Type the 4-digit parent code to invite or manage friends.', openFriends);
   out.forEach(async (o, i) => {
-    try { const d = await fdb().doc(o.path).get(); const el = $('evOut' + i); if (!el) return; el.textContent = !d.exists ? 'gone' : d.data().found ? `found in ${d.data().tries || '?'} tries` : 'still hidden 🤫'; }
+    try { const d = await fdb().doc(o.path).get(); const el = $('evOut' + i); if (!el) return; el.textContent = !d.exists ? 'gone' : d.data().found ? (() => { const t = d.data().tries || 0; if (t >= HS_T0 && t < CHAL_T0) { const secs = Math.floor((t - HS_T0) / 10); return (t - HS_T0) % 10 === HS_COMEOUT ? `they couldn't find you (${durText(secs)}) 🏆` : `found in ${durText(secs)}`; } return 'found ✓'; })() : 'still hidden 🤫'; }
     catch (e) { const el = $('evOut' + i); if (el) el.textContent = ''; }
   });
 }
@@ -12595,9 +12610,53 @@ function evMeInit(){
     rob: {x: base.x + .35, y: base.y + .5, k: 0, task: null, tx: base.x, ty: base.y}};
 }
 function landAt(x, y){ return !!(S.map.land && S.map.land[K(Math.floor(x), Math.floor(y))]); }
+/* 🚜 Drive a tractor: tap it, then tap where to go. After 30 seconds it runs out of gas and drives itself back to the farm. */
+let drive = null;   // {key, kind, x, y, tx, ty, hx, hy, t0, phase: 'drive' | 'back', last, face}
+const DRIVE_SECS = 30;
+window.__evDrive = () => drive;
+function driveStart(key){
+  if (drive) return;
+  evMeInit(); actEnd && actEnd();
+  const [hx, hy] = unK(key), v = S.map.play[key];
+  drive = {key, kind: farmKind(v), x: hx + .5, y: hy + .5, tx: hx + .5, ty: hy + .5, hx: hx + .5, hy: hy + .5, t0: performance.now(), phase: 'drive', last: performance.now(), face: 1};
+  evMe.arrive = null;
+  playSound('tap'); toast(`🚜 You hopped in! Tap anywhere to drive. You have ${DRIVE_SECS} seconds of gas.`, 'good');
+}
+function driveObjs(objs, now){
+  const d = drive, dt = Math.min(.1, (now - d.last) / 1000); d.last = now;
+  const left = DRIVE_SECS - (now - d.t0) / 1000;
+  if (d.phase === 'drive' && left <= 0) {   // out of gas: you hop off and it drives home
+    d.phase = 'back'; d.tx = d.hx; d.ty = d.hy;
+    evMe.x = evMe.tx = d.x + .3; evMe.y = evMe.ty = d.y + .45; evMe.path = null;
+    toast('⛽ Out of gas! The tractor is driving itself back to the farm.', 'good'); playSound('tap');
+  }
+  const dx = d.tx - d.x, dy = d.ty - d.y, dist = Math.hypot(dx, dy), sp = d.phase === 'back' ? 1.4 : 2.2;
+  if (dist > .02) { const m = Math.min(dist, sp * dt); d.x += dx / dist * m; d.y += dy / dist * m; const sx = dx - dy; if (Math.abs(sx) > .01) d.face = sx > 0 ? 1 : -1; d.moving = true; } else d.moving = false;
+  if (d.phase === 'drive') { evMe.x = evMe.tx = d.x; evMe.y = evMe.ty = d.y; evMe.path = null; evMe.moving = false; }
+  else if (dist <= .02) { drive = null; save(); return; }
+  if (d.moving && Math.random() < .25) funFx.push({k: 'leaf', x: d.x - .2 * d.face, y: d.y + .1, z: 1, col: '#c9b48a', t0: now, life: 600});
+  objs.push([d.x + d.y + .05, () => {
+    const g = P(d.x, d.y, 0);
+    ctx.save(); if (d.face < 0) { ctx.translate(g[0], 0); ctx.scale(-1, 1); ctx.translate(-g[0], 0); }
+    drawFarmObj(d.x - .5, d.y - .5, d.moving ? now : 0, d.kind);
+    if (d.phase === 'drive') {   // you, in the seat
+      const h = P(d.x + .0, d.y + .05, 14.5), lk = myLook ? myLook() : {}; ctx.fillStyle = C((lk && lk.shirt) || '#2f6fd0'); ctx.fillRect(h[0] - 2.2, h[1] - 1, 4.4, 4);
+      ctx.fillStyle = C((lk && lk.skin) || '#e3a982'); ctx.beginPath(); ctx.arc(h[0], h[1] - 3, 2.6, 0, 7); ctx.fill();
+      ctx.fillStyle = C((lk && lk.hair) || '#3a2614'); ctx.beginPath(); ctx.arc(h[0], h[1] - 4.2, 2.6, Math.PI, 0); ctx.fill();
+    }
+    ctx.restore();
+    if (d.phase === 'drive') {   // the gas gauge
+      const t = Math.max(0, left), top = P(d.x, d.y, 34);
+      ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.roundRect(top[0] - 22, top[1] - 7, 44, 13, 6); ctx.fill();
+      ctx.fillStyle = '#dfe6ee'; ctx.fillRect(top[0] - 8, top[1] - 2.5, 26, 4);
+      ctx.fillStyle = t < 8 ? '#e5484d' : t < 15 ? '#f4b400' : '#1f9a5a'; ctx.fillRect(top[0] - 8, top[1] - 2.5, 26 * t / DRIVE_SECS, 4);
+      ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; ctx.fillText('⛽', top[0] - 14, top[1] + .3);
+    }
+  }]);
+}
 function evTap(x, y){
   if (hsVisit) return false;
-  if (stickerMode) { placeSticker(x, y); return true; }
+  if (drive && drive.phase === 'drive') { const w = screenToWorldTile(x, y + 6 * SC); if (onLand(w)) { drive.tx = w.x; drive.ty = w.y; } else toast('🚜 Tractors stay on land!', 'warn'); return true; }
   if (jobPlacing) { placeJobAt(x, y); return true; }
   if (cleanT || mowT) {   // during an in-town job, a tap walks right to that spot (or the trash you tapped), not to a building's door
     evMeInit();
@@ -12618,6 +12677,7 @@ function evTap(x, y){
   if (['bike', 'scooter', 'skate'].some(owns)) { const [mx, my] = toScreen(P(evMe.x, evMe.y, 8)); if (Math.hypot(mx - x, my - y) < Math.max(20, 12 * SC)) { openRides(); return true; } }
   const o = pick(x, y);
   if (o && o.type === 'play' && cropTap(o.key)) return true;
+  if (o && o.type === 'play' && isFarm(S.map.play[o.key]) && farmKind(S.map.play[o.key]) >= 6) { driveStart(o.key); return true; }
   if (o && o.type === 'play' && isFarm(S.map.play[o.key])) { const f = FARM_OBJ[farmKind(S.map.play[o.key])], [fx, fy] = unK(o.key); popText(fx + .5, fy + .5, 30, f.say, '#2f8f3a'); playSound('tap'); return true; }
   if (o && o.type === 'play' && S.map.play[o.key] != null) { actGo(o.key); return true; }
   if (o && o.type === 'bld' && o.name === 'park' && S.map.bld.park) { actGoPark(); return true; }
@@ -12960,6 +13020,7 @@ function drawKidPose(r, now){
   else { ctx.fillStyle = C(L.shirt); roundRect(-3.6, -14.5, 7.2, 4, 2); ctx.fill(); }
   ctx.fillStyle = C(L.skin); ctx.beginPath(); ctx.arc(0, -18, 3.6, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = C(L.hair); ctx.beginPath(); ctx.arc(0, -18.8, 3.7, Math.PI, 0); ctx.fill();
+  happyFace(0, -18);
   if (hatStyle(L)) drawHat(ctx, 0, -18, 3.6, L);
   if (r.hold) { ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(r.hold, 6.5, -8); }
   if (r.swim) { ctx.fillStyle = 'rgba(120,200,255,.55)'; ctx.beginPath(); ctx.ellipse(0, -10, 8, 2.6, 0, 0, Math.PI * 2); ctx.fill(); }
@@ -12982,7 +13043,9 @@ function evMapObjs(objs, dt, now){
   if (walkers.length) return;   // while paying out, the usual walker is your person
   const me = evMe;
   if (evAct && evAct.t0) { const r = actPose(now); if (r) { if (!r.hide) objs.push([r.d, () => drawKidPose(r, now)]); if (r.ball) objs.push([r.d + .01, () => { circ(r.ball[0], r.ball[1], 2.4, C('#ef6c2f')); }]); } }
+  else if (drive) driveObjs(objs, now);
   else objs.push([me.x + me.y + .02, () => drawMe(me, now)]);
+  if (drive && drive.phase === 'back') objs.push([me.x + me.y + .02, () => drawMe(me, now)]);
   if (owns('robot')) objs.push([me.rob.x + me.rob.y + .02, () => drawRobot(me.rob, now)]);
   if (owns('dog') && me.dog) objs.push([me.dog.x + me.dog.y + .02, () => drawDog(me.dog, now)]);
   liveOthers(objs, now);
@@ -14039,7 +14102,7 @@ function smallButtons(){
   add('paint', '🎨', 'Paint a picture', `${(S.paintings || []).length} on my wall`);
   add('car', '🚗', 'Toy Car Drop', S.carRun ? `Best: ${S.carRun} of ${CAR_LVLS.length} levels` : 'Build a ramp run');
   add('yoyo', '🪀', 'Yo-yo tricks', S.yoyoBest ? `Best: ${S.yoyoBest} tricks` : 'Tap at the bottom');
-  add('stickers', '🌟', 'Put stickers in town', `${stickersLeft()} left`);
+  add('stickers', '🌟', 'Put stickers on my walls', `${stickersLeft()} left`);
   add('puzzle', '🧩', 'Do my puzzle', S.puzzleBest ? `Best: ${S.puzzleBest} moves` : '9 pieces');
   add('puzzle2', '🧩', 'Big puzzle', S.puzzleBest4 ? `Best: ${S.puzzleBest4} moves` : '16 pieces · beach');
   add('puzzle3', '🧩', 'Giant puzzle', S.puzzleBest5 ? `Best: ${S.puzzleBest5} moves` : '25 pieces · space');
@@ -14055,7 +14118,7 @@ function smallGo(id){
   else if (id === 'paint') funStart('paint', 'Paint a Picture', '🎨', paintStart);
   else if (id === 'car') funStart('car', 'Toy Car Drop', '🚗', carStart);
   else if (id === 'yoyo') funStart('yoyo', 'Yo-Yo Tricks', '🪀', yoyoStart);
-  else if (id === 'stickers') { if (!stickersLeft()) { toast('You used all your stickers. Buy another pack at the Shopping Center!', 'warn'); return; } stickerMode = 1; closeInside(); stickBtn(); toast(`🌟 Tap anywhere in your town to stick a sticker. ${stickersLeft()} left!`, 'good'); }
+  else if (id === 'stickers') stkStart('myhouse');
   else if (PUZZLES[id]) funStart(id, PUZZLES[id].name, '🧩', () => puzzleStart(id));
 }
 
@@ -14388,7 +14451,38 @@ function puzzleStart(id){
 }
 
 /* 🌟 Stickers: each pack has 10 to stick around your town */
-const stickersLeft = () => ownsN('stickers') * 10 - (S.stickers || []).length;
+const stkAll = () => { const o = S.inStk || {}; return Object.values(o).reduce((a, l) => a + (Array.isArray(l) ? l.length : 0), 0); };
+const stickersLeft = () => Math.max(0, ownsN('stickers') * 10 - stkAll());
+let stkPick = 0;
+/* 🌟 Stickers go on the walls inside your house and the bank. Pick one, tap to stick it, tap a sticker to peel it off. */
+function stkLayer(room){
+  const list = (S.inStk && S.inStk[room]) || [], on = stickerMode === room;
+  return list.map((t, i) => `<button type="button" class="hstk${on ? ' peel' : ''}" data-stk="${i}" style="left:${t.x}%;top:${t.y}%" aria-label="Sticker">${t.e}</button>`).join('') +
+    (on ? `<div class="stkbar"><div class="stkpick">${STICKERS.map((e, i) => `<button type="button" data-stkp="${i}" aria-pressed="${i === stkPick}">${e}</button>`).join('')}</div><span>Tap the wall to stick it · tap a sticker to peel it off · <b>${stickersLeft()} left</b></span><button type="button" class="stkdone" id="stkDone">✓ Done</button></div>` : '');
+}
+function stkStart(room){
+  if (!owns('stickers')) { toast('Buy a sticker pack at the Shopping Center first!', 'warn'); return; }
+  stickerMode = room; if (inside !== room) goInside(room); else renderInside();
+  const sc = $('evInScene'); if (sc) sc.scrollIntoView({block: 'nearest'});
+  toast(stickersLeft() ? `🌟 Pick a sticker, then tap the wall to stick it. ${stickersLeft()} left!` : '🌟 You used all your stickers. Tap one to peel it off and move it!', 'good');
+}
+function stkBind(room){
+  if ($('evStkBank')) $('evStkBank').onclick = () => stkStart('bank');
+  const box = room === 'myhouse' ? $('hRoom') : $('stkRoom'); if (!box) return;
+  if (stickerMode !== room) return;
+  box.querySelectorAll('[data-stkp]').forEach(b => b.onclick = e => { e.stopPropagation(); stkPick = +b.dataset.stkp; renderInside(); });
+  box.querySelectorAll('[data-stk]').forEach(b => b.onclick = e => { e.stopPropagation(); S.inStk[room].splice(+b.dataset.stk, 1); save(); playSound('tap'); renderInside(); });
+  if ($('stkDone')) $('stkDone').onclick = e => { e.stopPropagation(); stickerMode = 0; renderInside(); };
+  box.addEventListener('click', e => {
+    if (stickerMode !== room || e.target.closest('.stkbar,.htoy,[data-stk]')) return;
+    if (!stickersLeft()) { toast('You used all your stickers! Peel one off to move it, or buy another pack.', 'warn'); return; }
+    const r = box.getBoundingClientRect(), x = Math.round((e.clientX - r.left) / r.width * 1000) / 10, y = Math.round((e.clientY - r.top) / r.height * 1000) / 10;
+    if (!S.inStk || typeof S.inStk !== 'object') S.inStk = {};
+    (S.inStk[room] || (S.inStk[room] = [])).push({x, y, e: STICKERS[stkPick]}); save(); playSound('jar');
+    renderInside();
+  }, true);
+}
+
 const STICKERS = ['⭐', '🌟', '💖', '🌈', '🦄', '🎈', '🍀', '🌻', '🐞', '😀'];
 function placeSticker(x, y){
   const w = screenToWorldTile(x, y); if (!onLand(w)) { toast('Stick it on your town, not the water!', 'warn'); return; }
@@ -14399,6 +14493,7 @@ function placeSticker(x, y){
   stickBtn();
 }
 function drawStickers(now){
+  return;   // stickers go inside buildings now
   for (const s of (S.stickers || [])) { const [x, y] = P(s.x, s.y); ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(s.e, x, y - 2); }
 }
 /* things that go with you in town: kite, bear, cookie speed */
@@ -14846,7 +14941,7 @@ function houseRoom(){
   const toys = items.map(({id, n, it}, i) => { const [x, y] = hroomSpot(id, i), sz = (HOUSE_SPOTS[id] || [0, 0, BIG.some(b => b.id === id) ? 70 : 42])[2];
     return `<button type="button" class="htoy" data-hid="${id}" style="left:${x}%;top:${y}%;z-index:${Math.round(y * 5)};--s:${sz}">${n > 1 ? `<span class="hn">×${n}</span>` : ''}<span class="he">${it.e}</span><span class="hl">${esc(HROOM_NAMES[id] || it.n)}</span></button>`; }).join('');
   return `<div class="hwrap"><div class="hroom${hMoving ? ' moving' : ''}" id="hRoom">${houseScene(true)}
-    ${!items.length ? '<div class="hsign">🛍️ Buy toys at the Shopping Center and they show up here!</div>' : hMoving ? '<div class="hsign">✋ Drag your stuff anywhere · tap 👆 Tap to play when finished</div>' : '<div class="hsign">👆 Tap anything that glows to play with it!</div>'}${toys}</div></div>`;
+    ${!items.length ? '<div class="hsign">🛍️ Buy toys at the Shopping Center and they show up here!</div>' : hMoving ? '<div class="hsign">✋ Drag your stuff anywhere · tap 👆 Tap to play when finished</div>' : stickerMode === 'myhouse' ? '' : '<div class="hsign">👆 Tap anything that glows to play with it!</div>'}${toys}${stkLayer('myhouse')}</div></div>`;
 }
 function hroomBind(){
   const room = $('hRoom'); if (!room) return;
