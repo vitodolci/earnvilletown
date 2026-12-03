@@ -4024,6 +4024,19 @@ function drawParkSign(x, y){   // a little wall of small bricks with a stone cap
     ctx.fillStyle = C(fl[i % fl.length]); ctx.beginPath(); ctx.arc(fx + (i % 3 - 1) * .5, fy - 1, .95, 0, 7); ctx.fill(); }
   ctx.restore();
 }
+/* The swing set's seats: each hangs from the top bar and swings forward and back (toward you and away), like a real pendulum */
+let parkSwingTh = null;   // the angle of the seat your person is on, while swinging
+function swingSeat(g, i, th){
+  const L = [g[0] - 10, g[1] + 1], R = [g[0] + 10, g[1] - 3], top = 18, u = .33 + i * .34, rope = 13;
+  const hx = L[0] + (R[0] - L[0]) * u, hy = L[1] - top + (R[1] - L[1]) * u;
+  const s = Math.sin(th), c = Math.cos(th);
+  return {hx, hy, sx: hx - .86 * s * rope * .95, sy: hy + c * rope + .5 * s * rope * .95, s};
+}
+const slidePt = (g, k) => {   // a point on the chute, k from 0 (top) to 1 (bottom), and its slope
+  const p0 = [g[0] - 1, g[1] - 19], c = [g[0] + 6, g[1] - 14], p1 = [g[0] + 12, g[1] + 2], m = 1 - k;
+  return {x: m * m * p0[0] + 2 * m * k * c[0] + k * k * p1[0], y: m * m * p0[1] + 2 * m * k * c[1] + k * k * p1[1],
+    a: Math.atan2(2 * m * (c[1] - p0[1]) + 2 * k * (p1[1] - c[1]), 2 * m * (c[0] - p0[0]) + 2 * k * (p1[0] - c[0]))};
+};
 function drawParkFun(kind, x, y, now){
   const g = P(x, y, 0);
   if (kind === 'slide') {
@@ -4040,10 +4053,10 @@ function drawParkFun(kind, x, y, now){
     line([R[0] - 3, R[1]], [R[0], R[1] - top], col, 1.8); line([R[0] + 3, R[1] + 1.5], [R[0], R[1] - top], col, 1.8);
     line([L[0], L[1] - top], [R[0], R[1] - top], C('#c27a00'), 2);
     for (let i = 0; i < 2; i++) {
-      const u = .33 + i * .34, hx = L[0] + (R[0] - L[0]) * u, hy = L[1] - top + (R[1] - L[1]) * u;
-      const sw = Math.sin(now / 420 + i * 2.2) * 5, sx = hx + sw, sy = hy + 13 - Math.abs(sw) * .25;
-      line([hx - 1.5, hy], [sx - 1.5, sy], 'rgba(60,60,60,.8)', .7); line([hx + 1.5, hy], [sx + 1.5, sy], 'rgba(60,60,60,.8)', .7);
-      ctx.fillStyle = C(i ? '#e5487f' : '#2fae5e'); ctx.fillRect(sx - 2.6, sy - .6, 5.2, 1.8);
+      const th = i === 0 && parkSwingTh != null ? parkSwingTh : (reduce ? 0 : Math.sin(now / 1100 + i * 2.2) * .06);   // empty seats just sway a little in the breeze
+      const q = swingSeat(g, i, th);
+      line([q.hx - 1.6, q.hy], [q.sx - 1.6, q.sy], 'rgba(60,60,60,.85)', .7); line([q.hx + 1.6, q.hy], [q.sx + 1.6, q.sy], 'rgba(60,60,60,.85)', .7);
+      ctx.fillStyle = C(i ? '#e5487f' : '#2fae5e'); ctx.beginPath(); ctx.ellipse(q.sx, q.sy + .3, 2.9, 1.1, 0, 0, 7); ctx.fill();
     }
   } else if (kind === 'balloons') {
     const cols = ['#e8453a', '#f4b400', '#2f7be0', '#9b59c9', '#2fae5e'];
@@ -12934,6 +12947,7 @@ function actGo(key){
   toast(`🏃 Off to ${ACT_GO[kind] || 'play'}!`, 'good');
 }
 let actHome = null, actHomeT = 0;
+window.__evParkGo = () => actGoPark(); window.__evActT = () => evAct && evAct.t0 ? (performance.now() - evAct.t0) / 1000 : -1;
 function actGoPark(){
   const [x, y] = S.map.bld.park, W = bldSize('park')[0];
   if (evAct && evAct.park && evAct.t0) return;
@@ -12945,7 +12959,7 @@ function actGoPark(){
   if (Math.hypot(evMe.tx - evMe.x, evMe.ty - evMe.y) < .05) begin();
   toast('🏃 Off to the park!', 'good');
 }
-function actEnd(){ const a = evAct; evAct = null; if (a && a.cam) { focusBack(a.cam); clearTimeout(actHomeT); actHomeT = setTimeout(() => { actHome = null; }, 650); } }
+function actEnd(){ const a = evAct; evAct = null; parkSwingTh = null; if (a && a.cam) { focusBack(a.cam); clearTimeout(actHomeT); actHomeT = setTimeout(() => { actHome = null; }, 650); } }
 function actSay(a, id, txt, col, u, w, z){ if (a.said[id]) return; a.said[id] = 1; funFx.push({k: 'txt', x: a.x + (u == null ? .5 : u), y: a.y + (w == null ? .5 : w), z: z == null ? 34 : z, t: txt, col: col || '#1f3550', t0: performance.now(), life: 1700}); }
 function actOnce(a, id, fn){ if (a.said[id]) return; a.said[id] = 1; fn(); }
 const aLerp = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k));
@@ -12954,17 +12968,33 @@ function actPose(now){
   if (!a.park && S.map.play[a.key] !== a.v) { actEnd(); return null; }
   if (a.park && !(S.map.bld.park && S.map.bld.park[0] === x && S.map.bld.park[1] === y)) { actEnd(); return null; }
   if (t > T) { actEnd(); if (a.park) { evMe.x = x + a.W / 2; evMe.y = y + 2.15; evMe.tx = evMe.x; evMe.ty = evMe.y; return null; } evMe.x = x + .5; evMe.y = y + 1.15; evMe.tx = evMe.x; evMe.ty = evMe.y; return null; }
-  let u = .5, w = 1.15, z = 0, rot = 0, sit = false, arms = '', hide = false, swim = false, hold = '', dx = 0, dy = 0, ball = null, front = true;
+  let u = .5, w = 1.15, z = 0, rot = 0, sit = false, arms = '', hide = false, swim = false, hold = '', dx = 0, dy = 0, ball = null, front = true, gOver = null, shadow = null;
+  if (!a.swingUntil || performance.now() > a.swingUntil) parkSwingTh = null;
   const walk = (u0, w0, u1, w1, k) => { u = aLerp(u0, u1, k); w = aLerp(w0, w1, k); };
   const k = a.kind;
   if (k === 'park' && a.W > 2) {   // the big park: swings, then the slide, then say hi to the ducks
     const W = a.W; front = false;
     if (t < 1.2) walk(W / 2, 2.15, 1.0, 1.75, t / 1.2);
-    else if (t < 5) { const q = t - 1.2, ph = Math.sin(q * 3.2) * Math.min(1, q / 1.2); u = 1.0; w = 1.55; z = 7; sit = true; dx = ph * 7; dy = -Math.abs(ph) * 2; rot = ph * .35; actSay(a, 's', '😄 Swinging!', '#2f6fd0', 1.0, 1.55, 34); }
-    else if (t < 6.6) walk(1.0, 1.75, 3.62, 1.68, (t - 5) / 1.6);
-    else if (t < 7.6) { u = 3.62; w = 1.58; z = aLerp(0, 16, (t - 6.6) / 1.0); }
-    else if (t < 8.6) { const q = (t - 7.6); u = aLerp(3.62, 3.95, q); w = aLerp(1.58, 1.9, q); z = aLerp(16, 0, q); sit = true; rot = -.25; actSay(a, 'w', '🛝 Wheee!', '#e5487f', 3.75, 1.55, 34); }
-    else if (t < 10.4) walk(3.95, 1.9, 2.5, 1.62, (t - 8.6) / 1.8);
+    else if (t < 5) {   // pump higher and higher, then slow down: a real pendulum
+      const q = t - 1.2, amp = .75 * Math.min(1, q / 1.6) * Math.min(1, (5 - t) / .7 + .15), th = Math.sin(q * 3.3) * amp;
+      parkSwingTh = th; a.swingUntil = performance.now() + 120;
+      const gg = P(x + 1.0, y + 1.55, 0), st = swingSeat(gg, 0, th);
+      gOver = [st.sx - .6, st.sy + 3.6]; u = 1.0; w = 1.6; sit = true; rot = -th * .55; shadow = [st.hx - .86 * st.s * 6, gg[1] - 4 + 2];
+      arms = ''; actSay(a, 's', '😄 Swinging!', '#2f6fd0', 1.0, 1.55, 34);
+    }
+    else if (t < 6.6) walk(1.0, 1.75, 3.5, 1.62, (t - 5) / 1.6);
+    else if (t < 8.1) {   // climb the ladder one step at a time
+      const gg = P(x + 3.75, y + 1.55, 0), q = (t - 6.6) / 1.5, step = Math.floor(q * 5), sub = q * 5 - step, h = Math.min(19, (step + Math.min(1, sub * 2)) * 3.8);
+      gOver = [gg[0] - 4, gg[1] - h]; u = 3.75; w = 1.58; shadow = [gg[0] - 4, gg[1]]; arms = 'up';
+    }
+    else if (t < 8.45) { const gg = P(x + 3.75, y + 1.55, 0), sp = slidePt(gg, 0); gOver = [sp.x - 1, sp.y + 3.2]; u = 3.75; w = 1.6; sit = true; shadow = [gg[0] - 2, gg[1]]; }   // sit at the top
+    else if (t < 9.25) {   // slide down, getting faster
+      const gg = P(x + 3.75, y + 1.55, 0), k2 = Math.pow((t - 8.45) / .8, 1.7), sp = slidePt(gg, k2);
+      gOver = [sp.x - 1, sp.y + 3.2]; u = 3.75 + k2 * .2; w = 1.6 + k2 * .3; sit = true; rot = sp.a * .45; arms = 'up'; shadow = [sp.x, gg[1] + k2 * 2];
+      actSay(a, 'w', '🛝 Wheee!', '#e5487f', 3.75, 1.55, 34);
+    }
+    else if (t < 9.6) { u = 3.95; w = 1.9; z = Math.sin((t - 9.25) / .35 * Math.PI) * 3; }   // hop off the end
+    else if (t < 10.4) walk(3.95, 1.9, 2.5, 1.62, (t - 9.6) / .8);
     else if (t < 13.5) { u = 2.5; w = 1.62; arms = Math.sin(t * 4) > 0 ? 'up' : ''; actSay(a, 'd', '🦆 Hi, ducks!', '#1f9a8a', 2.5, 1.2, 26);
       actOnce(a, 'r', () => { const n = performance.now(); for (let i = 0; i < 10; i++) funFx.push({k: 'drop', x: x + 2.5, y: y + 1.05, z: 1, vx: (Math.random() - .5) * .8, vy: (Math.random() - .5) * .5, vz: 20 + Math.random() * 20, t0: n + 400, life: 1100}); }); }
     else walk(2.5, 1.62, W / 2, 2.15, (t - 13.5) / 1.5);
@@ -13043,13 +13073,13 @@ function actPose(now){
     u = .6 + Math.sin(t * 1.6) * .25; w = .8 + Math.cos(t * 1.3) * .15; z = Math.abs(Math.sin(t * 5)) * 6; arms = 'up';
     if (t > 1.5) actSay(a, 'p', 'Pop! Pop! Pop!', '#2f6fd0');
   }
-  const g = P(x + u, y + w, z);
-  return {g: [g[0] + dx, g[1] + dy], rot, sit, arms, hide, swim, hold, ball, d: front ? x + y + 1.05 + (w > 1 ? w - 1 : 0) : x + u + y + w};
+  const g = gOver || (p => [p[0] + dx, p[1] + dy])(P(x + u, y + w, z));
+  return {g, shadow, rot, sit, arms, hide, swim, hold, ball, d: front ? x + y + 1.05 + (w > 1 ? w - 1 : 0) : x + u + y + w};
 }
 function drawKidPose(r, now){
   const L = myLook();
   ctx.save(); ctx.translate(r.g[0], r.g[1]); ctx.scale(.62, .62);
-  if (!r.swim && r.g) { ctx.fillStyle = C('#1c3d1c', 1, .16); ctx.beginPath(); ctx.ellipse(0, 0, 4, 1.6, 0, 0, Math.PI * 2); ctx.fill(); }
+  if (!r.swim && r.g) { ctx.fillStyle = C('#1c3d1c', 1, .16); ctx.beginPath(); const sh = r.shadow ? [(r.shadow[0] - r.g[0]) / .62, (r.shadow[1] - r.g[1]) / .62] : [0, 0]; ctx.ellipse(sh[0], sh[1], 4, 1.6, 0, 0, Math.PI * 2); ctx.fill(); }
   ctx.translate(0, -8); ctx.rotate(r.rot || 0); ctx.translate(0, 8);
   ctx.lineCap = 'round';
   if (L.long) { ctx.fillStyle = C(L.hair); roundRect(-4.6, -21.5, 9.2, 11.5, 3.5); ctx.fill(); }
