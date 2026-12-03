@@ -13551,6 +13551,7 @@ function fitHud(){
   const hb = h.offsetTop + h.offsetHeight; document.documentElement.style.setProperty('--hudh', hb + 'px');
   // the buttons on the left stay centered, but never slide up under the top bar (short screens and the website's window)
   const pb = $('playBar'); if (!pb || !document.body.classList.contains('nosb')) { if (pb) { pb.style.top = ''; pb.style.transform = ''; pb.style.maxHeight = ''; } return; }
+  if (!pb.offsetParent) return;   // hidden right now (Build is open): place it when it comes back
   const host = pb.offsetParent || document.body, H = host.clientHeight, top0 = hb + 10, room = H - top0 - 12;
   pb.style.maxHeight = ''; pb.style.overflowY = ''; pb.style.justifyContent = '';
   document.body.classList.remove('pbtight');
@@ -13559,9 +13560,14 @@ function fitHud(){
   pb.style.maxHeight = Math.max(120, room) + 'px';
   if (tall) { pb.style.overflowY = 'auto'; pb.style.justifyContent = 'flex-start'; }   // still too tall: scroll, starting at the top
   const ph = pb.offsetHeight, top = Math.max(top0, (H - ph) / 2);
-  pb.style.top = top + 'px'; pb.style.transform = 'none';
+  pb.style.top = top + 'px'; pb.style.transform = 'none'; fitHud.at = Date.now();
 }
 window.addEventListener('resize', fitHud); setTimeout(fitHud, 0); setInterval(fitHud, 2000);
+// place the buttons the moment they show again (after Build, a job, etc.), not a second later
+{ const again = () => { if (Date.now() - (fitHud.at || 0) > 120) requestAnimationFrame(fitHud); };   // (fitHud's own changes don't count)
+  new MutationObserver(again).observe(document.body, {attributes: true, attributeFilter: ['class']});
+  const pb0 = $('playBar'); if (pb0) { new MutationObserver(again).observe(pb0, {attributes: true, attributeFilter: ['hidden', 'class']}); }
+  if (window.ResizeObserver && pb0) new ResizeObserver(again).observe(pb0); }
 /* Shop: walk your person to the Shopping Center, then go inside. Play: open your house to your stuff. */
 /* Walk in through the front door: the door swings open, you step in and you're inside. Coming out, you step back out. */
 let doorAnim = null;   // {name, from, to, side, t0, dur}
