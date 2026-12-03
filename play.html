@@ -11711,7 +11711,11 @@ async function loadInbox(){
   hsBadge();
 }
 const isChal = h => String(h.bld || '').startsWith('chal');
-const hidesHere = () => hsInbox.filter(h => S && h.townUid === S.uid && !isChal(h));
+const hidesHere = () => {   // one hider per person: if someone hid here twice, only their newest spot counts
+  const list = hsInbox.filter(h => S && h.townUid === S.uid && !isChal(h)), best = {};
+  for (const h of list) { const who = (h.fromUid || '') + '|' + (h.fromName || ''); if (!best[who] || (h.at || 0) > (best[who].at || 0)) best[who] = h; }
+  return Object.values(best);
+};
 const chalHere = () => hsInbox.filter(h => S && h.townUid === S.uid && isChal(h));
 function hsBadge(){
   const n = hidesHere().length, b = $('hsBtn'); if (!b) return;
@@ -12055,6 +12059,9 @@ function foundHider(h){
   const u = meUser();
   h.secs = seekSecs(h);
   if (u) fdb().collection('hides/' + u.uid + '/items').doc(h.id).update({found: true, foundAt: Date.now(), tries: HS_T0 + h.secs * 10}).catch(e => console.warn(e));
+  { const dupes = hsInbox.filter(x => x.id !== h.id && x.townUid === h.townUid && !isChal(x) && (x.fromUid || '') === (h.fromUid || '') && (x.fromName || '') === (h.fromName || ''));   // their older spots here are done too
+    for (const x of dupes) if (u) fdb().collection('hides/' + u.uid + '/items').doc(x.id).delete().catch(() => {});
+    hsInbox = hsInbox.filter(x => !dupes.includes(x)); hsBadge(); }
   try { for (const [id, p] of Object.entries(livePl)) if (p.d && p.d.uid === h.fromUid && p.d.hide) { liveMine.found = {id, at: Date.now(), secs: h.secs}; liveSend(true); } } catch (e) {}
   const got = earnJob(.5, 'Hide & Seek');
   toast(`🎉 You found ${h.fromName} in ${durText(h.secs)}!${got > 0 ? ` You earned ${fmt(got, true)}.` : ''}`, 'good');
@@ -12102,8 +12109,14 @@ function drawHs(now){
   if (hsShow && hsShow.found) { if (now > hsShow.until) hsShow = null; else if (hsShow.h.bld === 'drag') drawTiny(hsShow.h, now, 'found'); else drawPeeker(hsShow.h, now, true); }
 }
 /* Play Together: save your hiding spot for a friend who isn't playing right now, and stay in their town */
+function dropOldHides(townUid, fromTown){   // you can only hide in one spot per town
+  const old = (store.hidesOut || []).filter(h => h.townUid === townUid && h.fromTown === fromTown && h.path);
+  for (const h of old) fdb().doc(h.path).delete().catch(() => {});
+  if (old.length) store.hidesOut = store.hidesOut.filter(h => !old.includes(h));
+}
 async function liveSaveHide(){
   const v = hsVisit, u = meUser(); if (!v || !u || !v.info.familyUid) return;
+  dropOldHides(v.info.townUid, v.home.uid || null);
   const doc = {fromUid: u.uid, fromName: String(v.home.name || 'A town').slice(0, 40), townUid: v.info.townUid, townName: String(v.info.townName || 'Town').slice(0, 40),
     x: Math.round(evMe.x * 100) / 100, y: Math.round(evMe.y * 100) / 100, bld: 'drag~' + JSON.stringify(v.look || v.fullLook || {}), at: Date.now(), found: false};
   try {
@@ -12123,6 +12136,7 @@ function liveUnhide(why){   // you walked away from your hiding spot
 }
 async function saveHide(sp){
   const v = hsVisit, u = meUser(); if (!v || !u) return;
+  dropOldHides(v.info.townUid, v.home.uid || null);
   const doc = {fromUid: u.uid, fromName: String(v.home.name || 'A town').slice(0, 40), townUid: v.info.townUid, townName: String(v.info.townName || 'Town').slice(0, 40),
     x: sp.x, y: sp.y, bld: sp.bld + '~' + JSON.stringify(v.look || {}), at: Date.now(), found: false};
   hsShow = {h: {...sp, at: Date.now()}, until: performance.now() + 1500};
