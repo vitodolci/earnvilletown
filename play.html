@@ -657,6 +657,7 @@ body.evvisit .livebar{top:calc(var(--hudh,84px) + 6px)}
 .hsbig{font-size:54px;line-height:1}.livebar .hsfirst{background:#e5487f!important;color:#fff!important;font-weight:800}.livebar .hsfirst.go{background:#1f9a5a!important}
 body.evdemo .playbar,body.evdemo #hudMenu,body.evdemo #hudHow,body.evdemo #hudUndo,body.evdemo #stmtBtn,body.evdemo #evHint,body.evdemo .bldpop,body.evdemo #hsTab,body.evdemo #liveBar,body.evdemo #setupBar{display:none!important}body.evdemo .hudgrp{pointer-events:none}
 .demobar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;background:#17283a;color:#fff;border-radius:18px;padding:10px 12px 10px 18px;font:700 15px Nunito,system-ui,sans-serif;box-shadow:0 8px 24px #0004;max-width:calc(100% - 24px)}
+body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.evembed .demobar a{padding:8px 12px}
 .demobar b{color:#ffd45e}.demobar a{background:#f4b400;color:#3d2a00;text-decoration:none;border-radius:12px;padding:10px 16px;font-family:Fredoka,sans-serif;font-weight:600;box-shadow:inset 0 -3px 0 #c98f00;white-space:nowrap}
 .ptpick{display:grid;gap:10px;margin:4px 0 14px}.ptpick button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;border:2px solid #d4e2ec;background:#fff;border-radius:16px;padding:12px 14px;font-family:inherit;cursor:pointer}.ptpick button:hover{border-color:var(--kid);background:#fff8f2}.ptpick span{grid-row:1/3;font-size:34px}.ptpick b{font-size:17px}.ptpick small{color:var(--ink-2,#53677b);font-weight:700}
 .hsbtns{display:flex;gap:10px;justify-content:center}.hsbtns button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
@@ -2490,7 +2491,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   // 👀 "Visit Vito's Town" from the website: no account, a real town to walk around in, nothing to change or save
   if (/[?&]demo\b/.test(location.search)) {
     window.__evDemo = true; started = true;
-    $('evAuth').hidden = true; document.body.classList.add('ev-in', 'evdemo');
+    $('evAuth').hidden = true; document.body.classList.add('ev-in', 'evdemo'); if (/embed/.test(location.search)) document.body.classList.add('evembed');
     window.claude = {use: async () => { throw new Error('demo'); }};
     (async () => {
       let town = null;
@@ -13840,11 +13841,11 @@ function demoAsk(){
   hsPop(`<div class="hsbig">🏝️</div><h2>Want a town of your own?</h2><p>In EarnVille, kids play quick Town Jobs to earn pretend money, then give, save and invest it. Every choice builds their own town, just like this one.</p>
     <div class="hsbtns"><button type="button" class="hslater">Keep looking</button><button type="button" class="hsgo">🏗️ Start my town</button></div>`,
     () => { $('hsPopBody').querySelector('.hslater').onclick = () => { hsPopClose(); clearTimeout(demoAsk.t); demoAsk.t = setTimeout(demoAsk, 60000); };
-            $('hsPopBody').querySelector('.hsgo').onclick = () => { location.href = '/play.html#signup'; }; });
+            $('hsPopBody').querySelector('.hsgo').onclick = () => { try { window.top.location.href = '/play.html#signup'; } catch (e) { location.href = '/play.html#signup'; } }; });
 }
 function demoSetup(){
   const bar = document.createElement('div'); bar.className = 'demobar';
-  bar.innerHTML = `<span>👀 You're visiting <b>${esc(S.name || "Vito's Town")}</b>, a real EarnVille town. Tap anywhere to walk around!</span><a href="/play.html#signup">🏗️ Start your own town</a>`;
+  bar.innerHTML = `<span>👀 You're visiting <b>${esc(S.name || "Vito's Town")}</b>, a real EarnVille town. Tap anywhere to walk around!</span><a href="/play.html#signup" target="_top">🏗️ Start your own town</a>`;
   document.body.appendChild(bar);
   demoAsk.t = setTimeout(demoAsk, 25000);   // after a little while: start a town?
   setTimeout(() => { if (!demoTaps) toast('👆 Tap the map to walk your person around!', 'good'); }, 4000);
