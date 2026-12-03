@@ -55,6 +55,10 @@
 }
 
 .stpick{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}.stpick[hidden]{display:none}.stpick label{display:flex;gap:6px;align-items:center;font-weight:700;color:#5a6b7c}.stpick input{font:inherit;padding:7px;border:2px solid #dbe4ec;border-radius:10px}
+.stwhat{margin:-4px 0 8px;font-size:12px;font-weight:700;color:var(--ink-3,#6b7b8c)}
+.stsec.stprofit{border:2px solid #1f9a5a33;background:#f1fbf5}.stsec.stprofit.down{border-color:#c63f3233;background:#fff5f4}
+.stpbig{display:flex;justify-content:space-between;align-items:center;margin:8px 0 6px;padding:10px 12px;border-radius:12px;background:#1f9a5a;color:#fff;font-weight:800;font-size:15px}
+.stprofit.down .stpbig{background:#c63f32}.stpbig b{font-size:22px}
 .sthero{background:#17283a;color:#fff;border-radius:18px;padding:14px 16px;margin:12px 0;text-align:center}
 .stper{font-weight:700;color:#9fb3c8;font-size:14px}.stbig small{display:block;color:#9fb3c8;font-weight:800;font-size:12px;text-transform:uppercase;margin-top:6px}.stbig b{font-size:36px;line-height:1.1}
 .stchg{font-weight:700;font-size:16px;margin-top:4px}.stchg b{color:#7ee0a8}
@@ -4104,6 +4108,29 @@ function cropTap(k){   // returns true when it handled the tap
   const c = CROPS[cropKind(v)], [x, y] = unK(k);
   if (cropGrow(k) < 1) { toast(`🌱 Your ${c.name.toLowerCase()} ${c.name.endsWith('s') || c.name === 'Corn' || c.name === 'Wheat' ? 'are' : 'is'} growing. Ready to harvest in ${cropLeft(k)}.`.replace('Corn are', 'Corn is').replace('Wheat are', 'Wheat is').replace('corn are', 'corn is').replace('wheat are', 'wheat is'), 'good'); return true; }
   if (hsVisit) { toast('That\'s their crop to harvest!', 'warn'); return true; }
+  if (tilling && tilling.k === k) return true;   // already working on it
+  evMeInit();
+  const tx = x + .5, ty = y + 1.12, start = () => {   // your person walks over and works the crop with a hoe, then gets paid
+    if (!isCrop(S.map.play && S.map.play[k]) || cropGrow(k) < 1) return;
+    tilling = {k, t0: performance.now()}; evMe.tx = evMe.x; evMe.ty = evMe.y;
+    setTimeout(() => { if (tilling && tilling.k === k) { tilling = null; cropHarvest(k); } }, 2600);
+  };
+  if (Math.hypot(evMe.x - tx, evMe.y - ty) < .35) start(); else { evMe.tx = tx; evMe.ty = ty; evMe.arrive = start; toast(`🚶 Walking to the ${c.name.toLowerCase()} to harvest…`, 'good'); }
+  return true;
+}
+let tilling = null;   // {k, t0} while your person is working a crop
+window.__evTill = () => tilling;
+function drawHoe(me, now){
+  const g = P(me.x, me.y, 14), a = -.6 + Math.abs(Math.sin(now / 160)) * 1.5;
+  ctx.save(); ctx.translate(g[0] + 5, g[1]); ctx.rotate(a);
+  ctx.strokeStyle = C('#8a5a33'); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 13); ctx.stroke();
+  ctx.fillStyle = C('#8d98a4'); ctx.fillRect(-3.8, 12, 4.4, 2.2);
+  ctx.restore();
+  if (Math.sin(now / 160) > .9 && Math.random() < .5) { const [x, y] = unK(tilling.k); funFx.push({k: 'leaf', x: x + .3 + Math.random() * .4, y: y + .6 + Math.random() * .3, z: 2, col: '#8a5a33', t0: now, life: 700}); }
+}
+function cropHarvest(k){
+  const v = S.map.play && S.map.play[k]; if (!isCrop(v)) return;
+  const c = CROPS[cropKind(v)], [x, y] = unK(k);
   const got = earnJob(c.pay, 'Farm Harvest');
   (S.map.cropT || (S.map.cropT = {}))[k] = Date.now();   // harvested: new seeds go right in for tomorrow
   for (let i = 0; i < 6; i++) funFx.push({k: 'leaf', x: x + .2 + Math.random() * .6, y: y + .2 + Math.random() * .6, z: 8 + Math.random() * 8, col: '#e2a23a', e: i < 3 ? c.icon : '', t0: performance.now() + i * 60, life: 1600});
@@ -4111,7 +4138,6 @@ function cropTap(k){   // returns true when it handled the tap
   playSound(got > 0 ? 'cash' : 'tap');
   if (!(got > 0)) toast(`${c.icon} You harvested your ${c.name.toLowerCase()}! You've earned all the job money you can today, so this harvest is just for fun.`, 'warn');
   save(); ui();
-  return true;
 }
 function drawCrop(x, y, now, kind, k){
   const g = cropGrow(k), ready = g >= 1;
@@ -7196,7 +7222,7 @@ function applyTool(x, y, first){
     case 'crop':
       if (!land || road || lake || fence || o) { if (first) toast('Crops get planted on empty grass.', 'warn'); return false; }
       delete M.trees[k]; M.play[k] = CROP_BASE + farmPick.crop; (M.cropT || (M.cropT = {}))[k] = Date.now(); buildOcc();
-      if (first) { playSound('tap'); toast(`🌱 Planted! Your ${CROPS[farmPick.crop].name.toLowerCase()} will be ready to harvest tomorrow. Tap it then to earn ${fmt(CROPS[farmPick.crop].pay, true)} a square.`, 'good'); }
+      if (first) { playSound('tap'); toast(`🌱 Planted! Your ${CROPS[farmPick.crop].name.toLowerCase()} will be ready in 1 day. Come back tomorrow and tap it: you'll walk over, harvest it with your hoe and earn ${fmt(CROPS[farmPick.crop].pay, true)} a square.`, 'good'); }
       return true;
     case 'farmobj':
       if (!land || road || lake || fence || o) { if (first) toast('Farm stuff goes on empty grass.', 'warn'); return false; }
@@ -7388,7 +7414,7 @@ const HINTS = {
   play: 'Pick a playground, then tap an empty grass square. It\'s free!',
   fun: 'Pick something above, then tap empty grass to put it there. It\'s free!',
   animals: () => `Pick an animal, then tap grass to let it out. Put it inside a closed fence and it stays there! (${farm(S.map).animals.length} ${farm(S.map).animals.length === 1 ? 'animal' : 'animals'} in town)`,
-  crop: () => `Tap or drag on grass to plant ${CROPS[farmPick.crop].name.toLowerCase()}. They're ready tomorrow: tap them to harvest and earn money!`,
+  crop: () => `Tap or drag on grass to plant ${CROPS[farmPick.crop].name.toLowerCase()}. They grow for 1 day. Then tap them and your person walks over to harvest them and earn money!`,
   farmobj: () => `Pick a ${farmCat === 'silo' ? 'silo' : farmCat === 'barn' ? 'barn' : 'tractor'}, then tap empty grass to put it there. It's free!`,
   fence: 'Pick a fence, then tap or drag on grass. Close it all the way around to make a pen. Tap the same kind again to remove it.',
   land: () => `Tap or drag on the water next to your island to add land. It's free! ${LAND_DAY - landToday(S)} of ${LAND_DAY} squares left today.`,
@@ -12957,6 +12983,7 @@ function drawMe(me, now){
   if (owns('boat') && !landAt(me.x, me.y)) drawBoat(me, now, w); else drawRide(me, now, w);
   drawCompanions(me, now);
   if (thb && thb.pending && thb.hammer > 0) drawHammer(me, now);
+  if (tilling && me === evMe) drawHoe(me, now);
   if (!S.meHint) { const g = P(me.x, me.y, 22); ctx.font = 'bold 9px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText('That\'s you! Tap to walk', g[0], g[1]); ctx.fillStyle = '#1f3550'; ctx.fillText('That\'s you! Tap to walk', g[0], g[1]); }
 }
 function drawRobot(r, now){
@@ -13460,7 +13487,7 @@ function renderStatement(){
   // 3. going out
   const outItems = [['🛒', 'Things you bought', sum('spent', 'bought')], ['🔧', 'Home costs (utilities, repairs)', sum('homecost')], ['🏪', 'Homes & businesses you bought', sum('home', 'biz', 'land')]].filter(x => x[2]);
   const outTot = r2(outItems.reduce((a, x) => a + Math.abs(x[2]), 0));
-  const change = ws == null ? null : r2(we - ws);
+  const change = ws == null ? null : r2(we - ws), profit = r2(inTot - outTot);
   const sign = k => ({job: 1, interest: 1, rent: 1, grow: 0, spent: -1, bought: -1, homecost: -1, home: -1, biz: -1, land: -1}[k]);
   const byDay = {}; for (const e of rows.slice().reverse()) (byDay[e.d] = byDay[e.d] || []).push(e);
   $('stmtBody').innerHTML = `
@@ -13469,9 +13496,13 @@ function renderStatement(){
     <div class="sthero"><div class="stper">${period}</div>
       <div class="stbig"><small>Net Worth</small><b>${fmt(we, true)}</b></div>
       <div class="stchg">${change == null ? 'This is your first day. Come back tomorrow to see how much you grew!' : change === 0 ? 'Same as the start.' : `${change > 0 ? '📈 Up' : '📉 Down'} <b>${money(change)}</b> from ${fmt(ws, true)}`}</div></div>
-    <section class="stsec"><h4>💵 Money coming in</h4>${inItems.length ? inItems.map(x => line(x[0], x[1], (x[2] > 0 ? '+' : '−') + money(x[2]), x[2] > 0 ? 'p' : 'n')).join('') + line('', '<b>Total</b>', (inTot >= 0 ? '+' : '−') + money(inTot), 'p tot') : '<p class="stnone">Nothing yet. Play a Town Job to earn money!</p>'}</section>
+    <section class="stsec"><h4>💵 Income</h4><p class="stwhat">Money that came in</p>${inItems.length ? inItems.map(x => line(x[0], x[1], (x[2] > 0 ? '+' : '−') + money(x[2]), x[2] > 0 ? 'p' : 'n')).join('') + line('', '<b>Total Income</b>', (inTot >= 0 ? '+' : '−') + money(inTot), (inTot >= 0 ? 'p' : 'n') + ' tot') : '<p class="stnone">Nothing yet. Play a Town Job to earn money!</p>'}</section>
+    <section class="stsec"><h4>🛒 Expenses</h4><p class="stwhat">Money that went out</p>${outItems.length ? outItems.map(x => line(x[0], x[1], '−' + money(x[2]), 'n')).join('') + line('', '<b>Total Expenses</b>', '−' + money(outTot), 'n tot') : '<p class="stnone">No expenses. Nice saving!</p>'}</section>
+    <section class="stsec stprofit ${profit >= 0 ? 'up' : 'down'}"><h4>💰 Total Profit</h4><p class="stwhat">Income minus Expenses</p>
+      ${line('💵', 'Total Income', (inTot >= 0 ? '+' : '−') + money(inTot), inTot >= 0 ? 'p' : 'n')}${line('🛒', 'Total Expenses', '−' + money(outTot), 'n')}
+      <div class="stpbig"><span>${profit >= 0 ? 'Total Profit' : 'Total Loss'}</span><b>${profit >= 0 ? '' : '−'}${money(profit)}</b></div>
+      <p class="stwhat">${profit > 0 ? '🎉 You made more than you spent!' : profit < 0 ? 'You spent more than you made in these dates. That\'s OK when you bought homes or businesses that earn money later!' : 'You made exactly what you spent.'}</p></section>
     <section class="stsec"><h4>🧭 Where your job money went</h4>${split.length ? `<div class="stbar">${split.map(x => `<span style="width:${x[2] / splitTot * 100}%;background:${x[3]}"></span>`).join('')}</div>` + split.map(x => line(x[0], x[1], `${money(x[2])} <i>${Math.round(x[2] / splitTot * 100)}%</i>`)).join('') : '<p class="stnone">You haven\'t paid out any job money in these dates.</p>'}</section>
-    <section class="stsec"><h4>🛒 Money going out</h4>${outItems.length ? outItems.map(x => line(x[0], x[1], '−' + money(x[2]), 'n')).join('') + line('', '<b>Total</b>', '−' + money(outTot), 'n tot') : '<p class="stnone">Nothing spent. Nice saving!</p>'}</section>
     ${rows.length ? `<details class="stdet"><summary>See every transaction (${rows.length})</summary>${Object.keys(byDay).sort().reverse().map(d => `<div class="stday">${fd(d)}</div>` + byDay[d].map(e => {
       const sg = sign(e.k), v = e.a == null ? '' : sg === 1 ? '+' + money(e.a) : sg === -1 ? '−' + money(e.a) : sg === 0 ? (e.a >= 0 ? '+' : '−') + money(e.a) : money(e.a);
       const cls = e.a == null ? '' : sg === 1 || (sg === 0 && e.a >= 0) ? 'p' : sg === -1 || (sg === 0 && e.a < 0) ? 'n' : '';
