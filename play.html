@@ -654,7 +654,8 @@ body.evvisit .hstab{display:none}
 body.evvisit #hud .hudgrp,body.evvisit #hcHol,body.evvisit #hudUndo{visibility:hidden}
 body.evvisit .livebar{top:calc(var(--hudh,84px) + 6px)}
 .hspop{max-width:420px;text-align:center;padding:22px 22px 18px}.hspop h2{margin:4px 0 8px;font-family:var(--display);font-size:24px}.hspop p{margin:0 0 14px;color:#4a5a6a;font-weight:600}
-.hsbig{font-size:54px;line-height:1}.ptpick{display:grid;gap:10px;margin:4px 0 14px}.ptpick button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;border:2px solid #d4e2ec;background:#fff;border-radius:16px;padding:12px 14px;font-family:inherit;cursor:pointer}.ptpick button:hover{border-color:var(--kid);background:#fff8f2}.ptpick span{grid-row:1/3;font-size:34px}.ptpick b{font-size:17px}.ptpick small{color:var(--ink-2,#53677b);font-weight:700}
+.hsbig{font-size:54px;line-height:1}.livebar .hsfirst{background:#e5487f!important;color:#fff!important;font-weight:800}.livebar .hsfirst.go{background:#1f9a5a!important}
+.ptpick{display:grid;gap:10px;margin:4px 0 14px}.ptpick button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;border:2px solid #d4e2ec;background:#fff;border-radius:16px;padding:12px 14px;font-family:inherit;cursor:pointer}.ptpick button:hover{border-color:var(--kid);background:#fff8f2}.ptpick span{grid-row:1/3;font-size:34px}.ptpick b{font-size:17px}.ptpick small{color:var(--ink-2,#53677b);font-weight:700}
 .hsbtns{display:flex;gap:10px;justify-content:center}.hsbtns button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
 .hsbtns .hslater{background:#eef3f8;color:#1f3550}.hsbtns .hsgo{background:#7b4bb8;color:#fff}
 .hsmsgs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.hsmsgs button{border:2px solid #e2d6f3;background:#f6f0ff;border-radius:14px;padding:12px 8px;font:inherit;font-weight:800;font-size:15px;color:#4a2a7a;cursor:pointer}
@@ -12192,8 +12193,9 @@ function liveSend(force){
   const me = typeof evMe !== 'undefined' && evMe ? evMe : {x: 0, y: 0};
   const L = hsVisit ? hsVisit.fullLook : myLook();
   const ride = hsVisit ? hsVisit.ride : curRide();
-  const d = {uid: u.uid, name: liveMyName(), role, look: L, ride, x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100, moving: !!me.moving,
-    msg: liveMine.msg || '', msgAt: liveMine.msgAt || 0, act: liveMine.act || '', actAt: liveMine.actAt || 0, hide: !!liveMine.hide, hideAt: liveMine.hideAt || 0,
+  const sneak = !!liveMine.sneak;   // finding a hiding spot: send no position at all, so nobody can watch where you go
+  const d = {uid: u.uid, name: liveMyName(), role, look: L, ride, x: sneak ? 0 : Math.round(me.x * 100) / 100, y: sneak ? 0 : Math.round(me.y * 100) / 100, moving: sneak ? false : !!me.moving,
+    msg: liveMine.msg || '', msgAt: liveMine.msgAt || 0, act: sneak ? '__sneak' : (liveMine.act || ''), actAt: sneak ? 0 : (liveMine.actAt || 0), hide: !!liveMine.hide, hideAt: liveMine.hideAt || 0,
     game: liveMine.game || '', gameAt: liveMine.gameAt || 0, score: liveMine.score || 0, done: !!liveMine.done, pin: liveMine.pin || null, found: liveMine.found || null};
   const str = JSON.stringify({...d, at: 0});
   const now = Date.now();
@@ -12207,7 +12209,7 @@ setInterval(() => { try { liveSend(false); } catch (e) {} }, 400);
 async function livePick(){
   const u = meUser(); if (!u) return;
   const own = Object.keys(store.list).filter(k => k !== store.cur).map(k => ({fam: u.uid, uid: store.list[k].uid, name: store.list[k].name || 'Town', own: k}));
-  const draw = (fr, loading) => hsPop(`<div class="hsbig">👫</div><h2>Play with a friend</h2><p>Pick a town to walk around in together.</p>
+  const draw = (fr, loading) => hsPop(`<div class="hsbig">👫</div><h2>Play Together</h2><p>Pick a town to go to. When you're there, tap <b>🙈 Hide &amp; Seek</b> at the top to hide for your friend.</p>
     <div class="challist livelist">${[...own, ...fr].map((t, i) => `<div class="lrow"><span>${t.own ? '🏡' : '🫂'} ${esc(t.name)}${t.who ? `<small>${esc(t.who)}</small>` : ''}</span><button type="button" data-lv="${i}" data-m="play">🧒 Play</button></div>`).join('')}
     ${loading ? '<p class="evnote">Loading friends’ towns…</p>' : !own.length && !fr.length ? '<p class="evnote">No other towns yet. A parent can add a town or invite a friend in Parents.</p>' : ''}</div>
     <div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
@@ -12319,7 +12321,8 @@ function liveOthers(objs, now){
     const dx = d.x - p.rx, dy = d.y - p.ry, dist = Math.hypot(dx, dy);
     if (dist > 6) { p.rx = d.x; p.ry = d.y; } else if (dist > .01) { const st = Math.min(dist, Math.max(2.2, dist * 4) / 60); p.rx += dx / dist * st; p.ry += dy / dist * st; p.k += st; }
     const moving = dist > .02;
-    if (d.hide) { objs.push([p.rx + p.ry + .02, () => drawTiny({x: p.rx, y: p.ry, look: d.look}, now, 'seek')]); continue; }
+    if (d.act === '__sneak') continue;   // they're finding a hiding spot: no peeking!
+    if (d.hide) { p.rx = d.x; p.ry = d.y; objs.push([p.rx + p.ry + .02, () => drawTiny({x: p.rx, y: p.ry, look: d.look}, now, 'seek')]); continue; }
     objs.push([p.rx + p.ry + .02, () => {
       const lo = lookOverride, ro = rideOverride; lookOverride = d.look || null; rideOverride = d.ride || 'walk';
       try { drawRide({x: p.rx, y: p.ry, k: p.k, moving}, now, {pts: [[p.rx - p.k, p.ry], [p.rx + 1000, p.ry]], d: p.k, phase: moving ? 'walk' : 'wait'}); } catch (e) {}
@@ -12337,11 +12340,11 @@ function renderLiveBar(){
   const bar = $('liveBar'); if (!bar) return;
   const others = liveOthersList(), v = hsVisit && hsVisit.live ? hsVisit : null;
   if (!v && !others.length) { bar.hidden = true; return; }
-  const names = others.map(p => `${p.d.role === 'watch' ? '👀' : '🧒'} ${esc(p.d.name)}`).join(', ');
+  const names = others.map(p => p.d.act === '__sneak' ? `🤫 ${esc(p.d.name)} (hiding… no peeking!)` : `🧒 ${esc(p.d.name)}`).join(', ');
   const watching = others.filter(p => p.d.role === 'watch');
   let h = v ? `<span>${v.live === 'watch' ? '👀 Watching' : '👫 In'} <b>${esc(v.info.townName)}</b>${others.length ? ` · with ${names}` : ' · nobody is playing there right now'}</span>`
             : `<span>👫 ${names} ${others.length === 1 ? 'is' : 'are'} here!${watching.length ? ` <i>${watching.map(p => esc(p.d.name)).join(', ')} ${watching.length === 1 ? 'is' : 'are'} watching</i>` : ''}</span>`;
-  if (!v || v.live === 'play') h += `<button type="button" data-lb="wave">👋 Wave</button><button type="button" data-lb="msg">💬 Say</button><button type="button" data-lb="race">🏁 Yo-yo race</button><button type="button" data-lb="hide">${liveMine.hide ? '🙈 Hiding…' : '🙈 Hide'}</button>`;
+  if (!v || v.live === 'play') h = `<button type="button" data-lb="hide" class="hsfirst${liveMine.sneak ? ' go' : ''}">${liveMine.sneak ? '✅ Find me!' : liveMine.hide ? '🙈 Hiding… (stop)' : '🙈 Hide &amp; Seek'}</button>` + (liveMine.sneak ? '<button type="button" data-lb="hidecancel">✖ Cancel</button>' : '') + h + `<button type="button" data-lb="wave">👋 Wave</button><button type="button" data-lb="msg">💬 Say</button><button type="button" data-lb="race">🏁 Yo-yo race</button>`;
   if (v && v.live === 'play') h += `<button type="button" data-lb="pin" class="${livePinMode ? 'on' : ''}">📍 Idea</button>`;
   if (v) h += `<button type="button" data-lb="home" class="home">🏠 Go home</button>`;
   bar.innerHTML = h; bar.hidden = false;
@@ -12354,11 +12357,24 @@ function liveBtn(k){
   if (k === 'msg') { hsPop(`<div class="hsbig">💬</div><h2>Say something</h2><div class="hsmsgs">${LIVE_MSGS.map((m, i) => `<button type="button" data-lm="${i}">${m}</button>`).join('')}</div><div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
       () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelectorAll('[data-lm]').forEach(b => b.onclick = () => { liveMine.msg = LIVE_MSGS[+b.dataset.lm]; liveMine.msgAt = Date.now(); liveSend(true); hsPopClose(); }); }); return; }
   if (k === 'pin') { livePinMode = !livePinMode; renderLiveBar(); if (livePinMode) toast('📍 Tap a spot where they should build something.', 'good'); return; }
+  if (k === 'hidecancel') { liveMine.sneak = false; liveSend(true); renderLiveBar(); toast('OK, no hiding this time.', 'good'); return; }
   if (k === 'hide') {
     if (liveMine.hide) { liveMine.hide = false; liveSend(true); renderLiveBar(); return; }
-    if (hsVisit && hsVisit.live === 'watch') return;
-    liveMine.hide = true; liveMine.hideAt = Date.now(); liveSend(true); renderLiveBar();
-    toast('🙈 You\'re hiding! Walk behind a house or a tree. They have to find you!', 'good'); return;
+    if (!liveMine.sneak) {   // step 1: sneak off. Your friend can't see you any more
+      liveMine.sneak = true; liveSend(true); renderLiveBar();
+      toast('🤫 Your friend can\'t see you now! Walk to a good hiding spot, then tap ✅ Find me!', 'good'); return;
+    }
+    // step 2: Find me! If they're here, they get told right now. If not, they're told the next time they play
+    liveMine.sneak = false; evMeInit();
+    const here = liveOthersList().length > 0;
+    if (here) { liveMine.hide = true; liveMine.hideAt = Date.now(); liveSend(true); renderLiveBar(); toast('🙈 Hidden! We told them to come find you. Stay still!', 'good'); return; }
+    if (hsVisit && hsVisit.info && hsVisit.info.familyUid) {
+      liveSend(true);
+      hsVisit.look = hsVisit.look || hsVisit.fullLook;
+      saveHide({x: Math.round(evMe.x * 100) / 100, y: Math.round(evMe.y * 100) / 100, bld: 'drag'});
+      return;
+    }
+    toast('Nobody is here to find you. Go to a friend\'s town with Play Together to hide!', 'warn'); renderLiveBar(); return;
   }
   if (k === 'race') { const at = Date.now(); liveMine.game = 'yoyo'; liveMine.gameAt = at; liveMine.score = 0; liveMine.done = false; liveSend(true); toast('🏁 Race sent! Start tricking!', 'good'); liveRaceStart(at, null); }
 }
@@ -13739,10 +13755,7 @@ $('prX').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropag
 $('gmCanvas').addEventListener('pointerdown', e => { e.preventDefault(); if (gm && gm.tap) gm.tap(e); });
 $('gmQuit').onclick = () => { if (gm) gm.over = true; else $('gmGame').hidden = true; };
 document.addEventListener('keydown', prKey);
-$('hsBtn').onclick = () => hsPop(`<div class="hsbig">👫</div><h2>Play Together</h2><p>What do you want to play?</p>
-  <div class="ptpick"><button type="button" id="ptHs"><span>🙈</span><b>Hide &amp; Seek</b><small>Hide in another town, or find who's hiding</small></button><button type="button" id="ptLive"><span>🧒</span><b>Play with a friend</b><small>Walk around a town together, live</small></button></div>
-  <div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
-  () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('ptHs').onclick = () => { hsPopClose(); openHS(); }; $('ptLive').onclick = () => { hsPopClose(); setTimeout(livePick, 50); }; });
+$('hsBtn').onclick = () => livePick();   // Play Together: pick a friend's town (Hide & Seek is inside, at the top)
 $('evJobClose').onclick = closeJobs;
 $('evInClose').onclick = closeInside;
 $('evHsClose').onclick = closeHS;
