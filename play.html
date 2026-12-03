@@ -13506,7 +13506,8 @@ function evBusy(){
 async function evReloadNow(){
   if (evUpd.busy) return; evUpd.busy = true;
   try { save(); if (typeof flushPushes === 'function') flushPushes(); } catch (e) {}
-  try { if (evUpd.sig != null) sessionStorage.setItem('evUpdTried', String(evUpd.sig)); sessionStorage.setItem('evJustUpdated', '1'); } catch (e) {}
+  try { if (evUpd.sig != null) sessionStorage.setItem('evUpdTried', String(evUpd.sig)); sessionStorage.setItem('evJustUpdated', '1');
+    sessionStorage.setItem('evUpdView', JSON.stringify({z: cam.zoom, px: cam.px, py: cam.py, town: store && store.cur, me: evMe ? [evMe.x, evMe.y] : null})); } catch (e) {}   // come back to the same view
   const t0 = Date.now();
   while (Date.now() - t0 < 6000 && typeof syncState !== 'undefined' && syncState === 'saving') await new Promise(r => setTimeout(r, 250));
   location.reload();
@@ -13532,7 +13533,7 @@ async function evCheckUpdate(force){
   } catch (e) {}
 }
 const evIsApp = () => document.documentElement.classList.contains('evapp');
-try { if (sessionStorage.getItem('evJustUpdated')) { sessionStorage.removeItem('evJustUpdated'); let n = 0; const tk = setInterval(() => { n++; if ((typeof S !== 'undefined' && S && S.map) || n > 60) { clearInterval(tk); if (n <= 60) setTimeout(() => toast('✨ EarnVille just updated to the newest version!', 'good'), 1200); } }, 1000); } } catch (e) {}
+try { if (sessionStorage.getItem('evJustUpdated')) { sessionStorage.removeItem('evJustUpdated'); let n = 0; const tk = setInterval(() => { n++; if ((typeof S !== 'undefined' && S && S.map) || n > 60) { clearInterval(tk); if (n <= 60) { try { const v = JSON.parse(sessionStorage.getItem('evUpdView') || 'null'); sessionStorage.removeItem('evUpdView'); if (v && v.town === store.cur) { cam.zoom = v.z; cam.px = v.px; cam.py = v.py; if (v.me && typeof evMeInit === 'function') { evMeInit(); evMe.x = evMe.tx = v.me[0]; evMe.y = evMe.ty = v.me[1]; evMe.path = null; } } } catch (e) {} setTimeout(() => toast('✨ EarnVille just updated to the newest version!', 'good'), 1200); } } }, 1000); } } catch (e) {}
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') evCheckUpdate(true); });
 addEventListener('pageshow', e => { if (e.persisted) evCheckUpdate(true); });
 addEventListener('focus', () => evCheckUpdate(false));
