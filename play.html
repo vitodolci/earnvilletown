@@ -32,6 +32,10 @@
   body.nosb .playbar{left:12px;right:auto;top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;justify-content:center;gap:10px;border-radius:28px;padding:10px;width:108px;max-width:none;max-height:calc(100% - 100px)}
   body.nosb .playbar button,body.nosb .playbar .buildfab{width:88px;min-height:0;padding:12px 4px;border-radius:20px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13.5px;white-space:normal;line-height:1.15;text-align:center}
   body.nosb .playbar button .ic{font-size:30px;line-height:1;margin:0}
+  body.nosb .playbar > *{flex-shrink:0}
+  body.nosb.evembed .playbar,body.nosb.pbtight .playbar{width:78px;gap:6px;padding:7px;border-radius:22px}
+  body.nosb.evembed .playbar button,body.nosb.evembed .playbar .buildfab,body.nosb.pbtight .playbar button,body.nosb.pbtight .playbar .buildfab{width:64px;padding:7px 2px;font-size:10.5px;border-radius:15px;gap:2px}
+  body.nosb.evembed .playbar button .ic,body.nosb.pbtight .playbar button .ic{font-size:21px}
   body.nosb .playbar .paybtn.due{font-size:13.5px}
   body.nosb .playbar .paybtn b{display:block;font-size:15px}
   body.nosb .playbar .evbadge{top:4px;right:4px}
@@ -13521,7 +13525,21 @@ function evTopColor(){
     document.documentElement.style.setProperty('--evtop', c); const m = $('evTheme'); if (m) m.content = c; } catch (e) {}
 }
 setInterval(evTopColor, 4000); setTimeout(evTopColor, 1500);
-function fitHud(){ const h = document.querySelector('.hud'); if (h) document.documentElement.style.setProperty('--hudh', (h.offsetTop + h.offsetHeight) + 'px'); }
+function fitHud(){
+  const h = document.querySelector('.hud'); if (!h) return;
+  const hb = h.offsetTop + h.offsetHeight; document.documentElement.style.setProperty('--hudh', hb + 'px');
+  // the buttons on the left stay centered, but never slide up under the top bar (short screens and the website's window)
+  const pb = $('playBar'); if (!pb || !document.body.classList.contains('nosb')) { if (pb) { pb.style.top = ''; pb.style.transform = ''; pb.style.maxHeight = ''; } return; }
+  const host = pb.offsetParent || document.body, H = host.clientHeight, top0 = hb + 10, room = H - top0 - 12;
+  pb.style.maxHeight = ''; pb.style.overflowY = ''; pb.style.justifyContent = '';
+  document.body.classList.remove('pbtight');
+  if (pb.scrollHeight > room) document.body.classList.add('pbtight');   // short screen: smaller buttons
+  const tall = pb.scrollHeight > room;
+  pb.style.maxHeight = Math.max(120, room) + 'px';
+  if (tall) { pb.style.overflowY = 'auto'; pb.style.justifyContent = 'flex-start'; }   // still too tall: scroll, starting at the top
+  const ph = pb.offsetHeight, top = Math.max(top0, (H - ph) / 2);
+  pb.style.top = top + 'px'; pb.style.transform = 'none';
+}
 window.addEventListener('resize', fitHud); setTimeout(fitHud, 0); setInterval(fitHud, 2000);
 /* Shop: walk your person to the Shopping Center, then go inside. Play: open your house to your stuff. */
 /* Walk in through the front door: the door swings open, you step in and you're inside. Coming out, you step back out. */
