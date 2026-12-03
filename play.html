@@ -654,7 +654,8 @@ body.evvisit .hstab{display:none}
 body.evvisit #hud .hudgrp,body.evvisit #hcHol,body.evvisit #hudUndo{visibility:hidden}
 body.evvisit .livebar{top:calc(var(--hudh,84px) + 6px)}
 .hspop{max-width:420px;text-align:center;padding:22px 22px 18px}.hspop h2{margin:4px 0 8px;font-family:var(--display);font-size:24px}.hspop p{margin:0 0 14px;color:#4a5a6a;font-weight:600}
-.hsbig{font-size:54px;line-height:1}.livebar .hsfirst{background:#e5487f!important;color:#fff!important;font-weight:800}.livebar .hsfirst.go{background:#1f9a5a!important}
+.hsbig{font-size:54px;line-height:1}.livebar .livepct{font-weight:800;font-size:13px;color:#1f9a5a;background:#e8f7ee;border-radius:10px;padding:6px 10px}.livebar .livepct.low{color:#c63f32;background:#fde8e6}
+.livebar .hsfirst{background:#e5487f!important;color:#fff!important;font-weight:800}.livebar .hsfirst.go{background:#1f9a5a!important}
 body.evdemo .playbar,body.evdemo #hudMenu,body.evdemo #hudHow,body.evdemo #hudUndo,body.evdemo #stmtBtn,body.evdemo #evHint,body.evdemo .bldpop,body.evdemo #hsTab,body.evdemo #liveBar,body.evdemo #setupBar{display:none!important}body.evdemo .hudgrp{pointer-events:none}
 .demobar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;background:#17283a;color:#fff;border-radius:18px;padding:10px 12px 10px 18px;font:700 15px Nunito,system-ui,sans-serif;box-shadow:0 8px 24px #0004;max-width:calc(100% - 24px)}
 body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.evembed .demobar a{padding:8px 12px}
@@ -11918,6 +11919,17 @@ function startVisit(town, info){
 }
 let hsShowTimer = null;
 /* How much of the hider can be seen: draw the town with the hider, without, and with the hider on top, then compare pixels */
+function liveShowing(){   // the 25% rule in Play Together: how much of you shows where you're standing
+  const v = hsVisit; if (!v || !v.live || !evMe) return null;
+  const keep = v.pos; v.pos = {x: evMe.x, y: evMe.y, look: v.look || v.fullLook}; v.measure = true;
+  let f = null; try { f = hiderShowing(); } finally { v.pos = keep; v.measure = false; }
+  return f;
+}
+setInterval(() => { try {
+  const el = $('livePct'); if (!el || !liveMine.sneak || !evMe || evMe.moving) return;
+  const f = liveShowing(); if (f === null) return;
+  el.textContent = `👀 ${Math.round(f * 100)}% showing`; el.className = 'livepct' + (f < .25 ? ' low' : '');
+} catch (e) {} }, 700);
 function hiderShowing(){
   if (!hsVisit || !hsVisit.pos) return null;
   try {
@@ -12379,8 +12391,9 @@ function liveObjs(objs, dt, now){
     evStep(dt);
     const me = evMe;
     if (evAct && evAct.t0) { const r = actPose(now); if (r) { if (!r.hide) objs.push([r.d, () => drawKidPose(r, now)]); } }
-    else if (!liveMine.hide) objs.push([me.x + me.y + .02, () => drawMe(me, now)]);
-    else objs.push([me.x + me.y + .02, () => drawTiny({x: me.x, y: me.y, look: v.look}, now, 'hide')]);
+    else if (v.measure && hsMode !== 'normal') { if (hsMode === 'occl') objs.push([me.x + me.y + .02, () => drawTiny({x: me.x, y: me.y, look: v.look || v.fullLook}, now, 'hide')]); }   // checking how much of you shows
+    else if (!liveMine.hide && !(liveMine.sneak && !me.moving)) objs.push([me.x + me.y + .02, () => drawMe(me, now)]);
+    else objs.push([me.x + me.y + .02, () => drawTiny({x: me.x, y: me.y, look: v.look || v.fullLook}, now, 'hide')]);   // stopped while sneaking: see what your friend will see
   }
   liveOthers(objs, now);
 }
@@ -12414,7 +12427,7 @@ function renderLiveBar(){
   const watching = others.filter(p => p.d.role === 'watch');
   let h = v ? `<span>${v.live === 'watch' ? '👀 Watching' : '👫 In'} <b>${esc(v.info.townName)}</b>${others.length ? ` · with ${names}` : ' · nobody is playing there right now'}</span>`
             : `<span>👫 ${names} ${others.length === 1 ? 'is' : 'are'} here!${watching.length ? ` <i>${watching.map(p => esc(p.d.name)).join(', ')} ${watching.length === 1 ? 'is' : 'are'} watching</i>` : ''}</span>`;
-  if (!v || v.live === 'play') h = `<button type="button" data-lb="hide" class="hsfirst${liveMine.sneak ? ' go' : ''}">${liveMine.sneak ? '✅ Find me!' : liveMine.hide ? '🙈 Hiding… (stop)' : '🙈 Hide &amp; Seek'}</button>` + (liveMine.sneak ? '<button type="button" data-lb="hidecancel">✖ Cancel</button>' : '') + h + `<button type="button" data-lb="wave">👋 Wave</button><button type="button" data-lb="msg">💬 Say</button><button type="button" data-lb="race">🏁 Yo-yo race</button>`;
+  if (!v || v.live === 'play') h = `<button type="button" data-lb="hide" class="hsfirst${liveMine.sneak ? ' go' : ''}">${liveMine.sneak ? '✅ Find me!' : liveMine.hide ? '🙈 Hiding… (stop)' : '🙈 Hide &amp; Seek'}</button>` + (liveMine.sneak ? '<button type="button" data-lb="hidecancel">✖ Cancel</button><span id="livePct" class="livepct">25% of you must show</span>' : '') + h + `<button type="button" data-lb="wave">👋 Wave</button><button type="button" data-lb="msg">💬 Say</button><button type="button" data-lb="race">🏁 Yo-yo race</button>`;
   if (v && v.live === 'play') h += `<button type="button" data-lb="pin" class="${livePinMode ? 'on' : ''}">📍 Idea</button>`;
   if (v) h += `<button type="button" data-lb="home" class="home">🏠 Go home</button>`;
   bar.innerHTML = h; bar.hidden = false;
@@ -12432,10 +12445,12 @@ function liveBtn(k){
     if (liveMine.hide) { liveUnhide(); return; }
     if (!liveMine.sneak) {   // step 1: sneak off. Your friend can't see you any more
       liveMine.sneak = true; liveSend(true); renderLiveBar();
-      toast('🤫 Your friend can\'t see you now! Walk to a good hiding spot, then tap ✅ Find me!', 'good'); return;
+      toast('🤫 Your friend can\'t see you now! Walk to a good hiding spot. At least 25% of you has to show. Then tap ✅ Find me!', 'good'); return;
     }
     // step 2: Find me! If they're here, they get told right now. If not, they're told the next time they play
-    liveMine.sneak = false; evMeInit();
+    evMeInit();
+    { const f = liveShowing(); if (f !== null && f < .25) { toast(`Only ${Math.round(f * 100)}% of you is showing. At least 25% has to be seen, so move out a little!`, 'warn'); return; } }
+    liveMine.sneak = false;
     const others = liveOthersList(), here = others.length > 0;
     if (!here && !(hsVisit && hsVisit.info && hsVisit.info.familyUid)) { toast('Nobody is here to find you. Go to a friend\'s town with Play Together to hide!', 'warn'); liveSend(true); renderLiveBar(); return; }
     // you stay right here, hidden, and can watch them look for you
