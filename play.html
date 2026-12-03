@@ -654,7 +654,8 @@ body.evvisit .hstab{display:none}
 body.evvisit #hud .hudgrp,body.evvisit #hcHol,body.evvisit #hudUndo{visibility:hidden}
 body.evvisit .livebar{top:calc(var(--hudh,84px) + 6px)}
 .hspop{max-width:420px;text-align:center;padding:22px 22px 18px}.hspop h2{margin:4px 0 8px;font-family:var(--display);font-size:24px}.hspop p{margin:0 0 14px;color:#4a5a6a;font-weight:600}
-.hsbig{font-size:54px;line-height:1}.hsbtns{display:flex;gap:10px;justify-content:center}.hsbtns button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+.hsbig{font-size:54px;line-height:1}.ptpick{display:grid;gap:10px;margin:4px 0 14px}.ptpick button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;border:2px solid #d4e2ec;background:#fff;border-radius:16px;padding:12px 14px;font-family:inherit;cursor:pointer}.ptpick button:hover{border-color:var(--kid);background:#fff8f2}.ptpick span{grid-row:1/3;font-size:34px}.ptpick b{font-size:17px}.ptpick small{color:var(--ink-2,#53677b);font-weight:700}
+.hsbtns{display:flex;gap:10px;justify-content:center}.hsbtns button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
 .hsbtns .hslater{background:#eef3f8;color:#1f3550}.hsbtns .hsgo{background:#7b4bb8;color:#fff}
 .hsmsgs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.hsmsgs button{border:2px solid #e2d6f3;background:#f6f0ff;border-radius:14px;padding:12px 8px;font:inherit;font-weight:800;font-size:15px;color:#4a2a7a;cursor:pointer}
 .hsgot{background:#f6f0ff;border-radius:12px;padding:10px;margin-bottom:14px;font-size:16px;color:#4a2a7a}
@@ -1578,7 +1579,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
         <button id="zoomFit" type="button" aria-label="Show whole town" style="font-size:14px">⤢</button>
       </div>
-      <div class="playbar" id="playBar"><button id="jobsBtn" type="button"><span class="ic" aria-hidden="true">💼</span><span class="lb">Town Jobs</span></button><button id="payBtn" type="button" class="paybtn"><span class="ic" aria-hidden="true"><svg class="budic" viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="4" width="36" height="30" rx="3" fill="#7fc96b" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(-10 32 20)"/><circle cx="32" cy="19" r="7" fill="#b9e3a8" stroke="#2f7a3a" stroke-width="2" transform="rotate(-10 32 20)"/><text x="32" y="24" text-anchor="middle" font-size="12" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(-10 32 20)">$</text><rect x="20" y="10" width="34" height="26" rx="3" fill="#a5dc8e" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(8 37 23)"/><text x="37" y="28" text-anchor="middle" font-size="13" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(8 37 23)">$</text><path d="M6 28 h52 v30 a3 3 0 0 1 -3 3 h-46 a3 3 0 0 1 -3 -3z" fill="#f6d9a6" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 30 L32 47 L58 30" fill="none" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 58 L25 42 M58 58 L39 42" stroke="#d6a868" stroke-width="2"/></svg></span><span class="lb">Budget</span></button><button id="buildBtn" class="buildfab" type="button"><span class="ic" aria-hidden="true">🛠️</span><span class="lb">Build</span></button><button id="shopBtn" type="button"><span class="ic" aria-hidden="true">🛍️</span><span class="lb">Shop</span></button><button id="playStuffBtn" type="button"><span class="ic" aria-hidden="true">🎉</span><span class="lb">Play</span></button><button id="hsBtn" type="button"><span class="ic" aria-hidden="true">🙈</span><span class="lb">Hide &amp; Seek</span><span class="evbadge" hidden>0</span></button><button id="meBtn" type="button"><span class="ic" aria-hidden="true">🧒</span><span class="lb">Me</span></button><button id="fixBtn" type="button" class="fixbtn" hidden>🔧 Fix it</button></div>
+      <div class="playbar" id="playBar"><button id="jobsBtn" type="button"><span class="ic" aria-hidden="true">💼</span><span class="lb">Town Jobs</span></button><button id="payBtn" type="button" class="paybtn"><span class="ic" aria-hidden="true"><svg class="budic" viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="4" width="36" height="30" rx="3" fill="#7fc96b" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(-10 32 20)"/><circle cx="32" cy="19" r="7" fill="#b9e3a8" stroke="#2f7a3a" stroke-width="2" transform="rotate(-10 32 20)"/><text x="32" y="24" text-anchor="middle" font-size="12" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(-10 32 20)">$</text><rect x="20" y="10" width="34" height="26" rx="3" fill="#a5dc8e" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(8 37 23)"/><text x="37" y="28" text-anchor="middle" font-size="13" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(8 37 23)">$</text><path d="M6 28 h52 v30 a3 3 0 0 1 -3 3 h-46 a3 3 0 0 1 -3 -3z" fill="#f6d9a6" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 30 L32 47 L58 30" fill="none" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 58 L25 42 M58 58 L39 42" stroke="#d6a868" stroke-width="2"/></svg></span><span class="lb">Budget</span></button><button id="buildBtn" class="buildfab" type="button"><span class="ic" aria-hidden="true">🛠️</span><span class="lb">Build</span></button><button id="shopBtn" type="button"><span class="ic" aria-hidden="true">🛍️</span><span class="lb">Shop</span></button><button id="playStuffBtn" type="button"><span class="ic" aria-hidden="true">🎉</span><span class="lb">Play</span></button><button id="hsBtn" type="button"><span class="ic" aria-hidden="true">👫</span><span class="lb">Play Together</span><span class="evbadge" hidden>0</span></button><button id="meBtn" type="button"><span class="ic" aria-hidden="true">🧒</span><span class="lb">Me</span></button><button id="fixBtn" type="button" class="fixbtn" hidden>🔧 Fix it</button></div>
       <button type="button" id="stmtBtn" class="stmtbtn">📄 Statement</button>
       <div class="hud" id="hud">
         <button type="button" id="hudMenu" class="hudmenu" aria-label="Menu">☰</button>
@@ -1628,7 +1629,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <div class="menugrid">
           <button type="button" data-menu="towns"><span>🏡</span><b>My Towns</b><small>Switch towns, start a new one, rename</small></button>
           <button type="button" data-menu="parents"><span>👨‍👩‍👧</span><b>Parents</b><small>Budget percents, daily job limit, friends</small></button>
-          <button type="button" data-menu="live"><span>👫</span><b>Play Together</b><small>Visit a town to play or watch, live</small></button>
+          <button type="button" data-menu="live"><span>👫</span><b>Play Together</b><small>Hide &amp; Seek, or play in a town with a friend</small></button>
           <button type="button" data-menu="how"><span>📖</span><b>How to Play</b><small>Take the tour again</small></button>
           <button type="button" data-menu="stmt"><span>📄</span><b>Statement</b><small>Where your money went</small></button>
           <button type="button" data-menu="backup"><span>💾</span><b>Back Up</b><small>Save or restore your towns</small></button>
@@ -9588,7 +9589,7 @@ const TOUR = [
   {el: offBuild(() => $('shopBtn')), title: 'Shop at the mall', text: 'Walk to the Shopping Center and visit the Toy Box, Corner Store, Sports & Wheels and Big Dreams. Small things are paid with Checking. Big things like a bike, a dog or a pony need Savings, so pick one as your goal! Some big things have weekly bills, like dog food.'},
   {el: offBuild(() => $('playStuffBtn')), title: 'Play with your stuff', text: 'Tap Play to go inside your house. Everything you buy shows up in your room. Tap a toy to play with it, or tap Fun Stuff in town and your kid walks over to slide, swing and play.'},
   {el: offBuild(() => $('meBtn')), title: 'Me: dress up and ride', text: 'Tap Me to change how you look, pick a hat, and choose how you get around town: walk, or ride a scooter, skateboard, bike, go-kart or pony once you buy one.'},
-  {el: offBuild(() => $('hsBtn')), title: 'Hide & Seek and the Bank', text: 'Tap Hide & Seek to hide in another town, or a friend\'s town once your parents say yes. Tap the Bank on the map to move money between accounts. Savings earns interest every Sunday!'},
+  {el: offBuild(() => $('hsBtn')), title: 'Play Together and the Bank', text: 'Tap Play Together for Hide & Seek, or to play in a friend\'s town once your parents say yes. Tap the Bank on the map to move money between accounts. Savings earns interest every Sunday!'},
   {el: offBuild(() => $('hudMenu')), title: 'You\'re ready to play!', text: 'Tap 📖 How to Play at the top to see this again. Tap ☰ for Settings and Undo, and 📄 Statement to see where your money went. Now go earn your first dollar and start growing your town!'}
 ];
 let tourI = -1, tourList = null, tourDone = null;   // tourList: the steps being shown (How to play, or a one-step pointer)
@@ -12193,8 +12194,8 @@ setInterval(() => { try { liveSend(false); } catch (e) {} }, 400);
 async function livePick(){
   const u = meUser(); if (!u) return;
   const own = Object.keys(store.list).filter(k => k !== store.cur).map(k => ({fam: u.uid, uid: store.list[k].uid, name: store.list[k].name || 'Town', own: k}));
-  const draw = (fr, loading) => hsPop(`<div class="hsbig">👫</div><h2>Play Together</h2><p>Pick a town. <b>Play</b> to walk around together, or <b>Watch</b> to see them play and build.</p>
-    <div class="challist livelist">${[...own, ...fr].map((t, i) => `<div class="lrow"><span>${t.own ? '🏡' : '🫂'} ${esc(t.name)}${t.who ? `<small>${esc(t.who)}</small>` : ''}</span><button type="button" data-lv="${i}" data-m="play">🧒 Play</button><button type="button" data-lv="${i}" data-m="watch">👀 Watch</button></div>`).join('')}
+  const draw = (fr, loading) => hsPop(`<div class="hsbig">👫</div><h2>Play with a friend</h2><p>Pick a town to walk around in together.</p>
+    <div class="challist livelist">${[...own, ...fr].map((t, i) => `<div class="lrow"><span>${t.own ? '🏡' : '🫂'} ${esc(t.name)}${t.who ? `<small>${esc(t.who)}</small>` : ''}</span><button type="button" data-lv="${i}" data-m="play">🧒 Play</button></div>`).join('')}
     ${loading ? '<p class="evnote">Loading friends’ towns…</p>' : !own.length && !fr.length ? '<p class="evnote">No other towns yet. A parent can add a town or invite a friend in Parents.</p>' : ''}</div>
     <div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
     () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose;
@@ -13515,7 +13516,7 @@ $('menuDlg').querySelectorAll('[data-menu]').forEach(b => b.onclick = () => {
   if (k === 'towns') { openDlg(); townDlgOnly('towns'); }
   else if (k === 'parents') $('grownBtn').click();
   else if (k === 'how') startTour();
-  else if (k === 'live') livePick();
+  else if (k === 'live') $('hsBtn').click();
   else if (k === 'undo') $('undoBtn').click();
   else if (k === 'stmt') openStatement();
   else if (k === 'hs') openHS();
@@ -13708,7 +13709,10 @@ $('prX').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropag
 $('gmCanvas').addEventListener('pointerdown', e => { e.preventDefault(); if (gm && gm.tap) gm.tap(e); });
 $('gmQuit').onclick = () => { if (gm) gm.over = true; else $('gmGame').hidden = true; };
 document.addEventListener('keydown', prKey);
-$('hsBtn').onclick = openHS;
+$('hsBtn').onclick = () => hsPop(`<div class="hsbig">👫</div><h2>Play Together</h2><p>What do you want to play?</p>
+  <div class="ptpick"><button type="button" id="ptHs"><span>🙈</span><b>Hide &amp; Seek</b><small>Hide in another town, or find who's hiding</small></button><button type="button" id="ptLive"><span>🧒</span><b>Play with a friend</b><small>Walk around a town together, live</small></button></div>
+  <div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
+  () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('ptHs').onclick = () => { hsPopClose(); openHS(); }; $('ptLive').onclick = () => { hsPopClose(); setTimeout(livePick, 50); }; });
 $('evJobClose').onclick = closeJobs;
 $('evInClose').onclick = closeInside;
 $('evHsClose').onclick = closeHS;
