@@ -125,7 +125,8 @@ body.nosb .hudmenu,body.nosb .hud{scroll-margin-top:env(safe-area-inset-top,0px)
   .hc small{display:block;color:#fff!important;background:var(--hcc);padding:4px 10px;letter-spacing:.06em}
   .hc b{display:block;padding:3px 12px 6px;color:#1f3550!important}
 }
-.hc-church{--hcc:#7a4fa3}.hc-tax{--hcc:#5a6b80}.hc-spend{--hcc:#e5487f}.hc-save{--hcc:#2f6fd0}.hc-inv{--hcc:#1f9a8a}.hc-worth{--hcc:#1f3550}.hc-hol{--hcc:#1f9a5a;cursor:default;text-align:center}.hc-hol b{white-space:nowrap}
+.hc-church{--hcc:#7a4fa3}.hc-tax{--hcc:#5a6b80}.hc-spend{--hcc:#e5487f}.hc-save{--hcc:#2f6fd0}.hc-inv{--hcc:#1f9a8a}.hc-worth{--hcc:#1f3550}.hc-undo{--hcc:#5a6b80}.hc-undo b{text-align:center;font-size:18px!important;line-height:1.2;height:1.2em;display:flex!important;align-items:center;justify-content:center;box-sizing:content-box}.hc-undo.off{opacity:.55}
+.hc-hol{--hcc:#1f9a5a;cursor:default;text-align:center}.hc-hol b{white-space:nowrap}
 #hud .hudgrp{flex-wrap:nowrap}#hud .hc{min-width:0;flex:none}#hud .hc b{white-space:nowrap}
 @media (max-width:1300px){#hud .hc small{padding:4px 8px;font-size:9.5px;letter-spacing:.04em}#hud .hc b{padding:3px 9px 6px;font-size:17px}.hudlogo .game{font-size:22px}.hudlogo .logo{width:32px;height:32px}.hudlogo{padding:6px 12px 6px 8px}#hud{gap:6px}}.hc-hol[hidden]{display:none}.hc-how{--hcc:#e08a00;min-width:0}.hc-how b{text-align:center;font-size:18px!important;line-height:1.2;height:1.2em;display:flex!important;align-items:center;justify-content:center;box-sizing:content-box}
 @media (max-width:640px){.hc{border-top:4px solid var(--hcc)}}
@@ -620,6 +621,15 @@ body.evvisit .hstab{display:none}
 .chaltab{background:#e5487f;box-shadow:0 6px 18px rgba(150,30,80,.35)}.chaltab span{color:#e5487f}.chaltab.two{top:calc(var(--hudh,84px) + 56px)}
 .challist{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;max-height:46vh;overflow:auto}.challist button{border:2px solid #e2d6f3;background:#f6f0ff;border-radius:14px;padding:12px;font:inherit;font-weight:800;font-size:16px;color:#4a2a7a;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px}.challist small{font-weight:600;font-size:12px;color:#7a6a99}
 #townDlg[data-only="towns"] .tsec-bk{display:none}#townDlg[data-only="backup"] .tsec-this,#townDlg[data-only="backup"] .tsec-open,#townDlg[data-only="backup"] .tsec-new{display:none}#townDlg[data-only="backup"] .tsec-bk>h3{display:none}
+.pctsheet{max-width:480px;text-align:left}.pctrows{display:flex;flex-direction:column;gap:8px;margin:8px 0 12px}
+.pctrow{display:grid;grid-template-columns:34px 1fr 44px 64px 44px;align-items:center;gap:6px;background:#f7f9fc;border-radius:14px;padding:8px 10px;border-left:6px solid var(--pc)}
+.pctrow .pe{font-size:22px;text-align:center}.pctrow b{font-size:16px;color:#1f3550;text-align:left}.pctrow .pv{text-align:center;font-weight:800;font-size:20px;color:var(--pc)}
+.pctrow button{width:44px;height:40px;border:0;border-radius:12px;background:#fff;box-shadow:0 1px 0 #0002,0 0 0 1.5px #dbe3ec;font:inherit;font-size:22px;font-weight:800;color:#1f3550;cursor:pointer}
+.pctrow .plock{grid-column:2/-1;color:#b25a00;font-weight:700;font-size:12px}
+.pcttot{text-align:center;font-size:16px;margin-bottom:12px;padding:8px;border-radius:12px}.pcttot.ok{background:#e3f7ee;color:#13734d}.pcttot.bad{background:#fff1e6;color:#b25a00}
+.hsbtns button:disabled{opacity:.45}
+.evcap.prow{display:flex;align-items:center;gap:12px;font-size:22px;background:#fff;border:1.5px solid #dbe3ec;border-radius:16px;padding:12px 16px}.evcap.prow>span:first-of-type{flex:1;display:flex;flex-direction:column;font-size:16px;font-weight:800;color:#1f3550}.evcap.prow small{font-size:13px;font-weight:600;color:#6a7a8a}
+.evcap .capin{display:flex;align-items:center;gap:6px;font-size:18px;font-weight:800;color:#1f3550}.evcap .capin input{width:70px}.evcap .capin button{width:auto!important;flex:none}
 .menusheet{max-width:640px}.menugrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
 .menugrid button{border:2px solid #e3e9f0;background:#fff;border-radius:16px;padding:14px;text-align:left;font:inherit;cursor:pointer;display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center}
 .menugrid button span{grid-row:1/3;font-size:32px;text-align:center}.menugrid button b{font-size:17px;color:#1f3550}.menugrid button small{font-size:12.5px;color:#6a7a8a;font-weight:600}
@@ -1546,6 +1556,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <button type="button" id="hudMenu" class="hudmenu" aria-label="Menu">☰</button>
         <div class="hudlogo" aria-label="EarnVille"><span class="logo"><svg viewBox="0 0 28 28" width="22" height="22"><path d="M5 20l5.5-5.5 4 4L23 10" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.5 10H23v5.5" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="game"><span class="g1">Earn</span><span class="g2">Ville</span></span></div>
         <button type="button" id="hudHow" class="hc hc-how" aria-label="How to Play"><small>How to Play</small><b>📖</b></button>
+        <button type="button" id="hudUndo" class="hc hc-undo" aria-label="Undo"><small>Undo</small><b>↩️</b></button>
         <div class="hc hc-hol" id="hcHol" hidden><small id="hHolName">Holiday</small><b id="hHol"></b></div>
         <div class="hudsp"></div>
         <div class="hudgrp">
@@ -1580,15 +1591,16 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <button type="button" id="hsTab" class="hstab" hidden></button>
       <button type="button" id="chalTab" class="hstab chaltab" hidden></button>
       <div id="hsPopDlg" class="overlay" hidden role="dialog" aria-modal="true"><div class="sheet hspop" id="hsPopBody"></div></div>
+      <div id="pctDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="pctTitle"><div class="sheet hspop pctsheet">
+        <div class="sheet-head"><h2 id="pctTitle">％ Change the percents</h2><button id="pctClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
+        <div id="pctBody"></div></div></div>
       <div id="menuDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="menuTitle"><div class="sheet menusheet">
         <div class="sheet-head"><h2 id="menuTitle">☰ Menu</h2><button id="menuClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
         <div class="menugrid">
           <button type="button" data-menu="towns"><span>🏡</span><b>My Towns</b><small>Switch towns, start a new one, rename</small></button>
           <button type="button" data-menu="parents"><span>👨‍👩‍👧</span><b>Parents</b><small>Budget percents, daily job limit, friends</small></button>
           <button type="button" data-menu="how"><span>📖</span><b>How to Play</b><small>Take the tour again</small></button>
-          <button type="button" data-menu="undo"><span>↩️</span><b>Undo</b><small id="menuUndoTxt">Take back the last thing you did</small></button>
           <button type="button" data-menu="stmt"><span>📄</span><b>Statement</b><small>Where your money went</small></button>
-          <button type="button" data-menu="hs"><span>🙈</span><b>Hide &amp; Seek</b><small>Hide in a town, find hiders</small></button>
           <button type="button" data-menu="backup"><span>💾</span><b>Back Up</b><small>Save or restore your towns</small></button>
           <button type="button" data-menu="out" class="out"><span>🚪</span><b>Sign out</b><small>Switch to another account</small></button>
         </div>
@@ -1877,7 +1889,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <button type="button" id="restartWeekBtn">↺<span>Restart this payday<small>Undo everything paid and bought since payday</small></span></button>
         <div class="pmrow" hidden><button id="backBtn" type="button">◀<span>Back a week<small>Moves the calendar only</small></span></button>
           <label class="jumprow"><span>Jump to week</span><select id="jumpSel" aria-label="Jump to a specific week"></select></label></div>
-        <div class="evcap">💼 Daily job limit $<input id="evCapIn" type="number" min="1" max="500" step="1" inputmode="numeric"><button id="evCapSave" type="button">Save</button></div>
+        <div class="evcap prow">💼<span>Daily job limit<small>Most your child can earn from jobs in one day</small></span><span class="capin">$<input id="evCapIn" type="number" min="1" max="500" step="1" inputmode="numeric" aria-label="Daily job limit in dollars"><button id="evCapSave" type="button">Save</button></span></div>
         <button type="button" id="evFriends2">👪<span>Friends for Hide &amp; Seek<small>Invite a family by email, or answer an invite</small></span></button>
         <button type="button" id="pctBtn">％<span>Change the percents<small id="pcPctNow">Savings, Checking and Investing</small></span></button>
         <button type="button" id="grTowns">🏘️<span>Towns and backups<small>Switch or add towns, or delete one</small></span></button>
@@ -8444,10 +8456,31 @@ $('pctDone').onclick = () => {
 };
 $('pctBtn').onclick = () => {
   if (viewingPast()) { toast('You are looking back at last week. Go back to this week to change the percents.', 'warn'); return; }
-  pctOpen = true; closeGrown(); ui();
-  showPhone('money'); $('split').scrollIntoView({block: 'center', behavior: reduce ? 'auto' : 'smooth'});
-  toast('You can change the percents now. Tap Done editing when you are finished.', 'good');
+  closeGrown(); openPctDlg();
 };
+/* Change the percents: one small window with − and + for each envelope */
+let pctDraft = null;
+const PCT_ROWS = [['church', '⛪', 'Church', '#7a4fa3'], ['tax', '🏛️', 'Taxes', '#5a6b80'], ['cash', '📈', 'Investments', '#1f9a8a'], ['save', '🐷', 'Savings', '#2f6fd0'], ['spend', '💳', 'Checking', '#e5487f']];
+function openPctDlg(){ pctDraft = {...pctOf(S)}; renderPctDlg(); $('pctDlg').hidden = false; }
+function renderPctDlg(){
+  const d = pctDraft, tot = PCT_ROWS.reduce((a, [k]) => a + d[k], 0), w = S.wk;
+  $('pctBody').innerHTML = `<p class="note">Each paycheck is split into these five envelopes. They need to add up to 100%.</p>
+    <div class="pctrows">${PCT_ROWS.map(([k, e, n, c]) => { const lock = w && gotOf(w, k) > 0 && d[k] !== pctOf(S)[k];
+      return `<div class="pctrow" style="--pc:${c}"><span class="pe">${e}</span><b>${n}</b><button type="button" data-pm="${k}" data-d="-5" aria-label="Less ${n}">−</button><span class="pv">${d[k]}%</span><button type="button" data-pm="${k}" data-d="5" aria-label="More ${n}">+</button>${lock ? '<small class="plock">Already deposited this week</small>' : ''}</div>`; }).join('')}</div>
+    <div class="pcttot ${tot === 100 ? 'ok' : 'bad'}">Total: <b>${tot}%</b> ${tot === 100 ? '✓' : tot > 100 ? `· take away ${tot - 100}%` : `· add ${100 - tot}%`}</div>
+    <div class="hsbtns"><button type="button" class="hslater" id="pctReset">Back to 10 · 15 · 40 · 25 · 10</button><button type="button" class="hsgo" id="pctSave" ${tot === 100 ? '' : 'disabled'}>Save</button></div>`;
+  $('pctBody').querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { const k = b.dataset.pm; d[k] = Math.max(0, Math.min(100, d[k] + +b.dataset.d)); playSound('tap'); renderPctDlg(); });
+  $('pctReset').onclick = () => { pctDraft = {church: 10, tax: 15, cash: 40, save: 25, spend: 10}; renderPctDlg(); };
+  $('pctSave').onclick = () => {
+    const cur = pctOf(S), bad = PCT_ROWS.find(([k]) => w && gotOf(w, k) > 0 && d[k] !== cur[k]);
+    if (bad) { toast(`${bad[2]} is already deposited this week, so it can change next week.`, 'warn'); return; }
+    checkpoint('changing the percentages');
+    S.pChurch = d.church; S.pTax = d.tax; S.pCash = d.cash; S.pSave = d.save; S.pSpend = d.spend;
+    if (w) rebudget(w.earn);
+    afterChange(); $('pctDlg').hidden = true;
+    toast(`✅ New split: Church ${d.church}% · Taxes ${d.tax}% · Investments ${d.cash}% · Savings ${d.save}% · Checking ${d.spend}%`, 'good');
+  };
+}
 $('vpReturn').onclick = () => { if (viewingPast()) goForward(); };
 $('payAllBtn').onclick = () => { if (KIDS || viewingPast()) return; for (const k of PKEYS) if (S.wk[k] > 0 && !S.wk.paid[k]) pay(k); };
 /* Invest card tabs */
@@ -9709,6 +9742,8 @@ $('pwAgain').onclick = () => openParentGuide(false);
 $('pgTop').onclick = () => openParentGuide(false);
 $('tourAgain').onclick = () => { closeDlg(); setTimeout(startTour, 200); };
 $('howTop').onclick = () => startTour();
+$('hudUndo').onclick = () => { const u = $('undoBtn'); if (u && !u.disabled) u.click(); else toast('Nothing to undo right now.', 'warn'); };
+$('pctClose').onclick = () => { $('pctDlg').hidden = true; };
 $('hudHow').onclick = () => { closeDrawer(); if (!$('evJobDlg').hidden) return; startTour(); };
 $('renameForm').addEventListener('submit', e => {
   e.preventDefault();
@@ -12694,8 +12729,6 @@ function townDlgOnly(m){
 /* ☰ Menu: one clean window instead of the old side panel */
 function openMenu(){
   closeDrawer();
-  const u = $('undoBtn'); $('menuUndoTxt').textContent = u && !u.disabled ? (u.title || 'Take back the last thing you did') : 'Nothing to undo right now';
-  $('menuDlg').querySelector('[data-menu="undo"]').disabled = !u || u.disabled;
   $('menuDlg').hidden = false;
 }
 $('hudMenu').onclick = openMenu;
@@ -12905,7 +12938,7 @@ $('evCapSave').onclick = () => {
   if (!(v >= 1 && v <= 500)) { toast('Pick a daily limit from $1 to $500.', 'warn'); return; }
   S.jobCap = v; save(); toast(`Kids can earn up to ${fmt(v)} a day from Town Jobs.`, 'good');
 };
-$('evFriends2').onclick = () => openFriends();
+$('evFriends2').onclick = () => { closeGrown(); openFriends(); };
 for (const id of ['evJobDlg', 'evInDlg', 'evHsDlg', 'evFrDlg']) $(id).addEventListener('click', e => { if (e.target === $(id)) ({evJobDlg: closeJobs, evInDlg: closeInside, evHsDlg: closeHS, evFrDlg: closeFriends})[id](); });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
