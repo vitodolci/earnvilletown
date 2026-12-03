@@ -116,6 +116,7 @@ body.nosb .hudmenu,body.nosb .hud{scroll-margin-top:env(safe-area-inset-top,0px)
 .playbar .paybtn.due{background:#1f9a5a;color:#fff;font-size:17px;animation:evglow 1.4s ease-in-out infinite}
 .paysheet{position:fixed;inset:0;z-index:60;background:#0b1a2a55;display:flex;align-items:flex-end;justify-content:center}.paysheet[hidden]{display:none}
 .psbox{background:#eef3f7;border-radius:24px 24px 0 0;width:min(760px,100%);max-height:78vh;overflow:auto;padding:10px 14px 18px;box-shadow:0 -10px 40px #0004}
+#stmtSheet{align-items:center;padding:16px}#stmtSheet .psbox{border-radius:24px;max-height:calc(100dvh - 32px);box-shadow:0 18px 50px #0005}#stmtSheet .psgrab{display:none}
 .psgrab{width:56px;height:6px;border-radius:9px;background:#cdd6df;margin:0 auto 8px}
 .pshead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.pshead b{font-size:19px}
 #payHolder .card{margin:0}
@@ -635,6 +636,10 @@ body.evvisit .hstab{display:none}
 .menugrid button span{grid-row:1/3;font-size:32px;text-align:center}.menugrid button b{font-size:17px;color:#1f3550}.menugrid button small{font-size:12.5px;color:#6a7a8a;font-weight:600}
 .menugrid button:hover{border-color:#2f6fd0;background:#f4f8ff}.menugrid button:disabled{opacity:.45;cursor:default}.menugrid button.out b{color:#c63f32}
 @media (max-width:560px){.menugrid{grid-template-columns:1fr}}
+.livebar{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--hudh,84px) + 6px);z-index:7;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px);background:#fff;border-radius:18px;padding:8px 10px 8px 16px;box-shadow:0 8px 24px rgba(10,40,70,.25);border:2px solid #7b4bb8;font-weight:700;color:#1f3550;font-size:14px}
+.livebar[hidden]{display:none}.livebar i{font-style:normal;color:#7a6a99;margin-left:6px}.livebar button{border:0;border-radius:12px;padding:8px 11px;background:#f3ecff;color:#4a2a7a;font:inherit;font-weight:800;font-size:14px;cursor:pointer}.livebar button.on{background:#7b4bb8;color:#fff}.livebar button.home{background:#1f3550;color:#fff}
+.livelist .lrow{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;background:#f6f0ff;border-radius:14px;padding:8px 10px}.livelist .lrow span{font-weight:800;color:#4a2a7a;text-align:left}.livelist .lrow small{display:block;font-weight:600;font-size:12px;color:#7a6a99}.livelist .lrow button{border:0;border-radius:10px;padding:9px 12px;font:inherit;font-weight:800;cursor:pointer;background:#7b4bb8;color:#fff}.livelist .lrow button[data-m=watch]{background:#fff;color:#4a2a7a;border:2px solid #e2d6f3}
+body.evvisit .livebar{top:calc(var(--hudh,84px) + 6px)}
 .hspop{max-width:420px;text-align:center;padding:22px 22px 18px}.hspop h2{margin:4px 0 8px;font-family:var(--display);font-size:24px}.hspop p{margin:0 0 14px;color:#4a5a6a;font-weight:600}
 .hsbig{font-size:54px;line-height:1}.hsbtns{display:flex;gap:10px;justify-content:center}.hsbtns button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
 .hsbtns .hslater{background:#eef3f8;color:#1f3550}.hsbtns .hsgo{background:#7b4bb8;color:#fff}
@@ -1588,6 +1593,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       </div>
       <div id="infoCard" class="infocard" hidden></div>
       <div id="bldPop" class="bldpop" hidden></div>
+      <div id="liveBar" class="livebar" hidden></div>
       <button type="button" id="hsTab" class="hstab" hidden></button>
       <button type="button" id="chalTab" class="hstab chaltab" hidden></button>
       <div id="hsPopDlg" class="overlay" hidden role="dialog" aria-modal="true"><div class="sheet hspop" id="hsPopBody"></div></div>
@@ -1599,6 +1605,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <div class="menugrid">
           <button type="button" data-menu="towns"><span>🏡</span><b>My Towns</b><small>Switch towns, start a new one, rename</small></button>
           <button type="button" data-menu="parents"><span>👨‍👩‍👧</span><b>Parents</b><small>Budget percents, daily job limit, friends</small></button>
+          <button type="button" data-menu="live"><span>👫</span><b>Play Together</b><small>Visit a town to play or watch, live</small></button>
           <button type="button" data-menu="how"><span>📖</span><b>How to Play</b><small>Take the tour again</small></button>
           <button type="button" data-menu="stmt"><span>📄</span><b>Statement</b><small>Where your money went</small></button>
           <button type="button" data-menu="backup"><span>💾</span><b>Back Up</b><small>Save or restore your towns</small></button>
@@ -10179,7 +10186,9 @@ function drawHat(c, cx, cy, r, L){
 }
 function lookDefault(girl){ return girl ? {skin: '#f2c7a0', shirt: '#e5487f', pants: '#b23f78', hair: '#7a4a22', long: true, bow: true, dress: true, cap: null}
                                        : {skin: '#f2c7a0', shirt: '#2f8fd8', pants: '#2b3a55', hair: '#5a3a22', long: false, bow: false, dress: false, cap: null}; }
+let lookOverride = null, rideOverride = null;   // used to draw a friend's kid, or yourself while visiting
 function myLook(){
+  if (lookOverride) return {...lookOverride, kid: true};
   const girl = S && S.person === 'girl', L = Object.assign(lookDefault(girl), (S && S.look) || {});
   return {...L, kid: true};
 }
@@ -11437,6 +11446,7 @@ function hiderShowing(){
 function endVisit(msg){
   if (!hsVisit) return;
   const v = hsVisit; hsVisit = null;
+  if (v.live) liveLeave(v);
   S = v.home;
   selected = null; walkers = []; cars = []; bornAt.clear(); fixAt.clear();
   cam.zoom = 1; cam.px = 0; cam.py = 0;
@@ -11499,6 +11509,8 @@ function peekPos(h){   // world point of the peeking head, at the edge of what t
   const c = P(h.x + .5, h.y + .5); return [c[0] + side * 15, c[1] - 30];
 }
 function hsTap(x, y){
+  if (liveSeekTap(x, y)) return true;
+  if (hsVisit && hsVisit.live) return liveTap(x, y);
   if (hsVisit) { const w = screenToWorldTile(x, y + 6 * SC); if (onLand(w)) { hsVisit.target = w; hsVisit.tapAt = performance.now(); } return true; }
   for (const h of hidesHere()) {
     const [sx, sy] = h.bld === 'drag' ? toScreen(P(h.x, h.y, 8)) : toScreen(peekPos(h));
@@ -11643,6 +11655,245 @@ async function friendTowns(f){
     });
   } catch (e) { console.warn(e); box.innerHTML = '<p class="evnote">Their towns could not be loaded.</p>'; }
 }
+
+/* ---------- 👫 Play Together: visit a town live. You see each other walk, wave, chat, play, race and hide. ----------
+   live/<family>/towns/<town>/players/<your town>: where you are, how you look, your ride, and what you're doing.
+   Only the town's own family and approved friends can see or join. Each kid's money stays in their own town. */
+const LIVE_MSGS = ['👋 Hi!', '🏃 Come here!', '👣 Follow me!', '🏁 Race you to the park!', '😂 Ha ha!', '❤️ Thanks!'];
+let livePl = {}, liveSub = null, liveAt = null, liveMine = {}, liveLastSend = 0, liveLastStr = '', liveSeen = {}, liveErrTold = false, liveRace = null, liveSeekStart = 0, livePinMode = false, livePinsSeen = new Set();
+const liveCol = (fam, town) => fdb().collection('live/' + fam + '/towns/' + town + '/players');
+const liveMyId = () => hsVisit ? hsVisit.home.uid : S && S.uid;
+const liveMyName = () => String((hsVisit ? hsVisit.home.name : S && S.name) || 'A town').slice(0, 40);
+const liveFresh = d => d && Date.now() - (d.at || 0) < 45000;
+const liveOthersList = () => Object.values(livePl).filter(p => liveFresh(p.d));
+function liveSubscribe(fam, town){
+  if (liveSub) { try { liveSub(); } catch (e) {} liveSub = null; }
+  livePl = {}; liveAt = fam && town ? {fam, town} : null; renderLiveBar();
+  if (!liveAt) return;
+  try {
+    liveSub = liveCol(fam, town).onSnapshot(snap => {
+      const me = liveMyId(), seen = new Set();
+      snap.docs.forEach(doc => {
+        if (doc.id === me) return;
+        const d = doc.data(); seen.add(doc.id);
+        const p = livePl[doc.id] || (livePl[doc.id] = {rx: d.x, ry: d.y, k: 0});
+        const was = p.d; p.d = d;
+        if (!liveFresh(d)) return;
+        if (!was || !liveFresh(was)) { if (d.role === 'watch') toast(`👀 ${d.name} is watching!`, 'good'); else if (!hsVisit || hsVisit.live) toast(`👫 ${d.name} is here!`, 'good'); try { playSound('stars'); } catch (e) {} }
+        if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) toast(`💬 ${d.name}: ${d.msg}`, 'good'); }
+        if (d.game === 'yoyo' && d.gameAt && d.gameAt !== liveSeen[doc.id + 'g'] && Date.now() - d.gameAt < 60000) { liveSeen[doc.id + 'g'] = d.gameAt; if (!liveRace || liveRace.at !== d.gameAt) liveRaceInvite(doc.id, d); }
+        if (d.hide && d.hideAt !== liveSeen[doc.id + 'h']) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running!</p><div class="hsbtns"><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); }
+        if (d.found && d.found.id === me && d.found.at !== liveSeen[doc.id + 'f']) { liveSeen[doc.id + 'f'] = d.found.at; if (liveMine.hide) { liveMine.hide = false; liveSend(true); } hsPop(`<div class="hsbig">👀</div><h2>${esc(d.name)} found you!</h2><p>It took them <b>${durText(d.found.secs || 1)}</b>.${(d.found.secs || 0) >= 120 ? ' Great hiding spot!' : ''}</p><div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); playSound('stars'); }
+      });
+      for (const id of Object.keys(livePl)) if (!seen.has(id)) delete livePl[id];
+      renderLiveBar();
+      if (!hsVisit) liveSend(true);   // the town's own kid shows up for visitors as soon as someone is here
+    }, err => liveErr(err));
+  } catch (e) { liveErr(e); }
+}
+function liveErr(e){
+  console.warn('live', e);
+  if (hsVisit && hsVisit.live && !liveErrTold) { liveErrTold = true; toast('Play Together needs a quick update to the game\'s Firebase rules. A parent can do it once, then this works.', 'warn'); }
+}
+/* The town's own kid listens for visitors while playing at home */
+function liveHostListen(){
+  const u = meUser(); if (!u || hsVisit || !S || !S.uid) return;
+  if (liveAt && liveAt.fam === u.uid && liveAt.town === S.uid) return;
+  liveSubscribe(u.uid, S.uid);
+}
+/* Send where I am (a few times a second at most, only when something changed) */
+function liveSend(force){
+  if (!liveAt || !S) return;
+  const host = !hsVisit;
+  if (host && !liveOthersList().length) return;
+  const u = meUser(); if (!u) return;
+  const role = hsVisit ? hsVisit.live : 'host';
+  const me = typeof evMe !== 'undefined' && evMe ? evMe : {x: 0, y: 0};
+  const L = hsVisit ? hsVisit.fullLook : myLook();
+  const ride = hsVisit ? hsVisit.ride : curRide();
+  const d = {uid: u.uid, name: liveMyName(), role, look: L, ride, x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100, moving: !!me.moving,
+    msg: liveMine.msg || '', msgAt: liveMine.msgAt || 0, act: liveMine.act || '', actAt: liveMine.actAt || 0, hide: !!liveMine.hide, hideAt: liveMine.hideAt || 0,
+    game: liveMine.game || '', gameAt: liveMine.gameAt || 0, score: liveMine.score || 0, done: !!liveMine.done, pin: liveMine.pin || null, found: liveMine.found || null};
+  const str = JSON.stringify({...d, at: 0});
+  const now = Date.now();
+  if (!force && str === liveLastStr && now - liveLastSend < 10000) return;
+  if (!force && now - liveLastSend < 500) return;
+  liveLastStr = str; liveLastSend = now; d.at = now;
+  liveCol(liveAt.fam, liveAt.town).doc(liveMyId()).set(d).catch(e => liveErr(e));
+}
+setInterval(() => { try { liveSend(false); } catch (e) {} }, 400);
+/* Pick a town to visit */
+async function livePick(){
+  const u = meUser(); if (!u) return;
+  const own = Object.keys(store.list).filter(k => k !== store.cur).map(k => ({fam: u.uid, uid: store.list[k].uid, name: store.list[k].name || 'Town', own: k}));
+  const draw = (fr, loading) => hsPop(`<div class="hsbig">👫</div><h2>Play Together</h2><p>Pick a town. <b>Play</b> to walk around together, or <b>Watch</b> to see them play and build.</p>
+    <div class="challist livelist">${[...own, ...fr].map((t, i) => `<div class="lrow"><span>${t.own ? '🏡' : '🫂'} ${esc(t.name)}${t.who ? `<small>${esc(t.who)}</small>` : ''}</span><button type="button" data-lv="${i}" data-m="play">🧒 Play</button><button type="button" data-lv="${i}" data-m="watch">👀 Watch</button></div>`).join('')}
+    ${loading ? '<p class="evnote">Loading friends’ towns…</p>' : !own.length && !fr.length ? '<p class="evnote">No other towns yet. A parent can add a town or invite a friend in Parents.</p>' : ''}</div>
+    <div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
+    () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose;
+            const all = [...own, ...fr];
+            $('hsPopBody').querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { b.disabled = true; b.textContent = 'Opening…'; liveJoin(all[+b.dataset.lv], b.dataset.m); }); });
+  draw([], true);
+  await loadFriends();
+  const fr = [];
+  for (const f of hsFriends) {
+    try { const snap = await fdb().collection('data/users/' + f.uid + '/sync/towns').get(); snap.docs.forEach(d => { const t = d.data(); if (!t.deleted && t.parts > 0) fr.push({fam: f.uid, uid: d.id, name: t.name || 'Town', who: f.email || 'Friend', meta: t}); }); } catch (e) { console.warn(e); }
+  }
+  if (!$('hsPopDlg').hidden) draw(fr, false);
+}
+async function liveLoadTown(t){
+  if (t.own) return {town: townCopy(store.list[t.own]), ver: store.list[t.own].savedAt || 0};
+  const meta = (await fdb().collection('data/users/' + t.fam + '/sync/towns').doc(t.uid).get()).data();
+  let text = '';
+  for (let i = 0; i < meta.parts; i++) { const p = await fdb().collection('data/users/' + t.fam + '/sync/towns/' + t.uid + '/parts').doc(meta.updatedAt + '_' + i).get(); if (!p.exists) throw new Error('changed'); text += p.data().d; }
+  return {town: townCopy(JSON.parse(text)), ver: meta.updatedAt};
+}
+async function liveJoin(t, mode){
+  if (hsVisit) return;
+  let got;
+  try { got = await liveLoadTown(t); } catch (e) { console.warn(e); toast('That town could not be opened. Try again in a moment.', 'warn'); hsPopClose(); return; }
+  hsPopClose();
+  const fullLook = myLook(), ride = curRide();
+  startVisit(got.town, {familyUid: t.fam, townUid: t.uid, townName: t.name, who: t.who || '', live: mode});
+  Object.assign(hsVisit, {live: mode, fullLook, ride, src: t, ver: got.ver});
+  lookOverride = fullLook; rideOverride = ride;
+  $('evHsBar').hidden = true;
+  evMeInit(); const mh = (S.map.bld && S.map.bld.myhouse) || [6, 6], dd = DOOR.myhouse || [1, 2];
+  evMe.x = evMe.tx = mh[0] + dd[0] + 1.4; evMe.y = evMe.ty = mh[1] + dd[1] + .3; evMe.path = null; evMe.pathFor = ''; evMe.arrive = null; actEnd && actEnd();
+  liveMine = {}; liveErrTold = false;
+  liveSubscribe(t.fam, t.uid); liveSend(true);
+  toast(mode === 'watch' ? `👀 Watching ${t.name}. New buildings show up as they build!` : `👫 You're in ${t.name}! Tap to walk. Tap fun stuff to play.`, 'good');
+}
+function liveLeave(v){
+  if (liveAt) liveCol(liveAt.fam, liveAt.town).doc(v.home.uid).delete().catch(() => {});
+  lookOverride = null; rideOverride = null; liveMine = {}; livePinMode = false; liveRace = null;
+  liveSubscribe(null, null);
+  setTimeout(liveHostListen, 300);
+}
+/* While visiting: new buildings show up (checks every few seconds) */
+setInterval(async () => {
+  const v = hsVisit; if (!v || !v.live || v.loading) return;
+  try {
+    const t = v.src; let ver;
+    if (t.own) { const k = Object.keys(store.list).find(k => store.list[k].uid === t.uid); if (!k) return; ver = store.list[k].savedAt || 0; if (ver === v.ver) return; v.ver = ver; liveSwap(townCopy(store.list[k])); return; }
+    const meta = (await fdb().collection('data/users/' + t.fam + '/sync/towns').doc(t.uid).get()).data(); if (!meta || meta.updatedAt === v.ver) return;
+    v.loading = true; const got = await liveLoadTown(t); v.loading = false; if (hsVisit !== v) return; v.ver = got.ver; liveSwap(got.town);
+  } catch (e) { v.loading = false; }
+}, 4000);
+function liveSwap(town){
+  if (!hsVisit) return;
+  const keepMe = S.me;
+  S = town; S.me = keepMe; walkers = []; cars = [];
+  try { buildOcc(); recalcBounds(); } catch (e) {}
+  if (evMe) { evMe.pathFor = ''; }
+}
+/* Taps while visiting */
+function liveTap(x, y){
+  const v = hsVisit; if (!v) return true;
+  if (v.live === 'watch') return true;
+  const w = screenToWorldTile(x, y + 6 * SC); if (!onLand(w)) return true;
+  if (livePinMode) { livePinMode = false; liveMine.pin = [Math.floor(w.x), Math.floor(w.y), Date.now()]; liveSend(true); renderLiveBar(); toast('📍 Your idea is pinned! They\'ll see it on their map.', 'good'); return true; }
+  buildOcc();
+  const tk = K(Math.floor(w.x), Math.floor(w.y)), o = occ[tk];
+  if (o && o.type === 'play' && S.map.play && S.map.play[tk] != null) { actGo(tk); liveMine.act = (ACT_GO[actKind(S.map.play[tk])] || 'play'); liveMine.actAt = Date.now(); liveSend(true); return true; }
+  if (o && o.type === 'bld' && o.name === 'park') { actGoPark(); liveMine.act = 'the park'; liveMine.actAt = Date.now(); liveSend(true); return true; }
+  actEnd && actEnd(); evMe.tx = w.x; evMe.ty = w.y; evMe.arrive = null;
+  return true;
+}
+/* Find a live hider: tap near them */
+function liveSeekTap(x, y){
+  for (const [id, p] of Object.entries(livePl)) {
+    const d = p.d; if (!liveFresh(d) || !d.hide) continue;
+    const [sx, sy] = toScreen(P(p.rx, p.ry, 8));
+    if (Math.hypot(sx - x, sy - y) < Math.max(26, 16 * SC)) {
+      const secs = Math.max(1, Math.round((Date.now() - (liveSeekStart || d.hideAt || Date.now())) / 1000));
+      liveMine.found = {id, at: Date.now(), secs}; liveSend(true); burst(); playSound('stars');
+      toast(`🎉 You found ${d.name} in ${durText(secs)}!`, 'good');
+      d.hide = false; return true;
+    }
+  }
+  if (!hsVisit) for (const [id, p] of Object.entries(livePl)) {   // the town's kid taps a 📍 idea
+    const d = p.d; if (!liveFresh(d) || !d.pin || livePinsSeen.has(id + d.pin[2])) continue;
+    const [sx, sy] = toScreen(P(d.pin[0] + .5, d.pin[1] + .5, 10));
+    if (Math.hypot(sx - x, sy - y) < 26) { livePinsSeen.add(id + d.pin[2]); hsPop(`<div class="hsbig">📍</div><h2>${esc(d.name)} has an idea!</h2><p>They think something would look great right here. Want to build there?</p><div class="hsbtns"><button type="button" class="hslater">Not now</button><button type="button" class="hsgo">🛠️ Open Build</button></div>`, () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); setBuild(true); }; }); return true; }
+  }
+  return false;
+}
+/* Drawing */
+function liveObjs(objs, dt, now){
+  const v = hsVisit;
+  if (v.live === 'play') {
+    evStep(dt);
+    const me = evMe;
+    if (evAct && evAct.t0) { const r = actPose(now); if (r) { if (!r.hide) objs.push([r.d, () => drawKidPose(r, now)]); } }
+    else if (!liveMine.hide) objs.push([me.x + me.y + .02, () => drawMe(me, now)]);
+    else objs.push([me.x + me.y + .02, () => drawTiny({x: me.x, y: me.y, look: v.look}, now, 'hide')]);
+  }
+  liveOthers(objs, now);
+}
+function liveOthers(objs, now){
+  for (const p of Object.values(livePl)) {
+    const d = p.d; if (!liveFresh(d) || d.role === 'watch') continue;
+    const dx = d.x - p.rx, dy = d.y - p.ry, dist = Math.hypot(dx, dy);
+    if (dist > 6) { p.rx = d.x; p.ry = d.y; } else if (dist > .01) { const st = Math.min(dist, Math.max(2.2, dist * 4) / 60); p.rx += dx / dist * st; p.ry += dy / dist * st; p.k += st; }
+    const moving = dist > .02;
+    if (d.hide) { objs.push([p.rx + p.ry + .02, () => drawTiny({x: p.rx, y: p.ry, look: d.look}, now, 'seek')]); continue; }
+    objs.push([p.rx + p.ry + .02, () => {
+      const lo = lookOverride, ro = rideOverride; lookOverride = d.look || null; rideOverride = d.ride || 'walk';
+      try { drawRide({x: p.rx, y: p.ry, k: p.k, moving}, now, {pts: [[p.rx - p.k, p.ry], [p.rx + 1000, p.ry]], d: p.k, phase: moving ? 'walk' : 'wait'}); } catch (e) {}
+      lookOverride = lo; rideOverride = ro;
+      const g = P(p.rx, p.ry, 24); ctx.font = 'bold 8px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center';
+      const say = d.msgAt && Date.now() - d.msgAt < 6000 ? d.msg : d.actAt && Date.now() - d.actAt < 8000 ? `🎉 Playing on ${d.act}!` : '';
+      ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText(d.name, g[0], g[1]); ctx.fillStyle = '#7b4bb8'; ctx.fillText(d.name, g[0], g[1]);
+      if (say) { ctx.font = 'bold 7.5px Fredoka, sans-serif'; const tw = ctx.measureText(say).width + 10; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#7b4bb8'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(g[0] - tw / 2, g[1] - 22, tw, 13, 6); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#1f3550'; ctx.fillText(say, g[0], g[1] - 12.5); }
+    }]);
+    if (d.pin && !hsVisit && !livePinsSeen.has(Object.keys(livePl).find(k => livePl[k] === p) + d.pin[2])) { const [px, py] = d.pin; objs.push([px + py + 1.5, () => { const g = P(px + .5, py + .5, 0), bob = Math.sin(now / 400) * 2; ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('📍', g[0], g[1] - 4 + bob); ctx.font = 'bold 6.5px Fredoka, sans-serif'; ctx.fillStyle = '#7b4bb8'; ctx.fillText(`${d.name}'s idea`, g[0], g[1] + 6); }]); }
+  }
+}
+/* The bar along the top while someone is together */
+function renderLiveBar(){
+  const bar = $('liveBar'); if (!bar) return;
+  const others = liveOthersList(), v = hsVisit && hsVisit.live ? hsVisit : null;
+  if (!v && !others.length) { bar.hidden = true; return; }
+  const names = others.map(p => `${p.d.role === 'watch' ? '👀' : '🧒'} ${esc(p.d.name)}`).join(', ');
+  const watching = others.filter(p => p.d.role === 'watch');
+  let h = v ? `<span>${v.live === 'watch' ? '👀 Watching' : '👫 In'} <b>${esc(v.info.townName)}</b>${others.length ? ` · with ${names}` : ' · nobody is playing there right now'}</span>`
+            : `<span>👫 ${names} ${others.length === 1 ? 'is' : 'are'} here!${watching.length ? ` <i>${watching.map(p => esc(p.d.name)).join(', ')} ${watching.length === 1 ? 'is' : 'are'} watching</i>` : ''}</span>`;
+  if (!v || v.live === 'play') h += `<button type="button" data-lb="wave">👋 Wave</button><button type="button" data-lb="msg">💬 Say</button><button type="button" data-lb="race">🏁 Yo-yo race</button><button type="button" data-lb="hide">${liveMine.hide ? '🙈 Hiding…' : '🙈 Hide'}</button>`;
+  if (v && v.live === 'play') h += `<button type="button" data-lb="pin" class="${livePinMode ? 'on' : ''}">📍 Idea</button>`;
+  if (v) h += `<button type="button" data-lb="home" class="home">🏠 Go home</button>`;
+  bar.innerHTML = h; bar.hidden = false;
+  bar.querySelectorAll('[data-lb]').forEach(b => b.onclick = () => liveBtn(b.dataset.lb));
+}
+setInterval(() => { try { if (!$('liveBar').hidden || liveOthersList().length) renderLiveBar(); } catch (e) {} }, 5000);
+function liveBtn(k){
+  if (k === 'home') { endVisit(); return; }
+  if (k === 'wave') { liveMine.msg = '👋 Hi!'; liveMine.msgAt = Date.now(); liveSend(true); toast('👋 You waved!', 'good'); return; }
+  if (k === 'msg') { hsPop(`<div class="hsbig">💬</div><h2>Say something</h2><div class="hsmsgs">${LIVE_MSGS.map((m, i) => `<button type="button" data-lm="${i}">${m}</button>`).join('')}</div><div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
+      () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelectorAll('[data-lm]').forEach(b => b.onclick = () => { liveMine.msg = LIVE_MSGS[+b.dataset.lm]; liveMine.msgAt = Date.now(); liveSend(true); hsPopClose(); }); }); return; }
+  if (k === 'pin') { livePinMode = !livePinMode; renderLiveBar(); if (livePinMode) toast('📍 Tap a spot where they should build something.', 'good'); return; }
+  if (k === 'hide') {
+    if (liveMine.hide) { liveMine.hide = false; liveSend(true); renderLiveBar(); return; }
+    if (hsVisit && hsVisit.live === 'watch') return;
+    liveMine.hide = true; liveMine.hideAt = Date.now(); liveSend(true); renderLiveBar();
+    toast('🙈 You\'re hiding! Walk behind a house or a tree. They have to find you!', 'good'); return;
+  }
+  if (k === 'race') { const at = Date.now(); liveMine.game = 'yoyo'; liveMine.gameAt = at; liveMine.score = 0; liveMine.done = false; liveSend(true); toast('🏁 Race sent! Start tricking!', 'good'); liveRaceStart(at, null); }
+}
+/* 🏁 Yo-yo race: both play at once and see each other's tricks */
+function liveRaceInvite(id, d){
+  if (liveRace && !liveRace.over) return;
+  hsPop(`<div class="hsbig">🏁</div><h2>${esc(d.name)} wants a Yo-Yo race!</h2><p>You both play at the same time. Whoever does more tricks wins!</p><div class="hsbtns"><button type="button" class="hslater">No thanks</button><button type="button" class="hsgo">🪀 Race!</button></div>`,
+    () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); liveMine.game = 'yoyo'; liveMine.gameAt = d.gameAt; liveMine.score = 0; liveMine.done = false; liveSend(true); liveRaceStart(d.gameAt, id); }; });
+}
+function liveRaceStart(at, partner){
+  liveRace = {at, partner, over: false};
+  if (inside) closeInside();
+  stopJob(); job = {id: 'yoyo', o: {id: 'yoyo', name: 'Yo-Yo Race', e: '🪀'}};
+  $('evJobDlg').hidden = false; $('evJobTitle').textContent = '🏁 Yo-Yo Race';
+  yoyoStart();
+}
+const liveRivals = () => Object.values(livePl).filter(p => liveFresh(p.d) && p.d.game === 'yoyo' && liveRace && p.d.gameAt === liveRace.at);
 
 /* ---------- Friends: a parent invites another family by email; that family says yes inside EarnVille ---------- */
 /* The game never says whether an email has an account. An invite just waits until that person signs in and says yes. */
@@ -12309,6 +12560,7 @@ function evMapObjs(objs, dt, now){
   drawCleanObjs(objs, now);
   if (S && S.washHose && S.map && S.map.bld && S.map.bld.myhouse && !hsVisit) { const b = S.map.bld.myhouse, dd = DOOR.myhouse || [1, 2], hx = b[0] + dd[0] + .9, hy = b[1] + dd[1] + .2;
     objs.push([hx + hy, () => { const g = P(hx, hy, 0); ctx.fillStyle = C('#1f9a5a'); ctx.beginPath(); ctx.arc(g[0], g[1] - 4, 3.4, 0, 7); ctx.fill(); ctx.strokeStyle = C('#157246'); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(g[0], g[1] - 4, 1.6, 0, 7); ctx.stroke(); ctx.fillStyle = C('#5b6b80'); ctx.fillRect(g[0] - .6, g[1] - 4, 1.2, 4); }]); }
+  if (hsVisit && hsVisit.live) { liveObjs(objs, dt, now); return; }
   if (hsVisit) { const p = hsVisit.pos; if (p && hsMode !== 'none' && hsMode !== 'top') objs.push([p.x + p.y + .02, () => drawTiny(p, now, 'hide')]); return; }
   for (const h of hidesHere()) if (h.bld === 'drag' && !(hsShow && hsShow.found && hsShow.h.id === h.id)) objs.push([h.x + h.y + .02, () => drawTiny(h, now, 'seek')]);
   if (!S || !S.map || !S.map.bld || !S.map.bld.myhouse) return;
@@ -12321,6 +12573,7 @@ function evMapObjs(objs, dt, now){
   else objs.push([me.x + me.y + .02, () => drawMe(me, now)]);
   if (owns('robot')) objs.push([me.rob.x + me.rob.y + .02, () => drawRobot(me.rob, now)]);
   if (owns('dog') && me.dog) objs.push([me.dog.x + me.dog.y + .02, () => drawDog(me.dog, now)]);
+  liveOthers(objs, now);
 }
 function drawMe(me, now){
   const w = {pts: [[me.x - me.k, me.y], [me.x + 1000, me.y]], d: me.k, phase: me.moving ? 'walk' : 'wait'};
@@ -12739,6 +12992,7 @@ $('menuDlg').querySelectorAll('[data-menu]').forEach(b => b.onclick = () => {
   if (k === 'towns') { openDlg(); townDlgOnly('towns'); }
   else if (k === 'parents') $('grownBtn').click();
   else if (k === 'how') startTour();
+  else if (k === 'live') livePick();
   else if (k === 'undo') $('undoBtn').click();
   else if (k === 'stmt') openStatement();
   else if (k === 'hs') openHS();
@@ -12865,10 +13119,10 @@ function evBootExtras(){
     hsHereAlert(); setTimeout(hsCheckFound, 3000);
     hsInviteCheck();
   }, 2500);
-  setInterval(() => { loadInbox().then(hsHereAlert); }, 120000); setInterval(hsCheckFound, 60000); setInterval(chalCheck, 60000); setTimeout(chalCheck, 6000);
+  setInterval(() => { loadInbox().then(hsHereAlert); }, 120000); setInterval(hsCheckFound, 60000); setInterval(chalCheck, 60000); setTimeout(chalCheck, 6000); setTimeout(liveHostListen, 2500);
 }
 const _evSwitch = switchTown;
-switchTown = function(id){ evMe = null; evPlace = null; thClose(); if (hsVisit) endVisit(); if (hsSeek) stopSeek(); _evSwitch(id); hsBadge(); setTimeout(evNotes, 800); setTimeout(hsHereAlert, 1200); setTimeout(hsCheckFound, 1800); setTimeout(chalCheck, 2600); };
+switchTown = function(id){ evMe = null; evPlace = null; thClose(); if (hsVisit) endVisit(); if (hsSeek) stopSeek(); _evSwitch(id); hsBadge(); setTimeout(evNotes, 800); setTimeout(hsHereAlert, 1200); setTimeout(hsCheckFound, 1800); setTimeout(chalCheck, 2600); setTimeout(liveHostListen, 500); };
 
 /* First time: after placing the buildings, point at Town Jobs */
 function promptJobs(){
@@ -12951,6 +13205,7 @@ document.addEventListener('keydown', e => {
 const RIDES = {walk: {e: '🚶', n: 'Walk', speed: 2.2}, bike: {e: '🚲', n: 'Bike', speed: 5}, scooter: {e: '🛴', n: 'Scooter', speed: 3.8}, skate: {e: '🛹', n: 'Skateboard', speed: 3.2}, pony: {e: '🐴', n: 'Pony', speed: 4.4}};
 const RIDE_ITEM = {bike: 'bike', scooter: 'scooter', skate: 'skate', pony: 'pony'};
 function curRide(){
+  if (rideOverride) return rideOverride;
   const r = S.ride;
   if (r && r !== 'walk' && ownsOK(RIDE_ITEM[r])) return r;
   if (r === 'walk') return 'walk';
@@ -13605,7 +13860,8 @@ function yoyoStart(){
       this.k += this.dir * this.sp * dt;
       if (this.k >= 1.12) { this.fail = true; this.msg = '😵 Tangled!'; this.msgT = 2; setTimeout(() => { if (gm) this.over = true; }, 1400); }
       if (this.k <= 0) { this.k = 0; this.dir = 1; }
-      gmStats(`🪀 <b>${this.tricks}</b> tricks${yoyoChal ? ` · Beat <b>${yoyoChal.x}</b>` : S.yoyoBest ? ` · Best <b>${S.yoyoBest}</b>` : ''}`);
+      if (liveRace && !liveRace.over && liveMine.score !== this.tricks) liveMine.score = this.tricks;
+      gmStats(`🪀 <b>${this.tricks}</b> tricks${liveRace && !liveRace.over ? liveRivals().map(p => ` · ${esc(p.d.name)} <b>${p.d.score || 0}</b>${p.d.done ? ' ✓' : ''}`).join('') : yoyoChal ? ` · Beat <b>${yoyoChal.x}</b>` : S.yoyoBest ? ` · Best <b>${S.yoyoBest}</b>` : ''}`);
     },
     draw(c){
       const g = c.createLinearGradient(0, 0, 0, 600); g.addColorStop(0, '#ffe9c7'); g.addColorStop(1, '#ffd29a'); c.fillStyle = g; c.fillRect(0, 0, 960, 600);
@@ -13622,6 +13878,11 @@ function yoyoStart(){
     },
     result(){ const best = Math.max(S.yoyoBest || 0, this.tricks), nb = this.tricks > (S.yoyoBest || 0); S.yoyoBest = best; save(); job = null;
       if (yoyoChal) { const c = yoyoChal; yoyoChal = null; chalResult(c, this.tricks); return [0, '']; }
+      if (liveRace && !liveRace.over) { liveRace.over = true; liveMine.score = this.tricks; liveMine.done = true; liveSend(true); const sc = this.tricks;
+        const show = () => { const r = liveRivals(); const best = r.reduce((m, p) => Math.max(m, p.d.score || 0), 0), wait = r.some(p => !p.d.done);
+          if (!$('raceRes')) return; $('raceRes').innerHTML = r.length ? r.map(p => `<p>${esc(p.d.name)}: <b>${p.d.score || 0}</b> tricks${p.d.done ? '' : ' (still playing…)'}</p>`).join('') + `<h3>${wait ? '⏳ Waiting for them to finish…' : sc > best ? '🏆 You did the most tricks!' : sc === best ? '🤝 It\'s a tie!' : '🌟 Great race! They did more this time.'}</h3>` : '<p>Nobody else joined this race.</p>';
+          if (wait) setTimeout(show, 1500); };
+        funDone(`You did ${sc} yo-yo tricks!`, '<div id="raceRes"></div>'); show(); return [0, '']; }
       funDone(`You did ${this.tricks} yo-yo tricks!`, `<p>${nb ? '🏆 New best!' : `Your best is ${best}.`}</p>${this.tricks > 0 ? `<div class="evbtns"><button class="evgo" type="button" id="yyChal">🪀 Send challenge to a friend</button></div>` : ''}`);
       if ($('yyChal')) { const sc = this.tricks; $('yyChal').onclick = () => chalPick(sc); }
       return [0, '']; }});
