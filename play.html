@@ -5476,12 +5476,21 @@ function roadRoute(a, b){
 let walkers = [];
 const WALK_OFF = .8, WALK_SPEED = 2.6;
 const pathLen = pts => { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return L; };
-function sendWalker(dest, onArrive){
-  const from = doorPt('myhouse'), to = doorPt(dest), pts = [from];
-  const ra = nearestRoad(from), rb = nearestRoad(to), route = ra && rb ? roadRoute(ra, rb) : null;
+window.__evWalkers = () => walkers.map(w => [w.phase, (w.queue || []).length]);
+/* Paying out: your one person walks from place to place in the order you tap, no extra people and no trips home in between */
+function walkRoute(from, to){
+  const pts = [from], ra = nearestRoad(from), rb = nearestRoad(to), route = ra && rb ? roadRoute(ra, rb) : null;
   if (route) for (const [x, y] of route) pts.push([x + WALK_OFF, y + WALK_OFF]);
   pts.push(to);
-  walkers.push({pts, len: pathLen(pts), d: 0, phase: 'go', wait: 0, onArrive});
+  return pts;
+}
+function sendWalker(dest, onArrive){
+  const w = walkers[0];
+  if (w) { (w.queue || (w.queue = [])).push({dest, onArrive}); return; }   // already walking: go there next
+  let from = doorPt('myhouse');
+  try { if (typeof evMe !== 'undefined' && evMe && S.map.land[K(Math.floor(evMe.x), Math.floor(evMe.y))]) from = [evMe.x, evMe.y]; } catch (e) {}   // start from wherever you are
+  const pts = walkRoute(from, doorPt(dest));
+  walkers.push({pts, len: pathLen(pts), d: 0, phase: 'go', wait: 0, onArrive, queue: []});
 }
 function posAlong(pts, d){
   for (let i = 1; i < pts.length; i++) {
@@ -5492,11 +5501,17 @@ function posAlong(pts, d){
   return pts[0];
 }
 function stepWalker(w, dt){
-  if (w.phase === 'wait') { w.wait -= dt; if (w.wait <= 0) { w.phase = 'back'; w.pts.reverse(); w.d = 0; } return true; }
+  if (w.phase === 'wait') {
+    w.wait -= dt; if (w.wait > 0) return true;
+    const next = w.queue && w.queue.shift();
+    const here = w.pts[w.pts.length - 1];
+    if (next) { w.pts = walkRoute(here, doorPt(next.dest)); w.len = pathLen(w.pts); w.d = 0; w.phase = 'go'; w.onArrive = next.onArrive; return true; }   // on to the next place
+    try { evMeInit(); evMe.x = evMe.tx = here[0]; evMe.y = evMe.ty = here[1] + .25; evMe.path = null; evMe.arrive = null; } catch (e) {}   // all done: you stay right there
+    return false;
+  }
   w.d += WALK_SPEED * dt;
   if (w.d >= w.len) {
-    if (w.phase === 'back') return false;           // back inside the house
-    w.d = w.len; w.phase = 'wait'; w.wait = 1.1;
+    w.d = w.len; w.phase = 'wait'; w.wait = w.queue && w.queue.length ? .5 : .9;
     if (w.onArrive) w.onArrive();
   }
   return true;
