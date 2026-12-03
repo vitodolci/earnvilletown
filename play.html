@@ -639,6 +639,7 @@ body.evvisit .hstab{display:none}
 .livebar{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--hudh,84px) + 6px);z-index:7;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px);background:#fff;border-radius:18px;padding:8px 10px 8px 16px;box-shadow:0 8px 24px rgba(10,40,70,.25);border:2px solid #7b4bb8;font-weight:700;color:#1f3550;font-size:14px}
 .livebar[hidden]{display:none}.livebar i{font-style:normal;color:#7a6a99;margin-left:6px}.livebar button{border:0;border-radius:12px;padding:8px 11px;background:#f3ecff;color:#4a2a7a;font:inherit;font-weight:800;font-size:14px;cursor:pointer}.livebar button.on{background:#7b4bb8;color:#fff}.livebar button.home{background:#1f3550;color:#fff}
 .livelist .lrow{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;background:#f6f0ff;border-radius:14px;padding:8px 10px}.livelist .lrow span{font-weight:800;color:#4a2a7a;text-align:left}.livelist .lrow small{display:block;font-weight:600;font-size:12px;color:#7a6a99}.livelist .lrow button{border:0;border-radius:10px;padding:9px 12px;font:inherit;font-weight:800;cursor:pointer;background:#7b4bb8;color:#fff}.livelist .lrow button[data-m=watch]{background:#fff;color:#4a2a7a;border:2px solid #e2d6f3}
+body.evvisit #hud .hudgrp,body.evvisit #hcHol,body.evvisit #hudUndo{visibility:hidden}
 body.evvisit .livebar{top:calc(var(--hudh,84px) + 6px)}
 .hspop{max-width:420px;text-align:center;padding:22px 22px 18px}.hspop h2{margin:4px 0 8px;font-family:var(--display);font-size:24px}.hspop p{margin:0 0 14px;color:#4a5a6a;font-weight:600}
 .hsbig{font-size:54px;line-height:1}.hsbtns{display:flex;gap:10px;justify-content:center}.hsbtns button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
@@ -7008,8 +7009,15 @@ function learnPrompt(){
 function setupTap(x, y){
   const n = setupName(); if (!n) return false;
   if (tourI >= 0) return true;
-  const t = tileAt(x, y);
+  let t = tileAt(x, y);
   buildOcc();
+  { // forgiving: any square under the building works, and a spot a little off still finds the closest place that fits
+    const [W, H] = bldSize(n), w = screenToWorldTile(x, y), cands = [];
+    for (let ax = t[0] - W - 1; ax <= t[0] + 1; ax++) for (let ay = t[1] - H - 1; ay <= t[1] + 1; ay++)
+      if (canPlaceAt({type: 'bld', name: n}, ax, ay)) cands.push([Math.hypot(ax + W / 2 - w.x, ay + H / 2 - w.y), ax, ay]);
+    cands.sort((p, q) => p[0] - q[0]);
+    if (cands.length && cands[0][0] <= Math.max(W, H) * .9 + .6) t = [cands[0][1], cands[0][2]];
+  }
   if (!canPlaceAt({type: 'bld', name: n}, t[0], t[1])) { toast(n === 'park' ? 'The park is 2 blocks wide. Find 2 empty blocks side by side.' : `The ${BLD[n].name} needs 4 empty grass squares. Try another spot.`, 'warn'); return true; }
   for (const [a, b] of footprint({type: 'bld', name: n}, t[0], t[1])) { delete S.map.trees[K(a, b)]; if (n === 'park') delete S.map.road[K(a, b)]; }
   S.map.bld[n] = [t[0], t[1]];
@@ -9205,7 +9213,7 @@ function endTour(ok){
   save();
   if (buildOpen) setBuild(false);
   showSetup();
-  if (first && !setupName()) setTimeout(promptPayOut, 500);
+  if (!setupName() && (first || !S.jobNudged)) { S.jobNudged = 1; save(); setTimeout(first ? promptPayOut : promptJobs, 500); }   // finished or skipped: point at Town Jobs
   if (setupName()) toast('Now place your buildings! Tap where each one goes on the map.', 'good');
 }
 function showTourStep(){
@@ -11893,6 +11901,7 @@ function liveRaceStart(at, partner){
   $('evJobDlg').hidden = false; $('evJobTitle').textContent = '🏁 Yo-Yo Race';
   yoyoStart();
 }
+window.__evLive = {join: (mode) => { const u = meUser(); return liveJoin({own: store.cur, fam: u.uid, uid: S.uid, name: S.name}, mode); }, pl: () => livePl, at: () => liveAt, btn: k => liveBtn(k), me: () => liveMine};
 const liveRivals = () => Object.values(livePl).filter(p => liveFresh(p.d) && p.d.game === 'yoyo' && liveRace && p.d.gameAt === liveRace.at);
 
 /* ---------- Friends: a parent invites another family by email; that family says yes inside EarnVille ---------- */
