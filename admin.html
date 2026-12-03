@@ -64,6 +64,7 @@ td small{display:block;color:#6a7d90;font-weight:700;font-size:12px;max-width:24
 tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
 .detgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
 .town{background:#fff;border:1.5px solid #d4e2ec;border-radius:14px;padding:12px 14px}
+.viewtown{display:inline-block;margin:0 0 10px;background:#1d6fd6;color:#fff;text-decoration:none;border-radius:10px;padding:7px 12px;font-weight:800;font-size:14px}.viewtown:hover{background:#155bb3}
 .town h3{margin:0 0 6px;font-family:Fredoka,sans-serif;font-weight:600;font-size:18px}
 .town dl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:0;font-size:13.5px}.town dt{color:#53677b;font-weight:700}.town dd{margin:0;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
 .mini{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px;align-items:end;height:60px;margin:4px 0 12px}
@@ -253,7 +254,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     const animals = ((s.map && s.map.animals) || []).length, toys = (s.owned || []).length;
     const firstDay = j.length ? j[0].d : '';
     const row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
-    return `<div class="town"><h3>${esc(t.name)}</h3><dl>
+    return `<div class="town"><h3>${esc(t.name)}</h3><a class="viewtown" href="/play.html?view=${encodeURIComponent(t.uid + ':' + t.id)}" target="_blank" rel="noopener">👀 View this town</a><dl>
       ${row('Size', `${lvl} · ${people} people`)}${row('Net worth', money(worth))}
       ${row('Checking', money(s.spending))}${row('Savings', money(s.savings))}${row('Investments', money((s.cash || 0) + (s.invested || 0)))}
       ${row('Given to church', money(s.churchTotal))}${row('Taxes paid', money(s.taxTotal))}
@@ -269,7 +270,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
       try {
         let text = '';
         for (let i = 0; i < (t.parts || 0); i++) { const p = await db.doc('data/users/' + r.uid + '/sync/towns/' + t.id + '/parts/' + t.updatedAt + '_' + i).get(); if (!p.exists) throw new Error('it was being saved'); text += p.data().d; }
-        return {name: t.name || 'Town', updatedAt: t.updatedAt, s: JSON.parse(text)};
+        return {id: t.id, uid: r.uid, name: t.name || 'Town', updatedAt: t.updatedAt, s: JSON.parse(text)};
       } catch (e) { return {name: t.name || 'Town', err: e.message || String(e)}; }
     }));
     const cell = document.getElementById('det-' + r.uid); if (cell) cell.innerHTML = detHTML(r);
