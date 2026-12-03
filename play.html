@@ -658,7 +658,7 @@ body.evvisit .hstab{display:none}
 body.evvisit #hud .hudgrp,body.evvisit #hcHol,body.evvisit #hudUndo{visibility:hidden}
 body.evvisit .livebar{top:calc(var(--hudh,84px) + 6px)}
 .hspop{max-width:420px;text-align:center;padding:22px 22px 18px}.hspop h2{margin:4px 0 8px;font-family:var(--display);font-size:24px}.hspop p{margin:0 0 14px;color:#4a5a6a;font-weight:600}
-.hsbig{font-size:54px;line-height:1}.livebar .livepct{font-weight:800;font-size:13px;color:#1f9a5a;background:#e8f7ee;border-radius:10px;padding:6px 10px}.livebar .livepct.low{color:#c63f32;background:#fde8e6}
+.hsbig{font-size:54px;line-height:1}.livebar .livepct{display:inline-block;min-width:128px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:800;font-size:13px;color:#1f9a5a;background:#e8f7ee;border-radius:10px;padding:6px 10px}.livebar .livepct.low{color:#c63f32;background:#fde8e6}
 .livebar .hsfirst{background:#e5487f!important;color:#fff!important;font-weight:800}.livebar .hsfirst.go{background:#1f9a5a!important}
 body.evdemo #hudMenu,body.evdemo #hudHow,body.evdemo #hudUndo,body.evdemo #stmtBtn,body.evdemo #evHint,body.evdemo .bldpop,body.evdemo #hsTab,body.evdemo #liveBar,body.evdemo #setupBar{display:none!important}body.evdemo .hudgrp{pointer-events:none}
 .demobar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;background:#17283a;color:#fff;border-radius:18px;padding:10px 12px 10px 18px;font:700 15px Nunito,system-ui,sans-serif;box-shadow:0 8px 24px #0004;max-width:calc(100% - 24px)}
@@ -12416,6 +12416,7 @@ function liveObjs(objs, dt, now){
     else if (v.measure && hsMode !== 'normal') { if (hsMode === 'occl') objs.push([me.x + me.y + .02, () => drawTiny({x: me.x, y: me.y, look: v.look || v.fullLook}, now, 'hide')]); }   // checking how much of you shows
     else if (!liveMine.hide && !(liveMine.sneak && !me.moving)) objs.push([me.x + me.y + .02, () => drawMe(me, now)]);
     else objs.push([me.x + me.y + .02, () => drawTiny({x: me.x, y: me.y, look: v.look || v.fullLook}, now, 'hide')]);   // stopped while sneaking: see what your friend will see
+    mySpeech(objs, me);
   }
   liveOthers(objs, now);
 }
@@ -12435,10 +12436,28 @@ function liveOthers(objs, now){
       const g = P(p.rx, p.ry, 24); ctx.font = 'bold 8px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center';
       const say = d.msgAt && Date.now() - d.msgAt < 6000 ? d.msg : d.actAt && Date.now() - d.actAt < 8000 ? `🎉 Playing on ${d.act}!` : '';
       ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText(d.name, g[0], g[1]); ctx.fillStyle = '#7b4bb8'; ctx.fillText(d.name, g[0], g[1]);
-      if (say) { ctx.font = 'bold 7.5px Fredoka, sans-serif'; const tw = ctx.measureText(say).width + 10; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#7b4bb8'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(g[0] - tw / 2, g[1] - 22, tw, 13, 6); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#1f3550'; ctx.fillText(say, g[0], g[1] - 12.5); }
+      if (say) speechBubble(g[0], g[1] - 9, say, d.msgAt && Date.now() - d.msgAt < 6000 ? d.msgAt : d.actAt, '#7b4bb8');
     }]);
     if (d.pin && !hsVisit && !livePinsSeen.has(Object.keys(livePl).find(k => livePl[k] === p) + d.pin[2])) { const [px, py] = d.pin; objs.push([px + py + 1.5, () => { const g = P(px + .5, py + .5, 0), bob = Math.sin(now / 400) * 2; ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('📍', g[0], g[1] - 4 + bob); ctx.font = 'bold 6.5px Fredoka, sans-serif'; ctx.fillStyle = '#7b4bb8'; ctx.fillText(`${d.name}'s idea`, g[0], g[1] + 6); }]); }
   }
+}
+/* 💬 A speech bubble next to whoever said it (you see your own too) */
+function speechBubble(x, y, text, at, col){
+  const age = (Date.now() - (at || 0)) / 1000, pop = Math.min(1, age / .18), fade = age > 5.3 ? Math.max(0, 1 - (age - 5.3) / .7) : 1;
+  if (fade <= 0) return;
+  ctx.save(); ctx.globalAlpha = fade; ctx.translate(x + 6, y); ctx.scale(.6 + .4 * pop, .6 + .4 * pop);
+  ctx.font = 'bold 9px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  const tw = Math.min(150, ctx.measureText(text).width) + 14, h = 17;
+  ctx.fillStyle = '#ffffff'; ctx.strokeStyle = col || '#7b4bb8'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.roundRect(0, -h - 6, tw, h, 8); ctx.moveTo(4, -7); ctx.lineTo(-3, 1); ctx.lineTo(11, -7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(5, -8.5, 6, 2.5);   // join the tail to the bubble
+  ctx.fillStyle = '#1f3550'; ctx.fillText(text, 7, -h / 2 - 6, 150);
+  ctx.restore();
+}
+function mySpeech(objs, me){   // what you just said, over your own head
+  if (!liveMine.msg || !liveMine.msgAt || Date.now() - liveMine.msgAt > 6000 || !me) return;
+  if (!(hsVisit && hsVisit.live) && !liveOthersList().length) return;
+  objs.push([me.x + me.y + .05, () => { const g = P(me.x, me.y, 0); speechBubble(g[0], g[1] - 15, liveMine.msg, liveMine.msgAt, '#2f6fd0'); }]);
 }
 /* The bar along the top while someone is together */
 function renderLiveBar(){
@@ -12449,8 +12468,8 @@ function renderLiveBar(){
   const watching = others.filter(p => p.d.role === 'watch');
   let h = v ? `<span>${v.live === 'watch' ? '👀 Watching' : '👫 In'} <b>${esc(v.info.townName)}</b>${others.length ? ` · with ${names}` : ' · nobody is playing there right now'}</span>`
             : `<span>👫 ${names} ${others.length === 1 ? 'is' : 'are'} here!${watching.length ? ` <i>${watching.map(p => esc(p.d.name)).join(', ')} ${watching.length === 1 ? 'is' : 'are'} watching</i>` : ''}</span>`;
-  if (!v || v.live === 'play') h = `<button type="button" data-lb="hide" class="hsfirst${liveMine.sneak ? ' go' : ''}">${liveMine.sneak ? '✅ Find me!' : liveMine.hide ? '🙈 Hiding… (stop)' : '🙈 Hide &amp; Seek'}</button>` + (liveMine.sneak ? '<button type="button" data-lb="hidecancel">✖ Cancel</button><span id="livePct" class="livepct">25% of you must show</span>' : '') + h + `<button type="button" data-lb="wave">👋 Wave</button><button type="button" data-lb="msg">💬 Say</button><button type="button" data-lb="race">🏁 Yo-yo race</button>`;
-  if (v && v.live === 'play') h += `<button type="button" data-lb="pin" class="${livePinMode ? 'on' : ''}">📍 Idea</button>`;
+  if (!v || v.live === 'play') h = `<button type="button" data-lb="hide" class="hsfirst${liveMine.sneak ? ' go' : ''}">${liveMine.sneak ? '✅ Find me!' : liveMine.hide ? '🙈 Hiding… (stop)' : '🙈 Hide &amp; Seek'}</button>` + (liveMine.sneak ? '<button type="button" data-lb="hidecancel">✖ Cancel</button><span id="livePct" class="livepct">👀 25% must show</span>' : '') + h + (liveMine.sneak || liveMine.hide ? '' : `<button type="button" data-lb="wave">👋 Wave</button><button type="button" data-lb="msg">💬 Say</button><button type="button" data-lb="race">🏁 Yo-yo race</button>`);   // hiding: just the hiding buttons
+  if (v && v.live === 'play' && !liveMine.sneak && !liveMine.hide) h += `<button type="button" data-lb="pin" class="${livePinMode ? 'on' : ''}">📍 Idea</button>`;
   if (v) h += `<button type="button" data-lb="home" class="home">🏠 Go home</button>`;
   bar.innerHTML = h; bar.hidden = false;
   bar.querySelectorAll('[data-lb]').forEach(b => b.onclick = () => liveBtn(b.dataset.lb));
@@ -13255,6 +13274,7 @@ function evMapObjs(objs, dt, now){
   else if (hsMeasureP && hsMode !== 'normal') { if (hsMode === 'occl') objs.push([me.x + me.y + .02, () => drawTiny(hsMeasureP, now, 'hide')]); }   // checking how much of you shows
   else if (liveMine.hide || (liveMine.sneak && !me.moving)) objs.push([me.x + me.y + .02, () => drawTiny({x: me.x, y: me.y, look: myLook()}, now, 'hide')]);   // hiding in your own town
   else objs.push([me.x + me.y + .02, () => drawMe(me, now)]);
+  mySpeech(objs, me);
   if (drive && drive.phase === 'back') objs.push([me.x + me.y + .02, () => drawMe(me, now)]);
   if (owns('robot')) objs.push([me.rob.x + me.rob.y + .02, () => drawRobot(me.rob, now)]);
   if (owns('dog') && me.dog) objs.push([me.dog.x + me.dog.y + .02, () => drawDog(me.dog, now)]);
