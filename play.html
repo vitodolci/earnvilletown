@@ -691,6 +691,10 @@ body.evvisit .livebar{top:calc(var(--hudh,84px) + 6px)}
 .funpick button{border:2px solid transparent;border-radius:10px;background:var(--paper-2);padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;font-weight:800;font-size:11px;color:var(--ink);line-height:1.1}
 .funpick button span{font-size:20px;line-height:1.1}
 .funpick button[aria-pressed="true"]{border-color:var(--kid);background:#fff4ec}
+.funpick .farmcats{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:0 0 4px}
+.funpick .farmcats button{flex:1 1 28%;max-width:130px;flex-direction:row;gap:5px;justify-content:center;padding:5px 6px;font-size:12px;background:#eef6e8;border-color:#cfe3c2}
+.funpick .farmcats button span{font-size:16px}
+.funpick .farmcats button[aria-pressed="true"]{background:#2f8f3a;color:#fff;border-color:#2f8f3a}
 .ktool{border:0;border-radius:12px;background:var(--paper-2);padding:7px 2px 6px;display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:800;font-size:12px;color:var(--ink)}
 .ktool svg{width:26px;height:26px}
 .ktool[aria-pressed="true"]{background:var(--kid);color:#fff;box-shadow:inset 0 -3px 0 var(--kid-deep)}
@@ -1629,8 +1633,9 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
           <button class="ktool" type="button" data-tool="trees" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="10.5" y="14" width="3" height="8" rx="1" fill="#7a5233"/><circle cx="12" cy="10" r="7" fill="#3f9a52"/><circle cx="10" cy="8" r="3.5" fill="#62b558"/></svg>Trees</button>
           <button hidden class="ktool" type="button" data-tool="play" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V6h5v15" stroke="#c63f32" stroke-width="2.2"/><path d="M9 7l11 13" stroke="#f4b400" stroke-width="3.2"/><path d="M4 11h5M4 16h5" stroke="#c63f32" stroke-width="2"/></svg>Playground</button>
           <button class="ktool" type="button" data-tool="fun" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="11" r="8" fill="none" stroke="#e5487f" stroke-width="2"/><path d="M12 3v16M4 11h16M6.5 5.5l11 11M17.5 5.5l-11 11" stroke="#e5487f" stroke-width="1.2"/><path d="M8 22l4-11 4 11" fill="none" stroke="#5b6b80" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="3" r="2" fill="#f4b400"/><circle cx="20" cy="11" r="2" fill="#2f6fd0"/><circle cx="4" cy="11" r="2" fill="#2f8f6b"/></svg>Fun Stuff</button>
-          <button class="ktool" type="button" data-tool="animals" aria-pressed="false"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="15.5" rx="5" ry="4.2" fill="#8a5a33"/><circle cx="6" cy="10" r="2.2" fill="#8a5a33"/><circle cx="9.5" cy="6.3" r="2.2" fill="#8a5a33"/><circle cx="14.5" cy="6.3" r="2.2" fill="#8a5a33"/><circle cx="18" cy="10" r="2.2" fill="#8a5a33"/></svg>Animals</button>
-          <button class="ktool" type="button" data-tool="fence" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 8l2-3 2 3v13H4zM10 8l2-3 2 3v13h-4zM16 8l2-3 2 3v13h-4z" fill="#c98a4b"/><path d="M2 11h20M2 17h20" stroke="#8a5a33" stroke-width="2.2"/></svg>Fence</button>
+          <button class="ktool" type="button" id="farmBtn" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 11l6-5 6 5v10H3z" fill="#c0392b"/><path d="M2 11.5l7-6 7 6" fill="none" stroke="#5b6168" stroke-width="1.8" stroke-linejoin="round"/><path d="M6.5 21v-5h5v5" fill="#f3efe6"/><path d="M6.5 16l5 5M11.5 16l-5 5" stroke="#c0392b" stroke-width=".9"/><rect x="16.5" y="6" width="5" height="15" rx="2.5" fill="#c9d1d8"/><path d="M16.5 8.5a2.5 2.5 0 0 1 5 0" fill="#9aa6b1"/></svg>Farm</button>
+          <button hidden class="ktool" type="button" data-tool="animals" aria-pressed="false"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="15.5" rx="5" ry="4.2" fill="#8a5a33"/><circle cx="6" cy="10" r="2.2" fill="#8a5a33"/><circle cx="9.5" cy="6.3" r="2.2" fill="#8a5a33"/><circle cx="14.5" cy="6.3" r="2.2" fill="#8a5a33"/><circle cx="18" cy="10" r="2.2" fill="#8a5a33"/></svg>Animals</button>
+          <button hidden class="ktool" type="button" data-tool="fence" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 8l2-3 2 3v13H4zM10 8l2-3 2 3v13h-4zM16 8l2-3 2 3v13h-4z" fill="#c98a4b"/><path d="M2 11h20M2 17h20" stroke="#8a5a33" stroke-width="2.2"/></svg>Fence</button>
           <button class="ktool party" type="button" id="partyBtn"><svg viewBox="0 0 24 24"><path d="M3 21l5-14 9 9z" fill="#f4b400"/><path d="M5.5 14l3.5 3.5M7 10l7 7" stroke="#e5487f" stroke-width="1.6"/><circle cx="15" cy="5" r="1.6" fill="#2f6fd0"/><circle cx="20" cy="9" r="1.4" fill="#e5487f"/><circle cx="19" cy="3" r="1.2" fill="#2f8f6b"/><path d="M12 6c1-2 3-2 3-4M18 13c2-1 3 0 4-1" stroke="#8a4fa3" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>Party!</button>
         </div>
         <div class="funpick" id="funPick" hidden></div>
@@ -3829,23 +3834,45 @@ function drawFountain(cx, cy, now){
 /* Things that stand up in the park: a slide, a swing set and balloons. Drawn with the trees so they overlap the right way. */
 const PARK_FUN = [[3.75, 1.55, 'slide'], [1.0, 1.55, 'swing']];
 /* A welcome sign at the front of the park with the town's name, so everyone knows whose town it is */
-function drawParkSign(x, y){   // a small brick on the grass with the town's name engraved in it
+function drawParkSign(x, y){   // a little wall of small bricks with a stone cap, the town's name engraved across it, and flowers at the bottom
   const g = P(x, y, 0), name = String(S.name || 'My Town');
-  const W = 30, H = 9, D = 4;   // front face width/height, top depth
+  const W = 36, H = 13, D = 4.5, L = -W / 2, T = -H - 2;   // front width, wall height, depth; T = top of the bricks (a 2px stone footing below)
   ctx.save(); ctx.translate(g[0], g[1]);
-  ctx.fillStyle = 'rgba(28,61,28,.22)'; ctx.beginPath(); ctx.ellipse(1, .5, W / 2 + 3, 2.6, 0, 0, 7); ctx.fill();
-  const L = -W / 2, T = -H;
-  ctx.fillStyle = C('#d77a5c'); ctx.beginPath(); ctx.moveTo(L, T); ctx.lineTo(L + D, T - D * .6); ctx.lineTo(L + W + D, T - D * .6); ctx.lineTo(L + W, T); ctx.closePath(); ctx.fill();   // top
-  ctx.fillStyle = C('#8f3f28'); ctx.beginPath(); ctx.moveTo(L + W, T); ctx.lineTo(L + W + D, T - D * .6); ctx.lineTo(L + W + D, -D * .6); ctx.lineTo(L + W, 0); ctx.closePath(); ctx.fill();   // side
-  ctx.fillStyle = C('#b5533a'); ctx.fillRect(L, T, W, H);   // front
-  ctx.strokeStyle = C('#7a3420'); ctx.lineWidth = .6; ctx.strokeRect(L, T, W, H);
-  ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(L + 3, T + 1.5, 6, 1); ctx.fillRect(L + W - 10, T + H - 2.5, 7, 1);   // a little brick texture
+  ctx.fillStyle = 'rgba(28,61,28,.22)'; ctx.beginPath(); ctx.ellipse(2, 1, W / 2 + 4, 3, 0, 0, 7); ctx.fill();
+  const side = (y0, y1, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(L + W, y0); ctx.lineTo(L + W + D, y0 - D * .6); ctx.lineTo(L + W + D, y1 - D * .6); ctx.lineTo(L + W, y1); ctx.closePath(); ctx.fill(); };
+  // stone footing
+  ctx.fillStyle = C('#cfc6b4'); ctx.fillRect(L - 1, -2, W + 2, 2); side(-2, 0, C('#a89f8c'));
+  // the brick wall: mortar first, then each little brick in running bond
+  ctx.fillStyle = C('#e6dccb'); ctx.fillRect(L, T, W, H); side(T, -2, C('#d4c8b4'));
+  const BH = H / 5, BW = 5.2, cols = ['#b94a32', '#a8402b', '#c45a3c', '#b0452f', '#9c3b27'];
+  for (let r = 0; r < 5; r++) {
+    const y0 = T + r * BH + .35, off = r % 2 ? BW / 2 : 0;
+    for (let bx = L - off; bx < L + W; bx += BW) {
+      const a = Math.max(L, bx + .35), b = Math.min(L + W, bx + BW - .35); if (b - a < .6) continue;
+      ctx.fillStyle = C(cols[(r * 7 + Math.round((bx - L) / BW) * 3) % cols.length]); ctx.fillRect(a, y0, b - a, BH - .7);
+      ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(a, y0, b - a, .45);   // a little shine on top of each brick
+    }
+    // bricks on the side face
+    for (let sx = 0; sx < D; sx += 2.4) { const a = sx + .3 + (r % 2) * 1.2, b = Math.min(D, a + 1.8); if (b - a < .4) continue;
+      ctx.fillStyle = C(cols[(r + 2) % cols.length], .72); ctx.beginPath(); ctx.moveTo(L + W + a, y0 - a * .6); ctx.lineTo(L + W + b, y0 - b * .6); ctx.lineTo(L + W + b, y0 + BH - .7 - b * .6); ctx.lineTo(L + W + a, y0 + BH - .7 - a * .6); ctx.closePath(); ctx.fill(); }
+  }
+  // stone cap on top, a little wider than the wall
+  const cT = T - 2.2, cl = L - 1.2, cw = W + 2.4;
+  ctx.fillStyle = C('#f1ead9'); ctx.beginPath(); ctx.moveTo(cl, cT); ctx.lineTo(cl + D, cT - D * .6); ctx.lineTo(cl + cw + D, cT - D * .6); ctx.lineTo(cl + cw, cT); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = C('#ddd3bf'); ctx.fillRect(cl, cT, cw, 2.2);
+  ctx.fillStyle = C('#c2b8a2'); ctx.beginPath(); ctx.moveTo(cl + cw, cT); ctx.lineTo(cl + cw + D, cT - D * .6); ctx.lineTo(cl + cw + D, cT + 2.2 - D * .6); ctx.lineTo(cl + cw, cT + 2.2); ctx.closePath(); ctx.fill();
+  // the town's name, engraved across the bricks (smaller for a long name)
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  let fs = 6; ctx.font = `bold ${fs}px Fredoka, Trebuchet MS, sans-serif`;
-  const room = W - 4; const tw = ctx.measureText(name).width; if (tw > room) { fs = Math.max(2.4, fs * room / tw); ctx.font = `bold ${fs}px Fredoka, Trebuchet MS, sans-serif`; }   // long names engrave smaller
-  const ty = T + H / 2 + .3;
-  ctx.fillStyle = 'rgba(255,214,190,.55)'; ctx.fillText(name, .35, ty + .4);   // light edge of the cut
-  ctx.fillStyle = C('#5a2414'); ctx.fillText(name, 0, ty);   // the engraving
+  let fs = 7; const font = n => `bold ${n}px Fredoka, Trebuchet MS, sans-serif`; ctx.font = font(fs);
+  const room = W - 5, tw = ctx.measureText(name).width; if (tw > room) { fs = Math.max(2.6, fs * room / tw); ctx.font = font(fs); }
+  const ty = T + H / 2 + .4;
+  ctx.fillStyle = C('#3d140a'); ctx.fillText(name, -.35, ty - .4);   // the shadowed top edge of the cut
+  ctx.fillStyle = C('#f6ead2'); ctx.fillText(name, 0, ty);   // the cut letters, cream like the stone cap
+  // flowers along the bottom
+  const fl = ['#ff7eb6', '#ffd84d', '#ffffff', '#c78bff', '#ff9f43'];
+  for (let i = 0; i < 9; i++) { const fx = L + 2 + i * (W - 4) / 8, fy = 1.6 + (i % 2) * .8;
+    ctx.fillStyle = C('#3f9a52'); ctx.beginPath(); ctx.ellipse(fx, fy, 2.1, 1.1, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = C(fl[i % fl.length]); ctx.beginPath(); ctx.arc(fx + (i % 3 - 1) * .5, fy - 1, .95, 0, 7); ctx.fill(); }
   ctx.restore();
 }
 function drawParkFun(kind, x, y, now){
@@ -3957,6 +3984,75 @@ const DROPS = [
 const isDrop = v => typeof v === 'number' && v >= DROP_BASE && v < DROP_BASE + DROPS.length;
 const dropKind = v => v - DROP_BASE;
 const FUN_PICK = [...FUN, ...DROPS, ...PLAYS];
+/* 🚜 Farm stuff: silos, barns and tractors. Free, and stored with the playgrounds as 2000 + kind so Move and Bulldoze just work. */
+const FARM_BASE = 2000;
+const FARM_OBJ = [
+  {name: 'Metal Silo', icon: '🌽', cat: 'silo', say: '🌽 Full of corn!'}, {name: 'Red Silo', icon: '🌾', cat: 'silo', say: '🌾 Full of wheat!'}, {name: 'Twin Silos', icon: '🌽', cat: 'silo', say: '🌽 Lots of corn!'},
+  {name: 'Red Barn', icon: '🐴', cat: 'barn', say: '🐴 Neigh!'}, {name: 'Big White Barn', icon: '🐄', cat: 'barn', say: '🐮 Moo!'}, {name: 'Hay Barn', icon: '🌾', cat: 'barn', say: '🌾 Fresh hay!'},
+  {name: 'Green Tractor', icon: '🚜', cat: 'tractor', say: '🚜 Vroom vroom!'}, {name: 'Red Tractor', icon: '🚜', cat: 'tractor', say: '🚜 Putt putt!'}, {name: 'Tractor & Hay Wagon', icon: '🚜', cat: 'tractor', say: '🚜 Hay ride!'}
+];
+const isFarm = v => typeof v === 'number' && v >= FARM_BASE && v < FARM_BASE + FARM_OBJ.length;
+const farmKind = v => v - FARM_BASE;
+const FARM_CATS = [
+  {id: 'animals', name: 'Animals', icon: '🐮'}, {id: 'fence', name: 'Fences', icon: '🪵'}, {id: 'silo', name: 'Silos', icon: '🌽'}, {id: 'barn', name: 'Barns', icon: '🐴'}, {id: 'tractor', name: 'Tractors', icon: '🚜'}
+];
+let farmCat = 'animals';
+const farmPick = {silo: 0, barn: 3, tractor: 6};   // which silo, barn and tractor is picked
+function drawFarmObj(x, y, now, kind){
+  const cx = x + .5, cy = y + .5;
+  const cyl = (u, w, r, h, col, top, roof) => {   // a round silo: r and h in pixels
+    const g = P(u, w, 0), t = [g[0], g[1] - h];
+    ctx.fillStyle = 'rgba(0,0,0,.14)'; ctx.beginPath(); ctx.ellipse(g[0] + 2, g[1] + 1, r + 2, (r + 2) * .5, 0, 0, 7); ctx.fill();
+    const gr = ctx.createLinearGradient(g[0] - r, 0, g[0] + r, 0); gr.addColorStop(0, C(col, .8)); gr.addColorStop(.4, C(col, 1.08)); gr.addColorStop(1, C(col, .62));
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(g[0] - r, g[1]); ctx.ellipse(g[0], g[1], r, r * .5, 0, Math.PI, 0, true); ctx.lineTo(t[0] + r, t[1]); ctx.ellipse(t[0], t[1], r, r * .5, 0, 0, Math.PI, true); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = C(col, .55, .55); ctx.lineWidth = .6;
+    for (let i = 1; i < 5; i++) { const yy = g[1] - h * i / 5; ctx.beginPath(); ctx.ellipse(g[0], yy, r, r * .5, 0, 0, Math.PI); ctx.stroke(); }   // rings
+    ctx.fillStyle = C(top); ctx.beginPath(); ctx.moveTo(t[0] - r - .5, t[1]); ctx.quadraticCurveTo(t[0], t[1] - r * (roof || 1.5), t[0] + r + .5, t[1]); ctx.ellipse(t[0], t[1], r + .5, (r + .5) * .5, 0, 0, Math.PI); ctx.fill();
+    ctx.fillStyle = C(top, 1.25, .6); ctx.beginPath(); ctx.ellipse(t[0] - r * .35, t[1] - r * .55, r * .25, r * .14, -.5, 0, 7); ctx.fill();
+    line([g[0] + r * .55, g[1] + r * .2], [t[0] + r * .55, t[1] + r * .2], C('#5b6470'), .7);   // ladder rail
+  };
+  if (kind === 0) cyl(cx, cy, 8, 34, '#c9d1d8', '#9aa6b1');
+  else if (kind === 1) { cyl(cx, cy, 8, 32, '#b5402f', '#e9eef2', 1.3); const g = P(cx, cy, 0); for (let i = 1; i < 5; i++) { ctx.strokeStyle = C('#f2e6d8', 1, .8); ctx.lineWidth = .9; ctx.beginPath(); ctx.ellipse(g[0], g[1] - 32 * i / 5, 8, 4, 0, 0, Math.PI); ctx.stroke(); } }
+  else if (kind === 2) { cyl(x + .35, y + .38, 6.5, 30, '#c9d1d8', '#9aa6b1'); cyl(x + .66, y + .66, 6.5, 24, '#c9d1d8', '#9aa6b1'); }
+  else if (kind === 3 || kind === 4) {   // barns
+    const red = kind === 3, wall = red ? '#b5402f' : '#f3efe6', roof = red ? '#5b6168' : '#7a3b2e';
+    const H = red ? 13 : 15, R = red ? 9 : 10;
+    ctx.fillStyle = 'rgba(0,0,0,.14)'; poly(tileDiamond(x, y, .06), 'rgba(0,0,0,.12)');
+    const {Fy, Fx} = gabled(x + .12, x + .88, y + .16, y + .84, H, R, .06, wall, roof, false) || {};
+    if (Fx) {   // big doors with a white X on the front, a hay loft window above
+      const d = faceRect(Fx, .3, .7, 0, .72); poly(d, C(red ? '#8f2f22' : '#b5402f'));
+      ctx.strokeStyle = C('#ffffff'); ctx.lineWidth = 1; poly(d, null, C('#ffffff'), 1);
+      line(d[0], d[2], C('#ffffff'), .9); line(d[1], d[3], C('#ffffff'), .9);
+      const pk = P(x + .88, y + .5, H + R * .45); ctx.fillStyle = C('#3a2a1e'); ctx.beginPath(); ctx.arc(pk[0], pk[1] + 2, 2.2, 0, 7); ctx.fill(); ctx.fillStyle = C('#f4c542'); ctx.fillRect(pk[0] - 2, pk[1] + 2.5, 4, 1.3);
+    }
+    if (Fy) { const w = faceRect(Fy, .2, .38, .35, .7); poly(w, C('#ffffff')); poly(faceRect(Fy, .23, .35, .4, .65), C(red ? '#8f2f22' : '#b5402f')); const w2 = faceRect(Fy, .62, .8, .35, .7); poly(w2, C('#ffffff')); poly(faceRect(Fy, .65, .77, .4, .65), C(red ? '#8f2f22' : '#b5402f')); }
+  } else if (kind === 5) {   // hay barn: open sides, a roof on posts, hay bales stacked
+    poly(tileDiamond(x, y, .08), C('#d8c48a'));
+    for (const [u, w] of [[.15, .2], [.85, .2], [.15, .8], [.85, .8]]) { const a = P(x + u, y + w, 0); line(a, [a[0], a[1] - 15], C('#7a5233'), 1.6); }
+    box(x + .25, y + .3, x + .55, y + .7, 0, 5, '#e2c35a'); box(x + .55, y + .3, x + .78, y + .7, 0, 5, '#d8b44a'); box(x + .35, y + .35, x + .65, y + .65, 5, 10, '#e9cc66');
+    const E = 15, Z = 20; poly([P(x + .08, y + .12, E), P(x + .92, y + .12, E), P(x + .92, y + .5, Z), P(x + .08, y + .5, Z)], C('#9b3b2c', .8)); poly([P(x + .08, y + .5, Z), P(x + .92, y + .5, Z), P(x + .92, y + .88, E), P(x + .08, y + .88, E)], C('#b5402f'));
+  } else {   // tractors
+    const body = kind === 7 ? '#c63f32' : kind === 8 ? '#f4b400' : '#2f8f3a', trim = kind === 6 ? '#f4c542' : '#f3efe6';
+    const bounce = reduce ? 0 : Math.max(0, Math.sin(now / 90)) * .5;
+    ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.beginPath(); const sh = P(cx, cy, 0); ctx.ellipse(sh[0], sh[1] + 1, 16, 6, 0, 0, 7); ctx.fill();
+    if (kind === 8) {   // hay wagon behind
+      box(x + .02, y + .5, x + .42, y + .9, 3, 5, '#a86d36'); box(x + .07, y + .55, x + .37, y + .85, 5, 10, '#e9cc66');
+      for (const [u, w] of [[.08, .9], [.36, .9]]) { const a = P(x + u, y + w, 2); ctx.fillStyle = C('#2b2b2b'); ctx.beginPath(); ctx.ellipse(a[0], a[1], 2.2, 2.6, 0, 0, 7); ctx.fill(); }
+    }
+    const wheel = (u, w, r) => { const a = P(x + u, y + w, r * .9); ctx.fillStyle = C('#222'); ctx.beginPath(); ctx.ellipse(a[0], a[1], r * .62, r, 0, 0, 7); ctx.fill(); ctx.fillStyle = C(trim); ctx.beginPath(); ctx.ellipse(a[0], a[1], r * .3, r * .48, 0, 0, 7); ctx.fill(); };
+    wheel(.45, .4, 6.5); wheel(.8, .42, 3.6);   // far side
+    ctx.save(); ctx.translate(0, -bounce);
+    box(x + .45, y + .44, x + .9, y + .66, 3.5, 8.5, body);   // hood
+    box(x + .4, y + .42, x + .58, y + .68, 3.5, 15, body);   // cab
+    box(x + .41, y + .43, x + .57, y + .67, 15, 16.2, '#2b2b2b');
+    const wnd = [P(x + .58, y + .67, 9.5), P(x + .58, y + .45, 9.5), P(x + .58, y + .45, 14), P(x + .58, y + .67, 14)]; poly(wnd, C('#bfe3f5', 1, .9));
+    const ex = P(x + .8, y + .5, 8.5); line(ex, [ex[0], ex[1] - 6], C('#444'), 1.4);
+    if (!reduce) { const ph = (now / 900) % 1; ctx.fillStyle = `rgba(200,200,200,${.5 * (1 - ph)})`; ctx.beginPath(); ctx.arc(ex[0] + ph * 3, ex[1] - 7 - ph * 7, 1.2 + ph * 2, 0, 7); ctx.fill(); }
+    ctx.restore();
+    wheel(.45, .7, 6.5); wheel(.8, .7, 3.6);   // near side
+  }
+}
+
 const pokes = {};          // tile key → {t0, n}
 let funFx = [];            // particles drawn over the town
 function funPoke(key){
@@ -3988,6 +4084,7 @@ function townPoke(x, y){   // screen point: animals, playgrounds, trees and lake
   const an = animalAt(t[0], t[1]);
   if (an) { const r = animalRT(an), A = ANIMALS[an.k] || {}; for (let i = 0; i < 4; i++) funFx.push({k: 'heart', x: r.px + (Math.random() - .5) * .3, y: r.py, z: 8, t0: now + i * 120, life: 1300}); pop(r.px, r.py, `${A.icon || ''} ${ANIMAL_SAYS[A.name] || 'Hi!'}`, '#e5487f'); playSound('tap'); return true; }
   const v = M.play && M.play[k];
+  if (isFarm(v)) { const f = FARM_OBJ[farmKind(v)]; pop(t[0] + .5, t[1] + .5, f.say, '#2f8f3a'); playSound('tap'); return true; }
   if (v != null && !isFun(v) && !isDrop(v)) { for (let i = 0; i < 2; i++) funFx.push({k: 'kid', x: t[0] + .2 + i * .5, y: t[1] + .3, tx: t[0] + .4 + i * .4, ty: t[1] + .75, z: 0, t0: now + i * 250, life: 900, shirt: pickOf(['#e5487f', '#2f6fd0', '#1f9a5a', '#f4b400'])}); pop(t[0] + .5, t[1] + .5, pickOf(['🛝 Wheee!', '🎉 Recess!', '😄 Tag, you\'re it!']), '#1f9a5a'); playSound('tap'); return true; }
   if (M.trees && M.trees[k]) { const tr = M.trees[k], apple = Array.isArray(tr) && tr[0] && tr[0][3] === 4; for (let i = 0; i < 9; i++) funFx.push({k: 'leaf', x: t[0] + .2 + Math.random() * .6, y: t[1] + .2 + Math.random() * .6, z: 20 + Math.random() * 14, col: pickOf(['#3f9a52', '#7cc864', '#e2a23a', '#c8553d']), e: apple && i < 3 ? '🍎' : '', t0: now + i * 70, life: 2200}); pop(t[0] + .5, t[1] + .5, apple ? '🍎 Apples!' : '🍃 Rustle rustle', '#2f8f3a'); playSound('tap'); return true; }
   if (M.lake && M.lake[k]) { funFx.push({k: 'fish', x: t[0] + .3, y: t[1] + .5, z: 0, col: pickOf(['#ef6c2f', '#f4b400', '#7cc4ff']), t0: now, life: 900}); for (let i = 0; i < 10; i++) funFx.push({k: 'drop', x: t[0] + .6, y: t[1] + .5, z: 1, vx: (Math.random() - .5) * .6, vy: (Math.random() - .5) * .6, vz: 14 + Math.random() * 10, t0: now + 800, life: 800}); pop(t[0] + .5, t[1] + .5, '🐟 Splash!', '#2f6fd0'); playSound('tap'); return true; }
@@ -4360,6 +4457,7 @@ const PLAY_LOOKS = [
 ];
 const playLook = v => typeof v === 'number' && v >= 2 && v < FUN_BASE ? Math.floor((v - 2) / 5) % 4 : 0;
 function drawPlayground(x, y, now, v){
+  if (isFarm(v)) return drawFarmObj(x, y, now, farmKind(v));
   if (isDrop(v)) return drawDrop(x, y, now, dropKind(v));
   if (isFun(v)) return drawFun(x, y, funTime(x, y, now), funKind(v), funVar(v));
   const look = playLook(v);
@@ -5415,6 +5513,7 @@ function drawFrame(now){
     let col = sMix(S_GRASS[alt]);
     if (penNow[k]) col = sMix(S_PASTURE[alt]);   // a pasture inside a closed fence
     if (o && o.type === 'bld') col = o.name === 'park' ? sMix(S_PARK[alt]) : o.name === 'church' ? sMix(S_CHURCH[alt]) : '#e4e6e2';
+    else if (o && o.type === 'play' && isFarm(M.play[k])) { /* farm stuff sits on the grass */ }
     else if (o && o.type === 'play') col = isDrop(M.play[k]) ? DROPS[dropKind(M.play[k])].ground : isFun(M.play[k]) ? FUN[funKind(M.play[k])].ground : PLAY_GROUND[playKind(x, y, M.play[k])];
     const nearRoad = isRoad(x + 1, y) || isRoad(x - 1, y) || isRoad(x, y + 1) || isRoad(x, y - 1);
     if (nearRoad) { const walk = C('#cfd6d6'); poly(pts, walk, walk, 1); poly(tileDiamond(x, y, .07), C(col)); }
@@ -6809,14 +6908,15 @@ function drawAnimal(a, now){
 }
 
 /* ---------- Kids Mode: map building ---------- */
-const PAINT_TOOLS = new Set(['road', 'trees', 'play', 'fun', 'animals', 'fence', 'land', 'bulldoze']);
+const PAINT_TOOLS = new Set(['road', 'trees', 'play', 'fun', 'animals', 'fence', 'farmobj', 'land', 'bulldoze']);
+const FARM_TOOLS = new Set(['animals', 'fence', 'farmobj']);
 let strokePens = 0, strokeNote = false;
 let paintMode = null, stroke = null, strokeChanged = false, strokePre = null;
 const picks = {road: 0, trees: 0, play: 0, fun: 0, animals: 0, fence: 0};   // which choice is picked for each tool
 const PICKS = {road: ROADS, trees: TREES, play: PLAYS, fun: FUN_PICK, animals: ANIMALS, fence: FENCES};
 const lastFunVar = [-1, -1, -1, -1, -1], lastPlayVar = [-1, -1, -1, -1, -1], lastTreeVar = [-1, -1, -1, -1, -1];
-const TOOL_UNDO = {road:'changing roads', trees:'changing trees', play:'building a playground', fun:'adding fun stuff', animals:'adding animals', fence:'building fences', land:'adding land', bulldoze:'bulldozing'};
-const playName = key => { const v = S.map.play[key]; return isDrop(v) ? DROPS[dropKind(v)].name.toLowerCase() : isFun(v) ? funName(v).toLowerCase() : 'playground'; };
+const TOOL_UNDO = {road:'changing roads', trees:'changing trees', play:'building a playground', fun:'adding fun stuff', animals:'adding animals', fence:'building fences', farmobj:'adding farm stuff', land:'adding land', bulldoze:'bulldozing'};
+const playName = key => { const v = S.map.play[key]; return isFarm(v) ? FARM_OBJ[farmKind(v)].name.toLowerCase() : isDrop(v) ? DROPS[dropKind(v)].name.toLowerCase() : isFun(v) ? funName(v).toLowerCase() : 'playground'; };
 const itemName = it => it.type === 'flip' ? 'house' : it.type === 'job' ? (JOB_PLACES[it.id] || 'job building').toLowerCase() : it.type === 'animal' ? ANIMALS[it.a.k].name.toLowerCase() : it.type === 'home' ? 'house' : it.type === 'biz' ? (S.biz[it.i] && S.biz[it.i].civ ? 'building' : 'business') : it.type === 'play' ? playName(it.key) : BLD[it.name].name;
 const theName = it => it.type === 'bld' && it.name === 'myhouse' ? 'your house' : 'the ' + itemName(it);
 function sameItem(o, it){
@@ -6905,6 +7005,11 @@ function applyTool(x, y, first){
         delete M.trees[k]; M.play[k] = FUN_BASE + picks.fun + FUN.length * vr; buildOcc();
         }
       }
+      if (first) playSound('cash');
+      return true;
+    case 'farmobj':
+      if (!land || road || lake || fence || o) { if (first) toast('Farm stuff goes on empty grass.', 'warn'); return false; }
+      delete M.trees[k]; M.play[k] = FARM_BASE + farmPick[farmCat]; buildOcc();
       if (first) playSound('cash');
       return true;
     case 'animals': {
@@ -7092,6 +7197,7 @@ const HINTS = {
   play: 'Pick a playground, then tap an empty grass square. It\'s free!',
   fun: 'Pick something above, then tap empty grass to put it there. It\'s free!',
   animals: () => `Pick an animal, then tap grass to let it out. Put it inside a closed fence and it stays there! (${farm(S.map).animals.length} ${farm(S.map).animals.length === 1 ? 'animal' : 'animals'} in town)`,
+  farmobj: () => `Pick a ${farmCat === 'silo' ? 'silo' : farmCat === 'barn' ? 'barn' : 'tractor'}, then tap empty grass to put it there. It's free!`,
   fence: 'Pick a fence, then tap or drag on grass. Close it all the way around to make a pen. Tap the same kind again to remove it.',
   land: () => `Tap or drag on the water next to your island to add land. It's free! ${LAND_DAY - landToday(S)} of ${LAND_DAY} squares left today.`,
   buy: () => buyStage ? 'Pick a size. Sizes you can\'t afford yet are grey.' : 'Pick what to buy. It\'s paid with the money shown, then you place it on the map.',
@@ -7379,11 +7485,20 @@ function kidHint(){
   } else if (tool === 'look') el.textContent = 'Pick something to build, or tap ✋ Move to move things around.';
   else el.textContent = typeof HINTS[tool] === 'function' ? HINTS[tool]() : HINTS[tool];
   document.querySelectorAll('.ktool[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool ? 'true' : 'false'));
+  $('farmBtn').setAttribute('aria-pressed', FARM_TOOLS.has(tool) ? 'true' : 'false');
   if (tool !== 'buy') buyStage = null;
   renderBuyPick();
-  const fp = $('funPick'), list = PICKS[tool];
+  const fp = $('funPick'), list = FARM_TOOLS.has(tool) ? (tool === 'farmobj' ? FARM_OBJ.map((f, i) => ({...f, i})).filter(f => f.cat === farmCat) : PICKS[tool]) : PICKS[tool];
   fp.hidden = !list;
-  if (list) {
+  fp.classList.toggle('farmpick', FARM_TOOLS.has(tool));
+  if (list && FARM_TOOLS.has(tool)) {   // 🚜 Farm: pick a kind first, then one of that kind
+    const cur = tool === 'farmobj' ? farmPick[farmCat] : picks[tool];
+    fp.innerHTML = `<div class="fplabel farmcats">${FARM_CATS.map(c => `<button type="button" data-fcat="${c.id}" aria-pressed="${c.id === farmCat}"><span aria-hidden="true">${c.icon}</span>${c.name}</button>`).join('')}</div>` +
+      list.map((f, j) => { const i = tool === 'farmobj' ? f.i : j; return `<button type="button" data-pick="${i}" aria-pressed="${i === cur}"><span aria-hidden="true">${f.icon}</span>${esc(f.name)}</button>`; }).join('');
+    fp.style.setProperty('--n', Math.max(5, list.length));
+    fp.querySelectorAll('[data-fcat]').forEach(b => b.onclick = () => { farmCat = b.dataset.fcat; tool = farmCat === 'animals' || farmCat === 'fence' ? farmCat : 'farmobj'; held = null; kidHint(); });
+    fp.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { if (tool === 'farmobj') farmPick[farmCat] = +b.dataset.pick; else picks[tool] = +b.dataset.pick; kidHint(); });
+  } else if (list) {
     const PICK_LBL = {road: 'Pick a kind of road', trees: 'Pick a kind of tree', play: 'Pick a playground', fun: 'Pick some fun stuff', animals: 'Pick an animal', fence: 'Pick a fence'};
     fp.innerHTML = `<div class="fplabel"><span>${PICK_LBL[tool] || 'Pick one'}</span></div>` + list.map((f, i) => `<button type="button" data-pick="${i}" aria-pressed="${i === picks[tool]}"><span aria-hidden="true">${f.icon}</span>${esc(f.name)}</button>`).join('');
     fp.style.setProperty('--n', Math.max(5, list.length));   // one row of choices, so the tools box stays the same size
@@ -7395,11 +7510,13 @@ function kidHint(){
   renderBldBoxes(picking);
   const kb = document.querySelector('.ktool[data-tool="' + tool + '"]');
   if (expandOpen) { $('buildBack').innerHTML = '← Back<small>Town Expansion</small>'; return; }
+  if (picking && FARM_TOOLS.has(tool)) { $('buildBack').innerHTML = '← Back<small>Farm</small>'; return; }
   $('buildBack').innerHTML = '← Back' + (picking && kb ? '<small>' + esc([...kb.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim()) + '</small>' : '');
 }
 /* 🗺️ Town Expansion: Add Land, Bulldoze, Move and Road live together behind one button */
 let expandOpen = false;
 $('expandBtn').onclick = () => { expandOpen = true; tool = 'land'; held = null; kidHint(); toast('🗺️ Town Expansion: add land, build roads, move things or bulldoze. Land is free!', 'good'); };
+$('farmBtn').onclick = () => { expandOpen = false; tool = farmCat === 'animals' || farmCat === 'fence' ? farmCat : 'farmobj'; held = null; kidHint(); };
 document.querySelectorAll('.ktool[data-tool]').forEach(b => b.onclick = () => { if (!b.classList.contains('xtool')) expandOpen = false; tool = b.dataset.tool; held = null; kidHint(); if (tool === 'move') toast('✋ Tap anything in your town to pick it up, then tap where it should go.', 'good'); });
 /* Party! button: a dance song, fireworks and confetti, and everyone comes out to dance in the street */
 $('partyBtn').onclick = () => {
@@ -8080,6 +8197,9 @@ function renderInfo(){
         <div class="total"><dt>Worth now</dt><dd style="color:var(--teal)">${fmt(b.value, true)}</dd></div>
         <div><dt>Grown so far</dt><dd class="pos">+${fmt(Math.max(0, b.value - b.put), true)}</dd></div>
       </dl>`;
+  } else if (selected.type === 'play' && isFarm(S.map.play[selected.key])) {
+    const f = FARM_OBJ[farmKind(S.map.play[selected.key])];
+    el.innerHTML = `${close}<h3>${f.icon} ${esc(f.name)}</h3><p class="sub" style="margin:0">Farm stuff from 🎨 Decorate → 🚜 Farm. It was free to build!</p>`;
   } else if (selected.type === 'play' && isDrop(S.map.play[selected.key])) {
     const f = DROPS[dropKind(S.map.play[selected.key])];
     el.innerHTML = `${close}<h3>${f.icon} ${esc(f.name)}</h3><p class="sub" style="margin:0">${esc(f.info)}</p><p class="sub" style="margin:6px 0 0;font-weight:800;color:var(--ink)">👆 Tap it again to play!</p>`;
@@ -8177,7 +8297,7 @@ function pick(sx, sy){
     const [x, y] = tileAt(sx, sy + z * SC);
     const o = occ[K(x, y)];
     if (!o || (o.type === 'job' && buildOpen && tool !== 'move')) continue;   // job buildings can be moved with Move
-    const hgt = o.type === 'flip' ? homeTop(S.flips[o.i]) : o.type === 'home' ? homeTop(S.homes[o.i]) : o.type === 'biz' ? 26 + ((S.biz[o.i] && S.biz[o.i].size) || 1) * 17 : o.type === 'play' ? (isFun(S.map.play[o.key]) || isDrop(S.map.play[o.key]) ? 48 : 24) : o.type === 'job' ? 44 : BLD[o.name].h;
+    const hgt = o.type === 'flip' ? homeTop(S.flips[o.i]) : o.type === 'home' ? homeTop(S.homes[o.i]) : o.type === 'biz' ? 26 + ((S.biz[o.i] && S.biz[o.i].size) || 1) * 17 : o.type === 'play' ? (isFarm(S.map.play[o.key]) ? 40 : isFun(S.map.play[o.key]) || isDrop(S.map.play[o.key]) ? 48 : 24) : o.type === 'job' ? 44 : BLD[o.name].h;
     if (z <= hgt) best = o;
   }
   return best;
@@ -11264,7 +11384,7 @@ function hsBadge(){
   const h = hidesHere()[0];
   t.hidden = !h || !!hsVisit;
   if (h) { const st = store.seekStart && store.seekStart[h.id];
-    t.innerHTML = `${h.look ? hiderPic(h, 30, 40) : '🔎'} <b>${esc(h.fromName)}</b> ${st ? `· ⏱ <b class="hstime">${clockText(Math.round((Date.now() - st) / 1000))}</b>` : 'is hiding in your town!'}${n > 1 ? ` (+${n - 1} more)` : ''} <span>${st ? 'Keep looking' : 'Find them ▸'}</span>`; }
+    t.innerHTML = `${h.look ? hiderPic(h, 30, 40) : '🔎'} <b>${esc(h.fromName)}</b> ${st ? `· ⏱ <b class="hstime">${clockText(Math.round((Date.now() - st) / 1000))}</b>` : 'is hiding in your town!'}${n > 1 ? ` (+${n - 1} more)` : ''} <span>${st ? (Date.now() - st >= HS_GIVEUP * 1000 ? 'Need help? ▸' : 'Keep looking') : 'Find them ▸'}</span>`; }
 }
 /* Open a town where someone is hiding: tell them right away (once per town each time the game opens) */
 const hsAlerted = new Set();
@@ -11273,7 +11393,7 @@ const seeking = h => !!(h && store.seekStart && store.seekStart[h.id]);   // the
 function seekStarted(h){ if (!h) return; if (!store.seekStart || typeof store.seekStart !== 'object') store.seekStart = {}; if (!store.seekStart[h.id]) { store.seekStart[h.id] = Date.now(); save(); } }
 const seekSecs = h => Math.max(1, Math.round((Date.now() - ((store.seekStart && store.seekStart[h.id]) || Date.now())) / 1000));
 const clockText = sec => { const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, x = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
-setInterval(() => { try { const t = $('hsTab'), h = hidesHere()[0]; if (t && !t.hidden && h && store.seekStart && store.seekStart[h.id]) { const el = t.querySelector('.hstime'); if (el) el.textContent = clockText(Math.round((Date.now() - store.seekStart[h.id]) / 1000)); else hsBadge(); } } catch (e) {} }, 1000);
+setInterval(() => { try { const t = $('hsTab'), h = hidesHere()[0]; if (t && !t.hidden && h && store.seekStart && store.seekStart[h.id]) { if (seekSecs(h) >= HS_GIVEUP && !hsHelped.has(h.id) && !hsVisit) hsHelpPop(h); const el = t.querySelector('.hstime'); if (el) el.textContent = clockText(Math.round((Date.now() - store.seekStart[h.id]) / 1000)); else hsBadge(); } } catch (e) {} }, 1000);
 function durText(sec){
   if (sec < 60) return `${sec} second${sec === 1 ? '' : 's'}`;
   const m = Math.round(sec / 60); if (m < 60) return `${m} minute${m === 1 ? '' : 's'}`;
@@ -11324,10 +11444,13 @@ async function hsCheckFound(){
       if (!d.exists) { store.hidesSeen.push(o.path); continue; }
       const v = d.data(); if (!v.found) continue;
       const nw = v.tries >= HS_T0, code = nw ? (v.tries - HS_T0) % 10 : 0, secs = nw ? Math.floor((v.tries - HS_T0) / 10) : null;
-      const msg = nw ? (code ? HS_MSGS[code - 1] : null) : v.tries >= 10 && v.tries <= 13 ? HS_MSGS[v.tries - 10] : null;
+      const out5 = nw && code === HS_COMEOUT;
+      const msg = out5 ? '🙈 Good hiding spot! I couldn\'t find you.' : nw ? (code ? HS_MSGS[code - 1] : null) : v.tries >= 10 && v.tries <= 13 ? HS_MSGS[v.tries - 10] : null;
       if (!msg && v.foundAt && Date.now() - v.foundAt < 60e3) continue;   // give them a minute to pick a message
       store.hidesSeen.push(o.path); store.hidesSeen = store.hidesSeen.slice(-40); save();
       if (!$('hsPopDlg').hidden) { setTimeout(hsCheckFound, 8000); return; }
+      if (out5) { hsPop(`<div class="hsbig">🏆</div><h2>${esc(o.townName || 'They')} couldn't find you!</h2><p>${o.fromName ? `<b>${esc(o.fromName)}</b>, you` : 'You'} were hiding in <b>${esc(o.townName || 'their town')}</b> for <b>${durText(secs)}</b> and they asked you to come out. You win this round!</p><div class="hsgot">💬 They said: <b>${esc(msg)}</b></div>
+        <div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); playSound('stars'); return; }
       hsPop(`<div class="hsbig">👀</div><h2>${esc(o.townName || 'Someone')} found you${secs != null ? ` in ${durText(secs)}` : ''}!</h2><p>${o.fromName ? `<b>${esc(o.fromName)}</b>, you` : 'You'} were hiding in <b>${esc(o.townName || 'their town')}</b>.${secs != null ? ` It took them <b>${durText(secs)}</b> to find you${secs >= 600 ? '. Great hiding spot!' : '.'}` : ' They found you.'}</p>${msg ? `<div class="hsgot">💬 They said: <b>${esc(msg)}</b></div>` : ''}
         <div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; });
       playSound('stars');
@@ -11335,7 +11458,7 @@ async function hsCheckFound(){
     } catch (e) { console.warn('found check', e); }
   }
 }
-$('hsTab').onclick = () => { const h = hidesHere()[0]; if (h) startSeek(h); };
+$('hsTab').onclick = () => { const h = hidesHere()[0]; if (!h) return; if (seeking(h) && seekSecs(h) >= HS_GIVEUP) hsHelpPop(h); else startSeek(h); };
 /* 🪀 Yo-yo challenges: send your score to one of your towns or a friend's town. They see a 🪀 tab, play it, and send back their score and a message. */
 const CHAL_MSGS = ['🎉 That was fun!', '🌟 Great score!', '🔁 Let\'s play again!', '👏 Good game!'];
 const CHAL_NOYO = ['😅 I don\'t have a yo-yo yet!', '🛍️ Saving up for one!', '🔁 Ask me later!', '👏 Nice score!'];
@@ -11423,7 +11546,7 @@ async function chalCheck(){
   }
 }
 window.__evChal = {check: chalCheck, pick: chalPick, send: chalSend, tab: () => $('chalTab').click(), here: () => chalHere().length, out: () => [store.chalOut, S.uid]};
-window.__evHs = {found: id => foundHider(hsInbox.find(x => x.id === id)), check: hsCheckFound, out: o => { store.hidesOut = [o]; store.hidesSeen = []; }, uid: () => S.uid};
+window.__evHs = {found: id => foundHider(hsInbox.find(x => x.id === id)), check: hsCheckFound, out: o => { store.hidesOut = [o]; store.hidesSeen = []; }, uid: () => S.uid, ago: (id, sec) => { store.seekStart[id] = Date.now() - sec * 1000; }};
 function townCopy(s){
   const t = JSON.parse(JSON.stringify(s));
   for (const k of ['road', 'trees', 'play', 'lake', 'bld']) if (!t.map[k]) t.map[k] = {};
@@ -11554,6 +11677,26 @@ function startSeek(h){
   if (buildOpen) setBuild(false);
   showPhone('town');
   toast(`👀 ${h.fromName} is hiding somewhere in your town. Look closely for a tiny person (zoom in with + if you need to), then tap them!`, 'good');
+}
+/* 3 minutes and still looking: they can ask the hider to come out */
+const HS_GIVEUP = 180, HS_COMEOUT = 5;   // message code 5 = "come out"
+const hsHelped = new Set();
+function hsHelpPop(h){
+  if (!h || !$('hsPopDlg').hidden) return;
+  hsHelped.add(h.id);
+  hsPop(`${h.look ? hiderPic(h) : '<div class="hsbig">🙈</div>'}<h2>Still looking for ${esc(h.fromName)}?</h2><p>You've looked for <b>${durText(seekSecs(h))}</b>. Keep looking, or ask them to come out of their hiding spot.</p>
+    <div class="hsbtns"><button type="button" class="hslater">🔎 Keep looking</button><button type="button" class="hsgo">🙈 Good hiding spot, come out!</button></div>`,
+    () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); hsComeOut(h); }; });
+}
+function hsComeOut(h){
+  const secs = seekSecs(h); h.secs = secs;
+  hsShow = {h, until: performance.now() + 5000, found: true};
+  hsInbox = hsInbox.filter(x => x.id !== h.id); hsBadge();
+  const u = meUser();
+  if (u) fdb().collection('hides/' + u.uid + '/items').doc(h.id).update({found: true, foundAt: Date.now(), tries: HS_T0 + secs * 10 + HS_COMEOUT}).catch(e => console.warn(e));
+  const [hx, hy] = h.bld === 'drag' ? [h.x, h.y] : [h.x + .5, h.y + .5];
+  popText(hx, hy, 34, '🙈 Here I am!', '#e5487f'); playSound('stars');
+  toast(`🙈 ${h.fromName} came out! That was a great hiding spot. We told them they won this round.`, 'good');
 }
 function stopSeek(){ hsSeek = null; $('evHsBar').hidden = true; }
 function foundHider(h){
@@ -11825,6 +11968,7 @@ function liveTap(x, y){
   if (livePinMode) { livePinMode = false; liveMine.pin = [Math.floor(w.x), Math.floor(w.y), Date.now()]; liveSend(true); renderLiveBar(); toast('📍 Your idea is pinned! They\'ll see it on their map.', 'good'); return true; }
   buildOcc();
   const tk = K(Math.floor(w.x), Math.floor(w.y)), o = occ[tk];
+  if (o && o.type === 'play' && S.map.play && isFarm(S.map.play[tk])) return true;
   if (o && o.type === 'play' && S.map.play && S.map.play[tk] != null) { actGo(tk); liveMine.act = (ACT_GO[actKind(S.map.play[tk])] || 'play'); liveMine.actAt = Date.now(); liveSend(true); return true; }
   if (o && o.type === 'bld' && o.name === 'park') { actGoPark(); liveMine.act = 'the park'; liveMine.actAt = Date.now(); liveSend(true); return true; }
   actEnd && actEnd(); evMe.tx = w.x; evMe.ty = w.y; evMe.arrive = null;
@@ -12238,6 +12382,7 @@ function evTap(x, y){
   if (owns('robot')) { const [rx, ry] = toScreen(P(r.x, r.y, 6)); if (Math.hypot(rx - x, ry - y) < Math.max(22, 14 * SC)) { openRobot(); return true; } }
   if (['bike', 'scooter', 'skate'].some(owns)) { const [mx, my] = toScreen(P(evMe.x, evMe.y, 8)); if (Math.hypot(mx - x, my - y) < Math.max(20, 12 * SC)) { openRides(); return true; } }
   const o = pick(x, y);
+  if (o && o.type === 'play' && isFarm(S.map.play[o.key])) { const f = FARM_OBJ[farmKind(S.map.play[o.key])], [fx, fy] = unK(o.key); popText(fx + .5, fy + .5, 30, f.say, '#2f8f3a'); playSound('tap'); return true; }
   if (o && o.type === 'play' && S.map.play[o.key] != null) { actGo(o.key); return true; }
   if (o && o.type === 'bld' && o.name === 'park' && S.map.bld.park) { actGoPark(); return true; }
   if (o && o.type === 'flip' && S.flips[o.i] && flipStage(S.flips[o.i]) === 'ready') { flipGoSign(S.flips[o.i]); return true; }
