@@ -64,6 +64,9 @@ td small{display:block;color:#6a7d90;font-weight:700;font-size:12px;max-width:24
 tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
 .detgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
 .town{background:#fff;border:1.5px solid #d4e2ec;border-radius:14px;padding:12px 14px}
+.alldata{margin-top:10px;border-top:1.5px solid #e2ebf2;padding-top:8px}.alldata summary{cursor:pointer;font-weight:800;color:#1d6fd6;font-size:14px}
+.alldata h4{margin:12px 0 4px;font-size:14px;color:#17283a}.dt{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}.dt th{text-align:left;color:#53677b;font-weight:700;padding:3px 6px 3px 0;width:40%;vertical-align:top}.dt td{padding:5px 4px;vertical-align:top;background:none!important;white-space:normal;text-align:left;border-bottom:1px solid #edf4f9}.dt th{border-bottom:1px solid #edf4f9;white-space:normal;cursor:default}.sw{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid #0002}.dt td.n{font-weight:800;padding-right:12px}
+.chip{display:inline-block;background:#eef5fb;border-radius:8px;padding:2px 7px;margin:2px 3px 2px 0;font-size:12.5px}.none{color:#9aa9b6}.alldata .dl{margin-top:10px;background:#e3ecf4;color:#17283a}
 .viewtown{display:inline-block;margin:0 0 10px;background:#1d6fd6;color:#fff;text-decoration:none;border-radius:10px;padding:7px 12px;font-weight:800;font-size:14px}.viewtown:hover{background:#155bb3}
 .town h3{margin:0 0 6px;font-family:Fredoka,sans-serif;font-weight:600;font-size:18px}
 .town dl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:0;font-size:13.5px}.town dt{color:#53677b;font-weight:700}.town dd{margin:0;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
@@ -119,7 +122,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
 
     <div class="card">
       <h2>Families</h2>
-      <div class="tools"><input id="find" type="search" placeholder="Search by email, town or city" aria-label="Search families"><span class="note" id="count"></span><button class="ghost" type="button" id="csv" style="background:#e3ecf4;color:#17283a">⬇ Download CSV</button></div>
+      <div class="tools"><input id="find" type="search" placeholder="Search by email, town or city" aria-label="Search families"><span class="note" id="count"></span><button class="ghost" type="button" id="csv" style="background:#e3ecf4;color:#17283a">⬇ Families CSV</button><button class="ghost" type="button" id="csvTowns" style="background:#e3ecf4;color:#17283a">⬇ Every town CSV</button></div>
       <p class="note" style="margin:-4px 0 10px">Tap a family to see each of their towns: money, homes, businesses and what they've earned.</p>
       <div class="scroll"><table>
         <thead><tr><th data-k="live">Status</th><th data-k="email">Email</th><th data-k="loc">Location</th><th class="n" data-k="towns">Towns</th><th class="n" data-k="hours">Hours played</th><th class="n" data-k="week">Last 7 days</th><th class="n" data-k="today">Today</th><th class="n" data-k="daysPlayed">Days played</th><th data-k="created">Signed up</th><th data-k="lastSeen">Last visit</th><th data-k="device">Device</th><th data-k="verified">Email confirmed</th></tr></thead>
@@ -242,6 +245,69 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     return head + chart + body;
   }
   const LVL = [['Village', 0], ['Town', 15], ['City', 40], ['Big City', 80]];
+  /* ---------- 📊 Everything in a town, counted up by Build category ---------- */
+  const N = {
+    shop: {ball: '⚽ Soccer ball', book: '📚 Book', snack: '🍪 Cookies', kite: '🪁 Kite', bear: '🧸 Teddy bear', paint: '🎨 Paint set', car: '🚗 Toy car', yoyo: '🪀 Yo-yo', stickers: '🌟 Stickers', puzzle: '🧩 Puzzle', puzzle2: '🧩 Big puzzle · 16 pieces', puzzle3: '🧩 Giant puzzle · 25 pieces', game: '🎮 Video game', rider: '🚜 Riding mower', skate: '🛹 Skateboard', scooter: '🛴 Scooter', bike: '🚲 Bike', robot: '🤖 Robot kit', scope: '🔭 Telescope', guitar: '🎸 Guitar', treehouse: '🏡 Treehouse', kart: '🏎️ Go-kart', dog: '🐶 Pet dog', boat: '🚤 Boat', pony: '🐴 Pony', pep: '🔴 Pepperoni', mush: '🍄 Mushrooms', pep2: '🫑 Peppers', olive: '🫒 Olives', pine: '🍍 Pineapple', burger: '🍔 Burger', fries: '🍟 Fries', hotdog: '🌭 Hot dog', shake: '🥤 Milkshake', pie: '🥧 Pie', cookie: '🍪 Cookies', crois: '🥐 Croissant', cup: '🧁 Cupcake', donut: '🍩 Donut', waffle: '🧇 Waffle cone', cone: '🍦 Cone', sundae: '🍨 Sundae', snow: '🍧 Snow cone', smoothie: '🥤 Smoothie', cocoa: '☕ Hot cocoa', bagel: '🥯 Bagel', boba: '🧋 Boba', taco: '🌮 Taco', noodle: '🍜 Noodles', dump: '🥟 Dumplings', sushi: '🍣 Sushi', drink: '🥤 Drink', pop: '🍿 Popcorn', pretzel: '🥨 Pretzel', soda: '🥤 Soda', candy: '🍫 Candy'},
+    fun: [['Flower Garden', 'Sunflower Patch', 'Tulip Rows', 'Birdbath Garden'], ['Fountain', 'Tall Fountain', 'Jet Fountain', 'Splash Pad'], ['Swimming Pool', 'Diving Pool', 'Water Slide Pool', 'Float Pool'], ['Ferris Wheel', 'Carousel', 'Giant Ferris Wheel', 'Spinning Teacups'], ['Ice Cream Cart', 'Ice Cream Truck', 'Ice Cream Stand', 'Popsicle Cart']],
+    drops: ['🤸 Trampoline', '🏀 Basketball Hoop', '🎈 Hot Air Balloon', '🎆 Fireworks', '🫧 Bubble Machine'],
+    plays: ['🛝 Swings & Slide', '🧗 Dome & Seesaw', '🎠 Sandbox & Spinner', '🏰 Fort & Tube Slide', '🐴 Bouncy Riders'],
+    animals: ['🐶 Dog', '🐱 Cat', '🐰 Bunny', '🐮 Cow', '🐴 Horse', '🐷 Pig', '🐑 Sheep', '🐐 Goat', '🐔 Chicken', '🦆 Duck'],
+    fences: ['🪵 Wood fence', '🏡 White picket', '🧱 Stone wall'],
+    farm: ['🌽 Metal silo', '🌾 Red silo', '🌽 Twin silos', '🐴 Red barn', '🐄 Big white barn', '🌾 Hay barn', '🚜 Green tractor', '🚜 Red tractor', '🚜 Tractor & hay wagon'],
+    crops: ['🌽 Corn', '🌾 Wheat', '🥕 Carrots', '🎃 Pumpkins', '🍓 Strawberries', '🌻 Sunflowers'],
+    tiers: {1: 'Small ranch', 2: '2-story home', 3: '3-story home'}
+  };
+  const tally = list => { const m = new Map(); for (const x of list) m.set(x, (m.get(x) || 0) + 1); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
+  const chips = list => list.length ? list.map(([k, n]) => `<span class="chip">${esc(k)}${n > 1 ? ` <b>×${n}</b>` : ''}</span>`).join('') : '<span class="none">none</span>';
+  function townData(s){
+    const M = s.map || {}, play = Object.values(M.play || {}), j = Array.isArray(s.log) ? s.log : [];
+    const homes = s.homes || [], flips = s.flips || [], biz = (s.biz || []).filter(b => !b.civ), church = (s.biz || []).filter(b => b.civ === 'church'), tax = (s.biz || []).filter(b => b.civ === 'tax');
+    const sizeName = n => n >= 3 ? 'big' : n === 2 ? 'medium' : 'small';
+    const fun = play.filter(v => v >= 100 && v < 1000).map(v => '🎡 ' + N.fun[(v - 100) % 5][Math.floor((v - 100) / 5) % 4]);
+    const drops = play.filter(v => v >= 1000 && v < 1100).map(v => N.drops[v - 1000] || 'Fun stuff');
+    const plays = play.filter(v => v >= 2 && v < 100).map(v => N.plays[(v - 2) % 5] || '🛝 Playground');
+    const farm = play.filter(v => v >= 2000 && v < 2100).map(v => N.farm[v - 2000] || 'Farm stuff');
+    const crops = play.filter(v => v >= 3000 && v < 3100).map(v => N.crops[v - 3000] || 'Crop');
+    const roads = Object.values(M.road || {}), roadN = roads.filter(v => v === 1 || v === true).length;
+    const trees = Object.values(M.trees || {}).reduce((a, t) => a + (Array.isArray(t) ? t.length : 1), 0);
+    const owned = (s.owned || []).map(id => N.shop[id] || id);
+    const jobs = j.filter(e => e.t === 'job').map(e => String(e.name || 'Job'));
+    const spent = j.filter(e => e.t === 'spent' || e.t === 'bought');
+    const sum = k => j.filter(e => (k === 'spent' ? e.t === 'spent' || e.t === 'bought' : e.t === k) && e.amt != null).reduce((a, e) => a + +e.amt, 0);
+    const look = s.look || {};
+    return [
+      ['💵 Make Money · Invest', [
+        ['Rental homes', homes.length, chips(tally(homes.map(h => h.price >= 8 ? '🎨 Custom home' : N.tiers[h.tier] || 'Home')))],
+        ['Houses built to sell', flips.length, chips(tally(flips.map(f => f.sold ? 'Sold' : f.listed ? 'For sale' : 'Building')))],
+        ['Businesses', biz.length, chips(tally(biz.map(b => `${b.name} (${sizeName(b.size || 1)})`)))],
+        ['Money put in businesses', money(biz.reduce((a, b) => a + (b.put || 0), 0)), '']]],
+      ['⛪ Give Back', [
+        ['Church buildings', church.length, chips(tally(church.map(b => b.name)))],
+        ['Town buildings (taxes)', tax.length, chips(tally(tax.map(b => b.name)))],
+        ['Given to church · taxes paid', `${money(s.churchTotal)} · ${money(s.taxTotal)}`, '']]],
+      ['🌱 Grow My Town', [
+        ['Land squares', Object.keys(M.land || {}).length, ''], ['Roads and paths', roadN + ' roads · ' + (roads.length - roadN) + ' paths', ''],
+        ['Lake squares', Object.keys(M.lake || {}).length, ''], ['Trees', trees, '']]],
+      ['🎨 Decorate', [
+        ['Playgrounds', plays.length, chips(tally(plays))], ['Fun stuff', fun.length + drops.length, chips(tally([...fun, ...drops]))],
+        ['Animals', (M.animals || []).length, chips(tally((M.animals || []).map(a => N.animals[a.k] || 'Animal')))],
+        ['Fences', Object.keys(M.fence || {}).length, chips(tally(Object.values(M.fence || {}).map(v => N.fences[v] || 'Fence')))],
+        ['Farm (silos, barns, tractors)', farm.length, chips(tally(farm))], ['Stickers inside buildings', Object.values(s.inStk || {}).reduce((a, v) => a + (Array.isArray(v) ? v.length : 0), 0), ''], ['Crops', crops.length, chips(tally(crops))]]],
+      ['🛍️ Bought at the Shopping Center', [
+        ['Things bought', owned.length, chips(tally(owned))],
+        ['Money spent', money(sum('spent')), chips(tally(spent.map(e => String(e.name || 'Something'))))]]],
+      ['💼 Town Jobs', [
+        ['Jobs played', jobs.length, chips(tally(jobs))], ['Earned from jobs', money(sum('job')), ''], ['Daily job limit', money(s.jobCap > 0 ? s.jobCap : 50), '']]],
+      ['⚙️ Settings and look', [
+        ['Budget split', `Church ${s.pChurch ?? 10}% · Taxes ${s.pTax ?? 15}% · Investing ${s.pCash ?? 40}% · Savings ${s.pSave}% · Checking ${s.pSpend}%`, ''],
+        ['Character', '', '<span class="chip">🧢 hat: ' + esc(look.hat || 'none') + '</span>' + Object.entries(look).filter(([k, v]) => k !== 'hat').map(([k, v]) => typeof v === 'string' && /^#/.test(v) ? `<span class="chip"><i class="sw" style="background:${esc(v)}"></i>${esc(k)}</span>` : `<span class="chip">${esc(k)}: ${esc(String(v))}</span>`).join('') || '<span class="none">default</span>'],
+        ['Started · last week number', `${esc(s.startDate || s.made || '–')} · week ${s.week || 1}`, '']]]
+    ];
+  }
+  function dataHTML(t){
+    return `<details class="alldata"><summary>📊 Everything in this town</summary>${townData(t.s).map(([h, rows]) => `<h4>${h}</h4><table class="dt"><colgroup><col style="width:32%"><col style="width:16%"><col></colgroup>${rows.map(([k, n, c]) => (c ? `<tr><th>${esc(k)}</th><td class="n">${n}</td><td>${c}</td></tr>` : `<tr><th>${esc(k)}</th><td class="n" colspan="2">${n}</td></tr>`)).join('')}</table>`).join('')}
+      <button type="button" class="ghost dl" data-dl="${esc(t.uid + ':' + t.id)}">⬇ Download this town's data (JSON)</button></details>`;
+  }
   function townCard(t){
     if (t.err) return `<div class="town"><h3>${esc(t.name)}</h3><p class="note">Couldn't read this town (${esc(t.err)}).</p></div>`;
     const s = t.s, homes = (s.homes || []).length, flips = (s.flips || []).length, biz = (s.biz || []).filter(b => !b.civ).length;
@@ -249,10 +315,10 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     const lvl = LVL.filter(l => people >= l[1]).pop()[0];
     const homeVal = (s.homes || []).reduce((a, h) => a + (h.value || 0), 0);
     const worth = (s.cash || 0) + (s.savings || 0) + (s.spending || 0) + (s.invested || 0) + homeVal + (s.landVal || 0);
-    const j = Array.isArray(s.journal) ? s.journal : [], sum = k => j.filter(e => e.k === k && e.a != null).reduce((a, e) => a + e.a, 0);
-    const jobsN = j.filter(e => e.k === 'job').length, crops = Object.values((s.map && s.map.play) || {}).filter(v => v >= 3000 && v < 3010).length;
+    const j = Array.isArray(s.log) ? s.log : [], sum = k => j.filter(e => e.t === k && e.amt != null).reduce((a, e) => a + +e.amt, 0);
+    const jobsN = j.filter(e => e.t === 'job').length, crops = Object.values((s.map && s.map.play) || {}).filter(v => v >= 3000 && v < 3010).length;
     const animals = ((s.map && s.map.animals) || []).length, toys = (s.owned || []).length;
-    const firstDay = j.length ? j[0].d : '';
+    const firstDay = s.startDate || '';
     const row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
     return `<div class="town"><h3>${esc(t.name)}</h3><a class="viewtown" href="/play.html?view=${encodeURIComponent(t.uid + ':' + t.id)}" target="_blank" rel="noopener">👀 View this town</a><dl>
       ${row('Size', `${lvl} · ${people} people`)}${row('Net worth', money(worth))}
@@ -262,7 +328,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
       ${row('Rental homes', homes)}${row('Houses built to sell', flips)}${row('Businesses', biz)}
       ${row('Toys bought', toys)}${row('Animals · crops', `${animals} · ${crops}`)}
       ${row('Started', firstDay ? esc(fmtDay(new Date(firstDay + 'T12:00:00'))) : '–')}${row('Last saved', t.updatedAt ? esc(ago(new Date(t.updatedAt))) : '–')}
-    </dl></div>`;
+    </dl>${dataHTML(t)}</div>`;
   }
   async function loadTowns(r){
     if (!r || townCache[r.uid] || !r.towns) return;
@@ -274,12 +340,36 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
       } catch (e) { return {name: t.name || 'Town', err: e.message || String(e)}; }
     }));
     const cell = document.getElementById('det-' + r.uid); if (cell) cell.innerHTML = detHTML(r);
+    bindDl();
+  }
+  function bindDl(){
+    document.querySelectorAll('[data-dl]').forEach(b => b.onclick = e => { e.stopPropagation();
+      for (const list of Object.values(townCache)) for (const t of list || []) if (t.s && t.uid + ':' + t.id === b.dataset.dl) {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(t.s, null, 2)], {type: 'application/json'})); a.download = (t.name || 'town').replace(/[^a-z0-9]+/gi, '-') + '.json'; a.click(); } });
   }
   $('csv').onclick = () => {
     const cols = ['Email', 'Playing now', 'Towns', 'Town names', 'Hours played', 'Minutes last 7 days', 'Minutes today', 'Days played', 'Signed up', 'Last visit', 'Location', 'Device', 'Email confirmed'];
     const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
     const lines = [cols.map(q).join(',')].concat(rows.map(r => [r.email, r.live ? 'yes' : 'no', r.towns, r.townNames, (r.secs / 3600).toFixed(2), Math.round(r.week / 60), Math.round(r.today / 60), r.daysPlayed, r.created ? r.created.toISOString().slice(0, 10) : '', r.lastSeen ? r.lastSeen.toISOString() : '', r.loc, r.device, r.verified ? 'yes' : 'no'].map(q).join(',')));
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], {type: 'text/csv'})); a.download = 'earnville-families-' + dayKey(new Date()) + '.csv'; a.click();
+  };
+  /* One row per town with every count and list from the 📊 sheet */
+  $('csvTowns').onclick = async () => {
+    const b = $('csvTowns'), was = b.textContent; b.disabled = true; b.textContent = 'Reading every town…';
+    try {
+      for (const r of rows) await loadTowns(r);
+      const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const plain = h => String(h).replace(/<b>×(\d+)<\/b>/g, '×$1').replace(/<\/span>/g, '; ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/;\s*$/, '').trim();
+      let cols = null; const lines = [];
+      for (const r of rows) for (const t of townCache[r.uid] || []) {
+        if (!t.s) continue;
+        const sec = townData(t.s), base = [['Email', r.email], ['Town', t.name], ['Last saved', t.updatedAt ? new Date(t.updatedAt).toISOString().slice(0, 10) : ''], ['Checking', t.s.spending], ['Savings', t.s.savings], ['Investments', (t.s.cash || 0) + (t.s.invested || 0)]];
+        const cells = base.concat(...sec.map(([h, list]) => list.flatMap(([k, n, c]) => { const nm = h.replace(/^\S+\s/, '') + ': ' + k; return [[nm, plain(n)], ...(c ? [[nm + ' (list)', plain(c)]] : [])]; })));
+        if (!cols) { cols = cells.map(c => c[0]); lines.push(cols.map(q).join(',')); }
+        lines.push(cells.map(c => q(c[1])).join(','));
+      }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], {type: 'text/csv'})); a.download = 'earnville-towns-' + dayKey(new Date()) + '.csv'; a.click();
+    } finally { b.disabled = false; b.textContent = was; }
   };
   setInterval(() => { if (!$('dash').hidden && document.visibilityState === 'visible') load(true); }, 30000);
   $('find').addEventListener('input', draw);
