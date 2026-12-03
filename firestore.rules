@@ -16,6 +16,12 @@ service cloud.firestore {
          || (inv.fromUid == b && inv.toUid == a && d.email == inv.fromEmail));
     }
 
+    // The website's "Visit Vito's Town": anyone can look, only the site owner can change it
+    match /public/{doc} {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+
     // Each family's own towns and backups
     match /data/users/{uid}/{rest=**} {
       allow read: if (isMe(uid) && verified()) || isOwner();

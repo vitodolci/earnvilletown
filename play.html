@@ -655,6 +655,9 @@ body.evvisit #hud .hudgrp,body.evvisit #hcHol,body.evvisit #hudUndo{visibility:h
 body.evvisit .livebar{top:calc(var(--hudh,84px) + 6px)}
 .hspop{max-width:420px;text-align:center;padding:22px 22px 18px}.hspop h2{margin:4px 0 8px;font-family:var(--display);font-size:24px}.hspop p{margin:0 0 14px;color:#4a5a6a;font-weight:600}
 .hsbig{font-size:54px;line-height:1}.livebar .hsfirst{background:#e5487f!important;color:#fff!important;font-weight:800}.livebar .hsfirst.go{background:#1f9a5a!important}
+body.evdemo .playbar,body.evdemo #hudMenu,body.evdemo #hudHow,body.evdemo #hudUndo,body.evdemo #stmtBtn,body.evdemo #evHint,body.evdemo .bldpop,body.evdemo #hsTab,body.evdemo #liveBar,body.evdemo #setupBar{display:none!important}body.evdemo .hudgrp{pointer-events:none}
+.demobar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;background:#17283a;color:#fff;border-radius:18px;padding:10px 12px 10px 18px;font:700 15px Nunito,system-ui,sans-serif;box-shadow:0 8px 24px #0004;max-width:calc(100% - 24px)}
+.demobar b{color:#ffd45e}.demobar a{background:#f4b400;color:#3d2a00;text-decoration:none;border-radius:12px;padding:10px 16px;font-family:Fredoka,sans-serif;font-weight:600;box-shadow:inset 0 -3px 0 #c98f00;white-space:nowrap}
 .ptpick{display:grid;gap:10px;margin:4px 0 14px}.ptpick button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;border:2px solid #d4e2ec;background:#fff;border-radius:16px;padding:12px 14px;font-family:inherit;cursor:pointer}.ptpick button:hover{border-color:var(--kid);background:#fff8f2}.ptpick span{grid-row:1/3;font-size:34px}.ptpick b{font-size:17px}.ptpick small{color:var(--ink-2,#53677b);font-weight:700}
 .hsbtns{display:flex;gap:10px;justify-content:center}.hsbtns button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
 .hsbtns .hslater{background:#eef3f8;color:#1f3550}.hsbtns .hsgo{background:#7b4bb8;color:#fff}
@@ -2484,7 +2487,26 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     trackPlay(user.uid);
   }
 
+  // 👀 "Visit Vito's Town" from the website: no account, a real town to walk around in, nothing to change or save
+  if (/[?&]demo\b/.test(location.search)) {
+    window.__evDemo = true; started = true;
+    $('evAuth').hidden = true; document.body.classList.add('ev-in', 'evdemo');
+    window.claude = {use: async () => { throw new Error('demo'); }};
+    (async () => {
+      let town = null;
+      try {
+        const m = await db.doc('public/demo').get();
+        if (m.exists) { const d = m.data(); let txt = ''; for (let i = 0; i < (d.parts || 0); i++) { const p = await db.doc('public/demo_' + i).get(); txt += p.data().d; } town = JSON.parse(txt); }
+      } catch (e) { console.warn('demo town', e); }
+      if (!town) { try { const r = await fetch('/demo-town.json', {cache: 'no-store'}); if (r.ok) town = await r.json(); } catch (e) {} }
+      window.__evDemoTown = town;
+      window.__evReady = true;
+      if (typeof window.__evBoot === 'function') window.__evBoot();
+    })();
+  }
+
   auth.onAuthStateChanged(user => {
+    if (window.__evDemo) return;
     if (started) { if (!user) location.href = '/'; return; }
     if (linkPending) return;
     if (!user) { show('evSign'); return; }
@@ -2960,6 +2982,7 @@ function loadStore(){
   return {cur:'t1', list:{t1:newState('My Town')}};
 }
 function save(){
+  if (DEMO) return;   // the website's demo town: look, walk, nothing is saved
   noteChange(S);   // a changed town gets saved to the parent's claude.ai account a moment later
   try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
 }
@@ -8637,6 +8660,7 @@ cv.addEventListener('pointerleave', () => { if (!placing && !placingBiz) hover =
 cv.addEventListener('pointerup', e => {
   const [x, y] = localXY(e);
   if (down && down.paint) endStroke();
+  else if (DEMO && down && !down.moved) demoTap(x, y);
   else if (down && !down.moved) {
     if (hsTap(x, y)) {}
     else if (!placingBiz && !placing && !selling && !setupName() && !buildOpen && evTap(x, y)) {}
@@ -12021,6 +12045,7 @@ function foundHider(h){
   const u = meUser();
   h.secs = seekSecs(h);
   if (u) fdb().collection('hides/' + u.uid + '/items').doc(h.id).update({found: true, foundAt: Date.now(), tries: HS_T0 + h.secs * 10}).catch(e => console.warn(e));
+  try { for (const [id, p] of Object.entries(livePl)) if (p.d && p.d.uid === h.fromUid && p.d.hide) { liveMine.found = {id, at: Date.now(), secs: h.secs}; liveSend(true); } } catch (e) {}
   const got = earnJob(.5, 'Hide & Seek');
   toast(`🎉 You found ${h.fromName} in ${durText(h.secs)}!${got > 0 ? ` You earned ${fmt(got, true)}.` : ''}`, 'good');
   setTimeout(() => hsSendMsg(h), 2200);
@@ -12066,6 +12091,26 @@ function drawHs(now){
   for (const h of hidesHere()) { if (h.bld !== 'drag' && seeking(h)) drawPeeker(h, now, false); }
   if (hsShow && hsShow.found) { if (now > hsShow.until) hsShow = null; else if (hsShow.h.bld === 'drag') drawTiny(hsShow.h, now, 'found'); else drawPeeker(hsShow.h, now, true); }
 }
+/* Play Together: save your hiding spot for a friend who isn't playing right now, and stay in their town */
+async function liveSaveHide(){
+  const v = hsVisit, u = meUser(); if (!v || !u || !v.info.familyUid) return;
+  const doc = {fromUid: u.uid, fromName: String(v.home.name || 'A town').slice(0, 40), townUid: v.info.townUid, townName: String(v.info.townName || 'Town').slice(0, 40),
+    x: Math.round(evMe.x * 100) / 100, y: Math.round(evMe.y * 100) / 100, bld: 'drag~' + JSON.stringify(v.look || v.fullLook || {}), at: Date.now(), found: false};
+  try {
+    const ref = await fdb().collection('hides/' + v.info.familyUid + '/items').add(doc);
+    const path = 'hides/' + v.info.familyUid + '/items/' + (ref.id || String(ref.path).split('/').pop());
+    liveMine.hideDoc = path;
+    if (!Array.isArray(store.hidesOut)) store.hidesOut = [];
+    store.hidesOut.unshift({path, townName: doc.townName, townUid: doc.townUid, x: doc.x, y: doc.y, who: v.info.who || '', at: doc.at, fromTown: v.home.uid || null, fromName: doc.fromName}); store.hidesOut = store.hidesOut.slice(0, 20);
+    _evSave();
+  } catch (e) { console.warn(e); }
+}
+function liveUnhide(why){   // you walked away from your hiding spot
+  liveMine.hide = false; liveMine.hidePos = null;
+  if (liveMine.hideDoc) { const p = liveMine.hideDoc; liveMine.hideDoc = null; fdb().doc(p).delete().catch(() => {}); if (Array.isArray(store.hidesOut)) { store.hidesOut = store.hidesOut.filter(h => h.path !== p); _evSave(); } }
+  liveSend(true); renderLiveBar();
+  if (why) toast(why, 'warn');
+}
 async function saveHide(sp){
   const v = hsVisit, u = meUser(); if (!v || !u) return;
   const doc = {fromUid: u.uid, fromName: String(v.home.name || 'A town').slice(0, 40), townUid: v.info.townUid, townName: String(v.info.townName || 'Town').slice(0, 40),
@@ -12074,7 +12119,7 @@ async function saveHide(sp){
   try {
     const ref = await fdb().collection('hides/' + v.info.familyUid + '/items').add(doc);
     if (!Array.isArray(store.hidesOut)) store.hidesOut = [];
-    store.hidesOut.unshift({path: 'hides/' + v.info.familyUid + '/items/' + ref.id, townName: doc.townName, who: v.info.who || '', at: doc.at, fromTown: v.home.uid || null, fromName: doc.fromName});
+    store.hidesOut.unshift({path: 'hides/' + v.info.familyUid + '/items/' + ref.id, townName: doc.townName, townUid: doc.townUid, x: doc.x, y: doc.y, who: v.info.who || '', at: doc.at, fromTown: v.home.uid || null, fromName: doc.fromName});
     store.hidesOut = store.hidesOut.slice(0, 20);
     playSound('stars');
     setTimeout(() => { endVisit(`You're hidden in ${doc.townName}! When they play, they'll have to find you.`); if (v.info.familyUid === u.uid) loadInbox(); }, 900);
@@ -12170,8 +12215,8 @@ function liveSubscribe(fam, town){
         if (!was || !liveFresh(was)) { if (d.role === 'watch') toast(`👀 ${d.name} is watching!`, 'good'); else if (!hsVisit || hsVisit.live) toast(`👫 ${d.name} is here!`, 'good'); try { playSound('stars'); } catch (e) {} }
         if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) toast(`💬 ${d.name}: ${d.msg}`, 'good'); }
         if (d.game === 'yoyo' && d.gameAt && d.gameAt !== liveSeen[doc.id + 'g'] && Date.now() - d.gameAt < 60000) { liveSeen[doc.id + 'g'] = d.gameAt; if (!liveRace || liveRace.at !== d.gameAt) liveRaceInvite(doc.id, d); }
-        if (d.hide && d.hideAt !== liveSeen[doc.id + 'h']) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running!</p><div class="hsbtns"><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); }
-        if (d.found && d.found.id === me && d.found.at !== liveSeen[doc.id + 'f']) { liveSeen[doc.id + 'f'] = d.found.at; if (liveMine.hide) { liveMine.hide = false; liveSend(true); } hsPop(`<div class="hsbig">👀</div><h2>${esc(d.name)} found you!</h2><p>It took them <b>${durText(d.found.secs || 1)}</b>.${(d.found.secs || 0) >= 120 ? ' Great hiding spot!' : ''}</p><div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); playSound('stars'); }
+        if (d.hide && d.hideAt !== liveSeen[doc.id + 'h'] && !hidesHere().some(h => h.fromUid === d.uid)) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running!</p><div class="hsbtns"><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); }
+        if (d.found && d.found.id === me && d.found.at !== liveSeen[doc.id + 'f']) { liveSeen[doc.id + 'f'] = d.found.at; if (liveMine.hide) { liveMine.hide = false; liveMine.hidePos = null; liveMine.hideDoc = null; liveSend(true); renderLiveBar(); } hsPop(`<div class="hsbig">👀</div><h2>${esc(d.name)} found you!</h2><p>It took them <b>${durText(d.found.secs || 1)}</b>.${(d.found.secs || 0) >= 120 ? ' Great hiding spot!' : ''}</p><div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); playSound('stars'); }
       });
       for (const id of Object.keys(livePl)) if (!seen.has(id)) delete livePl[id];
       renderLiveBar();
@@ -12199,6 +12244,7 @@ function liveSend(force){
   const me = typeof evMe !== 'undefined' && evMe ? evMe : {x: 0, y: 0};
   const L = hsVisit ? hsVisit.fullLook : myLook();
   const ride = hsVisit ? hsVisit.ride : curRide();
+  if (liveMine.hide && liveMine.hidePos && evMe && Math.hypot(evMe.x - liveMine.hidePos[0], evMe.y - liveMine.hidePos[1]) > .35) { liveUnhide('🚶 You moved, so you\'re not hidden anymore. Tap 🙈 Hide & Seek to hide again.'); return; }
   const sneak = !!liveMine.sneak;   // finding a hiding spot: send no position at all, so nobody can watch where you go
   const d = {uid: u.uid, name: liveMyName(), role, look: L, ride, x: sneak ? 0 : Math.round(me.x * 100) / 100, y: sneak ? 0 : Math.round(me.y * 100) / 100, moving: sneak ? false : !!me.moving,
     msg: liveMine.msg || '', msgAt: liveMine.msgAt || 0, act: sneak ? '__sneak' : (liveMine.act || ''), actAt: sneak ? 0 : (liveMine.actAt || 0), hide: !!liveMine.hide, hideAt: liveMine.hideAt || 0,
@@ -12252,6 +12298,25 @@ async function liveJoin(t, mode){
   liveMine = {}; liveErrTold = false;
   liveSubscribe(t.fam, t.uid); liveSend(true);
   toast(mode === 'watch' ? `👀 Watching ${t.name}. New buildings show up as they build!` : `👫 You're in ${t.name}! Tap to walk. Tap fun stuff to play.`, 'good');
+  liveStillHiding(t);
+}
+/* Back in a town where you're still hiding: stay hidden, or come out and move around? */
+async function liveStillHiding(t){
+  const v = hsVisit, mine = (store.hidesOut || []).filter(h => h.townUid === t.uid && h.fromTown === (v && v.home.uid) && h.path);
+  for (const h of mine) {
+    let d = null; try { const g = await fdb().doc(h.path).get(); d = g.exists ? g.data() : null; } catch (e) {}
+    if (!d || d.found || hsVisit !== v) continue;
+    const spot = [h.x != null ? h.x : d.x, h.y != null ? h.y : d.y];
+    hsPop(`<div class="hsbig">🙈</div><h2>You're still hiding here!</h2><p>You hid in <b>${esc(t.name)}</b> ${durText(Math.round((Date.now() - (d.at || Date.now())) / 1000))} ago, and nobody has found you yet.</p>
+      <div class="hsbtns"><button type="button" class="hslater">🚶 Come out and move</button><button type="button" class="hsgo">🤫 Stay hidden</button></div>`,
+      () => {
+        $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); evMeInit(); evMe.x = evMe.tx = spot[0]; evMe.y = evMe.ty = spot[1]; evMe.path = null;
+          liveMine.hide = true; liveMine.hideAt = d.at || Date.now(); liveMine.hidePos = spot.slice(); liveMine.hideDoc = h.path; liveSend(true); renderLiveBar();
+          toast('🤫 You\'re back in your hiding spot. Stay still and watch!', 'good'); };
+        $('hsPopBody').querySelector('.hslater').onclick = () => { hsPopClose(); liveMine.hideDoc = h.path; liveUnhide('🚶 You came out of your hiding spot.'); };
+      });
+    return;
+  }
 }
 function liveLeave(v){
   if (liveAt) liveCol(liveAt.fam, liveAt.town).doc(v.home.uid).delete().catch(() => {});
@@ -12328,6 +12393,7 @@ function liveOthers(objs, now){
     if (dist > 6) { p.rx = d.x; p.ry = d.y; } else if (dist > .01) { const st = Math.min(dist, Math.max(2.2, dist * 4) / 60); p.rx += dx / dist * st; p.ry += dy / dist * st; p.k += st; }
     const moving = dist > .02;
     if (d.act === '__sneak') continue;   // they're finding a hiding spot: no peeking!
+    if (d.hide && hidesHere().some(h => h.fromUid === d.uid)) continue;   // shown by the saved hide instead
     if (d.hide) { p.rx = d.x; p.ry = d.y; objs.push([p.rx + p.ry + .02, () => drawTiny({x: p.rx, y: p.ry, look: d.look}, now, 'seek')]); continue; }
     objs.push([p.rx + p.ry + .02, () => {
       const lo = lookOverride, ro = rideOverride; lookOverride = d.look || null; rideOverride = d.ride || 'walk';
@@ -12365,22 +12431,24 @@ function liveBtn(k){
   if (k === 'pin') { livePinMode = !livePinMode; renderLiveBar(); if (livePinMode) toast('📍 Tap a spot where they should build something.', 'good'); return; }
   if (k === 'hidecancel') { liveMine.sneak = false; liveSend(true); renderLiveBar(); toast('OK, no hiding this time.', 'good'); return; }
   if (k === 'hide') {
-    if (liveMine.hide) { liveMine.hide = false; liveSend(true); renderLiveBar(); return; }
+    if (liveMine.hide) { liveUnhide(); return; }
     if (!liveMine.sneak) {   // step 1: sneak off. Your friend can't see you any more
       liveMine.sneak = true; liveSend(true); renderLiveBar();
       toast('🤫 Your friend can\'t see you now! Walk to a good hiding spot, then tap ✅ Find me!', 'good'); return;
     }
     // step 2: Find me! If they're here, they get told right now. If not, they're told the next time they play
     liveMine.sneak = false; evMeInit();
-    const here = liveOthersList().length > 0;
-    if (here) { liveMine.hide = true; liveMine.hideAt = Date.now(); liveSend(true); renderLiveBar(); toast('🙈 Hidden! We told them to come find you. Stay still!', 'good'); return; }
-    if (hsVisit && hsVisit.info && hsVisit.info.familyUid) {
-      liveSend(true);
-      hsVisit.look = hsVisit.look || hsVisit.fullLook;
-      saveHide({x: Math.round(evMe.x * 100) / 100, y: Math.round(evMe.y * 100) / 100, bld: 'drag'});
-      return;
-    }
-    toast('Nobody is here to find you. Go to a friend\'s town with Play Together to hide!', 'warn'); renderLiveBar(); return;
+    const others = liveOthersList(), here = others.length > 0;
+    if (!here && !(hsVisit && hsVisit.info && hsVisit.info.familyUid)) { toast('Nobody is here to find you. Go to a friend\'s town with Play Together to hide!', 'warn'); liveSend(true); renderLiveBar(); return; }
+    // you stay right here, hidden, and can watch them look for you
+    liveMine.hide = true; liveMine.hideAt = Date.now(); liveMine.hidePos = [evMe.x, evMe.y]; evMe.tx = evMe.x; evMe.ty = evMe.y; liveSend(true); renderLiveBar();
+    if (!here) liveSaveHide();   // nobody here yet: they're told the next time they play
+    const who = here ? others.map(p => esc(p.d.name)).join(' and ') : esc(hsVisit.info.who || hsVisit.info.townName);
+    hsPop(`<div class="hsbig">🙈</div><h2>You're hidden!</h2><p>${here ? `We told <b>${who}</b> to come find you.` : `Nobody's playing here right now. We'll tell <b>${who}</b> the next time they play.`}</p><p><b>Stay still!</b> If you walk away, you're not hidden anymore.</p>
+      <div class="hsbtns"><button type="button" class="hslater">🏠 Go back to my town</button><button type="button" class="hsgo">👀 Stay and watch</button></div>`,
+      () => { $('hsPopBody').querySelector('.hslater').onclick = () => { hsPopClose(); endVisit(`You're still hidden in ${hsVisit ? hsVisit.info.townName : 'their town'}! They'll have to find you.`); };
+              $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; });
+    return;
   }
   if (k === 'race') { const at = Date.now(); liveMine.game = 'yoyo'; liveMine.gameAt = at; liveMine.score = 0; liveMine.done = false; liveSend(true); toast('🏁 Race sent! Start tricking!', 'good'); liveRaceStart(at, null); }
 }
@@ -13340,7 +13408,11 @@ document.body.classList.add('nosb');
   const adm = document.createElement('a'); adm.href = '/admin.html'; adm.target = '_blank'; adm.rel = 'noopener'; adm.hidden = true;
   adm.innerHTML = '<span>📊</span><b>Admin</b><small>Who\'s playing, families, hours</small>'; adm.className = 'menuadm';
   { const g = document.querySelector('#menuDlg .menugrid'); if (g) g.insertBefore(adm, g.lastElementChild); }
-  setInterval(() => { btn.hidden = !isOwner(); adm.hidden = !isOwner(); }, 1500);
+  const web = document.createElement('button'); web.type = 'button'; web.hidden = true; web.className = 'menuadm';
+  web.innerHTML = '<span>🌐</span><b>Website town</b><small>Show this town on the home page</small>';
+  web.onclick = () => { store.demoUid = S.uid; save(); demoPublish(true); };
+  { const g = document.querySelector('#menuDlg .menugrid'); if (g) g.insertBefore(web, g.lastElementChild); }
+  setInterval(() => { btn.hidden = !isOwner(); adm.hidden = !isOwner(); web.hidden = !isOwner(); }, 1500);
   // the owner asked for a new split on their towns: Checking 10%, Investments 40% (Church 10, Taxes 15, Savings 25). Done once per town.
   setInterval(() => {
     if (!isOwner() || hsVisit || !store || !store.list) return;
@@ -13435,13 +13507,16 @@ function doorStep(now){   // runs every frame while going in or coming out
   if (k >= 1) { const done = a; doorAnim = null; if (!done.out) { evMe.x = evMe.tx = done.from[0]; evMe.y = evMe.ty = done.from[1]; evMe.hideIn = true; done.open(); } return null; }
   return {alpha: a.out ? Math.min(1, k * 2.5) : walk > .55 ? Math.max(0, 1 - (walk - .55) / .45) : 1, k, a};
 }
-function drawDoorOpen(a, k){   // a dark doorway that opens, behind you
+function drawDoorOpen(a, k){   // the front door swings open (and shut behind you)
   const open = a.out ? (k < .7 ? 1 : 1 - (k - .7) / .3) : Math.min(1, k / .25);
-  const [cx, cy] = a.to, s = a.side, w = .17, h = 13;
-  const base = s === 'x' ? [P(cx + .03, cy - w), P(cx + .03, cy + w)] : [P(cx - w, cy + .03), P(cx + w, cy + .03)];
-  const q = [base[0], base[1], [base[1][0], base[1][1] - h], [base[0][0], base[0][1] - h]];
-  poly(q, `rgba(20,14,10,${.85 * open})`);
-  if (open > 0) { ctx.fillStyle = `rgba(255,220,140,${.35 * open})`; ctx.beginPath(); ctx.ellipse((base[0][0] + base[1][0]) / 2, (base[0][1] + base[1][1]) / 2 - h * .45, 5 * open, 7, 0, 0, 7); ctx.fill(); }
+  const [cx, cy] = a.to, w = .13, h = a.name === 'myhouse' ? 18 : 15;
+  const side = a.side, at = (u, z) => side === 'x' ? P(cx + .03, cy + u, z) : P(cx + u, cy + .03, z);
+  const col = {myhouse: '#b8323a', shop: '#7a4a2c', bank: '#5e5546', irs: '#5e5546'}[a.name] || '#7a4a2c';
+  poly([at(-w, 0), at(w, 0), at(w, h), at(-w, h)], C('#2a1d14', 1, .9 * open));   // the room behind, a little dark
+  const sw = Math.cos(open * Math.PI * .45);   // the door turns on its hinge, so it looks narrower as it opens
+  const x1 = -w + 2 * w * sw;
+  poly([at(-w, 0), at(x1, 0), at(x1, h), at(-w, h)], C(col));
+  const knob = at(-w + (x1 + w) * .8, h * .45); circ(knob[0], knob[1], .9, C('#f4c542'));
 }
 window.__evWalkInto = n => walkInto(n);
 function walkInto(name, after){
@@ -13737,6 +13812,7 @@ $('stmtClose').onclick = () => { $('stmtSheet').hidden = true; };
 $('stmtSheet').addEventListener('click', e => { if (e.target === $('stmtSheet')) $('stmtSheet').hidden = true; });
 
 function evBootExtras(){
+  if (DEMO) { demoSetup(); return; }
   setTimeout(evNotes, 4000); setInterval(evNotes, 60000);
   setTimeout(async () => {
     await loadInbox();
@@ -13747,6 +13823,48 @@ function evBootExtras(){
 }
 const _evSwitch = switchTown;
 switchTown = function(id){ evMe = null; evPlace = null; thClose(); if (hsVisit) endVisit(); if (hsSeek) stopSeek(); _evSwitch(id); hsBadge(); setTimeout(evNotes, 800); setTimeout(hsHereAlert, 1200); setTimeout(hsCheckFound, 1800); setTimeout(chalCheck, 2600); setTimeout(liveHostListen, 500); };
+
+/* ---------- 👀 The website's demo: walk around Vito's real town, then "Start your own town?" ---------- */
+function demoTap(x, y){
+  evMeInit(); actEnd && actEnd();
+  const w = screenToWorldTile(x, y + 6 * SC);
+  if (onLand(w)) { evMe.tx = w.x; evMe.ty = w.y; evMe.arrive = null; }
+  demoTaps++;
+  if (demoTaps === 1) toast('🚶 That\'s it! Tap anywhere to walk around Vito\'s Town.', 'good');
+  if (demoTaps === 4 && !demoAsked) setTimeout(() => demoAsk(), 1800);
+}
+let demoTaps = 0, demoAsked = 0;
+function demoAsk(){
+  if (!$('hsPopDlg').hidden) return;
+  demoAsked++;
+  hsPop(`<div class="hsbig">🏝️</div><h2>Want a town of your own?</h2><p>In EarnVille, kids play quick Town Jobs to earn pretend money, then give, save and invest it. Every choice builds their own town, just like this one.</p>
+    <div class="hsbtns"><button type="button" class="hslater">Keep looking</button><button type="button" class="hsgo">🏗️ Start my town</button></div>`,
+    () => { $('hsPopBody').querySelector('.hslater').onclick = () => { hsPopClose(); clearTimeout(demoAsk.t); demoAsk.t = setTimeout(demoAsk, 60000); };
+            $('hsPopBody').querySelector('.hsgo').onclick = () => { location.href = '/play.html#signup'; }; });
+}
+function demoSetup(){
+  const bar = document.createElement('div'); bar.className = 'demobar';
+  bar.innerHTML = `<span>👀 You're visiting <b>${esc(S.name || "Vito's Town")}</b>, a real EarnVille town. Tap anywhere to walk around!</span><a href="/play.html#signup">🏗️ Start your own town</a>`;
+  document.body.appendChild(bar);
+  demoAsk.t = setTimeout(demoAsk, 25000);   // after a little while: start a town?
+  setTimeout(() => { if (!demoTaps) toast('👆 Tap the map to walk your person around!', 'good'); }, 4000);
+}
+/* The owner's town is the one the website shows: it's copied to a public spot a minute after it changes */
+let demoPubAt = 0, demoPubStr = '';
+function demoPublish(force){
+  const u = meUser(); if (!u || (u.email || '').toLowerCase() !== 'vito@dolcigroup.com' || hsVisit || DEMO || !S) return;
+  if (store.demoUid && store.demoUid !== S.uid && !force) return;
+  if (!force && Date.now() - demoPubAt < 60000) return;
+  const keep = {...S}; for (const k of ['past', 'future', 'journal', 'log', 'reports', 'paintings', 'hiddenFriends']) delete keep[k];
+  const txt = JSON.stringify(keep); if (txt === demoPubStr && !force) return;
+  demoPubAt = Date.now(); demoPubStr = txt;
+  const db = fdb(), size = 700000, parts = Math.ceil(txt.length / size);
+  Promise.all([...Array(parts).keys()].map(i => db.doc('public/demo_' + i).set({d: txt.slice(i * size, (i + 1) * size)})))
+    .then(() => db.doc('public/demo').set({name: S.name || 'Town', parts, updatedAt: Date.now()}))
+    .then(() => { if (force) toast(`🌐 ${S.name} is now the town people see on the website.`, 'good'); })
+    .catch(e => { console.warn('demo publish', e); if (force) toast('Couldn\'t update the website town. The Firebase rules may need publishing.', 'warn'); });
+}
+setInterval(() => { try { demoPublish(false); } catch (e) {} }, 20000);
 
 /* First time: after placing the buildings, point at Town Jobs */
 function promptJobs(){
@@ -15297,7 +15415,13 @@ function drawCleanObjs(objs, now){
     ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(b.e, g[0], g[1] - 3);
     ctx.font = 'bold 6px Fredoka, sans-serif'; ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.strokeText(b.name, g[0], g[1] - 16); ctx.fillStyle = '#1f3550'; ctx.fillText(b.name, g[0], g[1] - 16); }]);
 }
+const DEMO = !!window.__evDemo;
 function start(data){
+  if (DEMO) {
+    const t = window.__evDemoTown || newState("Vito's Town");
+    t.past = []; t.future = [];
+    store = {cur: 'demo', list: {demo: t}, tourDone: true, onboard: 'done', jobNudged: 1, meDone: true, starOpen: false};
+  } else
   store = (data && data.store) ? data.store : loadStore();
   prepareStore(); evPrep();
   $('starCard').open = store.starOpen !== false;
