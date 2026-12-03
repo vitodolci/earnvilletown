@@ -53,6 +53,22 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .err{background:#fbe6e3;color:#9b2b20;border-radius:12px;padding:10px 12px;font-weight:700;margin:0}
 .note{font-size:13px;color:#53677b;font-weight:700;margin:0}
 [hidden]{display:none!important}
+.tile.live{background:#0f7a3d;border-color:#0f7a3d;color:#fff}.tile.live span,.tile.live small{color:#d6f5e0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#2fd06f;box-shadow:0 0 0 0 #2fd06f88;animation:pulse 1.6s infinite;vertical-align:middle;margin-right:6px}
+@keyframes pulse{70%{box-shadow:0 0 0 8px #2fd06f00}100%{box-shadow:0 0 0 0 #2fd06f00}}
+.st{font-weight:800;font-size:13px;color:#53677b}.st.on{color:#0d6a40}
+.livelist{display:grid;gap:8px}.liverow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#effaf3;border:1.5px solid #c6ead3;border-radius:12px;padding:10px 14px;font-weight:700}
+.liverow b{font-weight:800}.liverow small{color:#53677b;font-weight:700}
+tr.fam{cursor:pointer}tr.fam:hover td{background:#f6fafd}tr.fam.open td{background:#eef5fb}
+td small{display:block;color:#6a7d90;font-weight:700;font-size:12px;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
+.detgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.town{background:#fff;border:1.5px solid #d4e2ec;border-radius:14px;padding:12px 14px}
+.town h3{margin:0 0 6px;font-family:Fredoka,sans-serif;font-weight:600;font-size:18px}
+.town dl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:0;font-size:13.5px}.town dt{color:#53677b;font-weight:700}.town dd{margin:0;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.mini{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px;align-items:end;height:60px;margin:4px 0 12px}
+.mini i{display:block;background:#2f8fd8;border-radius:3px 3px 1px 1px;min-height:2px}
+.dethead{display:flex;flex-wrap:wrap;gap:8px 20px;font-weight:700;font-size:14px;margin-bottom:8px;color:#36495c}
 @media (max-width:600px){.bars{grid-template-columns:repeat(7,minmax(0,1fr))}.bar.old{display:none}}
 </style>
 </head>
@@ -79,12 +95,20 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     <h1>How EarnVille is doing</h1>
     <p class="sub" id="asof">Loading…</p>
     <div class="tiles">
+      <div class="tile live"><span><i class="dot"></i>Playing right now</span><b id="tLive">–</b><small id="tLiveSub">families</small></div>
       <div class="tile hi"><span>Families signed up</span><b id="tAcc">–</b><small id="tAccSub"></small></div>
+      <div class="tile"><span>Played today</span><b id="tTodayP">–</b><small id="tTodayH"></small></div>
       <div class="tile"><span>New this week</span><b id="tWeek">–</b><small id="tToday"></small></div>
       <div class="tile"><span>Played in the last 7 days</span><b id="tActive">–</b><small>families</small></div>
       <div class="tile"><span>Hours played, all time</span><b id="tHours">–</b><small id="tHoursSub"></small></div>
       <div class="tile"><span>Hours played, last 7 days</span><b id="tHours7">–</b><small>all families</small></div>
       <div class="tile"><span>Towns made</span><b id="tTowns">–</b><small id="tTownsSub"></small></div>
+    </div>
+
+    <div class="card" id="liveCard">
+      <h2><i class="dot"></i>Playing right now</h2>
+      <div class="livelist" id="liveList"></div>
+      <p class="note" style="margin-top:10px">Someone counts as playing when the game is open on their screen and they've touched it in the last 2 minutes. This page checks again every 30 seconds.</p>
     </div>
 
     <div class="card">
@@ -94,12 +118,13 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 
     <div class="card">
       <h2>Families</h2>
-      <div class="tools"><input id="find" type="search" placeholder="Search by email" aria-label="Search families by email"><span class="note" id="count"></span></div>
+      <div class="tools"><input id="find" type="search" placeholder="Search by email or town name" aria-label="Search families"><span class="note" id="count"></span><button class="ghost" type="button" id="csv" style="background:#e3ecf4;color:#17283a">⬇ Download CSV</button></div>
+      <p class="note" style="margin:-4px 0 10px">Tap a family to see each of their towns: money, homes, businesses and what they've earned.</p>
       <div class="scroll"><table>
-        <thead><tr><th data-k="email">Email</th><th data-k="verified">Email confirmed</th><th data-k="created">Signed up</th><th data-k="lastSeen">Last visit</th><th class="n" data-k="hours">Hours played</th><th class="n" data-k="towns">Towns</th></tr></thead>
+        <thead><tr><th data-k="live">Status</th><th data-k="email">Email</th><th class="n" data-k="towns">Towns</th><th class="n" data-k="hours">Hours played</th><th class="n" data-k="week">Last 7 days</th><th class="n" data-k="today">Today</th><th class="n" data-k="daysPlayed">Days played</th><th data-k="created">Signed up</th><th data-k="lastSeen">Last visit</th><th data-k="device">Device</th><th data-k="verified">Email confirmed</th></tr></thead>
         <tbody id="rows"></tbody>
       </table></div>
-      <p class="note" style="margin-top:12px">Play time counts from November 29, 2026, while the game is on screen and someone has used it in the last 2 minutes. Families show up here once they sign in after that date.</p>
+      <p class="note" style="margin-top:12px">Play time counts from November 29, 2026, and Playing now from December 2, 2026, while the game is on screen and someone has used it in the last 2 minutes. Families show up here once they sign in after that date.</p>
     </div>
   </main>
 </div>
@@ -123,16 +148,21 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     catch (err) { $('formErr').textContent = 'That email and password don\'t match.'; $('formErr').hidden = false; }
   });
   $('out').onclick = $('out2').onclick = () => auth.signOut();
-  $('refresh').onclick = () => load();
+  $('refresh').onclick = () => { fullAt = 0; for (const k in townCache) delete townCache[k]; load(); };
 
   const toDate = v => v && v.toDate ? v.toDate() : v ? new Date(v) : null;
   const dayKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const fmtDay = d => d ? d.toLocaleDateString([], {month: 'short', day: 'numeric', year: 'numeric'}) : '–';
   const hrs = s => (s / 3600).toLocaleString([], {maximumFractionDigits: 1, minimumFractionDigits: s && s < 36000 ? 1 : 0});
-  let rows = [], sortK = 'created', sortDir = -1;
+  let rows = [], sortK = 'live', sortDir = -1, open = null, fullAt = 0;
+  const LIVE_MS = 3 * 60e3;
+  const ago = d => { if (!d) return '–'; const m = Math.round((Date.now() - d) / 60e3); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' hr ago' : Math.round(m / 1440) + ' days ago'; };
+  const mins = s => { const m = Math.round(s / 60); return m < 60 ? m + ' min' : (m / 60).toFixed(1) + ' hr'; };
+  const money = v => '$' + (Math.round((+v || 0) * 100) / 100).toFixed(2);
+  const days14 = () => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const out = []; for (let i = 13; i >= 0; i--) { const d = new Date(t0); d.setDate(d.getDate() - i); out.push(d); } return out; };
 
-  async function load(){
-    $('asof').textContent = 'Loading…';
+  async function load(quick){
+    if (!quick) $('asof').textContent = 'Loading…';
     let snap;
     try { snap = await db.collection('accounts').get(); }
     catch (err) {
@@ -140,28 +170,35 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
       $('asof').textContent = 'Couldn\'t load: ' + (err.message || err); return;
     }
     view('dash');
-    const now = new Date(), weekAgo = new Date(now - 7 * 864e5), today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const days = []; for (let i = 13; i >= 0; i--) { const d = new Date(today0); d.setDate(d.getDate() - i); days.push(d); }
-    const keys = new Set(days.map(dayKey)), perDay = Object.fromEntries(days.map(d => [dayKey(d), 0]));
+    const now = new Date(), weekAgo = new Date(now - 7 * 864e5), today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), todayK = dayKey(today0);
+    const weekK = dayKey(new Date(weekAgo.getFullYear(), weekAgo.getMonth(), weekAgo.getDate()));
+    const days = days14(), keys = new Set(days.map(dayKey)), perDay = Object.fromEntries(days.map(d => [dayKey(d), 0])), famDay = Object.fromEntries(days.map(d => [dayKey(d), 0]));
+    const old = Object.fromEntries(rows.map(r => [r.uid, r]));
+    const doFull = !quick || Date.now() - fullAt > 5 * 60e3;
     rows = await Promise.all(snap.docs.map(async doc => {
-      const a = doc.data(), uid = doc.id;
-      const [dayDocs, towns] = await Promise.all([
-        doc.ref.collection('days').get().catch(() => null),
-        db.collection('data/users/' + uid + '/sync/towns').get().catch(() => null)
-      ]);
-      let week = 0;
-      if (dayDocs) for (const d of dayDocs.docs) {
-        const s = d.data().seconds || 0;
-        if (keys.has(d.id)) perDay[d.id] += s;
-        if (new Date(d.id + 'T12:00:00') >= new Date(weekAgo.getFullYear(), weekAgo.getMonth(), weekAgo.getDate())) week += s;
+      const a = doc.data(), uid = doc.id, prev = old[uid];
+      let byDay = prev ? prev.byDay : {}, townList = prev ? prev.townList : [];
+      if (doFull || !prev) {
+        const [dayDocs, towns] = await Promise.all([doc.ref.collection('days').get().catch(() => null), db.collection('data/users/' + uid + '/sync/towns').get().catch(() => null)]);
+        byDay = {}; if (dayDocs) for (const d of dayDocs.docs) byDay[d.id] = d.data().seconds || 0;
+        townList = towns ? towns.docs.map(t => ({id: t.id, ...t.data()})).filter(t => !t.deleted) : [];
       }
-      const tcount = towns ? towns.docs.filter(t => !t.data().deleted).length : 0;
-      return {email: a.email || '(no email)', verified: !!a.verified, created: toDate(a.created), lastSeen: toDate(a.lastSeen), secs: a.playSeconds || 0, week, towns: tcount};
+      let week = 0, daysPlayed = 0;
+      for (const [k, sec] of Object.entries(byDay)) { if (sec > 0) daysPlayed++; if (k >= weekK) week += sec; if (keys.has(k)) { perDay[k] += sec; if (sec > 0) famDay[k]++; } }
+      const liveAt = toDate(a.liveAt), live = !!(liveAt && now - liveAt < LIVE_MS);
+      const lastSeen = [toDate(a.lastSeen), liveAt].filter(Boolean).sort((x, y) => y - x)[0] || null;
+      return {uid, email: a.email || '(no email)', verified: !!a.verified, created: toDate(a.created), lastSeen, liveAt, live, liveTown: a.liveTown || '', device: a.device || '', secs: a.playSeconds || 0, week, today: byDay[todayK] || 0, daysPlayed, byDay,
+        townList, towns: townList.length, townNames: townList.map(t => t.name || 'Town').join(', '), lastSaved: townList.reduce((m, t) => Math.max(m, t.updatedAt || 0), 0)};
     }));
-    const n = rows.length, conf = rows.filter(r => r.verified).length;
-    const all = rows.reduce((s, r) => s + r.secs, 0), wk = rows.reduce((s, r) => s + r.week, 0), tw = rows.reduce((s, r) => s + r.towns, 0);
+    if (doFull) fullAt = Date.now();
+    const n = rows.length, conf = rows.filter(r => r.verified).length, liveRows = rows.filter(r => r.live);
+    const all = rows.reduce((s, r) => s + r.secs, 0), wk = rows.reduce((s, r) => s + r.week, 0), tw = rows.reduce((s, r) => s + r.towns, 0), td = rows.reduce((s, r) => s + r.today, 0);
+    $('tLive').textContent = liveRows.length;
+    $('tLiveSub').textContent = liveRows.length === 1 ? 'family' : 'families';
     $('tAcc').textContent = n.toLocaleString();
     $('tAccSub').textContent = conf + ' confirmed their email';
+    $('tTodayP').textContent = rows.filter(r => r.today > 0).length;
+    $('tTodayH').textContent = mins(td) + ' played today';
     $('tWeek').textContent = rows.filter(r => r.created && r.created >= weekAgo).length;
     $('tToday').textContent = rows.filter(r => r.created && r.created >= today0).length + ' today';
     $('tActive').textContent = rows.filter(r => r.week > 0).length;
@@ -170,19 +207,79 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     $('tHours7').textContent = hrs(wk);
     $('tTowns').textContent = tw;
     $('tTownsSub').textContent = n ? (tw / n).toFixed(1) + ' per family' : '';
+    $('liveList').innerHTML = liveRows.length ? liveRows.sort((x, y) => y.today - x.today).map(r => `<div class="liverow"><i class="dot"></i><b>${esc(r.email)}</b><span>in <b>${esc(r.liveTown || 'their town')}</b></span><small>${esc(r.device || '')}${r.device ? ' · ' : ''}${mins(r.today)} today</small></div>`).join('') : '<p class="note">Nobody is playing right now.</p>';
     const max = Math.max(60, ...Object.values(perDay));
-    $('bars').innerHTML = days.map((d, i) => { const s = perDay[dayKey(d)], m = Math.round(s / 60);
-      return `<div class="bar${i < 7 ? ' old' : ''}" title="${esc(fmtDay(d))}: ${m} min"><u>${m}</u><i style="height:${Math.max(1, s / max * 130)}px"></i><em>${esc(d.toLocaleDateString([], {month: 'numeric', day: 'numeric'}))}</em></div>`; }).join('');
-    $('asof').textContent = 'Updated ' + now.toLocaleString([], {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
+    $('bars').innerHTML = days.map((d, i) => { const s = perDay[dayKey(d)], m = Math.round(s / 60), f = famDay[dayKey(d)];
+      return `<div class="bar${i < 7 ? ' old' : ''}" title="${esc(fmtDay(d))}: ${m} min, ${f} ${f === 1 ? 'family' : 'families'}"><u>${m}</u><i style="height:${Math.max(1, s / max * 130)}px"></i><em>${esc(d.toLocaleDateString([], {month: 'numeric', day: 'numeric'}))}</em></div>`; }).join('');
+    $('asof').textContent = 'Updated ' + now.toLocaleString([], {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit'}) + ' · checks again every 30 seconds';
     draw();
   }
   function draw(){
     const q = $('find').value.trim().toLowerCase();
-    const val = (r, k) => k === 'hours' ? r.secs : k === 'created' || k === 'lastSeen' ? (r[k] ? r[k].getTime() : 0) : k === 'verified' ? +r.verified : r[k];
-    const list = rows.filter(r => !q || r.email.toLowerCase().includes(q)).sort((a, b) => { const x = val(a, sortK), y = val(b, sortK); return (x > y ? 1 : x < y ? -1 : 0) * sortDir; });
-    $('rows').innerHTML = list.map(r => `<tr><td>${esc(r.email)}</td><td>${r.verified ? '<span class="pill y">Yes</span>' : '<span class="pill n">Not yet</span>'}</td><td>${esc(fmtDay(r.created))}</td><td>${esc(fmtDay(r.lastSeen))}</td><td class="n">${esc(hrs(r.secs))}</td><td class="n">${r.towns}</td></tr>`).join('') || '<tr><td colspan="6">No families yet.</td></tr>';
+    const val = (r, k) => k === 'hours' ? r.secs : k === 'live' ? (r.live ? 1e15 : 0) + (r.lastSeen ? r.lastSeen.getTime() : 0) : k === 'created' || k === 'lastSeen' ? (r[k] ? r[k].getTime() : 0) : k === 'verified' ? +r.verified : r[k];
+    const list = rows.filter(r => !q || r.email.toLowerCase().includes(q) || r.townNames.toLowerCase().includes(q)).sort((a, b) => { const x = val(a, sortK), y = val(b, sortK); return (x > y ? 1 : x < y ? -1 : 0) * sortDir; });
+    $('rows').innerHTML = list.map(r => `<tr class="fam${open === r.uid ? ' open' : ''}" data-uid="${esc(r.uid)}">
+      <td>${r.live ? '<span class="st on"><i class="dot"></i>Playing now</span>' : `<span class="st">${esc(ago(r.lastSeen))}</span>`}</td>
+      <td><b>${esc(r.email)}</b>${r.live && r.liveTown ? `<small>in ${esc(r.liveTown)}</small>` : ''}</td>
+      <td class="n">${r.towns}<small>${esc(r.townNames)}</small></td>
+      <td class="n">${esc(hrs(r.secs))}</td><td class="n">${mins(r.week)}</td><td class="n">${mins(r.today)}</td><td class="n">${r.daysPlayed}</td>
+      <td>${esc(fmtDay(r.created))}</td><td>${esc(fmtDay(r.lastSeen))}</td><td>${esc(r.device || '–')}</td>
+      <td>${r.verified ? '<span class="pill y">Yes</span>' : '<span class="pill n">Not yet</span>'}</td></tr>` + (open === r.uid ? `<tr class="det"><td colspan="11" id="det-${esc(r.uid)}">${detHTML(r)}</td></tr>` : '')).join('') || '<tr><td colspan="11">No families yet.</td></tr>';
     $('count').textContent = list.length + ' of ' + rows.length;
+    $('rows').querySelectorAll('tr.fam').forEach(tr => tr.onclick = () => { open = open === tr.dataset.uid ? null : tr.dataset.uid; draw(); if (open) loadTowns(rows.find(r => r.uid === open)); });
   }
+  /* one family's details: a 14-day chart and each town's numbers (read from the saved town) */
+  const townCache = {};
+  function detHTML(r){
+    const days = days14(), max = Math.max(60, ...days.map(d => r.byDay[dayKey(d)] || 0));
+    const chart = `<div class="mini" title="Minutes played each day, last 14 days">${days.map(d => { const s = r.byDay[dayKey(d)] || 0; return `<i title="${esc(fmtDay(d))}: ${Math.round(s / 60)} min" style="height:${Math.max(2, s / max * 56)}px"></i>`; }).join('')}</div>`;
+    const avg = r.daysPlayed ? r.secs / r.daysPlayed : 0;
+    const head = `<div class="dethead"><span>📅 Played on ${r.daysPlayed} ${r.daysPlayed === 1 ? 'day' : 'days'}</span><span>⏱ About ${mins(avg)} a day when they play</span><span>💾 Last saved ${r.lastSaved ? esc(ago(new Date(r.lastSaved))) : '–'}</span>${r.device ? `<span>📱 ${esc(r.device)}</span>` : ''}</div>`;
+    const towns = townCache[r.uid];
+    const body = !r.towns ? '<p class="note">No towns saved to their account yet.</p>' : !towns ? '<p class="note">Loading their towns…</p>' : `<div class="detgrid">${towns.map(townCard).join('')}</div>`;
+    return head + chart + body;
+  }
+  const LVL = [['Village', 0], ['Town', 15], ['City', 40], ['Big City', 80]];
+  function townCard(t){
+    if (t.err) return `<div class="town"><h3>${esc(t.name)}</h3><p class="note">Couldn't read this town (${esc(t.err)}).</p></div>`;
+    const s = t.s, homes = (s.homes || []).length, flips = (s.flips || []).length, biz = (s.biz || []).filter(b => !b.civ).length;
+    let people = 0; for (const h of [...(s.homes || []), ...(s.flips || [])]) people += h.price >= 5 ? 6 : h.price >= 3 ? 4 : 2; for (const b of s.biz || []) people += b.civ ? 2 : (b.size || 1) * 3;
+    const lvl = LVL.filter(l => people >= l[1]).pop()[0];
+    const homeVal = (s.homes || []).reduce((a, h) => a + (h.value || 0), 0);
+    const worth = (s.cash || 0) + (s.savings || 0) + (s.spending || 0) + (s.invested || 0) + homeVal + (s.landVal || 0);
+    const j = Array.isArray(s.journal) ? s.journal : [], sum = k => j.filter(e => e.k === k && e.a != null).reduce((a, e) => a + e.a, 0);
+    const jobsN = j.filter(e => e.k === 'job').length, crops = Object.values((s.map && s.map.play) || {}).filter(v => v >= 3000 && v < 3010).length;
+    const animals = ((s.map && s.map.animals) || []).length, toys = (s.owned || []).length;
+    const firstDay = j.length ? j[0].d : '';
+    const row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
+    return `<div class="town"><h3>${esc(t.name)}</h3><dl>
+      ${row('Size', `${lvl} · ${people} people`)}${row('Net worth', money(worth))}
+      ${row('Checking', money(s.spending))}${row('Savings', money(s.savings))}${row('Investments', money((s.cash || 0) + (s.invested || 0)))}
+      ${row('Given to church', money(s.churchTotal))}${row('Taxes paid', money(s.taxTotal))}
+      ${row('Earned from jobs', `${money(sum('job'))} · ${jobsN} jobs`)}
+      ${row('Rental homes', homes)}${row('Houses built to sell', flips)}${row('Businesses', biz)}
+      ${row('Toys bought', toys)}${row('Animals · crops', `${animals} · ${crops}`)}
+      ${row('Started', firstDay ? esc(fmtDay(new Date(firstDay + 'T12:00:00'))) : '–')}${row('Last saved', t.updatedAt ? esc(ago(new Date(t.updatedAt))) : '–')}
+    </dl></div>`;
+  }
+  async function loadTowns(r){
+    if (!r || townCache[r.uid] || !r.towns) return;
+    townCache[r.uid] = await Promise.all(r.townList.map(async t => {
+      try {
+        let text = '';
+        for (let i = 0; i < (t.parts || 0); i++) { const p = await db.doc('data/users/' + r.uid + '/sync/towns/' + t.id + '/parts/' + t.updatedAt + '_' + i).get(); if (!p.exists) throw new Error('it was being saved'); text += p.data().d; }
+        return {name: t.name || 'Town', updatedAt: t.updatedAt, s: JSON.parse(text)};
+      } catch (e) { return {name: t.name || 'Town', err: e.message || String(e)}; }
+    }));
+    const cell = document.getElementById('det-' + r.uid); if (cell) cell.innerHTML = detHTML(r);
+  }
+  $('csv').onclick = () => {
+    const cols = ['Email', 'Playing now', 'Towns', 'Town names', 'Hours played', 'Minutes last 7 days', 'Minutes today', 'Days played', 'Signed up', 'Last visit', 'Device', 'Email confirmed'];
+    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const lines = [cols.map(q).join(',')].concat(rows.map(r => [r.email, r.live ? 'yes' : 'no', r.towns, r.townNames, (r.secs / 3600).toFixed(2), Math.round(r.week / 60), Math.round(r.today / 60), r.daysPlayed, r.created ? r.created.toISOString().slice(0, 10) : '', r.lastSeen ? r.lastSeen.toISOString() : '', r.device, r.verified ? 'yes' : 'no'].map(q).join(',')));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], {type: 'text/csv'})); a.download = 'earnville-families-' + dayKey(new Date()) + '.csv'; a.click();
+  };
+  setInterval(() => { if (!$('dash').hidden && document.visibilityState === 'visible') load(true); }, 30000);
   $('find').addEventListener('input', draw);
   document.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; sortDir = k === sortK ? -sortDir : (k === 'email' ? 1 : -1); sortK = k; draw(); });
 
