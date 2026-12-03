@@ -2593,7 +2593,25 @@ function fixPark(){
     }
     changed = true; cars = [];
   }
+  if (fixParkSpot()) changed = true;
   if (changed) { buildOcc(); recalcBounds(); save(); }
+}
+/* A wide park put down across the wrong roads: put those roads back and move the park to the nearest 2 blocks that fit */
+window.__evFixPark = () => { fixParkSpot(); buildOcc(); };
+function fixParkSpot(){
+  const M = S.map, b = M.bld && M.bld.park; if (!b || !M.parkW || M.parkW < 3) return false;
+  const [px, py] = b, W = M.parkW, mid = Math.floor(W / 2);
+  if (Array.isArray(M.setup) && M.setup.includes('park')) return false;   // not put down yet
+  const bad = px % 3 !== 1 || py % 3 !== 1;   // a block starts 1 square after each road
+  if (!bad) return false;
+  for (let dx = 0; dx < W; dx++) for (let dy = 0; dy < 2; dy++) { const k = K(px + dx, py + dy); if (M.land[k] && isGridRoad(px + dx, py + dy)) M.road[k] = 1; }
+  buildOcc();
+  let best = null, bd = 1e9;
+  for (const k of Object.keys(M.land)) { const [x, y] = unK(k); if (x % 3 !== 1 || y % 3 !== 1) continue; if (!canPlaceAt({type: 'bld', name: 'park'}, x, y)) continue; const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = [x, y]; } }
+  if (best) { M.bld.park = best; for (let dy = 0; dy < 2; dy++) { delete M.road[K(best[0] + mid, best[1] + dy)]; for (let dx = 0; dx < W; dx++) delete M.trees[K(best[0] + dx, best[1] + dy)]; } }
+  else { delete M.bld.park; M.setup = ['park']; }   // no room: ask to place it again
+  cars = [];
+  return true;
 }
 const isGridRoad = (x, y) => x % 3 === 0 || y % 3 === 0;
 const inBlock = (x, y, b) => x >= b[0] && x <= b[0] + 1 && y >= b[1] && y <= b[1] + 1;
@@ -7191,9 +7209,11 @@ function footprint(it, x, y){
   return out;
 }
 function canPlaceAt(it, x, y){
+  const park = it.type === 'bld' && it.name === 'park', mid = park ? Math.floor(bldSize('park')[0] / 2) : -1;
   return footprint(it, x, y).every(([a, b]) => {
     const k = K(a, b);
-    if (!S.map.land[k] || (S.map.road[k] && !(it.type === 'bld' && it.name === 'park')) || (S.map.lake && S.map.lake[k]) || (S.map.fence && S.map.fence[k])) return false;
+    // the wide park covers 2 blocks, so it may sit over the one road between them (its middle column) and nowhere else
+    if (!S.map.land[k] || (S.map.road[k] && !(park && bldSize('park')[0] > 2 && a - x === mid)) || (S.map.lake && S.map.lake[k]) || (S.map.fence && S.map.fence[k])) return false;
     const o = occ[k];
     return !o || sameItem(o, it);
   });
@@ -7879,7 +7899,7 @@ $('pinForm').addEventListener('submit', e => {
 /* ---------- UI ---------- */
 function setVal(id, v){ const el = $(id); if (document.activeElement !== el) el.value = v; }
 function ui(){
-  if (S.map.bld.tower || S.map.parkW == null) fixPark();
+  if (S.map.bld.tower || S.map.parkW == null || S.map.bld.park) fixPark();
   const ctrls = document.querySelectorAll('.panel button, .panel input, .panel select');
   if (!KIDS) ctrls.forEach(c => { c.disabled = false; });
   const am = absMonth(S, S.week), wim = weekInMonth(S, S.week), wk = wim.pos;
