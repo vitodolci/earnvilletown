@@ -10480,7 +10480,7 @@ function drawJobPlaces(objs, now){
 
 /* 💼 Businesses create jobs. A new town has 3 starter jobs; every business you open adds its own job.
    Bigger businesses start at a higher job level (better pay). Jobs you built before stay yours. */
-const STARTER_JOBS = ['park', 'paper', 'lemon'];
+const STARTER_JOBS = ['mowtown', 'park', 'paper', 'lemon'];   // your grass grows, so mowing it is one of the first jobs
 const BIZ_JOB_RULES = [
   [/pizza/, 'pizza'], [/pet|groom|vet|kennel/, 'wash', 'pet'], [/car wash|gas|car dealer|garage|auto|tire/, 'wash', 'car'],
   [/bak|cupcake|donut|pie|bread|pastr|cookie/, 'diner', 'bakery'], [/ice cream|snow cone|smoothie|froyo|gelato|shake|frozen/, 'diner', 'icecream'],
@@ -10505,7 +10505,7 @@ function bizJobs(){
   });
 }
 function jobsAll(){
-  const own = JOBS.filter(o => STARTER_JOBS.includes(o.id) || (S.jobPlaces && S.jobPlaces[o.id]));
+  const own = JOBS.filter(o => STARTER_JOBS.includes(o.id) || (S.jobPlaces && S.jobPlaces[o.id])).sort((a, b) => (b.id === 'mowtown') - (a.id === 'mowtown'));   // Mow My Town first
   return [...own, ...bizJobs()];
 }
 const jobById = id => jobsAll().find(o => o.id === id) || JOBS.find(o => o.id === id);
@@ -10515,7 +10515,7 @@ const JOB_LOCKED = [
   {key: 'diner:icecream', e: '🍦', n: 'Ice Cream Shop', need: 'Open an Ice Cream Shop'}, {key: 'wash:car', e: '🚗', n: 'Car Wash', need: 'Open a Car Wash'},
   {key: 'wash:pet', e: '🐩', n: 'Pet Wash', need: 'Open a Pet Groomer'}, {key: 'diner:coffee', e: '☕', n: 'Coffee Shop', need: 'Open a Coffee Cart'},
   {key: 'pizza', e: '🍕', n: 'Pizza Shop', need: 'Open a Pizza Palace (a Town business)'}, {key: 'coins', e: '🏦', n: 'Cashier', need: 'Open a Toy Store (a Town business)'},
-  {key: 'quiz', e: '🧠', n: 'Quiz Show', need: 'Open a Science Lab (a City business)'}, {key: 'mowtown', e: '🌱', n: 'Lawn Care', need: 'Open a Flower Shop (a Town business)'},
+  {key: 'quiz', e: '🧠', n: 'Quiz Show', need: 'Open a Science Lab (a City business)'},
   {key: 'diner:world', e: '🌮', n: 'Taco Truck', need: 'Open a Taco Truck (a Town business)'}, {key: 'diner:snack', e: '🍿', n: 'Snack Bar', need: 'Open a Movie Theater (a City business)'}];
 function jobsLocked(){
   const have = new Set(jobsAll().map(o => o.game ? o.game + (o.theme ? ':' + o.theme : '') : o.id === 'diner' ? 'diner:burger' : o.id === 'wash' ? 'wash:car' : o.id));
