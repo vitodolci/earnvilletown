@@ -658,7 +658,7 @@ body.evvisit .hstab{display:none}
 body.evvisit #hud .hudgrp,body.evvisit #hcHol,body.evvisit #hudUndo{visibility:hidden}
 body.evvisit .livebar{top:calc(var(--hudh,84px) + 6px)}
 .hspop{max-width:420px;text-align:center;padding:22px 22px 18px}.hspop h2{margin:4px 0 8px;font-family:var(--display);font-size:24px}.hspop p{margin:0 0 14px;color:#4a5a6a;font-weight:600}
-.hsbig{font-size:54px;line-height:1}.livebar .livepct{display:inline-block;min-width:128px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:800;font-size:13px;color:#1f9a5a;background:#e8f7ee;border-radius:10px;padding:6px 10px}.livebar .livepct.low{color:#c63f32;background:#fde8e6}
+.hsbig{font-size:54px;line-height:1}.hsclock{margin:10px auto 6px;padding:10px 18px 12px;background:#fff6dc;border:2px solid #f5c84b;border-radius:16px;display:inline-flex;flex-direction:column;align-items:center;min-width:170px}.hsclock span{font-size:13px;font-weight:800;color:#8a5a00}.hsclock b{font-size:40px;line-height:1.1;font-variant-numeric:tabular-nums;color:#17283a}.hsclock small{font-size:13px;color:#53677b;font-weight:700}.livebar .livepct{display:inline-block;min-width:128px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:800;font-size:13px;color:#1f9a5a;background:#e8f7ee;border-radius:10px;padding:6px 10px}.livebar .livepct.low{color:#c63f32;background:#fde8e6}
 .livebar .hsfirst{background:#e5487f!important;color:#fff!important;font-weight:800}.livebar .hsfirst.go{background:#1f9a5a!important}
 body.evdemo #hudMenu,body.evdemo #hudHow,body.evdemo #hudUndo,body.evdemo #stmtBtn,body.evdemo #evHint,body.evdemo .bldpop,body.evdemo #hsTab,body.evdemo #liveBar,body.evdemo #setupBar{display:none!important}body.evdemo .hudgrp{pointer-events:none}body.evdemo #evMeDlg{display:none!important}body.evadminview #playbar,body.evadminview .playbar{display:none!important}
 .demobar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;background:#17283a;color:#fff;border-radius:18px;padding:10px 12px 10px 18px;font:700 15px Nunito,system-ui,sans-serif;box-shadow:0 8px 24px #0004;max-width:calc(100% - 24px)}
@@ -11787,6 +11787,15 @@ function seekStarted(h){ if (!h) return; if (!store.seekStart || typeof store.se
 const seekSecs = h => Math.max(1, Math.round((Date.now() - ((store.seekStart && store.seekStart[h.id]) || Date.now())) / 1000));
 const clockText = sec => { const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, x = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 setInterval(() => { try { const t = $('hsTab'), h = hidesHere()[0]; if (t && !t.hidden && h && store.seekStart && store.seekStart[h.id]) { if (seekSecs(h) >= HS_GIVEUP && !hsHelped.has(h.id) && !hsVisit) hsHelpPop(h); const el = t.querySelector('.hstime'); if (el) el.textContent = clockText(Math.round((Date.now() - store.seekStart[h.id]) / 1000)); else hsBadge(); } } catch (e) {} }, 1000);
+/* How long the seeker took, shown big on the hider's "found you" pop-up */
+const secWords = sec => { sec = Math.max(1, Math.round(sec || 1)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s2 = sec % 60; return h ? `${h} hr ${m} min` : m ? `${m} min ${s2} sec` : `${s2} second${s2 === 1 ? '' : 's'}`; };
+function seekClock(sec){
+  sec = Math.max(1, Math.round(sec || 1));
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s2 = sec % 60;
+  const words = h ? `${h} hr ${m} min` : m ? `${m} min ${s2} sec` : `${s2} second${s2 === 1 ? '' : 's'}`;
+  const clock = h ? `${h}:${String(m).padStart(2, '0')}:${String(s2).padStart(2, '0')}` : `${m}:${String(s2).padStart(2, '0')}`;
+  return `<div class="hsclock"><span>⏱ It took them</span><b>${clock}</b><small>${words}</small></div>`;
+}
 function durText(sec){
   if (sec < 60) return `${sec} second${sec === 1 ? '' : 's'}`;
   const m = Math.round(sec / 60); if (m < 60) return `${m} minute${m === 1 ? '' : 's'}`;
@@ -11844,7 +11853,7 @@ async function hsCheckFound(){
       if (!$('hsPopDlg').hidden) { setTimeout(hsCheckFound, 8000); return; }
       if (out5) { hsPop(`<div class="hsbig">🏆</div><h2>${esc(o.townName || 'They')} couldn't find you!</h2><p>${o.fromName ? `<b>${esc(o.fromName)}</b>, you` : 'You'} were hiding in <b>${esc(o.townName || 'their town')}</b> for <b>${durText(secs)}</b> and they asked you to come out. You win this round!</p><div class="hsgot">💬 They said: <b>${esc(msg)}</b></div>
         <div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); playSound('stars'); return; }
-      hsPop(`<div class="hsbig">👀</div><h2>${esc(o.townName || 'Someone')} found you${secs != null ? ` in ${durText(secs)}` : ''}!</h2><p>${o.fromName ? `<b>${esc(o.fromName)}</b>, you` : 'You'} were hiding in <b>${esc(o.townName || 'their town')}</b>.${secs != null ? ` It took them <b>${durText(secs)}</b> to find you${secs >= 600 ? '. Great hiding spot!' : '.'}` : ' They found you.'}</p>${msg ? `<div class="hsgot">💬 They said: <b>${esc(msg)}</b></div>` : ''}
+      hsPop(`<div class="hsbig">👀</div><h2>${esc(o.townName || 'Someone')} found you!</h2>${secs != null ? seekClock(secs) : ''}<p>${o.fromName ? `<b>${esc(o.fromName)}</b>, you` : 'You'} were hiding in <b>${esc(o.townName || 'their town')}</b>.${secs != null && secs >= 600 ? ' Great hiding spot!' : ''}</p>${msg ? `<div class="hsgot">💬 They said: <b>${esc(msg)}</b></div>` : ''}
         <div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; });
       playSound('stars');
       return;   // one at a time
@@ -12295,7 +12304,7 @@ function liveSubscribe(fam, town){
         if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) toast(`💬 ${d.name}: ${d.msg}`, 'good'); }
         if (d.game === 'yoyo' && d.gameAt && d.gameAt !== liveSeen[doc.id + 'g'] && Date.now() - d.gameAt < 60000) { liveSeen[doc.id + 'g'] = d.gameAt; if (!liveRace || liveRace.at !== d.gameAt) liveRaceInvite(doc.id, d); }
         if (d.hide && d.hideAt !== liveSeen[doc.id + 'h'] && !hidesHere().some(h => h.fromUid === d.uid)) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running!</p><div class="hsbtns"><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); }
-        if (d.found && d.found.id === me && d.found.at !== liveSeen[doc.id + 'f']) { liveSeen[doc.id + 'f'] = d.found.at; if (liveMine.hide) { liveMine.hide = false; liveMine.hidePos = null; liveMine.hideDoc = null; liveSend(true); renderLiveBar(); } hsPop(`<div class="hsbig">👀</div><h2>${esc(d.name)} found you!</h2><p>It took them <b>${durText(d.found.secs || 1)}</b>.${(d.found.secs || 0) >= 120 ? ' Great hiding spot!' : ''}</p><div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); playSound('stars'); }
+        if (d.found && d.found.id === me && d.found.at !== liveSeen[doc.id + 'f']) { liveSeen[doc.id + 'f'] = d.found.at; if (liveMine.hide) { liveMine.hide = false; liveMine.hidePos = null; liveMine.hideDoc = null; liveSend(true); renderLiveBar(); } hsPop(`<div class="hsbig">👀</div><h2>${esc(d.name)} found you!</h2>${seekClock(d.found.secs || 1)}${(d.found.secs || 0) >= 120 ? '<p>Great hiding spot!</p>' : ''}<div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); playSound('stars'); }
       });
       for (const id of Object.keys(livePl)) if (!seen.has(id)) delete livePl[id];
       renderLiveBar();
@@ -12444,7 +12453,7 @@ function liveSeekTap(x, y){
     if (Math.hypot(sx - x, sy - y) < Math.max(26, 16 * SC)) {
       const secs = Math.max(1, Math.round((Date.now() - (liveSeekStart || d.hideAt || Date.now())) / 1000));
       liveMine.found = {id, at: Date.now(), secs}; liveSend(true); burst(); playSound('stars');
-      toast(`🎉 You found ${d.name} in ${durText(secs)}!`, 'good');
+      toast(`🎉 You found ${d.name} in ${secWords(secs)}!`, 'good');
       d.hide = false; return true;
     }
   }
