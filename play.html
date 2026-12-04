@@ -517,7 +517,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .logo{width:44px;height:44px;flex:none;border-radius:13px;background:linear-gradient(135deg,#22c55e 0%,#0ea5a4 100%);display:grid;place-items:center;box-shadow:0 4px 12px rgba(14,165,164,.3),inset 0 -3px 0 rgba(0,0,0,.1)}
 .logo svg{width:28px;height:28px}
 .game{font-family:var(--display);font-weight:700;font-size:31px;line-height:1;letter-spacing:-.5px;display:flex;align-items:baseline;user-select:none}
-.game .g1{color:var(--ink)}
+.game .g1{color:var(--ink)}.game .g3{margin-left:.24em}
 .game .g2{background:linear-gradient(100deg,#16a34a 0%,#0ea5a4 100%);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:2px}
 @media (max-width:560px){.game{font-size:26px}.top .undobtn{padding:7px 10px;font-size:14px}}
 .town{border:0;background:none;padding:0;color:var(--muted);font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:4px}
@@ -1557,10 +1557,10 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   <header class="top">
     <div class="brand">
       <div class="logo" aria-hidden="true">
-        <svg viewBox="0 0 28 28"><path d="M5 20l5.5-5.5 4 4L23 10" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.5 10H23v5.5" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg viewBox="0 0 28 28"><path d="M14 4.5 L24.5 13.6 H21.6 V23.5 H16.6 V17.6 H11.4 V23.5 H6.4 V13.6 H3.5 Z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>
       </div>
       <div>
-        <div class="game" aria-label="EarnVille"><span class="g1">Earn</span><span class="g2">Ville</span></div>
+        <div class="game" aria-label="EarnVille Town"><span class="g1">Earn</span><span class="g2">Ville</span><span class="g1 g3">Town</span></div>
         <button id="townBtn" class="town" type="button" style="display:none">My Town ▾</button>
       </div>
       <button id="modeBtn" class="modebtn" type="button" hidden></button>
@@ -1594,7 +1594,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <button type="button" id="stmtBtn" class="stmtbtn">📄 Statement</button>
       <div class="hud" id="hud">
         <button type="button" id="hudMenu" class="hudmenu" aria-label="Menu">☰</button>
-        <div class="hudlogo" aria-label="EarnVille"><span class="logo"><svg viewBox="0 0 28 28" width="22" height="22"><path d="M5 20l5.5-5.5 4 4L23 10" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.5 10H23v5.5" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="game"><span class="g1">Earn</span><span class="g2">Ville</span></span></div>
+        <div class="hudlogo" aria-label="EarnVille Town"><span class="logo"><svg viewBox="0 0 28 28" width="22" height="22"><path d="M14 4.5 L24.5 13.6 H21.6 V23.5 H16.6 V17.6 H11.4 V23.5 H6.4 V13.6 H3.5 Z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg></span><span class="game"><span class="g1">Earn</span><span class="g2">Ville</span><span class="g1 g3">Town</span></span></div>
         <button type="button" id="hudHow" class="hc hc-how" aria-label="How to Play"><small>How to Play</small><b>📖</b></button>
         <button type="button" id="hudUndo" class="hc hc-undo" aria-label="Undo"><small>Undo</small><b>↩️</b></button>
         <div class="hc hc-hol" id="hcHol" hidden><small id="hHolName">Holiday</small><b id="hHol"></b></div>
@@ -2213,7 +2213,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="evAuth" class="ev-auth">
   <header class="ev-top">
-    <a class="ev-brand" href="/"><i aria-hidden="true"><svg width="26" height="26" viewBox="0 0 28 28"><path d="M5 20l5.5-5.5 4 4L23 10M17.5 10H23v5.5" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Earn<b>Ville</b></span></a>
+    <a class="ev-brand" href="/"><i aria-hidden="true"><svg width="26" height="26" viewBox="0 0 28 28"><path d="M14 4.5 L24.5 13.6 H21.6 V23.5 H16.6 V17.6 H11.4 V23.5 H6.4 V13.6 H3.5 Z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg></i><span>Earn<b>Ville</b> Town</span></a>
     <a class="ev-home" href="/">← Home</a>
   </header>
   <main class="ev-wrap">
