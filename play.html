@@ -1869,7 +1869,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 <div id="lemGame" class="lgwrap" hidden role="dialog" aria-modal="true" aria-label="Lemonade Stand">
   <div class="lgbox" id="lgBox"><div class="lghead"><b id="lgName">Lemonade</b><span>👥 <b id="lgCount">0 of 8</b></span><span>💵 <b id="lgCash">$0.00</b></span><button type="button" id="lgQuit" class="evdonebtn">Done ✓</button></div>
   <div class="lgstage"><canvas id="lgCanvas" aria-label="Lemonade stand. Tap cups, lemonade and ice to make drinks, then tap a customer to hand it over."></canvas><div id="lgPay" class="lgpay" hidden></div></div>
-  <p class="lgrot">📱↻ Turn your phone sideways for a bigger stand.</p><p class="lghelp">Tap a cup → tap a lemonade → tap ice if they want it → tap the customer. When they put money down, tap it to make change.</p></div>
+  <p class="lgrot">📱↻ Turn your phone sideways for a bigger stand.</p><p class="lghelp">Tap a cup → tap a lemonade → tap ice if they want it → tap the customer. When they put money down, tap it to grab it.</p></div>
 </div>
 <div id="prGame" class="lgwrap" hidden role="dialog" aria-modal="true" aria-label="Paper Route">
   <div class="lgbox"><div class="lghead"><b class="lgtitle">📰 Paper Route</b><span>Bag: <b id="prPapers">10</b></span><span>Delivered: <b id="prGot">0</b></span><button type="button" id="prQuit" class="evdonebtn">Done ✓</button></div>
@@ -10493,7 +10493,7 @@ const JOBS = [
   {id: 'wash', e: '🚗', name: 'Car Wash', pay: '70¢ a job + tips', text: 'Every car wants something different: wash, dry, wax, vacuum or shiny tires. Finish before they leave!'},
   {id: 'pizza', e: '🍕', name: 'Pizza Shop', pay: '$1.50 a pizza + tips', text: 'Be the cook! Make each order, bake it and carry it to the customer.'},
   {id: 'quiz', e: '🧠', name: 'Money Quiz', pay: 'Up to $2.00', text: 'Be a contestant on the money game show.'},
-  {id: 'lemon', e: '🍋', name: 'Lemonade Stand', pay: 'Keep what customers pay', text: 'Run your stand: make each order and give change.'},
+  {id: 'lemon', e: '🍋', name: 'Lemonade Stand', pay: 'Keep what customers pay', text: 'Run your stand: make each order and grab the money.'},
   {id: 'coins', e: '🪙', name: 'Count the Coins', pay: '50¢ a customer', text: 'Be the bank teller: sort coins and add up deposits.'},
   {id: 'park', e: '🌳', name: 'Clean the Park', pay: '10¢ a piece sorted', text: 'Walk to your town park, pick up the trash and sort it into the right bin.'},
   {id: 'paper', e: '📰', name: 'Paper Route', pay: '30¢ a delivery', text: 'Ride your bike and throw papers to the right houses.'}
@@ -10910,7 +10910,7 @@ function lgDo(a){
     lg.queue.shift(); return;
   }
   const c = a.c; lg.queue.shift();
-  if (c.state === 'pay') return lgOpenPay(c);
+  if (c.state === 'pay') { lg.payC = c; return lgPaid(); }   // grab the money: no counting change back
   if (c.state !== 'wait') return;
   if (!me.cup || !me.cup.flavor) { lgSay(me, 'I need to make a drink first!'); return; }
   const it = c.items.find(x => !x.done && x.size === me.cup.size && x.flavor === me.cup.flavor && x.ice === me.cup.ice);
