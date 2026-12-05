@@ -6650,9 +6650,23 @@ function flipStage(h){
   const age = Date.now() - h.built;
   return age < FLIP_STEP ? 'dirt' : age < FLIP_STEP * 2 ? 'frame' : 'ready';
 }
+/* While a house to sell is being built: a little yard sign at the front of the lot. FOR SALE in red and white, and under it a black rider with the Dolci Group name and logo. */
+const DOLCI_IMG = new Image(); DOLCI_IMG.src = '/dolci-sign.png';
+function drawYardSign(x, y){
+  const base = P(x + .86, y + .9), W = 20, top = base[1] - 21;
+  ctx.fillStyle = C('#ffffff'); ctx.fillRect(base[0] - .7, top, 1.4, 21);                      // post
+  ctx.fillStyle = C('#d9381e'); ctx.fillRect(base[0] - W / 2, top, W, 7.5);                    // FOR SALE
+  ctx.strokeStyle = C('#ffffff'); ctx.lineWidth = .6; ctx.strokeRect(base[0] - W / 2 + .7, top + .7, W - 1.4, 6.1);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 4.4px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('FOR SALE', base[0], top + 3.9, W - 3); ctx.textBaseline = 'alphabetic';
+  const ry = top + 8.6, rh = 6.4;                                                              // the Dolci Group rider
+  ctx.fillStyle = '#000'; ctx.fillRect(base[0] - W / 2, ry, W, rh);
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = .4; ctx.strokeRect(base[0] - W / 2 + .5, ry + .5, W - 1, rh - 1);
+  if (DOLCI_IMG.complete && DOLCI_IMG.naturalWidth) { const iw = W - 3, ih = iw * DOLCI_IMG.naturalHeight / DOLCI_IMG.naturalWidth; ctx.drawImage(DOLCI_IMG, base[0] - iw / 2, ry + (rh - ih) / 2, iw, ih); }
+  else { ctx.fillStyle = '#fff'; ctx.font = 'bold 3px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('DOLCI GROUP', base[0], ry + 4.3); }
+}
 function drawFlipLot(h, now){
   const st = flipStage(h);
-  if (st === 'listed' || st === 'ready') { drawHouse(h, now, false, false); return; }
+  if (st === 'listed' || st === 'ready') { drawHouse(h, now, false, false); if (st === 'ready') drawYardSign(h.x, h.y); return; }
   const x = h.x, y = h.y;
   poly(tileDiamond(x, y, .08), C('#8a5a33'), C('#6b4426'), 1);   // dirt
   const mound = P(x + .3, y + .7); ctx.fillStyle = C('#a0703f'); ctx.beginPath(); ctx.ellipse(mound[0], mound[1], 7, 3.5, 0, Math.PI, 0); ctx.fill();
@@ -6672,6 +6686,7 @@ function drawFlipLot(h, now){
       ctx.save(); ctx.translate(side[0] + 4, side[1] - H * .55 + Math.sin(now / 260) * 1.2); ctx.rotate(Math.sin(now / 260) * .25); ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🔨', 0, 0); ctx.restore(); }
   } else { const k = (Math.sin(now / 1400) + 1) / 2, g = P(x + .25 + k * .5, y + .35 + k * .3);   // the digger drives slowly back and forth
     ctx.save(); ctx.translate(g[0], g[1] - 2); if (Math.cos(now / 1400) < 0) ctx.scale(-1, 1); ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🚜', 0, 0); ctx.restore(); }
+  drawYardSign(x, y);
   const g = P(x + .5, y + .5); const label = `${st === 'dirt' ? '🚧 Digging' : '🔨 Framing'} · ${Math.ceil(left / 60e3)} min`;
   ctx.font = 'bold 6px Fredoka, sans-serif'; ctx.textAlign = 'center'; const w = ctx.measureText(label).width + 8;
   ctx.fillStyle = 'rgba(31,53,80,.85)'; ctx.beginPath(); ctx.roundRect(g[0] - w / 2, g[1] - homeTop(h) - 12, w, 10, 5); ctx.fill();
