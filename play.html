@@ -15549,13 +15549,19 @@ function washGame(){
    then carry it to the customer who ordered it. $1.50 a pizza, +25¢ tip if they're still happy. Don't burn it! */
 const PZ_TOP = [{id: 'pep', e: '🔴', n: 'Pepperoni', col: '#c0392b'}, {id: 'mush', e: '🍄', n: 'Mushrooms', col: '#c9b89b'}, {id: 'pep2', e: '🫑', n: 'Peppers', col: '#2f9a3a'}, {id: 'olive', e: '🫒', n: 'Olives', col: '#2b2b2b'}, {id: 'pine', e: '🍍', n: 'Pineapple', col: '#ffd34d'},
   {id: 'bacon', e: '🥓', n: 'Bacon', col: '#b5523b'}, {id: 'onion', e: '🧅', n: 'Onions', col: '#e6d3ef'}, {id: 'basil', e: '🌿', n: 'Basil', col: '#3a8a2a'}];
+function drawPep(c, x, y, r){   // a real pepperoni slice: deep red with darker spots and a light edge (there's no pepperoni emoji)
+  c.fillStyle = '#8f2318'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  c.fillStyle = '#b8342a'; c.beginPath(); c.arc(x - r * .08, y - r * .08, r * .86, 0, 7); c.fill();
+  c.fillStyle = '#7a1c12'; for (const [a, d, z] of [[.4, .45, .16], [2.1, .5, .13], [3.6, .35, .15], [5.1, .55, .12], [0, 0, .1]]) { c.beginPath(); c.arc(x + Math.cos(a) * r * d, y + Math.sin(a) * r * d, r * z, 0, 7); c.fill(); }
+  c.fillStyle = '#ffffff40'; c.beginPath(); c.arc(x - r * .35, y - r * .35, r * .18, 0, 7); c.fill();
+}
 function drawPz(c, x, y, r, pz){
   c.fillStyle = pz.burnt ? '#3a2a1a' : pz.baked ? '#d9a35a' : '#f1d39a'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
   if (pz.burnt) return;
   if (pz.sauce) { c.fillStyle = '#c0392b'; c.beginPath(); c.arc(x, y, r * .84, 0, 7); c.fill(); }
   if (pz.cheese) { c.fillStyle = pz.baked ? '#f2c14e' : '#fff3b0'; c.beginPath(); for (let a = 0; a < 6.3; a += .7) c.arc(x + Math.cos(a) * r * .28, y + Math.sin(a) * r * .28, r * .38, 0, 7); c.fill(); }
   if (pz.cut) { c.strokeStyle = '#7a4a1e'; c.lineWidth = 1.5; for (let a = 0; a < 4; a++) { c.beginPath(); c.moveTo(x + Math.cos(a * .785) * r, y + Math.sin(a * .785) * r); c.lineTo(x - Math.cos(a * .785) * r, y - Math.sin(a * .785) * r); c.stroke(); } }
-  pz.tops.forEach((id, j) => { const q = PZ_TOP.find(z => z.id === id); for (let k = 0; k < 5; k++) { const a = k * 1.26 + j * .6, rr = r * (.3 + (k % 2) * .32); c.fillStyle = q.col; c.beginPath(); c.arc(x + Math.cos(a) * rr, y + Math.sin(a) * rr, r * .1, 0, 7); c.fill(); } });
+  pz.tops.forEach((id, j) => { const q = PZ_TOP.find(z => z.id === id); for (let k = 0; k < 5; k++) { const a = k * 1.26 + j * .6, rr = r * (.3 + (k % 2) * .32); if (id === 'pep') { drawPep(c, x + Math.cos(a) * rr, y + Math.sin(a) * rr, r * .15); continue; } c.fillStyle = q.col; c.beginPath(); c.arc(x + Math.cos(a) * rr, y + Math.sin(a) * rr, r * .1, 0, 7); c.fill(); } });
 }
 function pizzaStart(){
   const ST = [{k: 'dough', e: '🫓', n: 'Crust'}, {k: 'sauce', e: '🍅', n: 'Sauce'}, {k: 'cheese', e: '🧀', n: 'Cheese'}, ...PZ_TOP.map(q => ({k: q.id, e: q.e, n: q.n}))].map((q, i) => ({...q, x: 52 + i * 74}));
@@ -15609,7 +15615,7 @@ function pizzaStart(){
         c.fillStyle = '#7e8a95'; lgRound(c, s.x - 33, 112, 66, 58, 8); c.fill();
         c.fillStyle = '#c9d2d9'; lgRound(c, s.x - 29, 115, 58, 51, 6); c.fill();
         c.fillStyle = '#a7b2bb'; lgRound(c, s.x - 25, 119, 50, 43, 5); c.fill();
-        c.font = '30px sans-serif'; c.fillStyle = '#000'; c.fillText(s.e, s.x, 152);
+        if (s.k === 'pep') { drawPep(c, s.x - 9, 136, 10); drawPep(c, s.x + 9, 138, 10); drawPep(c, s.x, 150, 11); } else { c.font = '30px sans-serif'; c.fillStyle = '#000'; c.fillText(s.e, s.x, 152); }
         c.fillStyle = '#fffdf5'; lgRound(c, s.x - 33, 186, 66, 18, 5); c.fill(); c.fillStyle = '#1f3550'; c.font = 'bold 11px Fredoka, sans-serif'; c.fillText(s.n, s.x, 199, 62);
       }
       // 🔪 wooden cutting board
@@ -15627,7 +15633,7 @@ function pizzaStart(){
           // the order ticket: a picture of the pizza they want, then each topping with its name (a 🍕 emoji looked like pepperoni)
           const bw = 64 + cu.tops.length * 46; c.fillStyle = '#fff'; lgRound(c, s.x - bw / 2, 368, bw, 66, 14); c.fill();
           drawPz(c, s.x - bw / 2 + 32, 401, 24, {sauce: true, cheese: true, tops: cu.tops, baked: true});
-          cu.tops.forEach((id, i) => { const q = PZ_TOP.find(z => z.id === id), tx = s.x - bw / 2 + 84 + i * 46; c.font = '26px sans-serif'; c.fillStyle = '#000'; c.fillText(q.e, tx, 402); c.font = 'bold 10px Fredoka, sans-serif'; c.fillStyle = '#1f3550'; c.fillText(q.n, tx, 427, 44); });
+          cu.tops.forEach((id, i) => { const q = PZ_TOP.find(z => z.id === id), tx = s.x - bw / 2 + 84 + i * 46; if (id === 'pep') drawPep(c, tx, 394, 13); else { c.font = '26px sans-serif'; c.fillStyle = '#000'; c.fillText(q.e, tx, 402); } c.font = 'bold 10px Fredoka, sans-serif'; c.fillStyle = '#1f3550'; c.fillText(q.n, tx, 427, 44); });
           c.fillStyle = '#0002'; c.fillRect(s.x - 45, 440, 90, 7); c.fillStyle = cu.pat > .5 ? '#1f9a5a' : cu.pat > .25 ? '#f4b400' : '#d9381e'; c.fillRect(s.x - 45, 440, 90 * Math.max(0, cu.pat), 7); }
       }
       const me = this.me; lgPerson(c, me.x, me.y, me.look, {walking: me.walking, phase: me.phase, s: 1.1}); drawDashQ(c, me);
