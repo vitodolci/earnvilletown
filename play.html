@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#4fb6d8" id="evTheme"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><meta name="apple-mobile-web-app-title" content="EarnVille"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#4fb6d8" id="evTheme"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><meta name="apple-mobile-web-app-title" content="EarnVille"><link rel="manifest" href="/manifest.webmanifest"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* ---- Town Jobs, Go inside, Hide & Seek ---- */
 .playbar button .ic{margin-right:5px}
 .bldboxes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 4px}.bldboxes .bbx-flip,.bldboxes .bbx-home{grid-column:span 3}.bldboxes .bbx-biz{grid-column:span 2}.bldboxes .bbx-church,.bldboxes .bbx-tax{grid-column:span 3}
@@ -2243,6 +2243,10 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 .ev-brand i{width:40px;height:40px;border-radius:12px;background:#13906f;display:grid;place-items:center}
 .ev-brand b{color:#13906f;font-weight:700}
 .ev-home{font-weight:800;color:#0d6a40;text-decoration:none}
+.ev-a2hs{display:flex;align-items:center;gap:12px;padding:12px max(16px,4vw);background:#fff6d6;border-bottom:2px solid #f4b400;color:#3d2a00;font-size:15px;line-height:1.35}
+.ev-a2hs[hidden]{display:none}.ev-a2hs .ai{font-size:30px;flex:none}.ev-a2hs .at{flex:1}.ev-a2hs b{font-family:Fredoka,sans-serif;font-weight:600;font-size:17px;display:block}
+.ev-a2hs .sh{display:inline-block;vertical-align:-3px;width:18px;height:18px}.ev-a2hs .ago{flex:none;border:0;border-radius:12px;padding:10px 16px;background:#f4b400;color:#3d2a00;font-family:Fredoka,sans-serif;font-weight:700;font-size:16px;box-shadow:inset 0 -3px 0 #c98f00;cursor:pointer}
+.ev-a2hs .ax{flex:none;border:0;background:none;font-size:22px;color:#7a6420;cursor:pointer;padding:4px 6px}
 .ev-wrap{flex:1;display:grid;place-items:center;padding:28px 16px 48px}
 .ev-card{width:min(440px,100%);background:#fff;border-radius:22px;padding:26px 26px 22px;box-shadow:0 18px 50px rgba(10,40,70,.25)}
 .ev-card h1{margin:0 0 6px;font-family:Fredoka,sans-serif;font-weight:600;font-size:30px;line-height:1.1}
@@ -2275,6 +2279,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     <a class="ev-brand" href="/"><i aria-hidden="true"><svg width="26" height="26" viewBox="0 0 28 28"><path d="M14 4.5 L24.5 13.6 H21.6 V23.5 H16.6 V17.6 H11.4 V23.5 H6.4 V13.6 H3.5 Z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg></i><span>Earn<b>Ville</b> Town</span></a>
     <a class="ev-home" href="/">← Home</a>
   </header>
+  <div id="evA2hs" class="ev-a2hs" role="note" hidden><span class="ai" aria-hidden="true">📲</span><span class="at" id="evA2hsText"></span><button type="button" class="ago" id="evA2hsGo" hidden>Add</button><button type="button" class="ax" id="evA2hsX" aria-label="Close">✕</button></div>
   <main class="ev-wrap">
     <div id="evLoading" class="ev-loading">Loading…</div>
 
@@ -2385,6 +2390,29 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   $('evTabIn').onclick = () => tab(false);
   $('evTabUp').onclick = () => tab(true);
   if (location.hash === '#signup') tab(true);
+
+  // Not signed up yet and playing in the browser: suggest adding EarnVille to the Home Screen first (it plays full screen and steadier there)
+  (() => {
+    const ua = navigator.userAgent, app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    let framed = false; try { framed = window.top !== window; } catch (e) { framed = true; }
+    try { if (app || framed || sessionStorage.getItem('evA2hsX')) return; } catch (e) { if (app || framed) return; }
+    const ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
+    const box = $('evA2hs'), txt = $('evA2hsText'), go = $('evA2hsGo');
+    const share = '<svg class="sh" viewBox="0 0 24 24" aria-label="Share"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="#1d6fd6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H6v11h12V10h-2" fill="none" stroke="#1d6fd6" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+    const then = ' Then open EarnVille from your Home Screen and sign in there.';
+    const show = html => { txt.innerHTML = '<b>Add EarnVille to your Home Screen</b>' + html; box.hidden = false; };
+    if (ios) {
+      if (/CriOS/.test(ua)) show(`For the best experience, tap Share ${share} in the address bar, then <u>Add to Home Screen</u>.` + then);
+      else if (/FxiOS|EdgiOS|OPiOS/.test(ua)) show(`For the best experience, open earnvilletown.com in Safari, tap Share ${share}, then <u>Add to Home Screen</u>.` + then);
+      else show(`For the best experience, tap Share ${share}, then <u>Add to Home Screen</u>.` + then);
+    } else if (android) show('For the best experience, tap the ⋮ menu, then <u>Add to Home screen</u> (or <u>Install app</u>).' + then);
+    let ask = null;
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; go.hidden = false;
+      show('For the best experience, tap <u>Add</u> to put EarnVille on your Home Screen.' + then); });
+    go.onclick = async () => { if (!ask) return; ask.prompt(); try { await ask.userChoice; } catch (e) {} ask = null; box.hidden = true; };
+    $('evA2hsX').onclick = () => { box.hidden = true; try { sessionStorage.setItem('evA2hsX', '1'); } catch (e) {} };
+    window.addEventListener('appinstalled', () => { box.hidden = true; });
+  })();
 
   const busy = (form, on) => { form.querySelector('.ev-go').disabled = on; };
   $('evInForm').addEventListener('submit', async e => {
@@ -12292,7 +12320,8 @@ window.__evWnReset = v => { if (store) { if (v) store.wnSeen = v; else delete st
 $('wnClose').onclick = () => { $('wnDlg').hidden = true; };
 $('wnDlg').addEventListener('click', e => { if (e.target === $('wnDlg')) $('wnDlg').hidden = true; });
 setTimeout(wnShow, 1500); setInterval(wnShow, 5000);
-function hsPop(html, wire){ $('hsPopBody').innerHTML = html; $('hsPopDlg').hidden = false; wire && wire(); }
+function hsPop(html, wire){ $('hsPopBody').innerHTML = html; $('hsPopDlg').hidden = false; wire && wire();
+  try { const b = $('hsPopBody'), h = b.querySelector('h2'), p = b.querySelector('p'); if (h) evNotify(h.textContent, p ? p.textContent : '', 'evpop'); } catch (e) {} }
 function hsPopClose(){ $('hsPopDlg').hidden = true; }
 function hsHereAlert(){
   if (hsVisit || !S) return;
@@ -12783,7 +12812,7 @@ function liveSubscribe(fam, town){
         const p = livePl[doc.id] || (livePl[doc.id] = {rx: d.x, ry: d.y, k: 0});
         const was = p.d; p.d = d; if (liveFresh(d) && (!was || !liveFresh(was))) arrived = true;
         if (!liveFresh(d)) return;
-        if (!was || !liveFresh(was)) { if (d.role === 'watch') toast(`👀 ${d.name} is watching!`, 'good'); else if (!hsVisit || hsVisit.live) toast(`👫 ${d.name} is here!`, 'good'); try { playSound('stars'); } catch (e) {} }
+        if (!was || !liveFresh(was)) { if (d.role === 'watch') toast(`👀 ${d.name} is watching!`, 'good'); else if (!hsVisit || hsVisit.live) { toast(`👫 ${d.name} is here!`, 'good'); evNotify(`👫 ${d.name} is here!`, 'Come say hi in EarnVille.', 'evhere'); } try { playSound('stars'); } catch (e) {} }
         if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${d.msg}`); else toast(`💬 ${d.name}: ${d.msg}`, 'good'); } }
         ckSeen(doc.id, d);
         if (d.game === 'yoyo' && d.gameAt && d.gameAt !== liveSeen[doc.id + 'g'] && Date.now() - d.gameAt < 60000) { liveSeen[doc.id + 'g'] = d.gameAt; if (!liveRace || liveRace.at !== d.gameAt) liveRaceInvite(doc.id, d); }
@@ -13120,7 +13149,7 @@ function ckSeen(id, d){
   if (ck.partner && id !== ck.partner) return;
   if (d.game === 'checkers' && d.gameAt === ck.at) {
     if (!ck.partner) { ck.partner = id; toast(`🔴 ${d.name} said yes! You're red, so you go first.`, 'good'); playSound('stars'); ckShow(); }
-    const sc = d.score; if (sc && typeof sc === 'object' && sc.n > ck.n) { if (sc.t === ck.me && ck.turn !== ck.me && !sc.w) { try { playSound('stars'); navigator.vibrate && navigator.vibrate(120); } catch (e) {} }   // it just became your turn
+    const sc = d.score; if (sc && typeof sc === 'object' && sc.n > ck.n) { if (sc.t === ck.me && ck.turn !== ck.me && !sc.w) { evNotify('🔴 Your turn in Checkers!', 'Your friend made their move.', 'evck'); try { playSound('stars'); navigator.vibrate && navigator.vibrate(120); } catch (e) {} }   // it just became your turn
       ck.n = sc.n; ck.b = sc.b; ck.turn = sc.t; ck.last = sc.l && sc.l.length ? sc.l : null; ck.win = sc.w || ''; ck.sel = null; ck.chain = null; try { playSound('tap'); } catch (e) {} ckShow(); }
   } else if (ck.partner && id === ck.partner && !ck.win) { toast(`👋 ${d.name} left the checkers game.`, 'warn'); ckEnd(); }
 }
@@ -14235,6 +14264,37 @@ async function evCheckUpdate(force){
   } catch (e) {}
 }
 const evIsApp = () => document.documentElement.classList.contains('evapp');
+/* ---------- Notifications: the service worker shows them; the Home Screen app asks once (again after 3 days if "Not now") ---------- */
+let evSW = null;
+try { if ('serviceWorker' in navigator && !/embed/.test(location.search)) evSW = navigator.serviceWorker.register('/sw.js').catch(() => null); } catch (e) {}
+function evNotify(title, body, tag){   // only when the game is in the background: on screen they already see it
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted' || document.visibilityState === 'visible' || !evSW) return;
+    evSW.then(r => r && r.showNotification(String(title).slice(0, 80), {body: String(body || '').slice(0, 180), icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: tag || 'ev', renotify: true, data: {url: '/play.html'}})).catch(() => {});
+  } catch (e) {}
+}
+function evNotifAsk(){
+  try {
+    if (!evIsApp() || !('Notification' in window) || Notification.permission !== 'default') return;
+    if (typeof S === 'undefined' || !S || !S.map || !store || !store.named || hsVisit || firstMe || evBusy()) return;
+    if (!$('hsPopDlg').hidden || ($('townDlg') && !$('townDlg').hidden)) return;
+    const last = +localStorage.getItem('evNotifAsk') || 0; if (Date.now() - last < 3 * 864e5) return;
+    if (!evNotifAsk.since) { evNotifAsk.since = Date.now(); return; }   // let the town settle for a few seconds first
+    if (Date.now() - evNotifAsk.since < 4000) return;
+    localStorage.setItem('evNotifAsk', String(Date.now()));
+    hsPop(`<div class="hsbig">🔔</div><h2>Turn on notifications?</h2><p>EarnVille can tell you when a friend comes to visit, someone hides in your town, or it's your turn in Checkers.</p><div class="hsbtns"><button type="button" class="hslater">Not now</button><button type="button" class="hsgo">🔔 Turn on</button></div>`, () => {
+      $('hsPopBody').querySelector('.hslater').onclick = hsPopClose;
+      $('hsPopBody').querySelector('.hsgo').onclick = async () => {
+        hsPopClose();
+        let r = 'default'; try { r = await Notification.requestPermission(); } catch (e) {}
+        if (r === 'granted') { toast('🔔 Notifications are on! We\'ll let you know when friends want to play.', 'good');
+          try { (await evSW) && (await evSW).showNotification('🔔 Notifications are on', {body: 'You\'ll hear from EarnVille when a friend wants to play.', icon: '/icons/icon-192.png', tag: 'evon'}).catch(() => {}); } catch (e) {} }
+        else if (r === 'denied') toast('Notifications are off. You can turn them on later in Settings → Notifications → EarnVille.');
+      };
+    });
+  } catch (e) {}
+}
+setInterval(evNotifAsk, 2000);
 try { sessionStorage.removeItem('evWnAgain'); } catch (e) {}
 try { if (sessionStorage.getItem('evJustUpdated')) { sessionStorage.removeItem('evJustUpdated'); let n = 0; const tk = setInterval(() => { n++; if ((typeof S !== 'undefined' && S && S.map) || n > 60) { clearInterval(tk); if (n <= 60) { try { const v = JSON.parse(sessionStorage.getItem('evUpdView') || 'null'); sessionStorage.removeItem('evUpdView'); if (v && v.town === store.cur) { cam.zoom = v.z; cam.px = v.px; cam.py = v.py; if (v.me && typeof evMeInit === 'function') { evMeInit(); evMe.x = evMe.tx = v.me[0]; evMe.y = evMe.ty = v.me[1]; evMe.path = null; } } } catch (e) {} setTimeout(() => toast('✨ EarnVille just updated to the newest version!', 'good'), 1200); } } }, 1000); } } catch (e) {}
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') evCheckUpdate(true); });
