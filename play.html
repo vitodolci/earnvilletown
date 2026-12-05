@@ -431,7 +431,8 @@ body:not(.evvisit) .evhsbar{top:64px}
 .obtop{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 8px}.obtoday{flex:1 1 240px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:#1f3550}.obtoday .bar{flex:1;height:10px;border-radius:5px;background:#e3eaf1;overflow:hidden}.obtoday .bar span{display:block;height:100%;background:#1f9a5a}.obinv{font-weight:700;font-size:14px;color:#1f3550;background:#e9f6f3;border-radius:999px;padding:4px 12px}.obinv b{color:#1f7a55}
 .obrow{margin:12px 0 4px}.obhead{font-weight:800;font-size:14px;color:#1f3550;margin:0 0 8px}.obgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .obcard{position:relative;border:2px solid #e3eaf1;border-radius:16px;background:#fff;padding:14px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit;color:#1f3550;cursor:pointer;box-shadow:0 2px 0 #0000000d;transition:transform .12s}.obcard:hover{transform:translateY(-2px);border-color:#f4b400}.obcard .e{font-size:34px;line-height:1.1}.obcard b{font-size:14px;text-align:center;line-height:1.15}.obcard .pay{font-size:11.5px;color:#53677b;text-align:center}.obcard.open{border-color:#bfe6d4;background:#f6fcf9}
-.oblvl{position:absolute;top:5px;left:8px;font-size:10px;font-weight:800;color:#c99400}.obgo,.obbuy{margin-top:6px;font-size:12.5px;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap}.bpopt{position:relative}.bbgrid .bpopt .bpn{position:absolute;top:5px;right:6px;min-width:13px;height:13px;padding:0 3px;margin:0;box-sizing:border-box;border-radius:7px;background:#1f35501a;color:#53677b;font-size:9px!important;font-weight:700;line-height:13px!important;text-align:center;display:block}
+.oblvl{position:absolute;top:5px;left:8px;font-size:10px;font-weight:800;color:#c99400}.obgo,.obbuy{margin-top:6px;font-size:12.5px;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap}.bpopt{position:relative}.funpick button{position:relative}.funpick button[data-n]::after{content:attr(data-n);position:absolute;top:3px;right:4px;min-width:13px;height:13px;padding:0 3px;box-sizing:border-box;border-radius:7px;background:#1f35501a;color:#53677b;font-size:9px;font-weight:700;line-height:13px;text-align:center}
+.funpick .bpn,.bbgrid .bpopt .bpn{position:absolute;top:5px;right:6px;min-width:13px;height:13px;padding:0 3px;margin:0;box-sizing:border-box;border-radius:7px;background:#1f35501a;color:#53677b;font-size:9px!important;font-weight:700;line-height:13px!important;text-align:center;display:block}
 .obgo{background:#1f9a5a;color:#fff}.obgo.cut{background:#9aa7b4}.obcard.dim{opacity:.55;filter:grayscale(.6)}.obbuy{background:#f4b400;color:#3d2a00}.obbuy.free{background:#2f6fd0;color:#fff}.obbuy.short{background:#e3eaf1;color:#6b7c8c}
 .jbnote{position:relative;border:0;border-radius:3px;padding:18px 8px 12px;background:#fffbe6;box-shadow:0 6px 10px #0003;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:inherit;color:#1f3550;cursor:pointer;transition:transform .15s}
 .jbnote:nth-child(3n+1){transform:rotate(-2.5deg);background:#fff4f8}.jbnote:nth-child(3n+2){transform:rotate(1.5deg);background:#eef7ff}.jbnote:nth-child(3n){transform:rotate(-1deg);background:#effaf0}
@@ -1596,7 +1597,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
         <button id="zoomFit" type="button" aria-label="Show whole town" style="font-size:14px">⤢</button>
       </div>
-      <div class="playbar" id="playBar"><button id="jobsBtn" type="button"><span class="ic" aria-hidden="true">🏪</span><span class="lb">Open Business</span></button><button id="payBtn" type="button" class="paybtn"><span class="ic" aria-hidden="true"><svg class="budic" viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="4" width="36" height="30" rx="3" fill="#7fc96b" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(-10 32 20)"/><circle cx="32" cy="19" r="7" fill="#b9e3a8" stroke="#2f7a3a" stroke-width="2" transform="rotate(-10 32 20)"/><text x="32" y="24" text-anchor="middle" font-size="12" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(-10 32 20)">$</text><rect x="20" y="10" width="34" height="26" rx="3" fill="#a5dc8e" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(8 37 23)"/><text x="37" y="28" text-anchor="middle" font-size="13" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(8 37 23)">$</text><path d="M6 28 h52 v30 a3 3 0 0 1 -3 3 h-46 a3 3 0 0 1 -3 -3z" fill="#f6d9a6" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 30 L32 47 L58 30" fill="none" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 58 L25 42 M58 58 L39 42" stroke="#d6a868" stroke-width="2"/></svg></span><span class="lb">Budget</span></button><button id="buildBtn" class="buildfab" type="button"><span class="ic" aria-hidden="true">🛠️</span><span class="lb">Build</span></button><button id="shopBtn" type="button"><span class="ic" aria-hidden="true">🛍️</span><span class="lb">Shop</span></button><button id="playStuffBtn" type="button"><span class="ic" aria-hidden="true">🎉</span><span class="lb">Play</span></button><button id="hsBtn" type="button"><span class="ic" aria-hidden="true">👫</span><span class="lb">Play Together</span><span class="evbadge" hidden>0</span></button><button id="meBtn" type="button"><span class="ic" aria-hidden="true">🧒</span><span class="lb">Me</span></button><button id="fixBtn" type="button" class="fixbtn" hidden>🔧 Fix it</button></div>
+      <div class="playbar" id="playBar"><button id="jobsBtn" type="button"><span class="ic" aria-hidden="true">💼</span><span class="lb">Go to Work</span></button><button id="payBtn" type="button" class="paybtn"><span class="ic" aria-hidden="true"><svg class="budic" viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="4" width="36" height="30" rx="3" fill="#7fc96b" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(-10 32 20)"/><circle cx="32" cy="19" r="7" fill="#b9e3a8" stroke="#2f7a3a" stroke-width="2" transform="rotate(-10 32 20)"/><text x="32" y="24" text-anchor="middle" font-size="12" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(-10 32 20)">$</text><rect x="20" y="10" width="34" height="26" rx="3" fill="#a5dc8e" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(8 37 23)"/><text x="37" y="28" text-anchor="middle" font-size="13" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(8 37 23)">$</text><path d="M6 28 h52 v30 a3 3 0 0 1 -3 3 h-46 a3 3 0 0 1 -3 -3z" fill="#f6d9a6" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 30 L32 47 L58 30" fill="none" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 58 L25 42 M58 58 L39 42" stroke="#d6a868" stroke-width="2"/></svg></span><span class="lb">Budget</span></button><button id="buildBtn" class="buildfab" type="button"><span class="ic" aria-hidden="true">🛠️</span><span class="lb">Build</span></button><button id="shopBtn" type="button"><span class="ic" aria-hidden="true">🛍️</span><span class="lb">Shop</span></button><button id="playStuffBtn" type="button"><span class="ic" aria-hidden="true">🎉</span><span class="lb">Play</span></button><button id="hsBtn" type="button"><span class="ic" aria-hidden="true">👫</span><span class="lb">Play Together</span><span class="evbadge" hidden>0</span></button><button id="meBtn" type="button"><span class="ic" aria-hidden="true">🧒</span><span class="lb">Me</span></button><button id="fixBtn" type="button" class="fixbtn" hidden>🔧 Fix it</button></div>
       <button type="button" id="stmtBtn" class="stmtbtn">📄 Statement</button>
       <div class="hud" id="hud">
         <button type="button" id="hudMenu" class="hudmenu" aria-label="Menu">☰</button>
@@ -1841,7 +1842,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 
 <div id="evJobDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="evJobTitle">
-  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evJobTitle">🏪 Open Business</h2><button id="evJobClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
+  <div class="sheet evsheet"><div class="sheet-head"><h2 id="evJobTitle">💼 My Businesses</h2><button id="evJobClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
   <div class="evbody" id="evJobBody"></div></div>
 </div>
 <div id="evMeDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="evMeTitle">
@@ -1984,7 +1985,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     <input id="startDate" type="hidden">
     <select id="newPerson" aria-label="Boy or girl" hidden><option value="boy">Boy</option><option value="girl">Girl</option></select>
     <span class="ntl">2 · Then</span>
-    <ol class="ntnext"><li>Make your person: boy or girl, hair, clothes and a hat</li><li>Place your buildings on the map</li><li>Start earning with Open Business</li></ol>
+    <ol class="ntnext"><li>Make your person: boy or girl, hair, clothes and a hat</li><li>Place your buildings on the map</li><li>Start earning with Go to Work</li></ol>
     <p class="note" style="margin:0">Your town starts today and follows the real calendar. Your other towns stay just as they are.</p>
     <button class="solid ntgo" type="submit">Next ▸</button>
   </form>
@@ -7437,6 +7438,18 @@ let strokePens = 0, strokeNote = false;
 let paintMode = null, stroke = null, strokeChanged = false, strokePre = null;
 const picks = {road: 0, trees: 0, play: 0, fun: 0, animals: 0, fence: 0};   // which choice is picked for each tool
 const PICKS = {road: ROADS, trees: TREES, play: PLAYS, fun: FUN_PICK, animals: ANIMALS, fence: FENCES};
+/* How many of one kind of thing are in your town, for the tiny number on each Build button (roads and trees are left out: there are lots) */
+function mapCount(tool, i){
+  const M = S && S.map; if (!M) return 0;
+  const vals = Object.values(M.play || {}), cnt = f => vals.filter(f).length;
+  if (tool === 'fun') { if (i < FUN.length) return cnt(v => v >= FUN_BASE && v < DROP_BASE && (v - FUN_BASE) % FUN.length === i); if (i < FUN.length + DROPS.length) return cnt(v => v === DROP_BASE + i - FUN.length); const pk = i - FUN.length - DROPS.length; return cnt(v => v >= 2 && v < FUN_BASE && (v - 2) % 5 === pk); }
+  if (tool === 'play') return cnt(v => v >= 2 && v < FUN_BASE && (v - 2) % 5 === i);
+  if (tool === 'animals') return (M.animals || []).filter(a => a.k === i).length;
+  if (tool === 'fence') return Object.values(M.fence || {}).filter(v => v === i + 1).length;
+  if (tool === 'crop') return cnt(v => v === CROP_BASE + i);
+  if (tool === 'farmobj') return cnt(v => v === FARM_BASE + i);
+  return 0;
+}
 const lastFunVar = [-1, -1, -1, -1, -1], lastPlayVar = [-1, -1, -1, -1, -1], lastTreeVar = [-1, -1, -1, -1, -1];
 const TOOL_UNDO = {road:'changing roads', trees:'changing trees', play:'building a playground', fun:'adding fun stuff', animals:'adding animals', fence:'building fences', farmobj:'adding farm stuff', crop:'planting crops', land:'adding land', bulldoze:'bulldozing'};
 const playName = key => { const v = S.map.play[key]; return isCrop(v) ? CROPS[cropKind(v)].name.toLowerCase() : isFarm(v) ? FARM_OBJ[farmKind(v)].name.toLowerCase() : isDrop(v) ? DROPS[dropKind(v)].name.toLowerCase() : isFun(v) ? funName(v).toLowerCase() : 'playground'; };
@@ -7856,6 +7869,8 @@ function openBigBuy(kind){
       const T = HOME_TIERS[z.p], sc = z.p >= 5 ? .5 : z.p >= 3 ? .6 : .75;
       HOME_PICKS[z.p].forEach((pk, j) => {
         const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'bpopt bbhome'; btn.dataset.bt = i; btn.dataset.bi = j; btn.disabled = off;
+        { const st = T.styles[pk.st], c = (kind === 'home' ? S.homes : S.flips || []).filter(h => h.price === z.p && h.s === st && (h.r || 0) === (pk.r || 0) && (h.w || 0) === (pk.w || 0)).length;
+          if (c) { const nb = document.createElement('span'); nb.className = 'bpn'; nb.title = c + ' in your town'; nb.textContent = c; btn.appendChild(nb); } }
         btn.appendChild(homePreview({x: 0, y: 0, s: T.styles[pk.st], r: pk.r, w: pk.w, dz: pk.dz}, 44, 36, sc));
         btn.appendChild(document.createTextNode(pk.name));
         grid.appendChild(btn);
@@ -8046,14 +8061,14 @@ function kidHint(){
       ['🪵 Fences & Silos', [['fence', 0, FENCES[0]], ['fence', 1, FENCES[1]], ['silo', 1, FARM_OBJ[1]], ['silo', 2, FARM_OBJ[2]]]],
       ['🐴 Barns & Tractors', [['barn', 3, FARM_OBJ[3]], ['barn', 5, FARM_OBJ[5]], ['tractor', 6, FARM_OBJ[6]], ['tractor', 8, FARM_OBJ[8]]]]];   // the favorites, so the buttons can be big
     const on = (c, i) => c === 'animals' ? tool === 'animals' && picks.animals === i : c === 'fence' ? tool === 'fence' && picks.fence === i : c === 'crop' ? tool === 'crop' && farmPick.crop === i : tool === 'farmobj' && farmCat === c && farmPick[c] === i;
-    fp.innerHTML = sec.map(([h, items], n) => `<div class="fplabel${n ? ' fpsub' : ''}"><span>${h}</span></div>` + items.map(([c, i, f]) => `<button type="button" data-fc="${c}" data-fi="${i}" aria-pressed="${on(c, i)}" title="${esc(f.name)}"${(() => { const n = SHORT[f.name] || f.name; return !n.includes(' ') && n.length >= 9 ? ' style="font-size:8.5px"' : ''; })()}><span aria-hidden="true">${f.icon}</span>${esc(SHORT[f.name] || f.name)}</button>`).join('')).join('');
+    fp.innerHTML = sec.map(([h, items], n) => `<div class="fplabel${n ? ' fpsub' : ''}"><span>${h}</span></div>` + items.map(([c, i, f]) => `<button type="button" data-fc="${c}" data-fi="${i}" aria-pressed="${on(c, i)}" title="${esc(f.name)}"${mapCount(c === 'animals' || c === 'fence' || c === 'crop' ? c : 'farmobj', i) ? ` data-n="${mapCount(c === 'animals' || c === 'fence' || c === 'crop' ? c : 'farmobj', i)}"` : ''}${(() => { const n = SHORT[f.name] || f.name; return !n.includes(' ') && n.length >= 9 ? ' style="font-size:8.5px"' : ''; })()}><span aria-hidden="true">${f.icon}</span>${esc(SHORT[f.name] || f.name)}</button>`).join('')).join('');
     fp.style.setProperty('--n', 4);
     fp.querySelectorAll('[data-fc]').forEach(b => b.onclick = () => { const c = b.dataset.fc, i = +b.dataset.fi; farmCat = c;
       if (c === 'animals' || c === 'fence') { tool = c; picks[c] = i; } else if (c === 'crop') { tool = 'crop'; farmPick.crop = i; } else { tool = 'farmobj'; farmPick[c] = i; }
       held = null; kidHint(); });
   } else if (list) {
     const PICK_LBL = {road: 'Pick a kind of road', trees: 'Pick a kind of tree', play: 'Pick a playground', fun: 'Pick some fun stuff', animals: 'Pick an animal', fence: 'Pick a fence'};
-    fp.innerHTML = `<div class="fplabel"><span>${PICK_LBL[tool] || 'Pick one'}</span></div>` + list.map((f, i) => `<button type="button" data-pick="${i}" aria-pressed="${i === picks[tool]}"><span aria-hidden="true">${f.icon}</span>${esc(f.name)}</button>`).join('');
+    fp.innerHTML = `<div class="fplabel"><span>${PICK_LBL[tool] || 'Pick one'}</span></div>` + list.map((f, i) => { const c = mapCount(tool, i); return `<button type="button" data-pick="${i}" aria-pressed="${i === picks[tool]}">${c ? `<span class="bpn" title="${c} in your town">${c}</span>` : ''}<span aria-hidden="true">${f.icon}</span>${esc(f.name)}</button>`; }).join('');
     fp.style.setProperty('--n', Math.max(5, list.length));   // one row of choices, so the tools box stays the same size
     fp.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { picks[tool] = +b.dataset.pick; kidHint(); });
   }  const picking = (!!list && !(expandOpen && tool === 'road')) || tool === 'buy';
@@ -8881,7 +8896,7 @@ cv.addEventListener('pointermove', e => {
   }
   if (placing || placingBiz) { const t = tileAt(x, y); buildOcc(); hover = isFree(t[0], t[1]) ? t : null; ghostAt = S.map.land[K(t[0], t[1])] ? t : null; cv.style.cursor = hover ? 'pointer' : 'default'; }
   else if (selling) { hover = null; cv.style.cursor = pick(x, y) ? 'pointer' : 'default'; }
-  else { hover = tileAt(x, y); cv.style.cursor = !buildOpen ? (pick(x, y) ? 'pointer' : (down && down.moved ? 'grabbing' : 'grab')) : tool === 'move' ? (held ? 'copy' : (pick(x, y) || animalAt(hover[0], hover[1]) ? 'grab' : (down && down.moved ? 'grabbing' : 'grab'))) : 'crosshair'; }
+  else { hover = tileAt(x, y); cv.style.cursor = !buildOpen ? (pick(x, y) ? 'pointer' : (down && down.moved ? 'grabbing' : 'grab')) : tool === 'move' ? (held ? 'copy' : (pick(x, y) || animalAt(hover[0], hover[1]) ? 'grab' : (down && down.moved ? 'grabbing' : 'grab'))) : tool === 'look' ? (pick(x, y) ? 'pointer' : (down && down.moved ? 'grabbing' : 'grab')) : 'crosshair'; }
 });
 cv.addEventListener('pointerleave', () => { ghostAt = null; if (!placing && !placingBiz) hover = null; });
 cv.addEventListener('pointerup', e => {
@@ -8890,7 +8905,7 @@ cv.addEventListener('pointerup', e => {
   else if (DEMO && down && !down.moved) demoTap(x, y);
   else if (down && !down.moved) {
     if (hsTap(x, y)) {}
-    else if (!placingBiz && !placing && !selling && !setupName() && !buildOpen && evTap(x, y)) {}
+    else if (!placingBiz && !placing && !selling && !setupName() && (!buildOpen || tool === 'look') && evTap(x, y)) {}   // in Build, until a tool is picked, you can still walk around
     else if (placingBiz) { const t = tileAt(x, y); placeBizAt(t[0], t[1]); }
     else if (placing) { const t = tileAt(x, y); buyAt(t[0], t[1]); }
     else if (selling) { const o = pick(x, y); if (o && o.type === 'biz' && !S.biz[o.i].civ) askSell(S.biz[o.i].id); else toast('Tap one of your businesses to sell it.'); }
@@ -9847,7 +9862,7 @@ const offBuild = get => onTown(() => { if (buildOpen) setBuild(false); return ge
 const TOUR = [
   {el: offBuild(() => $('stage')), title: 'Welcome to EarnVille!', text: 'This is your town, and that\'s you walking around in it! Work town jobs to earn money, give every dollar a job, and use your money to grow from a little Village into a Big City.'},
   {el: offBuild(() => $('hud')), title: 'Your money at a glance', text: 'The top bar shows every account. Church Account and Tax Account are money you gave and paid. Checking is for toys and bills, Savings is for big dreams and surprise repairs, Investments is money to build with, and Net Worth is everything you own.'},
-  {el: offBuild(() => $('jobsBtn')), title: 'Open Business: earn money', text: 'Tap Open Business to play a job, like the Lemonade Stand, Paper Route, Car Wash or Clean the Park. You can tap up to 3 things at once to stay busy! Every 5 rounds your job levels up and pays 10% more. After 3 rounds of the same job in a day it pays half, so try a different one. Parents set a daily limit (it starts at $50).'},
+  {el: offBuild(() => $('jobsBtn')), title: 'Go to Work: earn money', text: 'Tap Go to Work to play a job, like the Lemonade Stand, Paper Route, Car Wash or Clean the Park. You can tap up to 3 things at once to stay busy! Every 5 rounds your job levels up and pays 10% more. After 3 rounds of the same job in a day it pays half, so try a different one. Parents set a daily limit (it starts at $50).'},
   {el: offBuild(() => $('payBtn')), title: 'Budget: give every dollar a job', text: 'Job money goes into five envelopes: Church 10%, Taxes 15%, Investments 40%, Savings 25% and Checking 10%. Tap Donate, Pay or Deposit on each one. When every dollar has a job, you head to Build. Parents can change the percents with ⚙️.'},
   {el: onTown(() => { setBuild(true); return $('kidBar'); }), title: 'Build: make money', text: 'Under 💰 Make Money · Invest: build a House to Sell (it sells for 10% more in 45 minutes to 3 hours), a Rental Home (renters pay you every month), or Open a Business. Every new business opens a new town job!'},
   {el: onTown(() => { setBuild(true); return $('kidBar'); }), title: 'Build: give back and grow', text: '🤝 Give Back uses your Church and Tax money for churches, parks, a library and more. 🗺️ Grow My Town lets you add land (75 squares a day), roads, move things or bulldoze. 🎨 Decorate adds trees, fun stuff, animals and fences. More people moving in turns your Village into a Town, a City, then a Big City, and unlocks bigger businesses.'},
@@ -9912,7 +9927,7 @@ function endTour(ok){
   save();
   if (buildOpen) setBuild(false);
   showSetup();
-  if (!setupName() && (first || !S.jobNudged)) { S.jobNudged = 1; save(); setTimeout(first ? promptPayOut : promptJobs, 500); }   // finished or skipped: point at Open Business
+  if (!setupName() && (first || !S.jobNudged)) { S.jobNudged = 1; save(); setTimeout(first ? promptPayOut : promptJobs, 500); }   // finished or skipped: point at Go to Work
   if (setupName()) toast('Now place your buildings! Tap where each one goes on the map.', 'good');
 }
 function showTourStep(){
@@ -10762,7 +10777,7 @@ function jobsLocked(){
   return JOB_LOCKED.filter(l => !have.has(l.key)).slice(0, 6);
 }
 function renderJobList(){
-  $('evJobTitle').textContent = '🏪 Open Business';
+  $('evJobTitle').textContent = '💼 My Businesses';
   $('evJobDlg').querySelector('.sheet').classList.remove('jobboard');
   const j = jobDay(), cap = jobCap(), pct = Math.min(100, j.earned / cap * 100), inv = S.cash || 0;
   const card = id => {
@@ -12042,31 +12057,45 @@ function hiderPic(h, W = 110, H = 150){
   return `<img class="hiderpic" alt="What they look like" src="${c.toDataURL()}" style="width:${W}px;height:${H}px">`;
 }
 /* ✨ What's New: a button by Checking shows up whenever the game gets new stuff. Each change has a picture and a short note. Newest first. */
-const WHATS_NEW = {id: '2026-12-04c', date: 'December 4', items: [
+/* ✨ What's New: each update adds a release at the top. The button shows up only when there's a release you haven't seen yet. Newest first. */
+const WN_RELEASES = [
+  {id: '2026-12-04d', date: 'December 4 · later', items: [
+  {img: 'gotowork.jpg', t: '💼 Open Business is now Go to Work', d: 'Tap Go to Work to see My Businesses. Open new ones there and work at the ones you have to make money.'},
+  {img: 'counts.jpg', t: '🔢 See how many you have built', d: 'In Build, a tiny number in the corner of each building and decoration shows how many of it are in your town.'},
+  {img: 'buildwalk.jpg', t: '🚶 Walk around while you build', d: 'In Build, until you pick a tool, your person still walks wherever you tap, with the normal cursor.'},
+  {img: 'cointotal.jpg', t: '🪙 Counting coins is simpler', d: 'No more sorting coins into trays. Count the coins on the tray and type the total at the bottom.'},
+  {img: 'soldsign.jpg', t: '🪧 Your Dolci sign stays up until you get it', d: 'The For Sale sign stays the whole time. When the house sells it says SOLD!, and a bubble stays over the house until you tap it to take the sign down.'}]},
+  {id: '2026-12-04c', date: 'December 4', items: [
   {img: 'forsale.jpg', t: '🪧 Houses sell by themselves', d: 'When a House to Sell is being built, a For Sale sign goes up. When it is finished it goes up for sale by itself, and 3 hours later it is SOLD! Say hello to the new owners and pick up your sign.'},
-  {img: 'coins.jpg', t: '🏦 Count coins right in the Bank', d: 'Go inside the Bank and tap the counting job. No extra building needed. The coins show up when the customer walks up to you.'},
-  {img: 'openbiz.jpg', t: '🏪 Town Jobs is now Open Business', d: 'Every business you open is a job you can work at. The first 3 are free to open. The next ones cost $10, $25 and $50 from your Investments. Open them all and put each one in your town!'},
+  {img: 'coins.jpg', t: '🏦 Count coins right in the Bank', d: 'Go inside the Bank and tap the counting job. No extra building needed. The coins show up when the customer walks up to you.'}]},
+  {id: '2026-12-04b', date: 'December 4', items: [
+  {img: 'openbiz.jpg', t: '🏪 Town Jobs is now Open Business', d: 'Every business you open is a job you can work at. The first 3 are free to open. The next ones cost $10, $25 and $50 from your Investments. Open them all and put each one in your town!'}]},
+  {id: '2026-12-04', date: 'December 4', items: [
   {img: 'school.jpg', t: '🏫 Every town has a School', d: 'A red brick school with a bell tower and a yellow school bus. New towns place it when they start, and your town got one too. Soon your study quizzes will show up inside!'},
   {img: 'painting.jpg', t: '🖼️ Your paintings go right on your wall', d: 'Paint a picture in My House, tap Hang it up, and you stay inside to see it on your wall with a NEW! sign. Games you play inside keep you inside too. Tap 🚪 Go outside when you want to leave.'},
   {img: 'follow.jpg', t: '🐶 Tap anything that follows you', d: 'Tap your dog, teddy bear, kite or robot and pick Unfollow me. Your dog waits by your house until you tap it and pick Follow me.'},
   {img: 'place.jpg', t: '🏠 See your building before you put it down', d: 'When you buy a home or open a business, a see-through copy of it follows your cursor, so you can see exactly where it will go.'},
   {img: 'lemonade.jpg', t: '🍋 Lemonade Stand: just grab the money', d: 'When a customer puts money down, tap it to grab it. No more counting change back!'},
   {img: 'park.jpg', t: '🌳 Your park is ready from the start', d: 'New towns start with the park already in place. Your grass is long enough to mow on your very first day. Town Jobs now go Lemonade, Paper Route, then Mow My Town.'},
-  {img: 'found.jpg', t: '🙈 Hide & Seek stopwatch', d: 'When someone finds you, a big stopwatch shows exactly how long it took them.'}
-]};
+  {img: 'found.jpg', t: '🙈 Hide & Seek stopwatch', d: 'When someone finds you, a big stopwatch shows exactly how long it took them.'}]}
+];
+const WN_LATEST = WN_RELEASES[0].id;
+const wnSeenId = () => { const v = store && store.wnSeen; return v === 'update' ? '2026-12-04c' : v; };   // (fixes an older trick that marked everything seen after an update)
 function wnShow(){
   const btn = $('hcNew'); if (!btn || !store || !S) return;
-  try { if (sessionStorage.getItem('evWnAgain')) { sessionStorage.removeItem('evWnAgain'); store.wnSeen = 'update'; save(); } } catch (e) {}   // every update brings What's New back up
-  if (store.wnSeen == null && S.made === todayISO()) { store.wnSeen = WHATS_NEW.id; save(); }   // a brand new player has nothing "new" to catch up on
-  btn.hidden = window.__evDemo || store.wnSeen === WHATS_NEW.id;
+  if (store.wnSeen == null && S.made === todayISO()) { store.wnSeen = WN_LATEST; save(); }   // a brand new player has nothing "new" to catch up on
+  btn.hidden = window.__evDemo || (wnSeenId() || '') >= WN_LATEST;
 }
 function wnOpen(){
-  $('wnList').innerHTML = `<p class="wndate">${esc(WHATS_NEW.date)}</p>` + WHATS_NEW.items.map(it => `<div class="wncard"><img src="/whatsnew/${it.img}" alt="" loading="lazy"><div><h3>${esc(it.t)}</h3><p>${esc(it.d)}</p></div></div>`).join('');
+  const seen = wnSeenId() || '', fresh = WN_RELEASES.filter(r => r.id > seen), older = WN_RELEASES.filter(r => r.id <= seen);
+  const card = it => `<div class="wncard"><img src="/whatsnew/${it.img}" alt="" loading="lazy"><div><h3>${esc(it.t)}</h3><p>${esc(it.d)}</p></div></div>`;
+  $('wnList').innerHTML = (fresh.length ? `<p class="wndate">✨ New since you last looked</p>` + fresh.flatMap(r => r.items).map(card).join('') : '<p class="evnote">You\'ve seen everything new. Here\'s what changed before.</p>')
+    + (older.length ? `<p class="wndate">Earlier</p>` + older.flatMap(r => r.items).map(card).join('') : '');
   $('wnDlg').hidden = false;
-  store.wnSeen = WHATS_NEW.id; save(); wnShow();
+  store.wnSeen = WN_LATEST; save(); wnShow();
 }
 $('hcNew').onclick = wnOpen;
-window.__evWnReset = () => { if (store) { delete store.wnSeen; wnShow(); } };   // lets automated tests show the button again
+window.__evWnReset = v => { if (store) { if (v) store.wnSeen = v; else delete store.wnSeen; wnShow(); } };   // lets automated tests show the button again
 $('wnClose').onclick = () => { $('wnDlg').hidden = true; };
 $('wnDlg').addEventListener('click', e => { if (e.target === $('wnDlg')) $('wnDlg').hidden = true; });
 setTimeout(wnShow, 1500); setInterval(wnShow, 5000);
@@ -13851,7 +13880,7 @@ function evBusy(){
 async function evReloadNow(){
   if (evUpd.busy) return; evUpd.busy = true;
   try { save(); if (typeof flushPushes === 'function') flushPushes(); } catch (e) {}
-  try { if (evUpd.sig != null) sessionStorage.setItem('evUpdTried', String(evUpd.sig)); sessionStorage.setItem('evJustUpdated', '1'); sessionStorage.setItem('evWnAgain', '1');
+  try { if (evUpd.sig != null) sessionStorage.setItem('evUpdTried', String(evUpd.sig)); sessionStorage.setItem('evJustUpdated', '1');
     sessionStorage.setItem('evUpdView', JSON.stringify({z: cam.zoom, px: cam.px, py: cam.py, town: store && store.cur, me: evMe ? [evMe.x, evMe.y] : null})); } catch (e) {}   // come back to the same view
   const t0 = Date.now();
   while (Date.now() - t0 < 6000 && typeof syncState !== 'undefined' && syncState === 'saving') await new Promise(r => setTimeout(r, 250));
@@ -13878,6 +13907,7 @@ async function evCheckUpdate(force){
   } catch (e) {}
 }
 const evIsApp = () => document.documentElement.classList.contains('evapp');
+try { sessionStorage.removeItem('evWnAgain'); } catch (e) {}
 try { if (sessionStorage.getItem('evJustUpdated')) { sessionStorage.removeItem('evJustUpdated'); let n = 0; const tk = setInterval(() => { n++; if ((typeof S !== 'undefined' && S && S.map) || n > 60) { clearInterval(tk); if (n <= 60) { try { const v = JSON.parse(sessionStorage.getItem('evUpdView') || 'null'); sessionStorage.removeItem('evUpdView'); if (v && v.town === store.cur) { cam.zoom = v.z; cam.px = v.px; cam.py = v.py; if (v.me && typeof evMeInit === 'function') { evMeInit(); evMe.x = evMe.tx = v.me[0]; evMe.y = evMe.ty = v.me[1]; evMe.path = null; } } } catch (e) {} setTimeout(() => toast('✨ EarnVille just updated to the newest version!', 'good'), 1200); } } }, 1000); } } catch (e) {}
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') evCheckUpdate(true); });
 addEventListener('pageshow', e => { if (e.persisted) evCheckUpdate(true); });
@@ -14313,8 +14343,8 @@ function promptJobs(){
   if (store.onboard !== 'jobs' && store.onboard) return;
   store.onboard = 'jobs'; save();
   spotlight({el: () => { showPhone('town'); return $('jobsBtn'); }, title: 'Earn your first money!',
-    text: 'Tap Open Business to play a job like the Lemonade Stand or the Money Quiz. Then you\'ll give every dollar you earn a job.'},
-    'Open Business', openJobs);
+    text: 'Tap Go to Work to play a job like the Lemonade Stand or the Money Quiz. Then you\'ll give every dollar you earn a job.'},
+    'Go to Work', openJobs);
 }
 /* Old towns: money waiting in savings jars goes back into the Savings Account (jars are gone) */
 function evPrep(){
@@ -15888,7 +15918,7 @@ function start(data){
   showItab(store.itab === 'home' ? 'home' : 'biz');
   setChal(!!store.chOpen);
   setKids();
-  if (!store.tourDone) setTimeout(firstRun, 700);   // the first time the game opens: make your kid, place the buildings, how to play, then Open Business
+  if (!store.tourDone) setTimeout(firstRun, 700);   // the first time the game opens: make your kid, place the buildings, how to play, then Go to Work
   requestAnimationFrame(t => { last = t; frame(t); });
   initBackup();
   evBootExtras();
