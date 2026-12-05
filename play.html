@@ -678,6 +678,9 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 .ckcard{background:#fff;border-radius:22px;padding:14px;box-shadow:0 18px 50px #0006;width:min(560px,100%);max-height:100%;overflow:auto;box-sizing:border-box}
 .ckhead{display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:Fredoka,sans-serif;font-size:22px;color:#1f3550}.ckhead button{border:0;border-radius:12px;padding:9px 14px;font:inherit;font-size:15px;font-weight:800;background:#eef3f8;color:#1f3550;cursor:pointer}
 .ckmsg{margin:8px 0 10px;text-align:center;font-weight:800;font-size:17px;color:#1f3550;min-height:24px}.ckmsg.my{color:#1f8a55}.ckcount{margin:8px 0 0;text-align:center;font-weight:700;color:#5a6670;font-size:14px}
+.ckchat{margin:6px 0 0;text-align:center;font-weight:800;font-size:16px;color:#7b4bb8;min-height:22px}.ckchat.fresh{animation:ckpop .4s}
+@keyframes ckpop{0%{transform:scale(.85);opacity:0}100%{transform:none;opacity:1}}
+.cksay[hidden]{display:none}.cksay{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px}.cksay button{border:0;border-radius:999px;padding:7px 11px;font:inherit;font-size:14px;font-weight:800;background:#f1ebfa;color:#5a3a8a;cursor:pointer}.cksay button:disabled{opacity:.45}
 .ckboard{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:6px solid #7a4a24;border-radius:10px;overflow:hidden;width:100%;max-width:min(520px,calc(100vh - 220px));margin:0 auto}
 .ckboard>button{border:0;padding:0;margin:0;display:grid;place-items:center;cursor:default;background:#f1dcb4;position:relative}.ckboard>button.dk{background:#8f5a33;cursor:pointer}
 .ckboard>button.last{box-shadow:inset 0 0 0 3px #ffd34d88}.ckboard>button.can::after{content:'';width:30%;height:30%;border-radius:50%;background:#ffffffaa}
@@ -1690,7 +1693,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <div class="kidhint" id="kidHint">Tap a house, building or playground to pick it up.</div>
       </div>
       <div id="toasts" class="toasts" aria-live="polite"></div>
-      <div id="ckDlg" class="ckdlg" hidden role="dialog" aria-label="Checkers"><div class="ckcard"><div class="ckhead"><b id="ckTitle">🔴 Checkers</b><button id="ckQuit" type="button">Leave game</button></div><p id="ckMsg" class="ckmsg"></p><div id="ckBoard" class="ckboard"></div><p id="ckCount" class="ckcount"></p></div></div>
+      <div id="ckDlg" class="ckdlg" hidden role="dialog" aria-label="Checkers"><div class="ckcard"><div class="ckhead"><b id="ckTitle">🔴 Checkers</b><button id="ckQuit" type="button">Leave game</button></div><p id="ckMsg" class="ckmsg"></p><div id="ckBoard" class="ckboard"></div><p id="ckCount" class="ckcount"></p><p id="ckChat" class="ckchat" aria-live="polite"></p><div id="ckSay" class="cksay"></div></div></div>
     </section>
 
     <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-label="Drag to make the side panel wider or narrower" title="Drag to make the side panel wider or narrower. Double-click to reset." tabindex="0"></div>
@@ -12635,7 +12638,7 @@ function liveSubscribe(fam, town){
         const was = p.d; p.d = d; if (liveFresh(d) && (!was || !liveFresh(was))) arrived = true;
         if (!liveFresh(d)) return;
         if (!was || !liveFresh(was)) { if (d.role === 'watch') toast(`👀 ${d.name} is watching!`, 'good'); else if (!hsVisit || hsVisit.live) toast(`👫 ${d.name} is here!`, 'good'); try { playSound('stars'); } catch (e) {} }
-        if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) toast(`💬 ${d.name}: ${d.msg}`, 'good'); }
+        if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${d.msg}`); else toast(`💬 ${d.name}: ${d.msg}`, 'good'); } }
         ckSeen(doc.id, d);
         if (d.game === 'yoyo' && d.gameAt && d.gameAt !== liveSeen[doc.id + 'g'] && Date.now() - d.gameAt < 60000) { liveSeen[doc.id + 'g'] = d.gameAt; if (!liveRace || liveRace.at !== d.gameAt) liveRaceInvite(doc.id, d); }
         if (d.hide && d.hideAt !== liveSeen[doc.id + 'h'] && !hidesHere().some(h => h.fromUid === d.uid)) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running!</p><div class="hsbtns"><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); }
@@ -12974,6 +12977,14 @@ function ckSeen(id, d){
     const sc = d.score; if (sc && typeof sc === 'object' && sc.n > ck.n) { ck.n = sc.n; ck.b = sc.b; ck.turn = sc.t; ck.last = sc.l && sc.l.length ? sc.l : null; ck.win = sc.w || ''; ck.sel = null; ck.chain = null; try { playSound('tap'); } catch (e) {} ckShow(); }
   } else if (ck.partner && id === ck.partner && !ck.win) { toast(`👋 ${d.name} left the checkers game.`, 'warn'); ckEnd(); }
 }
+// quick friendly messages during a game (kids can't type, just pick one)
+const CK_SAY = ['👍 Nice move!', '😮 Whoa!', '🤔 Hmm…', '🍀 Good luck!', '😂 Ha ha!', '🤝 Good game!'];
+let ckChatT = 0;
+function ckChat(t){ const el = $('ckChat'); el.textContent = t; el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); clearTimeout(ckChatT); ckChatT = setTimeout(() => { el.textContent = ''; }, 5000); }
+$('ckSay').innerHTML = CK_SAY.map(t => `<button type="button">${t}</button>`).join('');
+$('ckSay').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !ck || !ck.partner) return;
+  liveMine.msg = b.textContent; liveMine.msgAt = Date.now(); liveSend(true); ckChat(`You: ${b.textContent}`);
+  $('ckSay').querySelectorAll('button').forEach(x => x.disabled = true); setTimeout(() => $('ckSay').querySelectorAll('button').forEach(x => x.disabled = false), 1500); });   // a short pause so nobody spams
 function ckEnd(){ ck = null; liveMine.game = ''; liveMine.score = 0; liveSend(true); $('ckDlg').hidden = true; }
 function ckShow(){
   const dlg = $('ckDlg'); if (!ck) { dlg.hidden = true; return; }
@@ -12988,6 +12999,7 @@ function ckShow(){
   $('ckTitle').textContent = `🔴 Checkers · you're ${ck.me === 'r' ? 'red' : 'black'}`;
   const cnt = s => [...ck.b].filter(c => c.toLowerCase() === s).length;
   $('ckCount').textContent = `🔴 Red: ${cnt('r')} pieces · ⚫ Black: ${cnt('b')} pieces`;
+  $('ckSay').hidden = !ck.partner;
   $('ckQuit').textContent = ck.win || !ck.partner ? (ck.win ? 'Done' : 'Cancel') : 'Leave game';
   const fromSet = new Set(moves.map(m => m[0])), toSet = new Set(moves.filter(m => m[0] === ck.sel).map(m => m[1]));
   let h = '';
