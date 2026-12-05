@@ -15644,7 +15644,7 @@ function pizzaStart(){
 
 /* 🍔 Diner: be the waiter. Grab food in the kitchen, walk it to the right table before customers lose patience. $1 a dish + tips. */
 const DN_MENUS = {
-  burger: [{id: 'burger', e: '🍔', n: 'Burger', cook: 3}, {id: 'fries', e: '🍟', n: 'Fries', cook: 2}, {id: 'hotdog', e: '🌭', n: 'Hot dog', cook: 2.5}, {id: 'shake', e: '🥤', n: 'Milkshake', cook: 0}, {id: 'pie', e: '🥧', n: 'Pie', cook: 0}],
+  burger: [{id: 'burger', e: '🍔', n: 'Burger', cook: 4}, {id: 'fries', e: '🍟', n: 'Fries', cook: 3}, {id: 'hotdog', e: '🌭', n: 'Hot dog', cook: 3}, {id: 'pancake', e: '🥞', n: 'Pancakes', cook: 3.5}, {id: 'grilled', e: '🥪', n: 'Grilled cheese', cook: 3}, {id: 'egg', e: '🍳', n: 'Eggs', cook: 2.5}, {id: 'shake', e: '🥤', n: 'Milkshake', cook: 0}, {id: 'pie', e: '🥧', n: 'Pie', cook: 0}],
   bakery: [{id: 'cookie', e: '🍪', n: 'Cookies', cook: 2}, {id: 'crois', e: '🥐', n: 'Croissant', cook: 2.5}, {id: 'pie', e: '🥧', n: 'Pie', cook: 3}, {id: 'cup', e: '🧁', n: 'Cupcake', cook: 0}, {id: 'donut', e: '🍩', n: 'Donut', cook: 0}],
   icecream: [{id: 'waffle', e: '🧇', n: 'Waffle cone', cook: 2}, {id: 'cone', e: '🍦', n: 'Cone', cook: 0}, {id: 'sundae', e: '🍨', n: 'Sundae', cook: 0}, {id: 'snow', e: '🍧', n: 'Snow cone', cook: 0}, {id: 'smoothie', e: '🥤', n: 'Smoothie', cook: 0}],
   coffee: [{id: 'cocoa', e: '☕', n: 'Hot cocoa', cook: 2}, {id: 'bagel', e: '🥯', n: 'Bagel', cook: 2}, {id: 'crois', e: '🥐', n: 'Croissant', cook: 2.5}, {id: 'boba', e: '🧋', n: 'Boba', cook: 0}, {id: 'cookie', e: '🍪', n: 'Cookie', cook: 0}],
@@ -15653,21 +15653,25 @@ const DN_MENUS = {
 let DN_FOOD = DN_MENUS.burger;
 const DN_TABLES = [{x: 150, y: 520}, {x: 370, y: 520}, {x: 590, y: 520}, {x: 810, y: 520}];
 function dinerStart(){
-  const st = DN_FOOD.map((f, i) => ({...f, x: 110 + i * 185, y: 150, ready: f.cook ? 0 : 1, t: 0}));
+  // each hot food: tap to start cooking, grab it when it's ready, and don't leave it too long or it burns (then tap to toss it)
+  const NST = DN_FOOD.length, SPC = 900 / NST, BW = Math.min(140, SPC - 10), DN_BURN = 5;
+  const st = DN_FOOD.map((f, i) => ({...f, x: 30 + SPC * (i + .5), y: 150, w: BW, state: f.cook ? 'idle' : 'ready', t: 0}));
   const look = () => ({skin: pickOf(LG_SKIN), shirt: pickOf(['#e5487f', '#2f8fd8', '#f4b400', '#8a4fd0', '#ef6c2f', '#16a3a3']), pants: pickOf(['#3a4a6a', '#2b2b2b', '#6b4a2b']), hair: pickOf(['#2b1d14', '#6b3d1e', '#d9a35a', '#1a1a1a', '#9a9a9a']), kid: Math.random() < .35, long: Math.random() < .4});
-  const g = {title: '🍔 Diner', help: 'Tap the food in the kitchen to grab it (carry 2), then tap the table that ordered it. Hot food takes a moment to cook!',
+  const g = {title: '🍔 Diner', help: 'Tap a hot food to start cooking it, then grab it when it\'s Ready (carry 2) and take it to the table that ordered it. Don\'t let it burn! Cold food is ready to grab.',
     left: 100, served: 0, tips: 0, lost: 0, st, tables: DN_TABLES.map(t => ({...t, cu: null})), next: 1,
     me: dashMe({x: 480, y: 330, phase: 0, walking: false, hands: [], look: myLook()}),
     spawn(){
       const free = this.tables.filter(t => !t.cu); if (!free.length) return;
-      const t = pickOf(free), n = Math.random() < Math.min(.6, .15 + this.served * .05) ? 2 : 1, want = [];
+      const t = pickOf(free), r = Math.random(), n = 1 + (r < Math.min(.6, .2 + this.served * .05) ? 1 : 0) + (r < Math.min(.3, this.served * .02) ? 1 : 0), want = [];   // bigger orders as you go
       for (let i = 0; i < n; i++) want.push(pickOf(DN_FOOD).id);
       t.cu = {look: look(), want, pat: 1, x: -60, y: t.y - 6, walking: true, phase: 0, seated: false, sp: .035 + Math.min(.03, this.served * .002) + (curJobLvl() - 1) * .005};
     },
     step(dt){
       this.left -= dt; if (this.left <= 0) { this.over = true; return; }
       if (this.t >= this.next) { this.spawn(); this.next = this.t + Math.max(3.2 - (curJobLvl() - 1) * .3, 6 - this.served * .25 - (curJobLvl() - 1) * .4); }
-      for (const s of this.st) if (s.cook && s.ready < 1) s.ready = Math.min(1, s.ready + dt / s.cook);
+      for (const s of this.st) { if (!s.cook) continue;
+        if (s.state === 'cook') { s.t += dt; if (s.t >= s.cook) { s.state = 'ready'; s.t = 0; playSound('jar'); } }
+        else if (s.state === 'ready') { s.t += dt; if (s.t >= DN_BURN) { s.state = 'burnt'; s.t = 0; gmPop(s.x, 120, '💨 Burned!', '#d9381e'); } } }
       for (const t of this.tables) { const cu = t.cu; if (!cu) continue;
         if (!cu.seated) { const tx = t.x - 52; if (walkTo(cu, tx, t.y - 6, dt, 260)) { cu.seated = true; cu.walking = false; } continue; }
         if (cu.leaving) { cu.x += dt * 300 * cu.leaving; cu.phase += dt * 12; cu.walking = true; if (cu.x > 1020 || cu.x < -80) t.cu = null; continue; }
@@ -15685,11 +15689,15 @@ function dinerStart(){
       c.fillStyle = '#c0392b'; c.fillRect(0, 0, 960, 40); c.fillStyle = '#fff'; c.font = 'bold 20px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText(job && job.o && job.o.biz ? job.o.e + ' ' + job.o.name.toUpperCase() : '🍔 EARNVILLE DINER', 480, 28);
       c.fillStyle = '#9aa7b4'; c.fillRect(30, 200, 900, 40); c.fillStyle = '#7d8a98'; c.fillRect(30, 236, 900, 8);
       for (const s of this.st) {
-        c.fillStyle = s.cook ? '#3a4a6a' : '#5aa9d6'; lgRound(c, s.x - 70, 60, 140, 140, 16); c.fill();
-        c.fillStyle = '#ffffffcc'; c.font = 'bold 14px Fredoka, sans-serif'; c.fillText(s.cook ? (s.ready >= 1 ? 'Ready!' : 'Cooking…') : 'Grab it', s.x, 86);
-        c.globalAlpha = s.ready >= 1 ? 1 : .35; c.font = '52px sans-serif'; c.fillStyle = '#000'; c.fillText(s.e, s.x, 160); c.globalAlpha = 1;
-        if (s.cook && s.ready < 1) { c.fillStyle = '#ffffff44'; c.fillRect(s.x - 50, 178, 100, 10); c.fillStyle = '#f4b400'; c.fillRect(s.x - 50, 178, 100 * s.ready, 10); }
-        c.fillStyle = '#1f3550'; c.font = 'bold 15px Fredoka, sans-serif'; c.fillText(s.n, s.x, 228);
+        const hw = s.w / 2, st2 = s.state;
+        c.fillStyle = !s.cook ? '#5aa9d6' : st2 === 'burnt' ? '#5a3a2a' : st2 === 'ready' ? '#1f8a55' : st2 === 'cook' ? '#c2571f' : '#3a4a6a'; lgRound(c, s.x - hw, 60, s.w, 140, 14); c.fill();
+        c.fillStyle = '#ffffffdd'; c.font = `bold ${s.w < 120 ? 12 : 14}px Fredoka, sans-serif`;
+        c.fillText(!s.cook ? 'Grab it' : st2 === 'idle' ? 'Tap to cook' : st2 === 'cook' ? 'Cooking…' : st2 === 'ready' ? 'Ready! Grab it' : '🗑️ Burnt! Toss', s.x, 84);
+        c.globalAlpha = st2 === 'idle' ? .45 : 1; c.font = `${s.w < 120 ? 42 : 52}px sans-serif`; c.fillStyle = '#000'; c.fillText(s.e, s.x, 155); c.globalAlpha = 1;
+        if (st2 === 'burnt') { c.fillStyle = '#2b1a10aa'; c.beginPath(); c.arc(s.x, 140, 24, 0, 7); c.fill(); }
+        if (st2 === 'cook') { c.fillStyle = '#ffffff44'; c.fillRect(s.x - hw + 10, 176, s.w - 20, 10); c.fillStyle = '#f4b400'; c.fillRect(s.x - hw + 10, 176, (s.w - 20) * Math.min(1, s.t / s.cook), 10); }
+        if (st2 === 'ready' && s.cook) { c.fillStyle = '#ffffff44'; c.fillRect(s.x - hw + 10, 176, s.w - 20, 10); c.fillStyle = s.t > DN_BURN * .6 ? '#d9381e' : '#ffd34d'; c.fillRect(s.x - hw + 10, 176, (s.w - 20) * (1 - s.t / DN_BURN), 10); }
+        c.fillStyle = '#1f3550'; c.font = `bold ${s.w < 120 ? 13 : 15}px Fredoka, sans-serif`; c.fillText(s.n, s.x, 228, s.w + 8);
       }
       for (const t of this.tables) {
         const cu = t.cu;
@@ -15710,11 +15718,13 @@ function dinerStart(){
     },
     tap(ev){
       const [x, y] = gmXY(ev), me = this.me;
-      const s = this.st.find(q => Math.abs(x - q.x) < 75 && y > 50 && y < 245);
+      const s = this.st.find(q => Math.abs(x - q.x) < q.w / 2 + 4 && y > 50 && y < 245);
       if (s) { me.target = {x: s.x, y: 300, done: () => {
-          if (s.ready < 1) { gmPop(s.x, 120, 'Still cooking!', '#ef6c2f'); return; }
+          if (s.cook && s.state === 'idle') { s.state = 'cook'; s.t = 0; playSound('tap'); gmPop(s.x, 120, '🔥 Cooking!', '#ef6c2f'); return; }
+          if (s.cook && s.state === 'cook') { gmPop(s.x, 120, 'Still cooking!', '#ef6c2f'); return; }
+          if (s.cook && s.state === 'burnt') { s.state = 'idle'; s.t = 0; playSound('tap'); gmPop(s.x, 120, '🗑️ Tossed it. Cook a new one!', '#ef6c2f'); return; }
           if (me.hands.length >= 2) { gmPop(s.x, 120, 'Hands full!', '#d9381e'); return; }
-          me.hands.push(s.id); if (s.cook) s.ready = 0; playSound('tap'); } }; return; }
+          me.hands.push(s.id); if (s.cook) { s.state = 'idle'; s.t = 0; } playSound('tap'); } }; return; }
       const t = this.tables.find(q => Math.abs(x - q.x) < 110 && y > q.y - 200 && y < q.y + 60);
       if (t) { me.target = {x: t.x + 70, y: t.y + 20, done: () => {
           const cu = t.cu; if (!cu || !cu.seated || cu.leaving) return;
