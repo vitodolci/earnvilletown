@@ -689,6 +689,7 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 .infocard .x{position:absolute;right:8px;top:8px}
 .toasts{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none;max-width:calc(100% - 24px)}
 .toasts{bottom:auto;top:calc(var(--hudh,84px) + 8px);right:72px;z-index:7}
+body.lbon .toasts{top:var(--lbb,150px)}
 .toast{background:var(--paper);border-radius:12px;padding:10px 14px;font-weight:700;box-shadow:0 6px 18px rgba(10,40,70,.22);animation:tin .35s ease;max-width:330px;border-left:5px solid var(--gold)}
 .toast.good{border-left-color:var(--green)}
 .toast.goal{border-left-color:var(--plum);background:var(--plum-soft)}
@@ -11593,7 +11594,7 @@ window.__evItemAct = id => itemAct(id);
 window.__evS = () => S;
 window.__evInside = n => goInside(n);
 window.__evBldXY = n => { const b = S.map.bld[n]; if (!b) return null; const [w, d] = bldSize(n), r = cv.getBoundingClientRect(), s = toScreen(P(b[0] + w / 2, b[1] + d / 2, (BLD[n] && BLD[n].h) || 40)); return [r.left + s[0], r.top + s[1]]; };
-window.__evMe = () => { if (!evMe) return null; const r = cv.getBoundingClientRect(), s = toScreen(P(evMe.rob.x, evMe.rob.y, 6)), m = toScreen(P(evMe.x, evMe.y, 6)); return {me: [evMe.x, evMe.y], rob: [evMe.rob.x, evMe.rob.y], robScreen: [r.left + s[0], r.top + s[1]], meScreen: [r.left + m[0], r.top + m[1]], task: evMe.rob.task, dogScreen: evMe.dog ? (d => [r.left + d[0], r.top + d[1]])(toScreen(P(evMe.dog.x, evMe.dog.y, 3))) : null, bearScreen: (d => [r.left + d[0], r.top + d[1]])(toScreen(P(evMe.x - .45, evMe.y + .35, 4)))}; };
+window.__evMe = () => { if (!evMe) return null; const r = cv.getBoundingClientRect(), s = toScreen(P(evMe.rob.x, evMe.rob.y, 6)), m = toScreen(P(evMe.x, evMe.y, 6)); return {me: [evMe.x, evMe.y], to: [evMe.tx, evMe.ty], path: evMe.path ? evMe.path.length : -1, rob: [evMe.rob.x, evMe.rob.y], robScreen: [r.left + s[0], r.top + s[1]], meScreen: [r.left + m[0], r.top + m[1]], task: evMe.rob.task, dogScreen: evMe.dog ? (d => [r.left + d[0], r.top + d[1]])(toScreen(P(evMe.dog.x, evMe.dog.y, 3))) : null, bearScreen: (d => [r.left + d[0], r.top + d[1]])(toScreen(P(evMe.x - .45, evMe.y + .35, 4)))}; };
 window.__evBlk = (x, y) => { buildOcc(); return walkBlocked(Math.floor(x), Math.floor(y)); };
 window.__evGo = (x, y) => { evMeInit(); evMe.tx = x; evMe.ty = y; evMe.arrive = null; return [evMe.tx, evMe.ty]; }; window.__evPath = () => evMe && evMe.path;
 window.__evHider = () => { if (!hsVisit || !hsVisit.pos) return null; const r = cv.getBoundingClientRect(), [x, y] = toScreen(P(hsVisit.pos.x, hsVisit.pos.y)); return [r.left + x, r.top + y - 8 * SC]; };
@@ -12860,7 +12861,7 @@ function mySpeech(objs, me){   // what you just said, over your own head
 function renderLiveBar(){
   const bar = $('liveBar'); if (!bar) return;
   const others = liveOthersList(), v = hsVisit && hsVisit.live ? hsVisit : null;
-  if (!v && !others.length) { bar.hidden = true; return; }
+  if (!v && !others.length) { bar.hidden = true; document.body.classList.remove('lbon'); return; }
   const names = others.map(p => p.d.act === '__sneak' ? `🤫 ${esc(p.d.name)} (hiding… no peeking!)` : `🧒 ${esc(p.d.name)}`).join(', ');
   const watching = others.filter(p => p.d.role === 'watch');
   let h = v ? `<span class="lbtxt">${v.live === 'watch' ? '👀 Watching' : '👫 In'} <b>${esc(v.info.townName)}</b>${others.length ? ` · with ${names}` : ' · nobody is playing there right now'}</span>`
@@ -12868,6 +12869,7 @@ function renderLiveBar(){
   if (!v || v.live === 'play') h = `<button type="button" data-lb="hide" class="hsfirst${liveMine.sneak ? ' go' : ''}">${liveMine.sneak ? '✅ Find me!' : liveMine.hide ? '🙈 Hiding… (stop)' : '🙈 Hide &amp; Seek'}</button>` + (liveMine.sneak ? '<button type="button" data-lb="hidecancel">✖ Cancel</button><span id="livePct" class="livepct">👀 25% must show</span>' : '') + h + (liveMine.sneak || liveMine.hide ? '' : `<button type="button" data-lb="wave">👋 Wave</button><button type="button" data-lb="msg">💬 Say</button><button type="button" data-lb="race">🏁 Yo-yo race</button>`);   // hiding: just the hiding buttons
   if (v) h += `<button type="button" data-lb="home" class="home">🏠 Go home</button>`;
   bar.innerHTML = h; bar.hidden = false;
+  document.body.classList.add('lbon'); requestAnimationFrame(() => { const r = bar.getBoundingClientRect(), st = $('stage').getBoundingClientRect(); document.body.style.setProperty('--lbb', Math.round(r.bottom - st.top + 8) + 'px'); });   // pop-up messages go below the Play Together bar, not on top of its buttons
   bar.querySelectorAll('[data-lb]').forEach(b => b.onclick = () => liveBtn(b.dataset.lb));
 }
 setInterval(() => { try { if (!$('liveBar').hidden || liveOthersList().length) renderLiveBar(); } catch (e) {} }, 5000);
@@ -12915,7 +12917,7 @@ function liveRaceStart(at, partner){
   $('evJobDlg').hidden = false; $('evJobTitle').textContent = '🏁 Yo-Yo Race';
   yoyoStart();
 }
-window.__evLive = {join: (mode) => { const u = meUser(); return liveJoin({own: store.cur, fam: u.uid, uid: S.uid, name: S.name}, mode); }, pl: () => livePl, at: () => liveAt, btn: k => liveBtn(k), me: () => liveMine};
+window.__evLive = {joinAt: (t, mode) => liveJoin(t, mode), join: (mode) => { const u = meUser(); return liveJoin({own: store.cur, fam: u.uid, uid: S.uid, name: S.name}, mode); }, pl: () => livePl, at: () => liveAt, btn: k => liveBtn(k), me: () => liveMine};
 const liveRivals = () => Object.values(livePl).filter(p => liveFresh(p.d) && p.d.game === 'yoyo' && liveRace && p.d.gameAt === liveRace.at);
 
 /* ---------- Friends: a parent invites another family by email; that family says yes inside EarnVille ---------- */
