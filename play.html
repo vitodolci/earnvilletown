@@ -705,7 +705,7 @@ body.evvisit .hstab{display:none}
 #townDlg.pick{background:linear-gradient(#4fb6d8,#3a9cc4)}#townDlg.pick .tsec-this,#townDlg.pick #dlgClose,#townDlg.pick .setrow{display:none!important}
 #townDlg.pick .sheet{display:flex;flex-direction:column}#townDlg.pick .sheet-head{order:-2}#townDlg.pick .tsec-open{order:-1}#townDlg .tsec-app{background:#fff6d6;border-color:#f4b400}#townDlg.first .tsec-app{display:none}
 .bpopt img.bpimg{display:block;width:56px;height:42px;object-fit:contain;margin:0 auto 2px}
-#payBtn{display:none!important}
+#payBtn{display:none!important}#evJobClose.pohold{opacity:.45}
 .pohero{text-align:center}.pohero small{display:block;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:11px;color:#1f7a3a}.pohero .poamt{display:block;font-size:34px;font-weight:900;color:#1f9a5a;line-height:1.1}.pohero p{margin:2px 0 6px}
 .poq{text-align:center;font-weight:800;font-size:13.5px;color:#3f5466;margin:6px 0 8px}
 .porow{display:flex;align-items:center;gap:9px;border-radius:13px;padding:7px 9px;margin-bottom:5px;border:2px solid transparent}
@@ -718,6 +718,7 @@ body.evvisit .hstab{display:none}
 .po-save{background:#eaf1fc;border-color:#cfdcf3}.po-save .poamt2{color:#2f63b8}.po-save .pobtn{background:#2f63b8}
 .po-spend{background:#fcecf3;border-color:#f3cfe0}.po-spend .poamt2{color:#b23f78}.po-spend .pobtn{background:#b23f78}
 .porow.done{opacity:.65}.porow .pobtn.ok{background:#fff!important;color:#1f9a5a;border:2px solid #1f9a5a;padding:5px 8px}
+@keyframes poshake{0%,100%{transform:none}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}.poshake{animation:poshake .4s}
 .poallbtn{display:block;width:100%;border:0;border-radius:15px;padding:12px;margin-top:8px;background:#f4b400;color:#3d2a00;font-weight:900;font-size:17px;font-family:inherit;box-shadow:inset 0 -4px 0 #c98f00;cursor:pointer}
 .poall{text-align:center;font-weight:900;font-size:22px;color:#1f9a5a;margin:4px 0 8px}.poall span{display:block;font-size:13px;color:#5a6b7c;font-weight:700}
 .townout{margin-top:8px;border:1.5px solid #c3cfdb;background:#fff;color:#4a5a6a;border-radius:999px;padding:7px 16px;font:800 13px inherit;font-family:inherit;cursor:pointer}.townout:disabled{opacity:.6}
@@ -11372,7 +11373,7 @@ function openJobs(){
   if (hsSeek) stopSeek();
   $('evJobDlg').hidden = false; renderJobList();
 }
-function closeJobs(){ stopJob(); $('evJobDlg').hidden = true; if (funReturn) { const n = funReturn; funReturn = null; goInside(n); } ui(); }
+function closeJobs(){ stopJob(); $('evJobDlg').hidden = true; $('evJobClose').classList.remove('pohold'); if (funReturn) { const n = funReturn; funReturn = null; goInside(n); } ui(); }
 function stopJob(){ if (jobTimer) { clearInterval(jobTimer); jobTimer = null; } if (typeof lgRaf !== 'undefined') cancelAnimationFrame(lgRaf); const lgw = $('lemGame'); if (lgw) lgw.hidden = true; if (typeof prRaf !== 'undefined') cancelAnimationFrame(prRaf); const prw = $('prGame'); if (prw) prw.hidden = true; if (typeof gmRaf !== 'undefined') cancelAnimationFrame(gmRaf); const gmw = $('gmGame'); if (gmw) gmw.hidden = true; job = null; const sh = $('evJobDlg').querySelector('.sheet'); if (sh) sh.classList.remove('evwide'); }
 function jobTop(){
   const j = jobDay(), cap = jobCap(), pct = Math.min(100, j.earned / cap * 100);
@@ -11505,7 +11506,7 @@ function halfPayHtml(pay){
   return /your sales/i.test(out) ? out.replace(/your sales/i, '½ your sales') : `${out} · ½ pay`;
 }
 function renderJobList(){
-  $('evJobTitle').textContent = '💼 My Businesses';
+  $('evJobTitle').textContent = '💼 My Businesses'; $('evJobClose').classList.remove('pohold');
   const sh = $('evJobDlg').querySelector('.sheet'); sh.classList.remove('jobboard'); sh.classList.add('obnew');
   const j = jobDay(), cap = jobCap(), pct = Math.min(100, j.earned / cap * 100), inv = S.cash || 0;
   const played = Object.keys(S.jobXP || {}).length > 0 || Object.keys(S.jobBest || {}).length > 0;
@@ -11543,7 +11544,7 @@ function obTap(id){
   beginJobPlacing(id);
 }
 function runJob(id){
-  stopJob(); $('evJobDlg').querySelector('.sheet').classList.remove('jobboard');
+  stopJob(); $('evJobClose').classList.remove('pohold'); $('evJobDlg').querySelector('.sheet').classList.remove('jobboard');
   const o = jobById(id); if (!o) return;
   const game = o.game || id;
   job = {id, o, i: 0, right: 0, pay: 0};
@@ -11594,6 +11595,7 @@ function renderPayPanel(box, jobId){
       return `<div class="porow po-${k}${paid ? ' done' : ''}"><span class="poic">${e}</span><span class="pot"><b>${n}</b><small>${paid ? d : (P[k] != null ? P[k] + '%' : '')}</small></span><span class="poamt2">${fmt(amt, true)}</span>${paid ? `<span class="pobtn ok">✓ ${d}</span>` : `<button type="button" class="pobtn" data-po="${k}">${b}</button>`}</div>`; }).join('')
     + (done ? `<div class="evbtns"><button class="evsec" type="button" id="poTown">🏡 Back to town</button><button class="evgo" type="button" id="poMore">▶ Work again</button></div>`
       : `<button type="button" class="poallbtn" id="poAll">💰 Pay out ${rows.some(([k]) => w.paid[k]) ? 'the rest' : 'all'} ${fmt(left, true)}</button>`);
+  $('evJobClose').classList.toggle('pohold', !done);
   box.querySelectorAll('[data-po]').forEach(bt => bt.onclick = () => { pay(bt.dataset.po); renderPayPanel(box, jobId); });
   if ($('poAll')) $('poAll').onclick = () => { for (const [k] of PO_ROWS) if (S.wk.paid && !S.wk.paid[k] && (S.wk[k] || 0) > 0) pay(k); renderPayPanel(box, jobId); };
   if ($('poTown')) $('poTown').onclick = closeJobs;
@@ -15465,7 +15467,17 @@ $('gmCanvas').addEventListener('pointerdown', e => { e.preventDefault(); if (gm 
 $('gmQuit').onclick = () => { if (gm) gm.over = true; else $('gmGame').hidden = true; };
 document.addEventListener('keydown', prKey);
 $('hsBtn').onclick = () => livePick();   // Play Together: pick a friend's town (Hide & Seek is inside, at the top)
-$('evJobClose').onclick = closeJobs;
+/* After a job, every dollar needs a job before the window can close */
+function userCloseJobs(){
+  const pp = $('poPanel');
+  if (pp && !$('evJobDlg').hidden && S.wk && !allPaid(S.wk)) {
+    toast('Give every dollar a job first! Tap each one, or Pay out all.', 'warn');
+    pp.classList.remove('poshake'); void pp.offsetWidth; pp.classList.add('poshake'); try { playSound('tap'); } catch (e) {}
+    return;
+  }
+  closeJobs();
+}
+$('evJobClose').onclick = userCloseJobs;
 $('evInClose').onclick = closeInside;
 $('evHsClose').onclick = closeHS;
 $('evFrClose').onclick = closeFriends;
@@ -15476,10 +15488,10 @@ $('evCapSave').onclick = () => {
   S.jobCap = v; save(); toast(`Kids can earn up to ${fmt(v)} a day from working at businesses.`, 'good');
 };
 $('evFriends2').onclick = () => { closeGrown(); openFriends(); };
-for (const id of ['evJobDlg', 'evInDlg', 'evHsDlg', 'evFrDlg']) $(id).addEventListener('click', e => { if (e.target === $(id)) ({evJobDlg: closeJobs, evInDlg: closeInside, evHsDlg: closeHS, evFrDlg: closeFriends})[id](); });
+for (const id of ['evJobDlg', 'evInDlg', 'evHsDlg', 'evFrDlg']) $(id).addEventListener('click', e => { if (e.target === $(id)) ({evJobDlg: userCloseJobs, evInDlg: closeInside, evHsDlg: closeHS, evFrDlg: closeFriends})[id](); });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if (!$('evFrDlg').hidden) closeFriends(); else if (!$('evJobDlg').hidden) closeJobs(); else if (!$('evInDlg').hidden) closeInside(); else if (!$('evHsDlg').hidden) closeHS();
+  if (!$('evFrDlg').hidden) closeFriends(); else if (!$('evJobDlg').hidden) userCloseJobs(); else if (!$('evInDlg').hidden) closeInside(); else if (!$('evHsDlg').hidden) closeHS();
   else if (hsVisit) endVisit(); else if (hsSeek) stopSeek();
 });
 
