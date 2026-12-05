@@ -211,7 +211,7 @@ html.evtouch .x{min-width:44px;min-height:44px}
 .lgbox{width:min(1100px,100%,calc((100vh - 110px) * 1.6));background:#fff;border-radius:18px;padding:8px 10px 6px;display:flex;flex-direction:column;gap:6px}
 .lghead{display:flex;gap:14px;align-items:center;font-weight:700}.lghead #lgName{flex:1;font-size:18px}
 .lghead button{border:0;border-radius:10px;padding:8px 12px;font-weight:800;font-family:inherit;background:#eef3f7;cursor:pointer}
-.lgstage{position:relative}.lgstage canvas{display:block;width:100%;aspect-ratio:16/10;border-radius:12px;touch-action:manipulation;cursor:pointer}
+.lgstage{position:relative}.cnbar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;background:#fffffff2;border-radius:16px;padding:8px 12px;box-shadow:0 6px 18px #0003;max-width:calc(100% - 20px)}.cnbar label{font-weight:800;color:#1f3550}.cnbar input{width:110px;font:700 20px Fredoka,sans-serif;padding:6px 10px;border:2px solid #c9d5de;border-radius:10px;text-align:center}.cnbar button{font:800 15px Fredoka,sans-serif;border:0;border-radius:999px;padding:9px 14px;background:#1f9a5a;color:#fff;cursor:pointer}.cnmsg{flex-basis:100%;text-align:center;font-weight:700;color:#b5651d;font-size:13px}.cnmsg:empty{display:none}.lgstage canvas{display:block;width:100%;aspect-ratio:16/10;border-radius:12px;touch-action:manipulation;cursor:pointer}
 .lgpay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px}
 .lgpaycard{background:#fff;border-radius:16px;padding:12px 14px;width:min(520px,100%);max-height:100%;overflow:auto;box-shadow:0 10px 30px #0005}.lgpaycard h3{margin:0 0 8px}
 .lghelp{margin:0;font-size:13px;font-weight:600;color:var(--muted);text-align:center}
@@ -6735,7 +6735,7 @@ function drawFlipLot(h, now){
   ctx.fillStyle = '#fff'; ctx.fillText(label, g[0], g[1] - homeTop(h) - 4.6);
 }
 function drawFlipBubble(h, now){
-  const g = P(h.x + .5, h.y + .5), bob = Math.sin(now / 250) * 2, y0 = g[1] - homeTop(h) - 16 + bob;
+  const g = P(h.x + .5, h.y + .5), bob = Math.sin(now / 250) * 2, y0 = g[1] - homeTop(h) * .7 - 10 + bob;
   ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#d9381e'; ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.roundRect(g[0] - 27, y0 - 9, 54, 13, 6); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(g[0] - 3, y0 + 4); ctx.lineTo(g[0] + 3, y0 + 4); ctx.lineTo(g[0], y0 + 8); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -11693,8 +11693,8 @@ const CN_CUST = 4;
 function coinsStart(){
   gmOpen({title: '🏦 Count the Coins', help: 'Tap a coin, then tap the tray it belongs in. When every coin is sorted, add up the deposit.',
     n: 0, cust: null, coins: [], pick: null, ok: 0, tries: 0, cash: 0, phase: 'walk',
-    step: coinsStep, draw: coinsDraw, tap: coinsTap,
-    result: () => [r2(gm.ok * .5), `You counted ${gm.ok} of ${CN_CUST} deposits right for the bank.`]});
+    step: coinsStep, draw: coinsDraw, tap: coinsTap, move: coinsMove, up: coinsUp,
+    result: () => { coinsBar(false); return [r2(gm.ok * .5), `You counted ${gm.ok} of ${CN_CUST} deposits right for the bank.`]; }});
   coinsNext();
 }
 function coinsHud(){ gmStats(`Customer <b>${Math.min(gm.n + 1, CN_CUST)}</b> of ${CN_CUST} · ✓ <b>${gm.ok}</b>`); }
@@ -11705,13 +11705,13 @@ function coinsNext(){
     const v = gm.n >= 2 && Math.random() < .15 ? 100 : [1, 5, 10, 25][rnd(0, 3)];
     coins.push({v, x: 300 + Math.random() * 360, y: 320 + Math.random() * 110, tray: null, ax: 0, ay: 0, at: 0, r: Math.random() * 6});
   }
-  gm.coins = coins; gm.pick = null; gm.tries = 0; gm.phase = 'walk';
+  gm.coins = coins; gm.pick = null; gm.tries = 0; gm.phase = 'walk'; coinsBar(false);
   gm.cust = {x: -60, y: 250, phase: 0, walking: true, look: {skin: pickOf(LG_SKIN), shirt: pickOf(LG_SHIRT), pants: '#3a4a6a', hair: pickOf(LG_HAIR), long: Math.random() < .5, kid: Math.random() < .3}, say: ''};
   coinsHud();
 }
 function coinsStep(dt){
   const cu = gm.cust; if (!cu) return;
-  if (gm.phase === 'walk') { if (walkTo(cu, 480, 250, dt, 170)) { gm.phase = 'sort'; gm.dropAt = performance.now(); cu.say = `Hi! Can you count my ${gm.coins.length} coins? I want to put them in the bank.`; } }
+  if (gm.phase === 'walk') { if (walkTo(cu, 480, 250, dt, 170)) { gm.phase = 'add'; gm.dropAt = performance.now(); cu.say = `Hi! Can you count my ${gm.coins.length === 1 ? 'money' : gm.coins.length + ' coins'}? I want to put it in the bank.`; coinsBar(true); } }
   if (gm.phase === 'leave') { if (walkTo(cu, 1040, 250, dt, 190)) { gm.n++; gm.cust = null; coinsNext(); } }
   for (const cn of gm.coins) if (cn.at < 1 && cn.tray != null) cn.at = Math.min(1, cn.at + dt * 3);
 }
@@ -11719,20 +11719,34 @@ function coinsSpot(cn){
   const tr = CN_TRAYS.find(t => t.v === cn.tray), k = gm.coins.filter(q => q.tray === cn.tray).indexOf(cn);
   return [tr.x - 40 + (k % 5) * 20, 548 - Math.floor(k / 5) * 9];
 }
-function coinsTap(ev){
-  if (gm.phase !== 'sort') return;
+function coinsTap(ev){   // grab a coin or bill and slide it anywhere you like to help you count
+  if (gm.phase !== 'add') return;
   const [x, y] = gmXY(ev);
-  const tr = CN_TRAYS.find(t => Math.abs(x - t.x) < 70 && y > 485);
-  if (tr && gm.pick) {
-    const cn = gm.pick;
-    if (cn.v === tr.v) { cn.tray = tr.v; cn.ax = cn.x; cn.ay = cn.y; cn.at = 0; gm.pick = null; playSound('jar');
-      if (gm.coins.every(q => q.tray != null)) { gm.phase = 'add'; gm.cust.say = 'All sorted! How much is it in all?'; coinsSlip(); } }
-    else { gmPop(cn.x, cn.y - 30, `That's a ${coinName(cn.v)}!`, '#d9381e'); gm.pick = null; }
-    return;
-  }
-  let best = null, bd = 34;
-  for (const cn of gm.coins) if (cn.tray == null) { const d = Math.hypot(cn.x - x, cn.y - y); if (d < bd) { bd = d; best = cn; } }
-  if (best) { gm.pick = best; playSound('tap'); }
+  let best = null, bd = 40;
+  for (const cn of gm.coins) { const d = Math.hypot(cn.x - x, cn.y - y); if (d < bd) { bd = d; best = cn; } }
+  if (best) { gm.pick = best; gm.coins.splice(gm.coins.indexOf(best), 1); gm.coins.push(best); playSound('tap'); }
+}
+function coinsMove(ev){ if (!gm.pick) return; const [x, y] = gmXY(ev); gm.pick.x = Math.max(24, Math.min(936, x)); gm.pick.y = Math.max(250, Math.min(575, y)); }
+function coinsUp(){ gm.pick = null; }
+/* Type the total at the bottom: cents like 41, or dollars like 1.41 */
+function coinsBar(on){
+  let bar = $('cnBar');
+  if (!on) { if (bar) bar.remove(); return; }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'cnBar'; bar.className = 'cnbar'; document.querySelector('#gmGame .lgstage').appendChild(bar); }
+  bar.innerHTML = `<label for="cnIn">Total:</label><input id="cnIn" type="text" inputmode="decimal" autocomplete="off" placeholder="$0.00" aria-label="Type the total"><button type="button" id="cnGo">✅ That's the total</button><span class="cnmsg" id="cnMsg"></span>`;
+  const inp = $('cnIn'); setTimeout(() => { try { inp.focus({preventScroll: true}); } catch (e) {} }, 50);
+  const val = () => { const t = inp.value.replace(/[^0-9.]/g, ''); if (!t) return null; return t.includes('.') ? Math.round(parseFloat(t) * 100) : parseInt(t, 10); };
+  const check = () => {
+    const v = val(); if (v == null || isNaN(v)) { $('cnMsg').textContent = 'Type how much it is in all.'; return; }
+    const tot = gm.coins.reduce((a, q) => a + q.v, 0);
+    if (v === tot) { gm.ok++; coinsBar(false); gm.phase = 'leave'; gm.cust.say = `Thank you! ${cents(tot)} is right!`; playSound('register'); gmPop(480, 120, '+50¢', '#1f7a55'); coinsHud(); return; }
+    gm.tries++; inp.value = '';
+    if (gm.tries >= 3) { coinsBar(false); gm.phase = 'leave'; gm.cust.say = `Hmm, I counted ${cents(tot)}. Thanks anyway!`; return; }
+    $('cnMsg').textContent = gm.tries >= 2 ? 'Not quite. Tip: put the same coins together, then add each group.' : 'Not quite. Try again!';
+    inp.focus();
+  };
+  $('cnGo').onclick = check;
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
 }
 const coinName = v => ({1: 'penny', 5: 'nickel', 10: 'dime', 25: 'quarter', 100: 'dollar bill'})[v];
 function coinsSlip(){
