@@ -135,7 +135,8 @@ body.nosb .hudmenu,body.nosb .hud{scroll-margin-top:env(safe-area-inset-top,0px)
   .hc b{display:block;padding:3px 12px 6px;color:#1f3550!important}
 }
 .hc-church{--hcc:#7a4fa3}.hc-tax{--hcc:#5a6b80}.hc-spend{--hcc:#e5487f}.hc-save{--hcc:#2f6fd0}.hc-inv{--hcc:#1f9a8a}.hc-worth{--hcc:#1f3550}.hc-undo{--hcc:#5a6b80}.hc-undo b{text-align:center;font-size:18px!important;line-height:1.2;height:1.2em;display:flex!important;align-items:center;justify-content:center;box-sizing:content-box}.hc-undo.off{opacity:.55}
-.hc-hol{--hcc:#1f9a5a;cursor:default;text-align:center}.hc-hol b{white-space:nowrap}
+.hc-hol{--hcc:#1f9a5a;cursor:default;text-align:center}.hc-new{--hcc:#f5b400;text-align:center;animation:wnpulse 1.6s ease-in-out infinite}.hc-new b{color:#b26b00;white-space:nowrap}@keyframes wnpulse{0%,100%{transform:none}50%{transform:scale(1.06)}}
+.wnsheet{max-width:620px;max-height:88vh;overflow:auto}.wnlist{display:flex;flex-direction:column;gap:16px;padding:4px 2px 8px}.wncard{border:2px solid #e3eaf1;border-radius:18px;overflow:hidden;background:#fff}.wncard img{display:block;width:100%;height:auto;background:#e9f3fa}.wncard div{padding:12px 14px 14px}.wncard h3{margin:0 0 4px;font-size:18px}.wncard p{margin:0;color:#3e4c5c;font-size:15px;line-height:1.45}.wndate{font-size:12px;font-weight:800;color:#8a99a8;text-transform:uppercase;letter-spacing:.05em;margin:4px 0 -6px}.hc-hol b{white-space:nowrap}
 #hud .hudgrp{flex-wrap:nowrap}#hud .hc{min-width:0;flex:none}#hud .hc b{white-space:nowrap}
 @media (max-width:1300px){#hud .hc small{padding:4px 8px;font-size:9.5px;letter-spacing:.04em}#hud .hc b{padding:3px 9px 6px;font-size:17px}.hudlogo .game{font-size:22px}.hudlogo .logo{width:32px;height:32px}.hudlogo{padding:6px 12px 6px 8px}#hud{gap:6px}}.hc-hol[hidden]{display:none}.hc-how{--hcc:#e08a00;min-width:0}.hc-how b{text-align:center;font-size:18px!important;line-height:1.2;height:1.2em;display:flex!important;align-items:center;justify-content:center;box-sizing:content-box}
 @media (max-width:640px){.hc{border-top:4px solid var(--hcc)}}
@@ -1600,6 +1601,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <div class="hc hc-hol" id="hcHol" hidden><small id="hHolName">Holiday</small><b id="hHol"></b></div>
         <div class="hudsp"></div>
         <div class="hudgrp">
+          <button type="button" class="hc hc-new" id="hcNew" hidden><small>What's New</small><b>✨ See it</b></button>
           <button type="button" class="hc hc-spend" id="hcSpend"><small>Checking</small><b id="hSpend">$0</b></button>
           <button type="button" class="hc hc-save" id="hcSave"><small>Savings</small><b id="hSave">$0</b></button>
           <button type="button" class="hc hc-inv" id="hcInv"><small>Investments</small><b id="hInv">$0</b></button>
@@ -1631,6 +1633,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <div id="liveBar" class="livebar" hidden></div>
       <button type="button" id="hsTab" class="hstab" hidden></button>
       <button type="button" id="chalTab" class="hstab chaltab" hidden></button>
+      <div id="wnDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="wnTitle"><div class="sheet wnsheet"><div class="sheet-head"><h2 id="wnTitle">✨ What's New</h2><button id="wnClose" class="x evdonebtn" type="button">Got it ✓</button></div><div class="wnlist" id="wnList"></div></div></div>
       <div id="hsPopDlg" class="overlay" hidden role="dialog" aria-modal="true"><div class="sheet hspop" id="hsPopBody"></div></div>
       <div id="pctDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="pctTitle"><div class="sheet hspop pctsheet">
         <div class="sheet-head"><h2 id="pctTitle">％ Change the percents</h2><button id="pctClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
@@ -11912,6 +11915,31 @@ function hiderPic(h, W = 110, H = 150){
     lgPerson(x, W / 2, H - 12, {...lookDefault(false), ...h.look, kid: true}, {s: H / 135, walking: false, mood: 'ok'}); } catch (e) { return ''; }
   return `<img class="hiderpic" alt="What they look like" src="${c.toDataURL()}" style="width:${W}px;height:${H}px">`;
 }
+/* ✨ What's New: a button by Checking shows up whenever the game gets new stuff. Each change has a picture and a short note. Newest first. */
+const WHATS_NEW = {id: '2026-12-04', date: 'December 4', items: [
+  {img: 'school.jpg', t: '🏫 Every town has a School', d: 'A red brick school with a bell tower and a yellow school bus. New towns place it when they start, and your town got one too. Soon your study quizzes will show up inside!'},
+  {img: 'painting.jpg', t: '🖼️ Your paintings go right on your wall', d: 'Paint a picture in My House, tap Hang it up, and you stay inside to see it on your wall with a NEW! sign. Games you play inside keep you inside too. Tap 🚪 Go outside when you want to leave.'},
+  {img: 'follow.jpg', t: '🐶 Tap anything that follows you', d: 'Tap your dog, teddy bear, kite or robot and pick Unfollow me. Your dog waits by your house until you tap it and pick Follow me.'},
+  {img: 'place.jpg', t: '🏠 See your building before you put it down', d: 'When you buy a home or open a business, a see-through copy of it follows your cursor, so you can see exactly where it will go.'},
+  {img: 'lemonade.jpg', t: '🍋 Lemonade Stand: just grab the money', d: 'When a customer puts money down, tap it to grab it. No more counting change back!'},
+  {img: 'park.jpg', t: '🌳 Your park is ready from the start', d: 'New towns start with the park already in place. Your grass is long enough to mow on your very first day. Town Jobs now go Lemonade, Paper Route, then Mow My Town.'},
+  {img: 'found.jpg', t: '🙈 Hide & Seek stopwatch', d: 'When someone finds you, a big stopwatch shows exactly how long it took them.'}
+]};
+function wnShow(){
+  const btn = $('hcNew'); if (!btn || !store || !S) return;
+  if (!store.wnSeen && S.made === todayISO()) { store.wnSeen = WHATS_NEW.id; save(); }   // a brand new player has nothing "new" to catch up on
+  btn.hidden = window.__evDemo || store.wnSeen === WHATS_NEW.id;
+}
+function wnOpen(){
+  $('wnList').innerHTML = `<p class="wndate">${esc(WHATS_NEW.date)}</p>` + WHATS_NEW.items.map(it => `<div class="wncard"><img src="/whatsnew/${it.img}" alt="" loading="lazy"><div><h3>${esc(it.t)}</h3><p>${esc(it.d)}</p></div></div>`).join('');
+  $('wnDlg').hidden = false;
+  store.wnSeen = WHATS_NEW.id; save(); wnShow();
+}
+$('hcNew').onclick = wnOpen;
+window.__evWnReset = () => { if (store) { delete store.wnSeen; wnShow(); } };   // lets automated tests show the button again
+$('wnClose').onclick = () => { $('wnDlg').hidden = true; };
+$('wnDlg').addEventListener('click', e => { if (e.target === $('wnDlg')) $('wnDlg').hidden = true; });
+setTimeout(wnShow, 1500); setInterval(wnShow, 5000);
 function hsPop(html, wire){ $('hsPopBody').innerHTML = html; $('hsPopDlg').hidden = false; wire && wire(); }
 function hsPopClose(){ $('hsPopDlg').hidden = true; }
 function hsHereAlert(){
@@ -13832,7 +13860,7 @@ function billsSync(){
 setInterval(() => { if (!S || !S.bills) return; const w = S.bills.week; billsSync(); if (S.bills.week !== w) ui(); }, 60000);
 const billsDue = () => S && S.bills ? Object.keys(BILLS).filter(id => owns(id) && !S.bills.paid[id]) : [];
 const billsTotal = () => r2(billsDue().reduce((a, id) => a + BILLS[id].c, 0));
-const billBlocked = id => !!(BILLS[id] && owns(id) && S.bills && !S.bills.paid[id]);
+const billBlocked = id => !!(BILLS[id] && owns(id) && S.bills && !(S.bills.paid || {})[id]);
 const ownsOK = id => owns(id) && !billBlocked(id);
 function billNag(id){
   const b = BILLS[id]; if (!b) return;
