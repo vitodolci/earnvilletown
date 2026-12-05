@@ -5610,6 +5610,76 @@ function civBus(x0, y0, x1, y1){
   const F = [P(x0, y1, 2), P(x1, y1, 2), P(x1, y1, 13), P(x0, y1, 13)]; for (let i = 0; i < 5; i++) poly(faceRect(F, .06 + i * .18, .2 + i * .18, .5, .85), C('#a8d8ef'));
   for (const u of [.18, .82]) { const p = lerp(F[0], F[1], u); circ(p[0], p[1], 2, '#2b2b2b'); }
 }
+/* Real buildings, each with its own look: a sign, and what makes it that place (a red cross, garage doors, columns, a dome…) */
+function civBuilding(x, y, now, o){
+  civPad(x, y, o.pad || '#cfd5db');
+  const m = o.m || .14, x0 = x + m, x1 = x + 1 - m, y0 = y + (o.back || m), y1 = y + 1 - (o.front || m), H = o.h || 26, wall = o.wall || '#e9e2d4';
+  civShadow(x0, y0, x1, y1);
+  let Fy, Fx, top = H;
+  if (o.roof === 'gable') { ({Fy, Fx} = gabled(x0, x1, y0, y1, H, o.R || 10, .05, wall, o.roofCol || '#3f4a52', !!o.rx, false) || {}); top = H + (o.R || 10); }
+  else { Fy = [P(x0, y1, 0), P(x1, y1, 0), P(x1, y1, H), P(x0, y1, H)]; Fx = [P(x1, y1, 0), P(x1, y0, 0), P(x1, y0, H), P(x1, y1, H)]; poly(Fy, C(wall, .95)); poly(Fx, C(wall, .78));
+    poly([P(x0, y0, H), P(x1, y0, H), P(x1, y1, H), P(x0, y1, H)], C(o.roofCol || wall, o.roofCol ? 1 : 1.1));
+    if (o.trim) { box(x0 - .02, y0 - .02, x1 + .02, y1 + .02, H, H + 2, o.trim); } }
+  if (!Fy) return;
+  const glass = DARK > .14 ? '#ffd36b' : C('#a8d8ef'), fl = o.floors || Math.max(1, Math.round(H / 15));
+  if (o.stripe) { poly(faceRect(Fy, 0, 1, .8, .9), C(o.stripe)); poly(faceRect(Fx, 0, 1, .8, .9), C(o.stripe, .8)); }
+  for (let f = 0; f < fl; f++) {   // rows of windows
+    const v0 = (f + .3) / fl, v1 = (f + .7) / fl; if (f === 0 && (o.door !== false)) { for (const u of (o.winY || [.1, .7])) poly(faceRect(Fy, u, u + .18, v0, v1), glass, C('#ffffff'), .5); }
+    else for (const u of (o.winY || [.1, .4, .7])) poly(faceRect(Fy, u, u + .18, v0, v1), glass, C('#ffffff'), .5);
+    if (!o.garage) for (const u of [.15, .55]) poly(faceRect(Fx, u, u + .25, v0, v1), glass, C('#ffffff'), .5);
+  }
+  if (o.door !== false) poly(faceRect(Fy, .4, .6, 0, Math.min(.5, .55 / fl)), C(o.doorCol || '#5a3820'));
+  if (o.garage) for (let i = 0; i < o.garage; i++) { const u0 = .08 + i * (.84 / o.garage), d = faceRect(Fx, u0, u0 + .84 / o.garage - .06, 0, Math.min(.55, .7 / fl)); poly(d, C(o.garageCol || '#d9381e')); for (let k = 1; k < 4; k++) line(lerp(d[0], d[3], k / 4), lerp(d[1], d[2], k / 4), C('#ffffff', 1, .5), .5); }
+  if (o.columns) { for (let i = 0; i < 4; i++) { const u = .12 + i * .25, b0 = lerp(Fy[0], Fy[1], u), t0 = lerp(Fy[3], Fy[2], u); ctx.fillStyle = C('#ffffff'); ctx.fillRect(b0[0] - 1.6, t0[1] + 2, 3.2, b0[1] - t0[1] - 2); }
+    poly([Fy[3], Fy[2], lerp(lerp(Fy[3], Fy[2], .5), [0, 0], 0).map((v, i) => i ? v - 9 : v)], C('#f3efe6')); }
+  if (o.sign) { const a = lerp(Fy[3], Fy[2], .5), sy = a[1] + (o.columns ? -12 : 4), w = Math.min(36, o.sign.length * 3.1 + 6); ctx.fillStyle = C(o.signCol || '#1f3550'); ctx.fillRect(a[0] - w / 2, sy - 4, w, 6.5); ctx.fillStyle = '#fff'; ctx.font = 'bold 3.6px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(o.sign, a[0], sy + .9, w - 2); }
+  const rc = P((x0 + x1) / 2, (y0 + y1) / 2, top);
+  if (o.cross) { const c = lerp(lerp(Fx[0], Fx[1], .5), lerp(Fx[3], Fx[2], .5), .78); ctx.fillStyle = '#fff'; ctx.fillRect(c[0] - 5, c[1] - 5, 10, 10); ctx.fillStyle = C('#e5323f'); ctx.fillRect(c[0] - 1.4, c[1] - 4, 2.8, 8); ctx.fillRect(c[0] - 4, c[1] - 1.4, 8, 2.8); }
+  if (o.dome) { ctx.fillStyle = C(o.dome); ctx.beginPath(); ctx.ellipse(rc[0], rc[1], 11, 5.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(rc[0], rc[1], 11, 11, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = C(o.dome, 1.25, .5); ctx.beginPath(); ctx.ellipse(rc[0] - 4, rc[1] - 6, 3, 2, -.5, 0, 7); ctx.fill(); line([rc[0], rc[1] - 11], [rc[0], rc[1] - 16], C('#8d98a4'), 1); }
+  if (o.bell) { box((x0 + x1) / 2 - .07, (y0 + y1) / 2 - .07, (x0 + x1) / 2 + .07, (y0 + y1) / 2 + .07, top - 2, top + 8, '#f3efe6'); const t = civSteeple((x0 + x1) / 2, (y0 + y1) / 2, top + 8, 8, o.roofCol || '#3f4a52'); if (o.bell === 'cross') civCross(t[0], t[1], .9, '#f4c542'); }
+  if (o.light) { const on = Math.floor(now / 400) % 2; ctx.fillStyle = on ? '#2f6fd0' : '#e5323f'; ctx.fillRect(rc[0] - 4, rc[1] - 3, 4, 2.5); ctx.fillStyle = on ? '#e5323f' : '#2f6fd0'; ctx.fillRect(rc[0], rc[1] - 3, 4, 2.5); }
+  if (o.clock) { const c = lerp(lerp(Fy[0], Fy[1], .5), lerp(Fy[3], Fy[2], .5), .84); circ(c[0], c[1], 3.4, '#fff'); ctx.strokeStyle = '#1f3550'; ctx.lineWidth = .5; ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(c[0], c[1] - 2.4); ctx.moveTo(c[0], c[1]); ctx.lineTo(c[0] + 1.8, c[1]); ctx.stroke(); }
+  if (o.flag) { const f = P(x + .08, y + .92, 0); line(f, [f[0], f[1] - 30], C('#c0c8d0'), 1); ctx.fillStyle = C('#e5323f'); ctx.fillRect(f[0], f[1] - 30, 9, 6); ctx.fillStyle = '#fff'; for (let k = 1; k < 6; k += 2) ctx.fillRect(f[0], f[1] - 30 + k, 9, 1); ctx.fillStyle = C('#2f5fae'); ctx.fillRect(f[0], f[1] - 30, 4, 3.4); }
+  if (o.extra) o.extra(x, y, now, Fy, Fx, rc);
+}
+const civIcon = (x, y, u, w, z, e, size = 8) => { const p = P(x + u, y + w, z); ctx.font = size + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(e, p[0], p[1]); };
+const CIV_BLD = {
+  'Hospital': {h: 46, wall: '#ffffff', stripe: '#e5323f', sign: 'HOSPITAL', signCol: '#e5323f', cross: true, extra: (x, y) => { civIcon(x, y, .9, .9, 0, '🚑', 9); const h = P(x + .5, y + .5, 46); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(h[0], h[1], 7, 3.5, 0, 0, 7); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = 'bold 5px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('H', h[0], h[1] + 1.8); }},
+  'Mission Hospital': {h: 40, wall: '#ffffff', stripe: '#e5323f', sign: 'MISSION HOSPITAL', signCol: '#e5323f', cross: true, bell: 'cross'},
+  'Ambulance Station': {h: 24, wall: '#ffffff', stripe: '#e5323f', sign: 'AMBULANCE', signCol: '#e5323f', garage: 2, garageCol: '#ffffff', cross: false, light: true, extra: (x, y) => civIcon(x, y, .95, .5, 0, '🚑', 10)},
+  'Fire Station': {h: 26, wall: '#c63f32', sign: 'FIRE DEPT', signCol: '#7a1f18', garage: 2, garageCol: '#f3efe6', extra: (x, y) => { civIcon(x, y, .95, .45, 0, '🚒', 11); civIcon(x, y, .12, .9, 0, '🧯', 6); }},
+  'Police Station': {h: 26, wall: '#2f4f86', trim: '#1d3561', sign: 'POLICE', signCol: '#0f2240', light: true, flag: true, extra: (x, y) => civIcon(x, y, .95, .55, 0, '🚓', 10)},
+  'Bike Patrol': {h: 15, wall: '#2f4f86', sign: 'BIKE PATROL', signCol: '#0f2240', light: true, extra: (x, y) => { civIcon(x, y, .85, .85, 0, '🚲', 9); civIcon(x, y, .95, .5, 0, '🚲', 9); }},
+  'Traffic Office': {h: 16, wall: '#f4b400', sign: 'TRAFFIC', signCol: '#1f3550', extra: (x, y) => { const p = P(x + .92, y + .9, 0); line(p, [p[0], p[1] - 20], C('#555'), 1.2); ctx.fillStyle = '#333'; ctx.fillRect(p[0] - 2.5, p[1] - 30, 5, 11); circ(p[0], p[1] - 27.5, 1.4, '#e5323f'); circ(p[0], p[1] - 24.5, 1.4, '#f4b400'); circ(p[0], p[1] - 21.5, 1.4, '#3fd05a'); }},
+  'Post Office': {h: 24, wall: '#e9e2d4', stripe: '#2f5fae', sign: 'POST OFFICE', signCol: '#2f5fae', flag: true, extra: (x, y) => civIcon(x, y, .92, .9, 0, '📫', 8)},
+  'Library': {h: 26, wall: '#efe6d2', columns: true, sign: 'LIBRARY', signCol: '#7a4a2a', extra: (x, y) => civIcon(x, y, .9, .9, 0, '📚', 8)},
+  'Church Library': {h: 26, wall: '#efe6d2', columns: true, sign: 'CHURCH LIBRARY', signCol: '#6a3685', bell: 'cross'},
+  'Town Hall': {h: 40, wall: '#f3efe6', columns: true, dome: '#c9a227', sign: 'TOWN HALL', signCol: '#1f3550', flag: true, clock: true},
+  'Science Museum': {h: 38, wall: '#dfe7ef', dome: '#9aa7b3', sign: 'SCIENCE MUSEUM', signCol: '#3a4f8a', extra: (x, y, now, Fy, Fx, rc) => { ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🔭', rc[0] + 9, rc[1] - 4); civIcon(x, y, .1, .9, 0, '🚀', 10); }},
+  'University': {h: 46, wall: '#b8574a', roof: 'flat', trim: '#8e3f35', columns: true, dome: '#e9e2d4', sign: 'UNIVERSITY', signCol: '#5a1f18', clock: true, extra: (x, y) => civIcon(x, y, .9, .92, 0, '🎓', 8)},
+  'High School': {h: 40, wall: '#c46a3c', trim: '#8e4a28', sign: 'HIGH SCHOOL', signCol: '#5a2a10', flag: true, clock: true, extra: (x, y) => civIcon(x, y, .95, .5, 0, '🏈', 7)},
+  'School': {h: 26, wall: '#c46a3c', roof: 'gable', roofCol: '#3f4a52', sign: 'SCHOOL', signCol: '#5a2a10', flag: true, bell: true, extra: (x, y) => civIcon(x, y, .92, .9, 0, '🚌', 9)},
+  'Christian School': {h: 36, wall: '#c46a3c', trim: '#8e4a28', sign: 'CHRISTIAN SCHOOL', signCol: '#5a2a10', bell: 'cross', flag: true},
+  'Sunday School': {h: 22, wall: '#f7e7a8', roof: 'gable', roofCol: '#c46a3c', sign: 'SUNDAY SCHOOL', signCol: '#6a3685', bell: 'cross', extra: (x, y) => civIcon(x, y, .9, .9, 0, '✏️', 7)},
+  'Rec Center': {h: 24, wall: '#2f8f6b', sign: 'REC CENTER', signCol: '#155c42', extra: (x, y) => { civHoop(x + .92, y + .78); civIcon(x, y, .8, .95, 0, '⚾', 6); }},
+  'Youth Center': {h: 24, wall: '#ef6c2f', sign: 'YOUTH CENTER', signCol: '#8a3a10', bell: 'cross', extra: (x, y) => civHoop(x + .92, y + .78)},
+  'Youth Gym': {h: 34, wall: '#2f6fd0', roof: 'gable', rx: true, roofCol: '#1d4fa0', R: 8, sign: 'YOUTH GYM', signCol: '#0f2a60', extra: (x, y) => { civHoop(x + .92, y + .78); civIcon(x, y, .8, .95, 0, '🏀', 6); }},
+  'Food Pantry': {h: 22, wall: '#efe6d2', stripe: '#1f9a5a', sign: 'FOOD PANTRY', signCol: '#1f7a3a', extra: (x, y) => { civCrates(x, y); }},
+  'Food Bank': {h: 34, wall: '#efe6d2', stripe: '#1f9a5a', sign: 'FOOD BANK', signCol: '#1f7a3a', garage: 2, garageCol: '#9aa7b3', extra: (x, y) => { civCrates(x, y); civIcon(x, y, .95, .4, 0, '🚚', 10); }},
+  'Soup Kitchen': {h: 22, wall: '#f3efe6', roof: 'gable', roofCol: '#7a3b2e', sign: 'SOUP KITCHEN', signCol: '#7a3b2e', extra: (x, y, now) => { civIcon(x, y, .5, .9, 0, '🍲', 9); for (let i = 0; i < 2; i++) { const k = ((now / 1500) + i / 2) % 1, p = P(x + .5, y + .9, 12); circ(p[0] + Math.sin(k * 6) * 2, p[1] - k * 12, 1.5 + k * 2, `rgba(255,255,255,${.8 - k * .7})`); } }},
+  'Community Kitchen': {h: 30, wall: '#f3efe6', roof: 'gable', roofCol: '#7a3b2e', sign: 'KITCHEN', signCol: '#7a3b2e'},
+  'Choir Hall': {h: 24, wall: '#e8e0f4', roof: 'gable', roofCol: '#6a3685', sign: 'CHOIR HALL', signCol: '#6a3685', bell: 'cross', extra: (x, y, now) => { const k = (now / 1200) % 1, p = P(x + .5, y + .5, 40); ctx.globalAlpha = 1 - k; ctx.font = '7px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🎵', p[0] + k * 8, p[1] - k * 10); ctx.globalAlpha = 1; }},
+  'Worship Center': {h: 36, wall: '#e8e0f4', roof: 'gable', rx: true, roofCol: '#6a3685', sign: 'WORSHIP CENTER', signCol: '#6a3685', bell: 'cross'},
+  'Clothing Closet': {h: 22, wall: '#fbe3ec', stripe: '#e5487f', sign: 'CLOTHING CLOSET', signCol: '#b23f78', extra: (x, y) => { const p = P(x + .9, y + .9, 0); line(p, [p[0], p[1] - 12], C('#888'), .8); line([p[0] - 5, p[1] - 12], [p[0] + 5, p[1] - 12], C('#888'), .8); ctx.font = '6px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('👕', p[0] - 3, p[1] - 7); ctx.fillText('🧥', p[0] + 3, p[1] - 7); }},
+  'Fellowship Hall': {h: 22, wall: '#efe6d2', roof: 'gable', rx: true, roofCol: '#5a3820', sign: 'FELLOWSHIP HALL', signCol: '#5a3820', bell: 'cross', extra: (x, y) => civIcon(x, y, .92, .92, 0, '☕', 7)},
+  'Church Nursery': {h: 16, wall: '#d8ecff', roof: 'gable', roofCol: '#f7a8c8', sign: 'NURSERY', signCol: '#2f6fd0', extra: (x, y) => { civIcon(x, y, .9, .9, 0, '🧸', 8); civIcon(x, y, .1, .92, 0, '🍼', 6); }},
+  'Craft Room': {h: 16, wall: '#fff2c4', roof: 'gable', roofCol: '#2f8f6b', sign: 'CRAFT ROOM', signCol: '#8a4fd0', extra: (x, y) => civIcon(x, y, .9, .9, 0, '🎨', 9)},
+  'Family Shelter': {h: 34, wall: '#f4e1c4', roof: 'gable', roofCol: '#7a3b2e', sign: 'FAMILY SHELTER', signCol: '#7a3b2e', bell: 'cross', extra: (x, y) => civIcon(x, y, .9, .92, 0, '🏡', 8)},
+  "Children's Home": {h: 30, wall: '#fde8c8', roof: 'gable', roofCol: '#2f6fd0', sign: "CHILDREN'S HOME", signCol: '#2f6fd0', extra: (x, y) => { civIcon(x, y, .92, .9, 0, '🛝', 9); drawTree(x + .1, y + .15, .4, 0, '#3d9853'); }}
+};
+function civHoop(u, w){ const p = P(u, w, 0); line(p, [p[0], p[1] - 16], C('#8d98a4'), 1.2); ctx.fillStyle = '#fff'; ctx.fillRect(p[0] - 4, p[1] - 21, 8, 6); ctx.strokeStyle = '#ef6c2f'; ctx.lineWidth = .8; ctx.beginPath(); ctx.ellipse(p[0] - 2, p[1] - 15, 2.5, 1, 0, 0, 7); ctx.stroke(); }
+function civCrates(x, y){ for (const [u, c] of [[.86, '#e5323f'], [.94, '#f4b400']]) { box(x + u - .05, y + .82, x + u + .03, y + .92, 0, 5, '#b98a52'); const p = P(x + u, y + .87, 5); circ(p[0] - 1, p[1] - 1, 1.3, C(c)); circ(p[0] + 1.2, p[1] - 1, 1.3, C('#3f9a52')); } }
+for (const [n, o] of Object.entries(CIV_BLD)) if (!CIV_ART[n]) CIV_ART[n] = (x, y, now) => civBuilding(x, y, now, o);
 function drawBiz(b, now, isSel, lifted){
   if (b.civ && CIV_ART[b.name]) {   // church and town things that aren't ordinary buildings
     const born = bornAt.get(K(b.x, b.y)); let sc = 1; if (born !== undefined && !reduce) sc = Math.max(.02, easeBack(Math.min(1, (now - born) / 700)));
