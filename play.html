@@ -2599,6 +2599,7 @@ const BLD = {
   irs:    {name:'City Hall & IRS',    orig:[4, 10], h:70},
   myhouse:{name:'My House',           orig:[7, 4],  h:80},
   bank:   {name:'Bank',               orig:[10, 7], h:75},
+  school: {name:'School',             orig:[10, 10], h:85},
   shop:   {name:'Shopping Center',    orig:[7, 10], h:45}
 };
 const NEW_BLD = ['myhouse', 'bank', 'shop'];
@@ -4126,7 +4127,8 @@ const BLD_TREES = {
   tower:  [],
   myhouse:[[.12,.15,.85,1,'#3d9853'],[1.88,.18,.8,0,'#4fa64a']],
   bank:   [[.12,.12,.7,0,'#5bb04f']],
-  shop:   []
+  shop:   [],
+  school: [[.1,.15,.8,0,'#4fa64a'],[1.85,.2,.75,1,'#3d9853']]
 };
 function inPlace(name, fn){
   const b = S.map.bld[name], o = BLD[name].orig, d = P(b[0] - o[0], b[1] - o[1]);
@@ -5407,6 +5409,68 @@ function drawBank(){
   ctx.fillText('$', sp[0], sp[1] - 16.5);
   return Z + H + 5 + 30;
 }
+/* The school: a red brick schoolhouse with a white bell tower, a flag and a yellow school bus. ox, oy = the block's corner. */
+function drawSchool(ox, oy, now){
+  const lit = DARK > .14, X = v => ox + v, Y = v => oy + v;
+  poly([P(X(.9), Y(1.3)), P(X(1.1), Y(1.3)), P(X(1.1), Y(2)), P(X(.9), Y(2))], C('#d8d2c3'));   // front walk
+  // the main building
+  const H = 26, wx0 = X(.18), wx1 = X(1.82), wy0 = Y(.3), wy1 = Y(1.3);
+  const {Fy, Fx} = gabled(wx0, wx1, wy0, wy1, H, 13, .07, '#b5483a', '#4a5566', true, false);
+  // brick lines
+  for (let r = 1; r < 6; r++) { const v = r / 6; line(lerp(Fy[0], Fy[3], v), lerp(Fy[1], Fy[2], v), C('#9c3a2e', 1, .55), .6); line(lerp(Fx[0], Fx[3], v), lerp(Fx[1], Fx[2], v), C('#8a3328', 1, .5), .6); }
+  // tall white-framed windows on each side of the door
+  for (const u of [.05, .19, .69, .83]) { const q = faceRect(Fy, u, u + .1, .22, .78); poly(q, C('#ffffff')); poly(faceRect(Fy, u + .012, u + .088, .26, .74), lit ? '#ffd36b' : C('#8fc3e0')); line(lerp(q[0], q[1], .5), lerp(q[3], q[2], .5), C('#ffffff'), .8); }
+  for (let c = 0; c < 3; c++) { const q = faceRect(Fx, .14 + c * .26, .32 + c * .26, .24, .74); poly(q, C('#ffffff')); poly(faceRect(Fx, .16 + c * .26, .3 + c * .26, .28, .7), lit ? '#ffd36b' : C('#7fb2d1')); }
+  // white entrance with steps, columns, a little roof and the SCHOOL sign
+  poly(faceRect(Fy, .36, .64, 0, .62), C('#f7f3ea'));
+  poly(faceRect(Fy, .43, .57, 0, .46), C('#2f6fd0'));
+  line(lerp(lerp(Fy[0], Fy[1], .5), lerp(Fy[3], Fy[2], .5), 0), lerp(lerp(Fy[0], Fy[1], .5), lerp(Fy[3], Fy[2], .5), .46), C('#1d4f9e'), .8);
+  for (const u of [.375, .605]) poly(faceRect(Fy, u, u + .02, 0, .62), C('#ffffff'));
+  { // the SCHOOL sign: a board flat on the wall over the door, with the word fitted inside it
+    const q = faceRect(Fy, .3, .7, .64, .86);
+    poly(q, C('#fff6dc'), C('#7a4a2c'), .9);
+    const mid = lerp(lerp(q[0], q[1], .5), lerp(q[3], q[2], .5), .5), ux = q[1][0] - q[0][0], uy = q[1][1] - q[0][1], len = Math.hypot(ux, uy), hgt = Math.abs(q[3][1] - q[0][1]);
+    ctx.save(); ctx.translate(mid[0], mid[1]); ctx.transform(ux / len, uy / len, 0, 1, 0, 0);
+    ctx.fillStyle = C('#17283a'); ctx.font = `bold ${Math.max(3, hgt * .78).toFixed(1)}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('SCHOOL', 0, hgt * .05, len * .86); ctx.restore(); ctx.textBaseline = 'alphabetic'; }
+  // the bell tower on the roof
+  const tx0 = X(.88), tx1 = X(1.12), ty0 = Y(.68), ty1 = Y(.92), TZ = H + 11, TH = 13;
+  box(tx0, ty0, tx1, ty1, TZ - 4, TZ + TH, '#f7f3ea', 1.02);
+  const Ty = [P(tx0,ty1,TZ), P(tx1,ty1,TZ), P(tx1,ty1,TZ+TH), P(tx0,ty1,TZ+TH)], Tx = [P(tx1,ty1,TZ), P(tx1,ty0,TZ), P(tx1,ty0,TZ+TH), P(tx1,ty1,TZ+TH)];
+  poly(faceRect(Ty, .22, .78, .2, .85), C('#3a4350')); poly(faceRect(Tx, .22, .78, .2, .85), C('#2e3640'));
+  { // the bell hangs in the middle of the front opening and rocks gently from its top
+    const fpt = (u, v) => lerp(lerp(Ty[0], Ty[1], u), lerp(Ty[3], Ty[2], u), v);
+    const top = fpt(.5, .78), bot = fpt(.5, .38), bh = Math.abs(top[1] - bot[1]), ow = Math.hypot(fpt(.78, .5)[0] - fpt(.22, .5)[0], fpt(.78, .5)[1] - fpt(.22, .5)[1]), bw = Math.min(bh * .9, ow * .72);
+    ctx.save(); ctx.translate(top[0], top[1]); ctx.rotate(reduce ? 0 : Math.sin(now / 600) * .18);
+    ctx.fillStyle = C('#c98f00'); ctx.fillRect(-.6, -1, 1.2, bh * .16);                      // hanger
+    ctx.fillStyle = C('#f5b400'); ctx.beginPath();
+    ctx.moveTo(-bw * .22, bh * .14); ctx.quadraticCurveTo(-bw * .3, bh * .62, -bw * .5, bh * .88);
+    ctx.lineTo(bw * .5, bh * .88); ctx.quadraticCurveTo(bw * .3, bh * .62, bw * .22, bh * .14);
+    ctx.quadraticCurveTo(0, -bh * .02, -bw * .22, bh * .14); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C('#ffe08a', 1, .7); ctx.fillRect(-bw * .14, bh * .26, bw * .08, bh * .44);  // shine
+    ctx.fillStyle = C('#c98f00'); ctx.fillRect(-bw * .52, bh * .84, bw * 1.04, bh * .1);       // lip
+    ctx.beginPath(); ctx.arc(0, bh * .98, bh * .09, 0, Math.PI * 2); ctx.fill();              // clapper
+    ctx.restore(); }
+  const A = P(X(1), Y(.8), TZ + TH + 14), e = .03;
+  poly([P(tx0-e,ty1+e,TZ+TH), P(tx1+e,ty1+e,TZ+TH), A], C('#4a5566', 1)); poly([P(tx1+e,ty1+e,TZ+TH), P(tx1+e,ty0-e,TZ+TH), A], C('#4a5566', .78));
+  line(A, [A[0], A[1] - 7], C('#f5b400'), 1.4);
+  // flag
+  const fp = P(X(.12), Y(1.75), 0), ft = P(X(.12), Y(1.75), 50);
+  line(fp, ft, C('#cfd8e0'), 1.4);
+  const wave = reduce ? 0 : Math.sin(now / 300) * 1.2;
+  for (let s2 = 0; s2 < 5; s2++) { ctx.fillStyle = C(s2 % 2 ? '#ffffff' : '#c63f32'); ctx.fillRect(ft[0], ft[1] + s2 * 2.2 + (s2 % 2 ? wave * .3 : wave * .2), 15, 2.2); }
+  ctx.fillStyle = C('#2f4f9c'); ctx.fillRect(ft[0], ft[1], 6.5, 6.6);
+  // the yellow school bus, parked out front (drawn last so it sits in front of the school)
+  { const bx0 = X(1.4), bx1 = X(1.96), by0 = Y(1.56), by1 = Y(1.9), bz = 2, BH = 9;
+    box(bx0, by0, bx1, by1, bz, bz + BH, '#f5b400', 1.05);
+    const Fb = [P(bx0,by1,bz), P(bx1,by1,bz), P(bx1,by1,bz+BH), P(bx0,by1,bz+BH)];
+    for (let k = 0; k < 4; k++) poly(faceRect(Fb, .08 + k * .2, .22 + k * .2, .5, .85), lit ? '#ffe7a0' : C('#2c3440'));
+    poly(faceRect(Fb, 0, 1, .32, .4), C('#1f2933'));
+    const Fx = [P(bx1,by1,bz), P(bx1,by0,bz), P(bx1,by0,bz+BH), P(bx1,by1,bz+BH)];
+    poly(faceRect(Fx, .15, .85, .5, .85), lit ? '#ffe7a0' : C('#2c3440'));
+    for (const [wx, wy] of [[bx0 + .1, by1], [bx1 - .1, by1]]) { const w = P(wx, wy, bz); ctx.fillStyle = C('#1f2933'); ctx.beginPath(); ctx.ellipse(w[0], w[1], 2.6, 2.2, 0, 0, Math.PI * 2); ctx.fill(); } }
+  return TZ + TH + 10;
+}
 function drawShop(){
   const lit = DARK > .14;
   poly([P(7.9, 11.5), P(8.1, 11.5), P(8.1, 12), P(7.9, 12)], C('#d8d2c3'));
@@ -5433,7 +5497,7 @@ function drawShop(){
   ctx.fillText('SHOPS', tp[0], tp[1]);
   return H + 34;
 }
-const DRAW = {tower:now => drawTower(now), church:() => drawChurch(), irs:now => drawIRS(now), myhouse:() => drawMyHouse(), bank:() => drawBank(), shop:() => drawShop()};
+const DRAW = {tower:now => drawTower(now), church:() => drawChurch(), irs:now => drawIRS(now), myhouse:() => drawMyHouse(), bank:() => drawBank(), shop:() => drawShop(), school:now => drawSchool(10, 10, now)};
 
 /* ---------- Cars on whatever roads exist ---------- */
 let cars = [];
@@ -5476,7 +5540,7 @@ function drawCar(c){
 }
 
 /* ---------- Your person walks from your house to where the money goes ---------- */
-const DOOR = {myhouse:[1, 2], church:[2, 1], irs:[1, 2], bank:[1, 2], shop:[1, 2], tower:[1, 2], park:[1, 2]};
+const DOOR = {school:[1, 2], myhouse:[1, 2], church:[2, 1], irs:[1, 2], bank:[1, 2], shop:[1, 2], tower:[1, 2], park:[1, 2]};
 const doorPt = name => { const b = S.map.bld[name], d = DOOR[name]; return [b[0] + d[0], b[1] + d[1]]; };
 function nearestRoad(p){
   let best = null, bd = 1e9;
@@ -5583,7 +5647,7 @@ function startParty(){
   const sources = [];
   S.homes.forEach(h => { if (h.x != null) sources.push([h.x + .5, h.y + .9]); });
   (S.biz || []).forEach(b => { if (b.x != null) sources.push([b.x + .5, b.y + .9]); });
-  for (const name of ['myhouse', 'shop', 'bank', 'church', 'park']) if (S.map.bld[name]) sources.push(doorPt(name));
+  for (const name of ['myhouse', 'shop', 'bank', 'church', 'park', 'school']) if (S.map.bld[name]) sources.push(doorPt(name));
   const nowS = performance.now() / 1000;
   partyEnd = nowS + DANCE_LEN;
   partyPeople = [];
@@ -5968,7 +6032,7 @@ function drawFrame(now){
   const cb = M.bld.church, ib = M.bld.irs;
   if (!inSetup('church')) mapLabel(P(cb[0] + 1.5, cb[1] + 1, tops.church || 96), 'Church', 'rgba(106,54,133,.92)');
   if (!inSetup('irs')) mapLabel(P(ib[0] + 1, ib[1] + 1, tops.irs || 69), 'City Hall & IRS', 'rgba(75,91,110,.94)');
-  for (const [name, text, bg] of [['myhouse', 'My House', 'rgba(164,85,44,.92)'], ['bank', 'Bank', 'rgba(47,99,184,.92)'], ['shop', 'Shopping Center', 'rgba(178,63,120,.92)']]) {
+  for (const [name, text, bg] of [['myhouse', 'My House', 'rgba(164,85,44,.92)'], ['bank', 'Bank', 'rgba(47,99,184,.92)'], ['shop', 'Shopping Center', 'rgba(178,63,120,.92)'], ['school', 'School', 'rgba(181,72,58,.94)']]) {
     if (inSetup(name)) continue;
     const b = M.bld[name]; mapLabel(P(b[0] + 1, b[1] + 1, (tops[name] || 60) + 4), text, bg);
   }
@@ -7462,7 +7526,7 @@ function endStroke(){
 /* Tapping the town (build tools closed): show what's there. Moving only happens with Build, then Move. */
 /* A new town starts empty: place each starting building where you want it, one at a time. */
 let firstMe = false;   // the first-time Make your kid step is showing
-const SETUP_ORDER = ['myhouse', 'bank', 'shop', 'church', 'irs', 'park'];
+const SETUP_ORDER = ['myhouse', 'bank', 'shop', 'church', 'irs', 'school', 'park'];
 const inSetup = name => !!(S && S.map && Array.isArray(S.map.setup) && S.map.setup.includes(name));
 const setupName = () => (S && S.map && Array.isArray(S.map.setup) && S.map.setup[0]) || null;
 function showSetup(){
@@ -8002,6 +8066,7 @@ $('pinForm').addEventListener('submit', e => {
 function setVal(id, v){ const el = $(id); if (document.activeElement !== el) el.value = v; }
 function ui(){
   if (S.map.bld.tower || S.map.parkW == null || S.map.bld.park) fixPark();
+  if (S.schoolNew) { delete S.schoolNew; if (!window.__evDemo) { setTimeout(() => toast('🏫 Your town has a new School! Find it with the yellow school bus out front.', 'good'), 1500); save(); } }
   const ctrls = document.querySelectorAll('.panel button, .panel input, .panel select');
   if (!KIDS) ctrls.forEach(c => { c.disabled = false; });
   const am = absMonth(S, S.week), wim = weekInMonth(S, S.week), wk = wim.pos;
@@ -8656,6 +8721,7 @@ function renderInfo(){
 const BLD_POP = {
   myhouse: {e: '🏠', t: 'Your room! Everything you buy shows up here, and you can play with your toys.'},
   shop: {e: '🛍️', t: 'The mall with 4 stores. Spend Checking on toys, or save up for big dreams with Savings.'},
+  school: {e: '🏫', t: 'Your school! Soon your study quizzes from EarnVille Study will show up in here.', b: '📚 Coming soon', go: () => toast('🏫 The school opens soon. Your study quizzes will show up here!', 'good')},
   bank: {e: '🏦', t: 'Your money is kept safe here. Move money between accounts. Savings earns interest every Sunday!'},
   church: {e: '⛪', t: () => `Your church giving goes here. Church Account has ${fmt(BUY_KINDS.church.left() || 0, true)} to build things that help people.`, b: '⛪ Build for your church', go: () => openBuy('church')},
   irs: {e: '🏛️', t: () => `Your taxes go here. They pay for roads, parks and schools. Tax Account has ${fmt(BUY_KINDS.tax.left() || 0, true)} to build town things.`, b: '🏛️ Invest in your town', go: () => openBuy('tax')}};
@@ -15614,7 +15680,7 @@ function prepareStore(){
       if (!s.map || !s.map.land || !Object.keys(s.map.land).length) s.map = genMap(s.seed || 1, s.homes || []);
       for (const k of ['road', 'trees', 'play', 'lake', 'bld']) if (!s.map[k]) s.map[k] = {};
       for (const k of Object.keys(s.map.road)) if (s.map.road[k] === 5) s.map.road[k] = 1;   // rainbow roads became streets
-      for (const name of Object.keys(BLD)) if (!Array.isArray(s.map.bld[name])) placeBld(s.map, name, s.homes || []);
+      for (const name of Object.keys(BLD)) if (!Array.isArray(s.map.bld[name]) && !(Array.isArray(s.map.setup) && s.map.setup.includes(name))) { placeBld(s.map, name, s.homes || []); if (name === 'school') s.schoolNew = 1; }
       for (const k of ['past', 'future', 'homes', 'wishes']) if (!Array.isArray(s[k])) s[k] = [];
       if (!Array.isArray(s.goalDefs)) s.goalDefs = defaultGoals();
       // towns that still have the old, big starting goals (none reached yet) get the easier goal ladder
