@@ -499,6 +499,11 @@ body:not(.evvisit) .evhsbar{top:64px}
 }
 *{box-sizing:border-box}
 html,body{height:100%}
+/* 🔒 iPad/iPhone in Safari or Chrome: the page itself never scrolls, bounces or zooms, so the browser bars stay put and the town doesn't jump.
+   (Windows inside the game still scroll on their own.) */
+html.evtouch,html.evtouch body{position:fixed;inset:0;width:100%;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+html.evtouch body{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+html.evtouch input,html.evtouch textarea{-webkit-user-select:text;user-select:text;font-size:16px}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.4}
 button,select{font:inherit;color:inherit;cursor:pointer}
 button:disabled{cursor:not-allowed}
@@ -7559,7 +7564,6 @@ function canPlaceAt(it, x, y){
 function nearFit(it, x, y){
   if (canPlaceAt(it, x, y)) return [x, y];
   const fp = footprint(it, 0, 0), W = Math.max(...fp.map(p => p[0])) + 1, H = Math.max(...fp.map(p => p[1])) + 1;
-  if (W === 1 && H === 1) return null;
   let best = null, bd = 1e9;
   for (let ax = x - W; ax <= x + 1; ax++) for (let ay = y - H; ay <= y + 1; ay++) {
     if (!canPlaceAt(it, ax, ay)) continue;
@@ -8980,6 +8984,10 @@ function localXY(e){ const r = cv.getBoundingClientRect(); return [e.clientX - r
 cv.addEventListener('pointerdown', e => {
   const [x, y] = localXY(e);
   down = {x, y, px: cam.px, py: cam.py, moved: false, id: e.pointerId, paint: false};
+  if (buildOpen && tool === 'move' && !placing && !placingBiz && !selling && !setupName()) {   // press on something to drag it, not the map
+    buildOcc(); const t = tileAt(x, y), o = pick(x, y) || occ[K(t[0], t[1])];
+    if (o && (!held || sameItem(o, held))) down.grab = {o, t};
+  }
   if (!placing && !placingBiz && !selling && PAINT_TOOLS.has(tool)) {
     down.paint = true; stroke = new Set(); strokeChanged = false; strokePre = JSON.stringify(S); strokePens = pens().count;
     buildOcc(); paintAt(tileAt(x, y), true);
@@ -8992,7 +9000,10 @@ cv.addEventListener('pointermove', e => {
     if (down.paint) { buildOcc(); paintAt(tileAt(x, y), false); }
     else {
       if (Math.hypot(x - down.x, y - down.y) > 7) { down.moved = true; try { cv.setPointerCapture(e.pointerId); } catch (err) {} }
-      if (down.moved) { cam.px = down.px + x - down.x; cam.py = down.py + y - down.y; }
+      if (down.moved && down.grab) {   // dragging a building or playground: it follows your finger, the map stays still
+        if (!down.dragging) { down.dragging = true; if (!held) kidMoveTap(down.grab.t[0], down.grab.t[1], down.grab.o); }
+      }
+      else if (down.moved) { cam.px = down.px + x - down.x; cam.py = down.py + y - down.y; }
     }
   }
   if (placing || placingBiz) { const t = tileAt(x, y); buildOcc(); hover = isFree(t[0], t[1]) ? t : null; ghostAt = S.map.land[K(t[0], t[1])] ? t : null; cv.style.cursor = hover ? 'pointer' : 'default'; }
@@ -9003,6 +9014,7 @@ cv.addEventListener('pointerleave', () => { ghostAt = null; if (!placing && !pla
 cv.addEventListener('pointerup', e => {
   const [x, y] = localXY(e);
   if (down && down.paint) endStroke();
+  else if (down && down.dragging && held) { const t = tileAt(x, y); kidMoveTap(t[0], t[1], null); }   // let go: it lands there (or the closest spot that fits)
   else if (DEMO && down && !down.moved) demoTap(x, y);
   else if (down && !down.moved) {
     if (hsTap(x, y)) {}
@@ -12289,8 +12301,9 @@ function hsHereAlert(){
   here.forEach(h => hsAlerted.add(h.id));
   const h = here[0];
   hsPop(`${h.look ? hiderPic(h) : '<div class="hsbig">🙈</div>'}<h2>${esc(h.fromName)} is hiding in ${esc(S.name)}!</h2><p>${h.look ? 'This is who you\'re looking for! ' : 'Someone sneaked into your town. '}Tap Go find them to start the timer, then look for a tiny person peeking out and tap them. They stay hidden until you start!${here.length > 1 ? ` ${here.length} people are hiding here!` : ''}</p>
-    <div class="hsbtns"><button type="button" class="hsgo">🔎 Go find them!</button></div>`,
-    () => { $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); startSeek(h); }; });
+    <div class="hsbtns"><button type="button" class="hslater">Find them later</button><button type="button" class="hsgo">🔎 Go find them!</button></div>`,
+    () => { $('hsPopBody').querySelector('.hslater').onclick = () => { hsPopClose(); toast(`🙈 ${h.fromName} will stay hidden until you start looking. Find them any time from 👫 Play Together.`); };
+            $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); startSeek(h); }; });
 }
 /* After you find someone: send them a message */
 function hsSendMsg(h){
@@ -12774,7 +12787,7 @@ function liveSubscribe(fam, town){
         if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${d.msg}`); else toast(`💬 ${d.name}: ${d.msg}`, 'good'); } }
         ckSeen(doc.id, d);
         if (d.game === 'yoyo' && d.gameAt && d.gameAt !== liveSeen[doc.id + 'g'] && Date.now() - d.gameAt < 60000) { liveSeen[doc.id + 'g'] = d.gameAt; if (!liveRace || liveRace.at !== d.gameAt) liveRaceInvite(doc.id, d); }
-        if (d.hide && d.hideAt !== liveSeen[doc.id + 'h'] && !hidesHere().some(h => h.fromUid === d.uid)) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running!</p><div class="hsbtns"><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); }
+        if (d.hide && d.hideAt !== liveSeen[doc.id + 'h'] && !hidesHere().some(h => h.fromUid === d.uid)) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running!</p><div class="hsbtns"><button type="button" class="hslater">Find them later</button><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; }); }
         if (d.found && d.found.id === me && d.found.at !== liveSeen[doc.id + 'f']) { liveSeen[doc.id + 'f'] = d.found.at; if (liveMine.hide) { liveMine.hide = false; liveMine.hidePos = null; liveMine.hideDoc = null; liveSend(true); renderLiveBar(); } hsPop(`<div class="hsbig">👀</div><h2>${esc(d.name)} found you!</h2>${seekClock(d.found.secs || 1)}${(d.found.secs || 0) >= 120 ? '<p>Great hiding spot!</p>' : ''}<div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); playSound('stars'); }
       });
       for (const id of Object.keys(livePl)) if (!seen.has(id)) delete livePl[id];
@@ -14690,7 +14703,15 @@ function evPrep(){
 /* Buttons */
 
 /* Turned sideways on a tablet or phone: the job games fill the screen, and the first tap makes it true full screen */
-if (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) document.documentElement.classList.add('evtouch');
+if (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) {
+  document.documentElement.classList.add('evtouch');
+  // pinch-zooming the whole page (not the town) and the page sliding after typing both made the game jump around
+  document.addEventListener('gesturestart', e => e.preventDefault(), {passive: false});
+  document.addEventListener('dblclick', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); }, {passive: false});
+  const back = () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); };
+  window.addEventListener('scroll', back, {passive: true});
+  document.addEventListener('focusout', () => setTimeout(back, 60));
+}
 const evTouchLand = () => document.documentElement.classList.contains('evtouch') && matchMedia('(orientation: landscape)').matches;
 function evGoFull(el){
   if (!evTouchLand() || document.fullscreenElement || document.webkitFullscreenElement) return;
