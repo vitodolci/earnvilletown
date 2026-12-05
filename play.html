@@ -1727,6 +1727,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       </div>
       <div id="bizBar" class="placebar bizbar" hidden>
         <span id="bizBarText">Tap a glowing square to place your business</span>
+        <button id="bizCancel" type="button">Cancel</button>
       </div>
       <div id="infoCard" class="infocard" hidden></div>
       <div id="bldPop" class="bldpop" hidden></div>
@@ -6305,7 +6306,7 @@ function evArrowTarget(){
   if (sn) { const sp = setupSpot(); if (!sp) return null; const fp = footprint({type: 'bld', name: sn}, sp[0], sp[1]); let ax = 0, ay = 0; for (const [a, b] of fp) { ax += a; ay += b; }
     return {mode: 'setup', x: ax / fp.length, y: ay / fp.length, z: 58, label: `Tap anywhere to build your ${sn === 'myhouse' ? 'house' : BLD[sn].name}`}; }
   let mode = '', label = '';
-  if (placingBiz && !store.arrowBiz) { mode = 'biz'; label = 'Tap here to build your business'; }
+  if (placingBiz && !store.arrowBiz) { mode = 'biz'; const pb = (S.biz || []).find(v => v.id === placingBiz); label = `Tap here to build your ${pb && pb.civ ? pb.name : 'business'}`; }
   else if (placing && !store.arrowHome) { mode = 'home'; label = 'Tap here to build your home'; }
   else if (jobPlacing && !store.arrowJob) { mode = 'job'; label = `Tap here to build your ${JOB_PLACES[jobPlacing] || 'business'}`; }
   if (!mode) return null;
@@ -10041,6 +10042,18 @@ document.querySelectorAll('#buyRow .buyopt').forEach(b => b.onclick = () => {
   openHomePick(p);
 });
 $('cancelPlace').onclick = () => { setPlacing(false); ui(); };
+/* Changed your mind before placing a business, church or town building: take it back and get the money back */
+$('bizCancel').onclick = () => {
+  const b = (S.biz || []).find(v => v.id === placingBiz);
+  stopBizPlacing();
+  if (b && b.x == null) {
+    S.biz = S.biz.filter(v => v !== b);
+    if (b.civ) S[b.civ + 'Spent'] = r2(Math.max(0, (S[b.civ + 'Spent'] || 0) - (b.put || 0)));
+    else { S.cash = r2(S.cash + (b.put || 0)); S.invested = r2(Math.max(0, S.invested - (b.put || 0))); S.contributed = r2(Math.max(0, S.contributed - (b.put || 0))); }
+    toast(`Cancelled. ${b.civ ? (b.civ === 'church' ? 'Church giving' : 'Taxes') : 'Investment Cash'} got its ${fmt(b.put || 0, true)} back.`, 'good');
+  }
+  save(); ui(); renderInfo();
+};
 /* What I have done this week: every money action is written down, and the list starts fresh each week.
    It's kept with the week, so Undo, Back and starting the week over take things off the list too. */
 const ACT_ICON = {land:'🌱', church:'⛪', tax:'🏛️', save:'🏦', spend:'👛', cash:'💼', home:'🏠', biz:'🏪', sell:'💰', move:'🔁', spent:'🛍️', aside:'🫙', bought:'🎁', goal:'🎯', civic:'🏛️', star:'⭐', lock:'🔒', edit:'✏️'};
