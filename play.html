@@ -7156,7 +7156,8 @@ function afterChange(clearFuture = true){
 const ANIMALS = [
   {name:'Dog', icon:'🐶', speed:.7}, {name:'Cat', icon:'🐱', speed:.45}, {name:'Bunny', icon:'🐰', speed:.6},
   {name:'Cow', icon:'🐮', speed:.22}, {name:'Horse', icon:'🐴', speed:.5}, {name:'Pig', icon:'🐷', speed:.28},
-  {name:'Sheep', icon:'🐑', speed:.28}, {name:'Goat', icon:'🐐', speed:.38}, {name:'Chicken', icon:'🐔', speed:.42}, {name:'Duck', icon:'🦆', speed:.36}
+  {name:'Sheep', icon:'🐑', speed:.28}, {name:'Goat', icon:'🐐', speed:.38}, {name:'Chicken', icon:'🐔', speed:.42}, {name:'Duck', icon:'🦆', speed:.36},
+  {name:'Donkey', icon:'🫏', speed:.32}
 ];
 const MAX_ANIMALS = 30, DUCK = 9;
 const FENCES = [{name:'Wood Fence', icon:'🪵'}, {name:'White Picket', icon:'🏡'}, {name:'Stone Wall', icon:'🧱'}];
@@ -7243,7 +7244,7 @@ function animalSound(k){   // soft, happy little chirps (no buzzy sounds), and n
   // [first note, second note, wave] - the second note goes up, so it sounds happy
   const s = [
     [660, 880, 'triangle'], [880, 1175, 'sine'], [1047, 1319, 'sine'], [330, 440, 'triangle'], [523, 659, 'triangle'],
-    [392, 523, 'triangle'], [587, 784, 'sine'], [659, 880, 'sine'], [1175, 1568, 'sine'], [784, 1047, 'triangle']
+    [392, 523, 'triangle'], [587, 784, 'sine'], [659, 880, 'sine'], [1175, 1568, 'sine'], [784, 1047, 'triangle'], [294, 392, 'triangle']
   ][k] || [660, 880, 'sine'];
   try {
     tone(s[0], t, {type: s[2], vol: .035, a: .015, hold: .07, rel: .1, glide: s[0] * 1.06, wet: .15});
@@ -7368,6 +7369,22 @@ function drawAnimal(a, now){
       poly([[9.4, -27 + hy], [10.2, -30 + hy], [11.6, -27.4 + hy]], c);
       line([6.5, -17], [9.6, -27 + hy], mane, 2.2);
       eye(12.6, -25.6 + hy); circ(16.6, -23.6 + hy, .6, C('#2b2b2b'));
+      break;
+    }
+    case 10: {   // donkey: smaller than the horse, gray with a pale belly and nose, a dark stripe of mane, and long ears
+      const c = C('#8d8a86'), dk = C('#4a4642'), pale = C('#e4ded5');
+      legs([-6, -4, 4, 6], -9, 9, sw, c, 2.1);
+      for (const x of [-6, -4, 4, 6]) circ(x + (sw && (x === -4 || x === 6) ? -sw : sw), -.4, 1.1, C('#2b2b2b'));
+      ctx.fillStyle = c; roundRect(-8.5, -16, 17, 8, 4); ctx.fill();
+      ctx.fillStyle = pale; roundRect(-6, -10.5, 12, 2.6, 1.3); ctx.fill();
+      ctx.strokeStyle = dk; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-8, -13); ctx.quadraticCurveTo(-11, -10, -10.5, -5 + idle); ctx.stroke();   // tail
+      const hy = moving ? 0 : 1.6 + idle * .8;
+      poly([[5, -15], [8, -22 + hy], [11.5, -20.5 + hy], [9.5, -12.5]], c);
+      ctx.fillStyle = c; roundRect(9, -23 + hy, 6.5, 4.6, 2); ctx.fill();
+      ctx.fillStyle = pale; roundRect(12.6, -21.6 + hy, 3.4, 3.2, 1.5); ctx.fill();
+      poly([[8.6, -22.6 + hy], [8.4, -30 + hy], [10.4, -22.8 + hy]], c); poly([[10.4, -22.8 + hy], [11.4, -30 + hy], [12, -22.6 + hy]], c);   // long ears
+      line([-6, -16], [8.6, -23 + hy], dk, 1.4);
+      eye(11.6, -21.6 + hy); circ(15.4, -20 + hy, .5, C('#2b2b2b'));
       break;
     }
     case 5: {   // pig
@@ -8067,7 +8084,7 @@ function kidHint(){
       ['🐴 Barns & Tractors', [['barn', 3, FARM_OBJ[3]], ['barn', 5, FARM_OBJ[5]], ['tractor', 6, FARM_OBJ[6]], ['tractor', 8, FARM_OBJ[8]]]],
       ['🪵 Fences & Silos', [['fence', 0, FENCES[0]], ['fence', 1, FENCES[1]], ['silo', 1, FARM_OBJ[1]], ['silo', 2, FARM_OBJ[2]]]],
       ['🌱 Crops · ready in 1 day', [0, 1, 3, 4].map(i => ['crop', i, CROPS[i]])],
-      ['🐮 Animals', [3, 4, 5, 6, 8, 9, 0, 1].map(i => ['animals', i, ANIMALS[i]])]];   // the favorites, so the buttons can be big
+      ['🐮 Animals', [3, 4, 10, 5, 8, 0].map(i => ['animals', i, ANIMALS[i]])]];   // the favorites, so the buttons can be big
     const on = (c, i) => c === 'animals' ? tool === 'animals' && picks.animals === i : c === 'fence' ? tool === 'fence' && picks.fence === i : c === 'crop' ? tool === 'crop' && farmPick.crop === i : tool === 'farmobj' && farmCat === c && farmPick[c] === i;
     fp.innerHTML = sec.map(([h, items], n) => `<div class="fplabel${n ? ' fpsub' : ''}"><span>${h}</span></div>` + items.map(([c, i, f]) => `<button type="button" data-fc="${c}" data-fi="${i}" aria-pressed="${on(c, i)}" title="${esc(f.name)}"${mapCount(c === 'animals' || c === 'fence' || c === 'crop' ? c : 'farmobj', i) ? ` data-n="${mapCount(c === 'animals' || c === 'fence' || c === 'crop' ? c : 'farmobj', i)}"` : ''}${(() => { const n = SHORT[f.name] || f.name; return !n.includes(' ') && n.length >= 9 ? ' style="font-size:8.5px"' : ''; })()}><span aria-hidden="true">${f.icon}</span>${esc(SHORT[f.name] || f.name)}</button>`).join('')).join('');
     fp.style.setProperty('--n', 4);
@@ -10186,7 +10203,7 @@ async function applyCloud(docs, first){
   }
   prepareStore();
   try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
-  if (visiting) { hsVisit.home = store.list[store.cur] || hsVisit.home; S = visiting; return; }   // you go back to the fresh copy of your town when you leave
+  if (visiting) { hsVisit.home = store.list[store.cur] || hsVisit.home; S = visiting; try { buildOcc(); recalcBounds(); } catch (e) {} return; }   // the view size was just worked out for YOUR town: put it back to the friend's, or the screen jumps   // you go back to the fresh copy of your town when you leave
   if (store.cur && S && S.uid !== curUid) { switchTown(store.cur); if (!first) toast('That town was deleted on another computer.', 'warn'); }
   else if (wasCur) {
     undoStack = []; selected = null; held = null; editingGoal = null; walkers = [];
@@ -11577,7 +11594,7 @@ window.__evMe = () => { if (!evMe) return null; const r = cv.getBoundingClientRe
 window.__evBlk = (x, y) => { buildOcc(); return walkBlocked(Math.floor(x), Math.floor(y)); };
 window.__evGo = (x, y) => { evMeInit(); evMe.tx = x; evMe.ty = y; evMe.arrive = null; return [evMe.tx, evMe.ty]; }; window.__evPath = () => evMe && evMe.path;
 window.__evHider = () => { if (!hsVisit || !hsVisit.pos) return null; const r = cv.getBoundingClientRect(), [x, y] = toScreen(P(hsVisit.pos.x, hsVisit.pos.y)); return [r.left + x, r.top + y - 8 * SC]; };
-window.__evSync = {applyCloud: (d, f) => applyCloud(d, f), townRef: u => townRef(u), store: () => store, visit: () => hsVisit, end: m => endVisit(m)};
+window.__evSync = {applyCloud: (d, f) => applyCloud(d, f), recalc: () => recalcBounds(), townRef: u => townRef(u), store: () => store, visit: () => hsVisit, end: m => endVisit(m)};
 window.__evVisit = () => startVisit(JSON.parse(JSON.stringify(S)), {familyUid: "f", townUid: "t", townName: "Test Town", who: "friend@example.com"});
 window.__evToScreen = (x, y) => toScreen(P(x, y, 4));
 window.__evClean = () => cleanT ? {items: cleanT.items.map(i => [i.x, i.y, i.bin]), bins: cleanT.bins, held: cleanT.held.map(h => h.bin), started: cleanT.started, right: cleanT.right} : null;
@@ -16011,8 +16028,10 @@ function prepareStore(){
   for (const t of Object.values(store.list)) { const keep = S; S = t; try { catchUp(true); } catch (e) { console.error(e); } S = keep; }
   S = store.list[store.cur];
   if (!S.weekStart && paidSoFar(S.wk) === 0) S.weekStart = weekStartOf(S);
+  if (!window.__evPrepTimers) { window.__evPrepTimers = 1;   // once: this runs again on every account sync, and used to add another timer each time
   setInterval(() => { if (S && !S.away?.busy && realWeek(S) > S.week && catchUp()) ui(); else if (S && S.lastSeen !== todayISO()) { appreciateHomes(todayISO()); S.lastSeen = todayISO(); save(); ui(); } }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && S && catchUp()) ui(); });
+  }
   fixHomes(); recalcBounds();
   for (const s of Object.values(store.list)) lastStr[s.uid] = slimStr(s);   // starting point for spotting changes
 }
