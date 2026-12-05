@@ -626,7 +626,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .stage canvas{display:block;width:100%;height:100%}
 .zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
 .zoom button{width:38px;height:38px;border-radius:10px;border:0;background:rgba(255,255,255,.92);font-family:var(--display);font-size:20px;font-weight:600;box-shadow:0 2px 6px rgba(10,40,70,.2)}
-.placebar{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;
+.placebar{position:absolute;left:50%;top:calc(var(--hudh,84px) + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;
   background:var(--ink);color:#fff;padding:8px 8px 8px 16px;border-radius:999px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:calc(100% - 90px)}
 .placebar button{border:0;border-radius:999px;background:#fff;color:var(--ink);padding:6px 14px;font-weight:800;flex:none}
 @media (max-width:699px){   /* phones: banners wrap onto two lines under the top bar instead of squeezing into a blob */
@@ -647,6 +647,8 @@ body.evvisit .hstab{display:none}
 .hiderpic{display:block;margin:0 auto 6px;border-radius:18px}.hstab .hiderpic{display:inline-block;vertical-align:middle;margin:-8px 4px -8px -8px;border-radius:50%;background:#fff}.hstab .hstime{font-variant-numeric:tabular-nums}
 .chaltab{background:#e5487f;box-shadow:0 6px 18px rgba(150,30,80,.35)}.chaltab span{color:#e5487f}.chaltab.two{top:calc(var(--hudh,84px) + 56px)}
 .challist{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;max-height:46vh;overflow:auto}.challist button{border:2px solid #e2d6f3;background:#f6f0ff;border-radius:14px;padding:12px;font:inherit;font-weight:800;font-size:16px;color:#4a2a7a;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px}.challist small{font-weight:600;font-size:12px;color:#7a6a99}
+#townDlg .tsec-first{display:none}#townDlg.first .tsec-first{display:block}#townDlg.first .tsec-new,#townDlg.first .tsec-open,#townDlg.first .tsec-this,#townDlg.first #dlgClose{display:none}
+.townwho{margin:14px 0 2px;text-align:center;font-size:14px;color:#5a6670}.townwho b{color:#1f3550}#townDlg[data-only="backup"] .townwho{display:none}
 #townDlg[data-only="towns"] .tsec-bk{display:none}#townDlg[data-only="backup"] .tsec-this,#townDlg[data-only="backup"] .tsec-open,#townDlg[data-only="backup"] .tsec-new{display:none}#townDlg[data-only="backup"] .tsec-bk>h3{display:none}
 .pctsheet{max-width:480px;text-align:left}.pctrows{display:flex;flex-direction:column;gap:8px;margin:8px 0 12px}
 .pctrow{display:grid;grid-template-columns:34px 1fr 44px 64px 44px;align-items:center;gap:6px;background:#f7f9fc;border-radius:14px;padding:8px 10px;border-left:6px solid var(--pc)}
@@ -687,6 +689,9 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 .demobar b{color:#ffd45e}.demobar a{background:#f4b400;color:#3d2a00;text-decoration:none;border-radius:12px;padding:10px 16px;font-family:Fredoka,sans-serif;font-weight:600;box-shadow:inset 0 -3px 0 #c98f00;white-space:nowrap}
 .driveout{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:55;border:0;border-radius:16px;background:#2f8f3a;color:#fff;font:600 18px Fredoka,Trebuchet MS,sans-serif;padding:12px 22px;box-shadow:inset 0 -4px 0 #1f6a28,0 8px 20px #0003;cursor:pointer}.driveout[hidden]{display:none}
 .ptpick{display:grid;gap:10px;margin:4px 0 14px}.ptpick button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;border:2px solid #d4e2ec;background:#fff;border-radius:16px;padding:12px 14px;font-family:inherit;cursor:pointer}.ptpick button:hover{border-color:var(--kid);background:#fff8f2}.ptpick span{grid-row:1/3;font-size:34px}.ptpick b{font-size:17px}.ptpick small{color:var(--ink-2,#53677b);font-weight:700}
+.lgstep{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:3;background:#ffd34d;color:#3d2a00;border:3px solid #fff;border-radius:16px;padding:8px 16px;font-weight:900;font-size:clamp(14px,2.2vw,20px);box-shadow:0 6px 18px #0004;white-space:nowrap;pointer-events:none;animation:ckturn 1.2s ease-in-out infinite}.lgstep[hidden]{display:none}
+.evtip{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9500;display:flex;align-items:center;gap:12px;max-width:min(560px,calc(100% - 24px));background:#fff6cc;color:#3d2a00;border:3px solid #f4b400;border-radius:18px;padding:12px 12px 12px 16px;font-weight:800;font-size:16px;box-shadow:0 10px 28px #0004;animation:ckpop .35s}
+.evtip[hidden]{display:none}.evtip button{flex:none;border:0;border-radius:12px;background:#f4b400;color:#3d2a00;font:inherit;font-weight:800;padding:9px 14px;cursor:pointer}
 .ckdlg{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:#0f223388;padding:10px}.ckdlg[hidden]{display:none}
 .ckcard{background:#fff;border-radius:22px;padding:14px;box-shadow:0 18px 50px #0006;width:min(560px,100%);max-height:100%;overflow:auto;box-sizing:border-box}
 .ckhead{display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:Fredoka,sans-serif;font-size:22px;color:#1f3550}.ckhead button{border:0;border-radius:12px;padding:9px 14px;font:inherit;font-size:15px;font-weight:800;background:#eef3f8;color:#1f3550;cursor:pointer}
@@ -1482,7 +1487,7 @@ button.kchip{cursor:pointer;font:inherit;font-weight:800;font-size:13px;color:in
 .linkbtn{border:0;background:none;color:#2f63b8;font-weight:800;font-size:13px;padding:4px;align-self:center;text-decoration:underline}
 .restartbtn{align-self:flex-start;border:1.5px solid #e7b0a6;background:#fdf0ed;color:#b4471f;border-radius:999px;padding:7px 14px;font-weight:800;font-size:14px}
 .restartbtn:hover{background:#fbe2dc}
-.setupbar{background:#1f7a4d;color:#fff;top:54px}
+.setupbar{background:#1f7a4d;color:#fff;top:calc(var(--hudh,84px) + 8px);font-size:17px;box-shadow:0 0 0 4px #ffd34d,0 8px 24px #0005}
 .setupbar button{background:#fff;color:#1f7a4d}
 .vpbar{display:flex;flex-direction:column;gap:6px;margin-top:10px;background:#fff6d6;border:2px solid #f3d77a;border-radius:14px;padding:10px 12px;color:#5c4300}
 .vpbar b{font-family:var(--display);font-weight:600;font-size:16px}
@@ -1711,6 +1716,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <div class="kidhint" id="kidHint">Tap a house, building or playground to pick it up.</div>
       </div>
       <div id="toasts" class="toasts" aria-live="polite"></div>
+      <div id="evTip" class="evtip" hidden role="status"><span id="evTipText"></span><button type="button" id="evTipOk">Got it</button></div>
       <div id="ckDlg" class="ckdlg" hidden role="dialog" aria-label="Checkers"><div class="ckcard"><div class="ckhead"><b id="ckTitle">🔴 Checkers</b><button id="ckQuit" type="button">Leave game</button></div><p id="ckMsg" class="ckmsg"></p><div id="ckBoard" class="ckboard"></div><p id="ckCount" class="ckcount"></p><p id="ckChat" class="ckchat" aria-live="polite"></p><div id="ckSay" class="cksay"></div></div></div>
     </section>
 
@@ -1907,7 +1913,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 </div>
 <div id="lemGame" class="lgwrap" hidden role="dialog" aria-modal="true" aria-label="Lemonade Stand">
   <div class="lgbox" id="lgBox"><div class="lghead"><b id="lgName">Lemonade</b><span>👥 <b id="lgCount">0 of 8</b></span><span>💵 <b id="lgCash">$0.00</b></span><button type="button" id="lgQuit" class="evdonebtn">Done ✓</button></div>
-  <div class="lgstage"><canvas id="lgCanvas" aria-label="Lemonade stand. Tap cups, lemonade and ice to make drinks, then tap a customer to hand it over."></canvas><div id="lgPay" class="lgpay" hidden></div></div>
+  <div class="lgstage"><div id="lgStep" class="lgstep" hidden></div><canvas id="lgCanvas" aria-label="Lemonade stand. Tap cups, lemonade and ice to make drinks, then tap a customer to hand it over."></canvas><div id="lgPay" class="lgpay" hidden></div></div>
   <p class="lgrot">📱↻ Turn your phone sideways for a bigger stand.</p><p class="lghelp">Tap a cup → tap a lemonade → tap ice if they want it → tap the customer. When they put money down, tap it to grab it.</p></div>
 </div>
 <div id="prGame" class="lgwrap" hidden role="dialog" aria-modal="true" aria-label="Paper Route">
@@ -2029,10 +2035,25 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <button id="pwAgain" class="undobtn" type="button"><span aria-hidden="true">👪</span>Parents' Guide</button>
       <button id="evOut" class="undobtn" type="button" style="grid-column:1/-1" onclick="window.evSignOut &amp;&amp; window.evSignOut(); this.disabled=true; this.lastChild.textContent='Signing out…'"><span aria-hidden="true">🚪</span><span>Sign out</span></button>
     </div>
+    <form class="tsec tsec-first" id="firstForm">
+      <h3>👋 Welcome to EarnVille!</h3>
+      <p class="hint" style="margin:0 0 10px">First, give your town a name. You can change it later.</p>
+      <div class="row"><input id="firstName" class="txt" maxlength="24" autocomplete="off" placeholder="Like Sunny Town"><button class="solid" type="submit" style="flex:none">Open my town ➜</button></div>
+      <p class="sm" id="firstErr" style="color:#d9381e;margin:6px 0 0"></p>
+    </form>
+    <div class="tsec tsec-new">
+      <h3>✨ Create a Town</h3>
+      <button id="newTownOpen" class="solid" type="button">✨ Create a new town</button>
+    </div>
+    <section class="tsec tsec-open">
+      <h3>🏘️ Load a Town</h3>
+      <p class="hint" style="margin:0" id="townsHint">Each child can have their own town. Towns are saved in this browser on this device.</p>
+      <ul id="townList" class="townlist"></ul>
+    </section>
     <section class="tsec tsec-this">
-      <h3>✏️ This Town</h3>
+      <h3>✏️ Rename This Town</h3>
       <form id="renameForm" class="tsub">
-        <label class="sm" for="renameInput">Rename this town</label>
+        <label class="sm" for="renameInput">New name for this town</label>
         <div class="row"><input id="renameInput" class="txt" maxlength="24" autocomplete="off"><button class="solid" type="submit" style="flex:none">Save</button></div>
       </form>
       <div class="tsub" hidden>
@@ -2041,15 +2062,6 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       </div>
       <button id="resetBtn" class="danger" type="button" hidden style="display:none">Start this town over</button>
     </section>
-    <section class="tsec tsec-open">
-      <h3>🏘️ Open An Existing Town</h3>
-      <p class="hint" style="margin:0" id="townsHint">Each child can have their own town. Towns are saved in this browser on this device.</p>
-      <ul id="townList" class="townlist"></ul>
-    </section>
-    <div class="tsec tsec-new">
-      <h3>✨ Start A New Town</h3>
-      <button id="newTownOpen" class="solid" type="button">✨ Start a new town</button>
-    </div>
     <div class="tsec tsec-bk">
       <h3>💾 Back Up &amp; Restore</h3>
       <div class="bkrow" id="bkCloudRow"><span class="bkh">☁️ Saved to my EarnVille account</span>
@@ -2062,6 +2074,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <input id="rsFileInput" type="file" accept=".json,application/json" hidden>
       </div>
     </div>
+    <p class="townwho" id="townWho"></p>
   </div>
 </div>
 
@@ -3867,25 +3880,26 @@ function drawTower(now){
 }
 function drawChurch(){
   const lit = DARK > .14;
-  poly([P(11.75, 4.85), P(12, 4.85), P(12, 5.15), P(11.75, 5.15)], C('#d8d2c3'));
-  const {Fy} = gabled(10.3, 11.3, 4.5, 5.5, 24, 18, .06, '#f7f3ea', '#4d5b70', true, false);
+  // faces down toward the street like the other buildings: steeple and door at the front (+y), windows along the side
+  poly([P(10.85, 5.75), P(11.15, 5.75), P(11.15, 6), P(10.85, 6)], C('#d8d2c3'));
+  const {Fx} = gabled(10.5, 11.5, 4.25, 5.25, 24, 18, .06, '#f7f3ea', '#4d5b70', false, false);
   for (let k = 0; k < 3; k++) {
     const u = .14 + k * .28;
-    const q = faceRect(Fy, u, u + .12, .25, .8);
+    const q = faceRect(Fx, u, u + .12, .25, .8);
     const col = lit ? '#ffcf73' : C(k === 1 ? '#c75a8f' : '#5d8fd6');
     poly(q, col, C('#ffffff', 1, .9), .8);
     const top = lerp(q[3], q[2], .5); ctx.fillStyle = col;
     ctx.beginPath(); ctx.arc(top[0], top[1], Math.abs(q[2][0] - q[3][0]) / 2, Math.PI, 0); ctx.fill();
   }
-  const sx0 = 11.25, sx1 = 11.75, sy0 = 4.75, sy1 = 5.25, SH = 50;
+  const sx0 = 10.75, sx1 = 11.25, sy0 = 5.25, sy1 = 5.75, SH = 50;
   box(sx0, sy0, sx1, sy1, 0, SH, '#f7f3ea', 1.02);
   const Sx = [P(sx1,sy1,0), P(sx1,sy0,0), P(sx1,sy0,SH), P(sx1,sy1,SH)];
   const Sy = [P(sx0,sy1,0), P(sx1,sy1,0), P(sx1,sy1,SH), P(sx0,sy1,SH)];
-  poly(faceRect(Sx, .3, .7, 0, .34), C('#7a4a2c'));
+  poly(faceRect(Sy, .3, .7, 0, .34), C('#7a4a2c'));   // the front door
   poly(faceRect(Sx, .3, .7, .66, .86), lit ? '#ffcf73' : C('#2c3440'));
   poly(faceRect(Sy, .3, .7, .66, .86), lit ? '#ffcf73' : C('#2c3440'));
   const c0 = [sx0 - .03, sy0 - .03], c1 = [sx1 + .03, sy0 - .03], c2 = [sx1 + .03, sy1 + .03], c3 = [sx0 - .03, sy1 + .03];
-  const A = P(11.5, 5, SH + 30);
+  const A = P(11, 5.5, SH + 30);
   poly([P(c0[0],c0[1],SH), P(c1[0],c1[1],SH), A], C('#4d5b70', .95));
   poly([P(c3[0],c3[1],SH), P(c0[0],c0[1],SH), A], C('#4d5b70', .95));
   poly([P(c2[0],c2[1],SH), P(c3[0],c3[1],SH), A], C('#4d5b70', 1));
@@ -5998,9 +6012,8 @@ function drawFrame(now){
   }
   if (hover && !placing && !placingBiz && !selling) {
     if (tool === 'move' && held) {
-      const tiles = footprint(held, 0, 0);
-      const ok = canPlaceAt(held, hover[0], hover[1]);
-      for (const [dx, dy] of tiles) poly(tileDiamond(hover[0] + dx, hover[1] + dy, .04), ok ? 'rgba(80,220,120,.6)' : 'rgba(230,70,60,.55)', '#ffffff', 1.5);
+      const tiles = footprint(held, 0, 0), fit = nearFit(held, hover[0], hover[1]), at = fit || hover;   // show where it will really go
+      for (const [dx, dy] of tiles) poly(tileDiamond(at[0] + dx, at[1] + dy, .04), fit ? 'rgba(80,220,120,.6)' : 'rgba(230,70,60,.55)', '#ffffff', 1.5);
     } else if (tool !== 'move' && tool !== 'look') {
       poly(tileDiamond(hover[0], hover[1], .03), 'rgba(255,255,255,.25)', '#ffffff', 1.5);
     }
@@ -7540,6 +7553,20 @@ function canPlaceAt(it, x, y){
     return !o || sameItem(o, it);
   });
 }
+/* moving something big: you can tap ANY of its squares (or one next to it), and it slides to the closest spot that fits. Never onto roads. */
+function nearFit(it, x, y){
+  if (canPlaceAt(it, x, y)) return [x, y];
+  const fp = footprint(it, 0, 0), W = Math.max(...fp.map(p => p[0])) + 1, H = Math.max(...fp.map(p => p[1])) + 1;
+  if (W === 1 && H === 1) return null;
+  let best = null, bd = 1e9;
+  for (let ax = x - W; ax <= x + 1; ax++) for (let ay = y - H; ay <= y + 1; ay++) {
+    if (!canPlaceAt(it, ax, ay)) continue;
+    const inside = x >= ax && x < ax + W && y >= ay && y < ay + H;
+    const d = Math.hypot(ax + (W - 1) / 2 - x, ay + (H - 1) / 2 - y) - (inside ? 10 : 0);   // a spot that covers the square you tapped wins
+    if (d < bd) { bd = d; best = [ax, ay]; }
+  }
+  return best;
+}
 function tryPlace(it, x, y){
   buildOcc();
   if (!canPlaceAt(it, x, y)) return false;
@@ -7739,10 +7766,10 @@ function nudgeParents(){
 function endNudge(){ $('nudgeTip').hidden = true; $('grownBtn').classList.remove('nudge'); }
 /* As soon as the buildings are down: offer How to play */
 function learnPrompt(){
-  spotlight({el: () => { showPhone('town'); return $('stage'); }, title: '🎉 Your town is ready!',
-    text: 'All your buildings are in place. Want to learn how to play? It only takes a minute.',
-    later: () => { if (!store.tourDone) { store.tourDone = true; if (!store.onboard) store.onboard = 'jobs'; save(); } setTimeout(store.onboard === 'pay' ? promptPayOut : promptJobs, 300); }},
-    '📖 Learn to play', () => setTimeout(startTour, 200));
+  spotlight({el: () => { showPhone('town'); return $('stage'); }, title: '🎉 Your town is ready!', laterLabel: 'No thanks, I\'ll learn as I go',
+    text: 'Want a quick how-to? It\'s short. Or skip it and we\'ll show you tips as you play.',
+    later: () => { store.tips = 1; if (!store.tourDone) { store.tourDone = true; if (!store.onboard) store.onboard = 'jobs'; save(); } setTimeout(store.onboard === 'pay' ? promptPayOut : promptJobs, 300); }},
+    '📖 Yes, show me', () => setTimeout(startTour, 200));
 }
 function setupTap(x, y){
   const n = setupName(); if (!n) return false;
@@ -7802,7 +7829,8 @@ function kidMoveTap(x, y, picked){
   const o = occ[K(x, y)];
   if (o && sameItem(o, held) && held.type !== 'bld') { held = null; selected = null; renderInfo(); kidHint(); return; }
   const pre = JSON.stringify(S), what = theName(held);
-  if (tryPlace(held, x, y)) { pushUndo(pre, 'moving ' + what, true); held = null; selected = null; renderInfo(); save(); }
+  const fit = nearFit(held, x, y);
+  if (fit && tryPlace(held, fit[0], fit[1])) { pushUndo(pre, 'moving ' + what, true); held = null; selected = null; renderInfo(); save(); }
   else toast(held.type === 'bld' ? 'It doesn\'t fit there. Buildings need 4 empty grass squares.' : 'It doesn\'t fit there. Try an empty grass square.', 'warn');
   kidHint();
 }
@@ -9917,18 +9945,15 @@ document.addEventListener('keydown', e => {
 const onMoney = sel => () => { if (buildOpen) setBuild(false); showPhone('money'); return typeof sel === 'function' ? sel() : document.querySelector(sel); };
 const onTown = get => () => { showPhone('town'); return get(); };
 const offBuild = get => onTown(() => { if (buildOpen) setBuild(false); return get(); });
-const TOUR = [
-  {el: offBuild(() => $('stage')), title: 'Welcome to EarnVille!', text: 'This is your town, and that\'s you walking around in it! Go to work at your businesses to earn money, give every dollar a job, and use your money to grow from a little Village into a Big City.'},
-  {el: offBuild(() => $('hud')), title: 'Your money at a glance', text: 'The top bar shows every account. Church Account and Tax Account are money you gave and paid. Checking is for toys and bills, Savings is for big dreams and surprise repairs, Investments is money to build with, and Net Worth is everything you own.'},
-  {el: offBuild(() => $('jobsBtn')), title: 'Go to Work: earn money', text: 'Tap Go to Work to work at your businesses, like the Lemonade Stand, Paper Route or Mow My Town. Open more businesses there, like a Diner, Pizza Shop or Bakery, with money from your Investments. You can tap up to 3 things at once to stay busy! Every 5 rounds your job levels up and pays 10% more. After 3 rounds of the same job in a day it pays half, so try a different one. Parents set a daily limit (it starts at $50).'},
-  {el: offBuild(() => $('payBtn')), title: 'Budget: give every dollar a job', text: 'Job money goes into five envelopes: Church 10%, Taxes 15%, Investments 40%, Savings 25% and Checking 10%. Tap Donate, Pay or Deposit on each one. When every dollar has a job, you head to Build. Parents can change the percents with ⚙️.'},
-  {el: onTown(() => { setBuild(true); return $('kidBar'); }), title: 'Build: make money', text: 'Under 💰 Make Money · Invest: build a House to Sell (it\'s built, then sells by itself 3 hours later: go pick up your sign!) or a Rental Home (renters pay you every month). New businesses open in 💼 Go to Work.'},
-  {el: onTown(() => { setBuild(true); return $('kidBar'); }), title: 'Build: give back and grow', text: '🤝 Give Back uses your Church and Tax money for churches, parks, a library and more. 🗺️ Grow My Town lets you add land (75 squares a day), roads, move things or bulldoze. 🎨 Decorate adds trees, fun stuff, animals and fences. More people moving in turns your Village into a Town, a City, then a Big City, and unlocks bigger businesses.'},
-  {el: offBuild(() => $('shopBtn')), title: 'Shop at the mall', text: 'Walk to the Shopping Center and visit the Toy Box, Corner Store, Sports & Wheels and Big Dreams. Small things are paid with Checking. Big things like a bike, a dog or a pony need Savings, so pick one as your goal! Some big things have weekly bills, like dog food.'},
-  {el: offBuild(() => $('playStuffBtn')), title: 'Play with your stuff', text: 'Tap Play to go inside your house. Everything you buy shows up in your room. Tap a toy to play with it, or tap Fun Stuff in town and your kid walks over to slide, swing and play.'},
-  {el: offBuild(() => $('meBtn')), title: 'Me: dress up and ride', text: 'Tap Me to change how you look, pick a hat, and choose how you get around town: walk, or ride a scooter, skateboard, bike, go-kart or pony once you buy one.'},
-  {el: offBuild(() => $('hsBtn')), title: 'Play Together and the Bank', text: 'Tap Play Together for Hide & Seek, or to play in a friend\'s town once your parents say yes. Tap the Bank on the map to move money between accounts. Savings earns interest every Sunday!'},
-  {el: offBuild(() => $('hudMenu')), title: 'You\'re ready to play!', text: 'Tap 📖 How to Play at the top to see this again. Tap ☰ for Settings and Undo, and 📄 Statement to see where your money went. Now go earn your first dollar and start growing your town!'}
+const TOUR = [   // short and simple: one idea per step
+  {el: offBuild(() => $('stage')), title: '👋 Welcome to EarnVille!', text: 'This is your town, and that\'s you! Tap anywhere to walk around.'},
+  {el: offBuild(() => $('hud')), title: '💵 Your money', text: 'These boxes show your money. Checking is for spending, Savings is for saving up, and Investments is for building.'},
+  {el: offBuild(() => $('jobsBtn')), title: '💼 Go to Work', text: 'Tap here to work and earn money, like running a lemonade stand.'},
+  {el: offBuild(() => $('payBtn')), title: '✉️ Budget', text: 'After work, tap here to give every dollar a job: give, pay taxes, save, invest and spend.'},
+  {el: onTown(() => { setBuild(true); return $('kidBar'); }), title: '🛠️ Build', text: 'Use your Investments to build houses and grow your town.'},
+  {el: offBuild(() => $('shopBtn')), title: '🛍️ Shop', text: 'Buy toys with Checking, or save up for something big like a bike or a puppy.'},
+  {el: offBuild(() => $('hsBtn')), title: '👫 Play Together', text: 'Play games with a friend in their town, once a parent says yes.'},
+  {el: offBuild(() => $('hudHow')), title: '🎉 You\'re ready!', text: 'Tap 📖 any time to see this again. Now go earn your first dollar!'}
 ];
 let tourI = -1, tourList = null, tourDone = null;   // tourList: the steps being shown (How to play, or a one-step pointer)
 function startTour(){
@@ -9992,7 +10017,7 @@ function showTourStep(){
   const L = tourList || TOUR, one = L !== TOUR, st = L[tourI], el = st.el();
   if (el && el.closest && el.closest('.panel') && isFull()) setFull(false);   // a pointer at something in the side panel needs the panel showing
   $('tourStep').textContent = `Step ${tourI + 1} of ${L.length}`; $('tourStep').hidden = one; $('tourDots').hidden = one;
-  $('tourSkip').textContent = one ? 'Later' : 'Skip all';
+  $('tourSkip').textContent = one ? (st.laterLabel || 'Later') : 'Skip all';
   $('tourTitle').textContent = st.title; $('tourText').textContent = st.text;
   $('tourDots').innerHTML = L.map((_, k) => `<i class="${k === tourI ? 'on' : ''}"></i>`).join('');
   $('tourBack').hidden = tourI === 0;
@@ -10318,7 +10343,7 @@ async function initBackup(){
 function openDlg(){
   if (KIDS) return;
   townDlgOnly('towns');
-  $('renameInput').value = S.name;
+  $('renameInput').value = S.name; townWho();
   $('personSel').value = S.person || 'boy';
   const t = today();
   $('startDate').value = todayISO();
@@ -10331,7 +10356,22 @@ function openDlg(){
   refreshCloudNote();
   $('townDlg').hidden = false;
 }
-function closeDlg(){ $('townDlg').hidden = true; }
+function closeDlg(){ if ($('townDlg').classList.contains('first')) return; $('townDlg').hidden = true; }   // the first time, you have to name your town
+function townWho(){ let em = ''; try { em = firebase.auth().currentUser.email || ''; } catch (e) {} $('townWho').innerHTML = em ? `Logged in with <b>${esc(em)}</b>` : ''; }
+/* 🏡 the very first time: the My Town screen, name your town, then it opens */
+function openFirstTown(){
+  openDlg(); $('townDlg').classList.add('first'); $('firstName').value = ''; $('firstErr').textContent = '';
+  $('townDlg').hidden = false; setTimeout(() => $('firstName').focus(), 60);
+}
+$('firstForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('firstName').value.trim();
+  if (!name) { $('firstErr').textContent = '✏️ Type a name for your town first.'; $('firstName').focus(); return; }
+  S.name = name.slice(0, 24); store.named = true; save(); ui();
+  $('townDlg').classList.remove('first'); closeDlg();
+  toast(`🏡 Welcome to ${S.name}!`, 'good'); playSound('stars');
+  setTimeout(firstRun, 500);
+});
 /* Deleting a town needs the parent code */
 let delId = null;
 function askDelete(id){
@@ -10502,7 +10542,7 @@ function renderPW(){
 }
 function closeParentGuide(){
   $('pwDlg').hidden = true; store.pwDone = true; save();
-  if (pwFirst) { pwFirst = false; setTimeout(startTour, 250); }
+  if (pwFirst) { pwFirst = false; setTimeout(learnPrompt, 250); }
 }
 $('pwCard').addEventListener('click', e => {
   const a = e.target.closest('[data-pw]'); if (!a) return;
@@ -11035,11 +11075,22 @@ function lemonOpen(){
   cancelAnimationFrame(lgRaf);
   lgRaf = requestAnimationFrame(lgFrame);
 }
+/* 🍋 the first customers: a big yellow banner says exactly what to do next */
+function lgCoach(){
+  const el = $('lgStep'); if (!el) return;
+  if (lg.done >= 3 && (S.lemonGames || 0) >= 1) { el.hidden = true; return; }
+  const me = lg.me, paying = lg.custs.some(c => c.state === 'pay'), waiting = lg.custs.some(c => c.state === 'wait');
+  const t = paying ? '💵 Tap the money on the counter to grab it!' : !waiting && !me.cup ? '👀 Here come your customers!'
+    : !me.cup ? '1️⃣ Tap a cup: Small or Large, like the order says' : !me.cup.flavor ? '2️⃣ Tap the lemonade they want'
+    : !me.cup.ice ? '3️⃣ Want ice? Tap Ice. If not, tap the customer!' : '4️⃣ Now tap the customer to hand it over!';
+  if (el.textContent !== t) el.textContent = t;
+  el.hidden = false;
+}
 function lgHud(){ $('lgCash').textContent = fmt(lg.cash / 100, true); $('lgCount').textContent = `${Math.min(lg.done, LG.TOTAL)} of ${LG.TOTAL}`; }
 function lgFrame(now){
   if (!lg || !job || job.lg !== lg) return;
   const dt = Math.min(0.05, lg.last ? (now - lg.last) / 1000 : 0); lg.last = now;
-  lgStep(dt); lgDraw();
+  lgStep(dt); lgDraw(); lgCoach();
   if (lg.end) return lgFinish();
   lgRaf = requestAnimationFrame(lgFrame);
 }
@@ -11190,6 +11241,7 @@ function lgPaid(){
   lgHud();
 }
 function lgFinish(){
+  S.lemonGames = (S.lemonGames || 0) + 1;
   cancelAnimationFrame(lgRaf);
   $('lemGame').hidden = true;
   const g = lg; lg = null;
@@ -11630,6 +11682,7 @@ window.__evBlk = (x, y) => { buildOcc(); return walkBlocked(Math.floor(x), Math.
 window.__evGo = (x, y) => { evMeInit(); evMe.tx = x; evMe.ty = y; evMe.arrive = null; return [evMe.tx, evMe.ty]; }; window.__evPath = () => evMe && evMe.path;
 window.__evHider = () => { if (!hsVisit || !hsVisit.pos) return null; const r = cv.getBoundingClientRect(), [x, y] = toScreen(P(hsVisit.pos.x, hsVisit.pos.y)); return [r.left + x, r.top + y - 8 * SC]; };
 window.__evGames = {job: id => startJob(id), fun: k => { const F = {ball: ['Penalty Kicks', '⚽', () => kickStart()], book: ['My Book', '📚', () => bookOpen()], car: ['Toy Car Drop', '🚗', () => carStart()], game: ['Coin Catcher', '🎮', () => arcadeStart()], guitar: ['Park Concert', '🎸', () => guitarStart()], kart: ['Go-Kart Race', '🏎️', () => kartStart()], paint: ['Paint a Picture', '🎨', () => paintStart()], scope: ['Star Gazing', '🔭', () => scopeStart()], yoyo: ['Yo-Yo Tricks', '🪀', () => yoyoStart()], puzzle: ['Puzzle', '🧩', () => puzzleStart('puzzle')], puzzle3: ['Giant Puzzle', '🧩', () => puzzleStart('puzzle3')]}[k]; funStart(k, F[0], F[1], F[2]); }, stop: () => { try { stopJob(); } catch (e) {} }};   // test hooks
+window.__evFit = (name, x, y) => { buildOcc(); return nearFit({type: 'bld', name}, x, y); };
 window.__evSync = {applyCloud: (d, f) => applyCloud(d, f), recalc: () => recalcBounds(), townRef: u => townRef(u), store: () => store, visit: () => hsVisit, end: m => endVisit(m)};
 window.__evVisit = () => startVisit(JSON.parse(JSON.stringify(S)), {familyUid: "f", townUid: "t", townName: "Test Town", who: "friend@example.com"});
 window.__evToScreen = (x, y) => toScreen(P(x, y, 4));
@@ -11642,8 +11695,53 @@ window.__evSetHider = (x, y) => { if (hsVisit) { hsVisit.pos = {x, y}; hsVisit.t
 window.__evFree = () => { buildOcc(); const M = S.map, out = []; for (const k of Object.keys(M.land)) if (!occ[k] && !M.road[k] && !(M.lake && M.lake[k]) && !(M.fence && M.fence[k]) && !(M.trees && M.trees[k]) && !(M.play && M.play[k])) out.push(k); return out; };
 window.__evTileXY = k => { const [x, y] = unK(k), r = cv.getBoundingClientRect(), s = toScreen(P(x + .5, y + .5, 4)); return [r.left + s[0], r.top + s[1]]; };
 window.__evPeek = () => { const r = cv.getBoundingClientRect(); return hidesHere().map(h => { const [x, y] = h.bld === 'drag' ? toScreen(P(h.x, h.y, 8)) : toScreen(peekPos(h)); return [r.left + x, r.top + y]; }); };   // lets automated tests read the game
+/* 👉 quick arrows: the first couple of times you play each game, arrows show what to tap. Tap anywhere to start. */
+function gmCoachFor(o){
+  const t = o.title || '', yoX = 480;
+  if (o.html || o.race) return null;   // no arrows in a live race: the countdown is shared
+  if (o.tables) return ['diner', [[120, 130, 'Tap a stove to start cooking'], [120, 185, 'Grab it when it says Ready!'], [830, 140, 'Cold food: just grab it'], [240, 470, 'Take it to the table that ordered it'], [40, 312, 'Wrong food? Trash it']]];
+  if (/Pizza/.test(t)) return ['pizza', [[122, 140, 'Crust, sauce and cheese first'], [500, 140, 'Then ONLY the toppings on the ticket'], [890, 140, 'Bake it in the oven'], [905, 330, 'Slice it here'], [480, 520, 'Give it to the customer']]];
+  if (/Wash/.test(t)) return ['wash', [[60, 300, 'Pick the tool the bubble shows'], [470, 390, 'Then tap the ' + (/Pet/.test(t) ? 'pet' : 'car')]]];
+  if (/Count the Coins/.test(t)) return ['coins', [[480, 380, 'Count the coins here'], [480, 590, 'Type the total at the bottom']]];
+  if (/Penalty/.test(t)) return ['ball', [[560, 120, 'Tap a spot in the goal to shoot'], [480, 200, 'Aim away from the goalie!']]];
+  if (/Toy Car/.test(t)) return ['car', [[400, 260, 'Tap to put down a board'], [790, 40, 'Then press GO'], [915, 520, 'Get the car into the garage']]];
+  if (/Coin Catcher/.test(t)) return ['catch', [[480, 560, 'Drag to move your basket'], [600, 280, 'Catch coins, dodge rocks']]];
+  if (/Concert/.test(t)) return ['guitar', [[480, 400, 'Tap a lane when its note reaches this line']]];
+  if (/Go-Kart/.test(t)) return ['kart', [[90, 560, 'Steer'], [870, 560, '▲ Go and ▼ brake']]];
+  if (/Paint/.test(t)) return ['paint', [[300, 548, 'Pick a color'], [480, 260, 'Draw with your finger'], [880, 548, 'Hang it up when done']]];
+  if (/Star Gazing/.test(t)) return ['stars', [[110, 60, 'Find this shape'], [480, 330, 'Tap each star in the sky']]];
+  if (/Yo-Yo/.test(t)) return ['yoyo', [[yoX, 470, 'Tap here when the yo-yo comes down']]];
+  if (/🧩/.test(t)) return ['puzzle', [[110, 90, 'Make this picture'], [300, 330, 'Tap a piece, then another to swap']]];
+  if (/Lawn Mowing/.test(t)) return ['mow', [[480, 330, 'Drag the mower over the tall grass']]];
+  return null;
+}
+document.addEventListener('keydown', () => { if (gm && gm.coach) { gm.coach = null; gm.last = 0; } }, true);
+function gmCoachDraw(c){
+  c.save(); c.fillStyle = 'rgba(15,34,51,.55)'; c.fillRect(0, 0, 960, 600);
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  // the "Tap to start" button goes wherever it's farthest from the arrows
+  const pts = gm.coach.flatMap(([x, y]) => { const dx = 480 - x, dy = 300 - y, d = Math.hypot(dx, dy) || 1, len = Math.min(120, Math.max(70, d * .5)); return [[x, y], [x + dx / d * len, y + dy / d * len]]; });
+  const spots = [[480, 300], [480, 90], [480, 520], [250, 300], [710, 300]];
+  const [bx, by] = spots.map(p => [p, Math.min(...pts.map(q => Math.hypot((q[0] - p[0]) / 1.6, q[1] - p[1])))]).sort((a, b) => b[1] - a[1])[0][0];
+  for (const [x, y, label] of gm.coach) {
+    const dx = 480 - x, dy = 300 - y, d = Math.hypot(dx, dy) || 1, len = Math.min(120, Math.max(70, d * .5));
+    const lx = Math.max(110, Math.min(850, x + dx / d * len)), ly = Math.max(30, Math.min(560, y + dy / d * len));
+    c.strokeStyle = '#ffd34d'; c.fillStyle = '#ffd34d'; c.lineWidth = 5; c.lineCap = 'round';
+    const ex = x + (lx - x) * .18, ey = y + (ly - y) * .18;   // stop just short of the spot
+    c.beginPath(); c.moveTo(lx, ly); c.lineTo(ex, ey); c.stroke();
+    const a = Math.atan2(ey - ly, ex - lx); c.beginPath(); c.moveTo(ex, ey); c.lineTo(ex - 16 * Math.cos(a - .5), ey - 16 * Math.sin(a - .5)); c.lineTo(ex - 16 * Math.cos(a + .5), ey - 16 * Math.sin(a + .5)); c.closePath(); c.fill();
+    c.beginPath(); c.arc(x, y, 14, 0, 7); c.lineWidth = 3; c.stroke();
+    c.font = 'bold 17px Fredoka, sans-serif'; const w = c.measureText(label).width + 22;
+    c.fillStyle = '#fff'; lgRound(c, lx - w / 2, ly - 17, w, 34, 17); c.fill(); c.fillStyle = '#1f3550'; c.fillText(label, lx, ly + 1);
+  }
+  const pulse = 1 + Math.sin(performance.now() / 300) * .04;
+  c.translate(bx, by); c.scale(pulse, pulse); c.fillStyle = '#1f9a5a'; lgRound(c, -150, -30, 300, 60, 30); c.fill();
+  c.fillStyle = '#fff'; c.font = 'bold 24px Fredoka, sans-serif'; c.fillText('👆 Tap to start!', 0, 2);
+  c.restore();
+}
 function gmOpen(o){
   gm = Object.assign({t: 0, last: 0, over: false, pops: []}, o);
+  { const cf = gmCoachFor(o); store.coachN = store.coachN || {}; if (cf && (store.coachN[cf[0]] || 0) < 2) { gm.coach = cf[1]; store.coachN[cf[0]] = (store.coachN[cf[0]] || 0) + 1; save(); } }
   job.gm = gm;
   $('gmTitle').textContent = (job && job.o && job.o.biz) ? job.o.e + ' ' + job.o.name : o.title; $('gmHelp').textContent = o.help || '';
   $('gmPanel').hidden = true; $('gmPanel').innerHTML = '';
@@ -11657,6 +11755,10 @@ function gmOpen(o){
 function gmFrame(now){
   if (!gm || !job || job.gm !== gm) return;
   const dt = Math.min(.05, gm.last ? (now - gm.last) / 1000 : 0); gm.last = now;
+  if (gm.coach) {   // waiting on the arrows: nothing moves until you tap
+    if (gm.draw) { const c = $('gmCanvas').getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); gm.draw(c); gmCoachDraw(c); }
+    gmRaf = requestAnimationFrame(gmFrame); return;
+  }
   gm.t += dt;
   for (const p of gm.pops) { p.life -= dt; p.y -= 30 * dt; }
   gm.pops = gm.pops.filter(p => p.life > 0);
@@ -13046,6 +13148,16 @@ $('ckBoard').addEventListener('click', e => {
   ckSend(); ckShow();
 });
 $('ckQuit').onclick = () => { if (ck && ck.partner && !ck.win) toast('You left the checkers game.', 'warn'); ckEnd(); };
+/* 💡 tips as you go: if you skipped How to Play, the first time you open each thing you get one short tip */
+const EV_TIPS = {jobsBtn: '💼 Pick a job to earn money. The Lemonade Stand is a great first one!', payBtn: '✉️ Tap Donate, Pay or Deposit on each envelope until every dollar has a job.',
+  buildBtn: '🛠️ Pick something to build, then tap a grass spot on the map to put it there.', shopBtn: '🛍️ You walk to the mall. Small things use Checking, big things use Savings.',
+  playStuffBtn: '🎉 This is your room. Tap a toy to play with it!', hsBtn: '👫 Visit a friend\'s town to play together. A parent adds your friends first.', meBtn: '🧒 Change how you look, and pick how you ride around town.'};
+let evTipT = 0;
+function evTip(t){ $('evTipText').textContent = t; $('evTip').hidden = false; clearTimeout(evTipT); evTipT = setTimeout(() => { $('evTip').hidden = true; }, 10000); }
+$('evTipOk').onclick = () => { $('evTip').hidden = true; };
+for (const id of Object.keys(EV_TIPS)) { const b = $(id); if (b) b.addEventListener('click', () => {
+  if (!store.tips || window.__evDemo) return; store.tipSeen = store.tipSeen || {}; if (store.tipSeen[id]) return;
+  store.tipSeen[id] = 1; save(); setTimeout(() => evTip(EV_TIPS[id]), 500); }); }
 window.__evCk = {get: () => ck, edit: f => { f(ck); ckSend(); ckShow(); }};   // test hook
 setInterval(() => { if (ck && !ck.partner && ck.waitT && Date.now() - ck.waitT > 90000) { toast('Nobody said yes to checkers this time.', 'warn'); ckEnd(); } }, 3000);
 function liveRaceStart(at, partner){
@@ -14316,16 +14428,20 @@ $('evMeClose').onclick = () => { $('evMeDlg').hidden = true; if (firstMe) firstM
 /* The very first time: 1) make your kid, 2) place your buildings, 3) How to play, 4) Town Jobs */
 function firstRun(){
   if (store.tourDone) return;
-  if (!store.meDone) { firstMe = true; openMe.tab = 'kid'; openMe(); return; }
+  if (!store.meDone && !store.named && !KIDS) { openFirstTown(); return; }   // 1. name your town
+  if (!store.meDone) { firstMe = true; openMe.tab = 'kid'; openMe(); return; }   // 2. make your person
   if (setupName()) { showSetup(); return; }
-  startTour();
+  learnPrompt();   // ask first instead of starting How to Play
 }
 function firstMeDone(){
   firstMe = false; store.meDone = true;
   if (!store.tourDone && S.map && !S.map.setup && !S.map.setupDone) { S.map.setup = SETUP_ORDER.slice(); buildOcc(); ui(); }   // the first town: place your own buildings too
   save();
-  if (setupName()) showSetup();
-  else setTimeout(startTour, 300);
+  if (setupName()) {   // a clear pop-up first, so nobody misses that it's time to place the town
+    hsPop(`<div class="hsbig">🏗️</div><h2>Now let's build your town!</h2><p>Put your house, the bank, the shops, the church, City Hall and the school wherever you like. Tap a grass spot for each one, or use the usual spots.</p><div class="hsbtns"><button type="button" class="hsgo">🏗️ Place my town</button></div>`,
+      () => { $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); showSetup(); }; });
+  }
+  else setTimeout(learnPrompt, 300);
 }
 function openPay(){ closeDrawer(); if (buildOpen) setBuild(false); $('payHolder').hidden = true; $('payGear').classList.remove('on'); $('paySheet').hidden = false; ui(); }
 function closePay(){ $('paySheet').hidden = true; }
@@ -14593,7 +14709,7 @@ const prMove = d => { if (pr && !pr.over) pr.lane = Math.max(0, Math.min(2, pr.l
 $('prUp').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); prMove(-1); });
 $('prDown').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); prMove(1); });
 $('prX').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); prQuit(); });
-$('gmCanvas').addEventListener('pointerdown', e => { e.preventDefault(); if (gm && gm.tap) gm.tap(e); });
+$('gmCanvas').addEventListener('pointerdown', e => { e.preventDefault(); if (gm && gm.coach) { gm.coach = null; gm.last = 0; try { playSound('tap'); } catch (x) {} return; } if (gm && gm.tap) gm.tap(e); });
 $('gmQuit').onclick = () => { if (gm) gm.over = true; else $('gmGame').hidden = true; };
 document.addEventListener('keydown', prKey);
 $('hsBtn').onclick = () => livePick();   // Play Together: pick a friend's town (Hide & Seek is inside, at the top)
