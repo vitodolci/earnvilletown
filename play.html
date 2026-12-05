@@ -135,7 +135,7 @@ body.nosb .hudmenu,body.nosb .hud{scroll-margin-top:env(safe-area-inset-top,0px)
   .hc b{display:block;padding:3px 12px 6px;color:#1f3550!important}
 }
 .hc-church{--hcc:#7a4fa3}.hc-tax{--hcc:#5a6b80}.hc-spend{--hcc:#e5487f}.hc-save{--hcc:#2f6fd0}.hc-inv{--hcc:#1f9a8a}.hc-worth{--hcc:#1f3550}.hc-undo{--hcc:#5a6b80}.hc-undo b{text-align:center;font-size:18px!important;line-height:1.2;height:1.2em;display:flex!important;align-items:center;justify-content:center;box-sizing:content-box}.hc-undo.off{opacity:.55}
-.hc-hol{--hcc:#1f9a5a;cursor:default;text-align:center}.hc-new{--hcc:#f5b400;text-align:center;animation:wnpulse 1.6s ease-in-out infinite}.hc-new b{color:#b26b00;white-space:nowrap}@keyframes wnpulse{0%,100%{transform:none}50%{transform:scale(1.06)}}
+.hc-hol{--hcc:#1f9a5a;cursor:default;text-align:center}.hc-town{--hcc:#7b4bb8;text-align:center;cursor:pointer}.hc-town b{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}body.evvisit .hc-town{cursor:default}@media (max-width:699px){#hud .hc-town .hte{display:none}#hud .hc-town b{max-width:92px;font-size:14px!important;padding-left:7px!important;padding-right:7px!important}#hud .hc-hol b{font-size:14px!important;padding-left:7px!important;padding-right:7px!important}#hud .hc-how b,#hud .hc-undo b{padding-left:6px!important;padding-right:6px!important;font-size:15px!important}#hud .hudmenu{width:38px;height:38px}}.hc-new{--hcc:#f5b400;text-align:center;animation:wnpulse 1.6s ease-in-out infinite}.hc-new b{color:#b26b00;white-space:nowrap}@keyframes wnpulse{0%,100%{transform:none}50%{transform:scale(1.06)}}
 .wnsheet{max-width:620px;max-height:88vh;overflow:auto}.wnlist{display:flex;flex-direction:column;gap:16px;padding:4px 2px 8px}.wncard{border:2px solid #e3eaf1;border-radius:18px;overflow:hidden;background:#fff}.wncard img{display:block;width:100%;height:auto;background:#e9f3fa}.wncard div{padding:12px 14px 14px}.wncard h3{margin:0 0 4px;font-size:18px}.wncard p{margin:0;color:#3e4c5c;font-size:15px;line-height:1.45}.wndate{font-size:12px;font-weight:800;color:#8a99a8;text-transform:uppercase;letter-spacing:.05em;margin:4px 0 -6px}.hc-hol b{white-space:nowrap}
 #hud .hudgrp{flex-wrap:nowrap}#hud .hc{min-width:0;flex:none}#hud .hc b{white-space:nowrap}
 @media (max-width:1300px){#hud .hc small{padding:4px 8px;font-size:9.5px;letter-spacing:.04em}#hud .hc b{padding:3px 9px 6px;font-size:17px}.hudlogo .game{font-size:22px}.hudlogo .logo{width:32px;height:32px}.hudlogo{padding:6px 12px 6px 8px}#hud{gap:6px}}.hc-hol[hidden]{display:none}.hc-how{--hcc:#e08a00;min-width:0}.hc-how b{text-align:center;font-size:18px!important;line-height:1.2;height:1.2em;display:flex!important;align-items:center;justify-content:center;box-sizing:content-box}
@@ -680,7 +680,7 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 .demobar .dbs{display:none}
 /* the sample town on a phone: just the town, three accounts and a small banner (no buttons bar, no extra pills) */
 @media (max-width:699px){
-  body.evdemo #playBar,body.evdemo #buildBtn,body.evdemo #hcChurch,body.evdemo #hcTax,body.evdemo #hcWorth,body.evdemo #hcHol,body.evdemo #hcNew,body.evdemo .zoom,body.evdemo #evHint{display:none!important}
+  body.evdemo #playBar,body.evdemo #buildBtn,body.evdemo #hcTown,body.evdemo #hcChurch,body.evdemo #hcTax,body.evdemo #hcWorth,body.evdemo #hcHol,body.evdemo #hcNew,body.evdemo .zoom,body.evdemo #evHint{display:none!important}
   body.evdemo .hudgrp{flex-wrap:nowrap;gap:6px;max-width:100%}body.evdemo .hudgrp .hc{flex:1 1 0;min-width:0;padding:6px 6px!important}body.evdemo .hudgrp .hc b{font-size:clamp(12px,4vw,17px)!important;white-space:nowrap}body.evdemo .hudgrp .hc img,body.evdemo .hudgrp .hc .budic{width:1em;height:1em}
   body.evdemo .demobar{left:8px;right:8px;transform:none;max-width:none;bottom:8px;flex-wrap:nowrap;justify-content:space-between;gap:8px;padding:6px 6px 6px 12px;font-size:13px;border-radius:14px}
   body.evdemo .demobar .dbl{display:none}body.evdemo .demobar .dbs{display:inline;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -1638,7 +1638,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <div class="hudlogo" aria-label="EarnVille Town"><span class="logo"><svg viewBox="0 0 28 28" width="22" height="22"><path d="M14 4.5 L24.5 13.6 H21.6 V23.5 H16.6 V17.6 H11.4 V23.5 H6.4 V13.6 H3.5 Z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg></span><span class="game"><span class="g1">Earn</span><span class="g2">Ville</span><span class="g1 g3">Town</span></span></div>
         <button type="button" id="hudHow" class="hc hc-how" aria-label="How to Play"><small>How to Play</small><b>📖</b></button>
         <button type="button" id="hudUndo" class="hc hc-undo" aria-label="Undo"><small>Undo</small><b>↩️</b></button>
-        <div class="hc hc-hol" id="hcHol" hidden><small id="hHolName">Holiday</small><b id="hHol"></b></div>
+        <div class="hc hc-hol" id="hcHol" hidden><small id="hHolName">Holiday</small><b id="hHol"></b></div><button type="button" class="hc hc-town" id="hcTown" aria-label="My Towns"><small>Town</small><b id="hTown">🏡</b></button>
         <div class="hudsp"></div>
         <div class="hudgrp">
           <button type="button" class="hc hc-new" id="hcNew" hidden><small>What's New</small><b>✨ See it</b></button>
@@ -8262,7 +8262,10 @@ $('pinForm').addEventListener('submit', e => {
 
 /* ---------- UI ---------- */
 function setVal(id, v){ const el = $(id); if (document.activeElement !== el) el.value = v; }
+function hudTown(){ const el = $('hTown'); if (!el || !S) return; const n = S.name || 'My Town'; if (el.dataset.n !== n) { el.dataset.n = n; el.innerHTML = `<span class="hte">🏡 </span>${esc(n)}`; } $('hcTown').title = hsVisit ? `You're visiting ${S.name}` : 'Your town: tap to switch or rename'; }
+$('hcTown').onclick = () => { if (hsVisit || window.__evDemo || KIDS) return; openDlg(); $('townDlg').hidden = false; };   // tap: My Towns
 function ui(){
+  hudTown();
   if (S.map.bld.tower || S.map.parkW == null || S.map.bld.park) fixPark();
   if (S.schoolNew) { delete S.schoolNew; if (!window.__evDemo) { setTimeout(() => toast('🏫 Your town has a new School! Find it with the yellow school bus out front.', 'good'), 1500); save(); } }
   const ctrls = document.querySelectorAll('.panel button, .panel input, .panel select');
