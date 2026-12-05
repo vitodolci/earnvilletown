@@ -15547,52 +15547,80 @@ function washGame(){
 
 /* 🍕 Pizza Shop: you're the cook. Grab a crust, walk it to the sauce, cheese and toppings, bake it in the oven,
    then carry it to the customer who ordered it. $1.50 a pizza, +25¢ tip if they're still happy. Don't burn it! */
-const PZ_TOP = [{id: 'pep', e: '🔴', n: 'Pepperoni', col: '#c0392b'}, {id: 'mush', e: '🍄', n: 'Mushrooms', col: '#c9b89b'}, {id: 'pep2', e: '🫑', n: 'Peppers', col: '#2f9a3a'}, {id: 'olive', e: '🫒', n: 'Olives', col: '#2b2b2b'}, {id: 'pine', e: '🍍', n: 'Pineapple', col: '#ffd34d'}];
+const PZ_TOP = [{id: 'pep', e: '🔴', n: 'Pepperoni', col: '#c0392b'}, {id: 'mush', e: '🍄', n: 'Mushrooms', col: '#c9b89b'}, {id: 'pep2', e: '🫑', n: 'Peppers', col: '#2f9a3a'}, {id: 'olive', e: '🫒', n: 'Olives', col: '#2b2b2b'}, {id: 'pine', e: '🍍', n: 'Pineapple', col: '#ffd34d'},
+  {id: 'bacon', e: '🥓', n: 'Bacon', col: '#b5523b'}, {id: 'onion', e: '🧅', n: 'Onions', col: '#e6d3ef'}, {id: 'basil', e: '🌿', n: 'Basil', col: '#3a8a2a'}];
 function drawPz(c, x, y, r, pz){
   c.fillStyle = pz.burnt ? '#3a2a1a' : pz.baked ? '#d9a35a' : '#f1d39a'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
   if (pz.burnt) return;
   if (pz.sauce) { c.fillStyle = '#c0392b'; c.beginPath(); c.arc(x, y, r * .84, 0, 7); c.fill(); }
   if (pz.cheese) { c.fillStyle = pz.baked ? '#f2c14e' : '#fff3b0'; c.beginPath(); for (let a = 0; a < 6.3; a += .7) c.arc(x + Math.cos(a) * r * .28, y + Math.sin(a) * r * .28, r * .38, 0, 7); c.fill(); }
+  if (pz.cut) { c.strokeStyle = '#7a4a1e'; c.lineWidth = 1.5; for (let a = 0; a < 4; a++) { c.beginPath(); c.moveTo(x + Math.cos(a * .785) * r, y + Math.sin(a * .785) * r); c.lineTo(x - Math.cos(a * .785) * r, y - Math.sin(a * .785) * r); c.stroke(); } }
   pz.tops.forEach((id, j) => { const q = PZ_TOP.find(z => z.id === id); for (let k = 0; k < 5; k++) { const a = k * 1.26 + j * .6, rr = r * (.3 + (k % 2) * .32); c.fillStyle = q.col; c.beginPath(); c.arc(x + Math.cos(a) * rr, y + Math.sin(a) * rr, r * .1, 0, 7); c.fill(); } });
 }
 function pizzaStart(){
-  const ST = [{k: 'dough', e: '🫓', n: 'Crust', x: 70}, {k: 'sauce', e: '🍅', n: 'Sauce', x: 175}, {k: 'cheese', e: '🧀', n: 'Cheese', x: 280},
-    ...PZ_TOP.map((q, i) => ({k: q.id, e: q.e, n: q.n, x: 385 + i * 92})), {k: 'oven', e: '🔥', n: 'Oven', x: 870}];
+  const ST = [{k: 'dough', e: '🫓', n: 'Crust'}, {k: 'sauce', e: '🍅', n: 'Sauce'}, {k: 'cheese', e: '🧀', n: 'Cheese'}, ...PZ_TOP.map(q => ({k: q.id, e: q.e, n: q.n}))].map((q, i) => ({...q, x: 52 + i * 74}));
+  ST.push({k: 'oven', e: '🔥', n: 'Oven', x: 890});
+  const PZ_BAKE = 4, PZ_BURN = 8, CUT = {x: 905, y: 330};   // baked at 4 seconds, burnt at 8; then slice it on the cutting board
   const SPOTS = [{x: 250}, {x: 480}, {x: 710}];
   const look = () => ({skin: pickOf(LG_SKIN), shirt: pickOf(['#e5487f', '#2f8fd8', '#f4b400', '#8a4fd0', '#ef6c2f', '#16a3a3']), pants: pickOf(['#3a4a6a', '#2b2b2b', '#6b4a2b']), hair: pickOf(['#2b1d14', '#6b3d1e', '#d9a35a', '#1a1a1a', '#9a9a9a']), kid: Math.random() < .35, long: Math.random() < .4});
-  const g = {title: '🍕 Pizza Shop', help: 'Tap 🫓 for a crust, then Sauce, Cheese and the toppings on the ticket. Tap 🔥 to bake (don\'t burn it!), then tap the customer who ordered it.',
+  const g = {title: '🍕 Pizza Shop', help: 'Tap 🫓 for a crust, then Sauce, Cheese and ONLY the toppings on the ticket. Bake it in the 🔥 oven (take it out before it burns!), slice it on the 🔪 cutting board, then tap the customer who ordered it.',
     left: 100, made: 0, tips: 0, wrong: 0, lost: 0, next: 1, spots: SPOTS.map(s => ({...s, cu: null})), oven: null,
     me: dashMe({x: 480, y: 330, phase: 0, walking: false, pz: null, look: myLook()}),
     spawn(){ const free = this.spots.filter(s => !s.cu); if (!free.length) return; const s = pickOf(free);
-      const n = rnd(Math.min(3, curJobLvl() >= 3 ? 2 : 1), Math.min(3, 1 + Math.floor(this.made / 2) + (curJobLvl() >= 2 ? 1 : 0))), tops = PZ_TOP.slice().sort(() => Math.random() - .5).slice(0, n).map(q => q.id);
+      const n = rnd(Math.min(3, (curJobLvl() >= 3 ? 2 : 1) + Math.floor(this.made / 4)), Math.min(4, 2 + Math.floor(this.made / 2) + (curJobLvl() >= 2 ? 1 : 0))), tops = PZ_TOP.slice().sort(() => Math.random() - .5).slice(0, n).map(q => q.id);
       s.cu = {look: look(), tops, pat: 1, x: 1020, y: 548, phase: 0, walking: true, seated: false}; },
     step(dt){
       this.left -= dt; if (this.left <= 0) { this.over = true; return; }
-      if (this.t >= this.next) { this.spawn(); this.next = this.t + Math.max(5, 9 - this.made * .4); }
-      if (this.oven) { this.oven.t += dt; if (this.oven.t >= 3 && !this.oven.pz.baked) { this.oven.pz.baked = true; playSound('jar'); } if (this.oven.t >= 10 && !this.oven.pz.burnt) { this.oven.pz.burnt = true; gmPop(870, 120, '💨 It burned! Tap the oven to remove it', '#d9381e'); } }
+      if (this.t >= this.next) { this.spawn(); this.next = this.t + Math.max(4, 8 - this.made * .4); }
+      if (this.oven) { this.oven.t += dt; if (this.oven.t >= PZ_BAKE && !this.oven.pz.baked) { this.oven.pz.baked = true; playSound('jar'); } if (this.oven.t >= PZ_BURN && !this.oven.pz.burnt) { this.oven.pz.burnt = true; gmPop(720, 250, '💨 It burned! Tap the oven to remove it', '#d9381e'); } }
       for (const s of this.spots) { const cu = s.cu; if (!cu) continue;
         if (cu.leaving) { cu.x += 300 * dt; cu.phase += dt * 12; cu.walking = true; if (cu.x > 1040) s.cu = null; continue; }
         if (!cu.seated) { if (walkTo(cu, s.x, 548, dt, 240)) { cu.seated = true; cu.walking = false; } continue; }
-        cu.pat -= dt / Math.max(18, 34 - this.made - (curJobLvl() - 1) * 2); if (cu.pat <= 0) { this.lost++; cu.leaving = true; cu.mood = 'sad'; gmPop(s.x, 400, '😤 Too slow!', '#d9381e'); } }
+        cu.pat -= dt / Math.max(16, 30 - this.made - (curJobLvl() - 1) * 2); if (cu.pat <= 0) { this.lost++; cu.leaving = true; cu.mood = 'sad'; gmPop(s.x, 400, '😤 Too slow!', '#d9381e'); } }
       const me = this.me; if (me.target && walkTo(me, me.target.x, me.target.y, dt, 360)) { const t = me.target; me.target = null; t.done(); }
       gmStats(`⏱ <b>${Math.ceil(this.left)}</b> s · 🍕 <b>${this.made}</b> served · 🪙 <b>${fmt(r2(this.made * 1.5 + this.tips * .25), true)}</b>`);
     },
     draw(c){
-      c.fillStyle = '#f3e2c7'; c.fillRect(0, 0, 960, 600);
-      for (let x = 0; x < 960; x += 48) for (let y = 230; y < 470; y += 48) { c.fillStyle = ((x + y) / 48) % 2 ? '#e6d2b2' : '#efdcbd'; c.fillRect(x, y, 48, 48); }
+      // 🧱 a real pizza kitchen: tiled wall, steel prep table with ingredient pans, brick oven, tile floor
+      c.fillStyle = '#efdcbd'; c.fillRect(0, 0, 960, 600); c.fillStyle = '#eef1f2'; c.fillRect(0, 0, 960, 230);
+      c.fillStyle = '#d5dbde'; for (let y = 34; y < 230; y += 16) { c.fillRect(0, y, 960, 1.5); for (let x = (y / 16) % 2 ? 0 : 20; x < 960; x += 40) c.fillRect(x, y, 1.5, 16); }   // subway tiles
+      c.fillStyle = '#8a5a33'; c.fillRect(20, 62, 600, 6); for (const [jx, col] of [[60, '#c0392b'], [90, '#e8d27a'], [120, '#6b8f3a'], [170, '#d9a35a'], [200, '#c0392b']]) { c.fillStyle = col; lgRound(c, jx - 9, 40, 18, 22, 4); c.fill(); c.fillStyle = '#5a5a5a'; c.fillRect(jx - 9, 38, 18, 5); }   // shelf with jars
+      c.fillStyle = '#2b2b2b'; lgRound(c, 360, 38, 180, 52, 8); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 12px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText('TODAY: PIZZA $1.50', 450, 58); c.fillStyle = '#ffd34d'; c.fillText('🍕 Hot & fresh!', 450, 78);   // chalk menu
+      { const fl = c.createLinearGradient(0, 230, 0, 470); fl.addColorStop(0, '#c8875a'); fl.addColorStop(1, '#b0704a'); c.fillStyle = fl; c.fillRect(0, 230, 960, 240); }
+      c.fillStyle = '#00000022'; for (let x = 0; x <= 960; x += 60) c.fillRect(x, 230, 2, 240); for (let y = 230; y < 470; y += 60) c.fillRect(0, y, 960, 2);   // floor tiles
       c.fillStyle = '#c0392b'; c.fillRect(0, 0, 960, 34); c.fillStyle = '#fff'; c.font = 'bold 18px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText('🍕 EARNVILLE PIZZA', 480, 24);
-      c.fillStyle = '#9aa7b4'; c.fillRect(20, 170, 920, 40); c.fillStyle = '#7d8a98'; c.fillRect(20, 206, 920, 8);
+      { const tb = c.createLinearGradient(0, 168, 0, 214); tb.addColorStop(0, '#e9eef2'); tb.addColorStop(.35, '#b7c1ca'); tb.addColorStop(1, '#8e9aa6'); c.fillStyle = tb; c.fillRect(10, 168, 820, 46); }   // steel prep table
+      c.fillStyle = '#6f7b87'; c.fillRect(10, 210, 820, 6); c.fillStyle = '#5c6670'; for (const lx of [24, 420, 812]) c.fillRect(lx, 216, 6, 16);
       for (const s of ST) {
-        if (s.k === 'oven') { c.fillStyle = '#5a3a1f'; lgRound(c, s.x - 60, 44, 120, 150, 18); c.fill(); c.fillStyle = this.oven ? '#ff7a1a' : '#2b2b2b'; lgRound(c, s.x - 44, 92, 88, 60, 30); c.fill();
-          if (this.oven) { drawPz(c, s.x, 124, 24, this.oven.pz); c.fillStyle = '#fff'; c.font = 'bold 13px Fredoka, sans-serif'; if (this.oven.pz.burnt) { c.fillStyle = '#d9381e'; c.beginPath(); c.roundRect(s.x - 56, 56, 112, 24, 12); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 13px Fredoka, sans-serif'; c.fillText('🗑️ Remove pizza', s.x, 72); } else c.fillText(this.oven.pz.baked ? 'READY!' : 'Baking…', s.x, 72); if (!this.oven.pz.baked) { c.fillStyle = '#ffffff55'; c.fillRect(s.x - 40, 160, 80, 8); c.fillStyle = '#f4b400'; c.fillRect(s.x - 40, 160, 80 * Math.min(1, this.oven.t / 3), 8); } }
-          c.fillStyle = '#fff'; c.font = 'bold 14px Fredoka, sans-serif'; c.fillText('Oven', s.x, 186); continue; }
-        c.fillStyle = '#ffffff'; lgRound(c, s.x - 42, 100, 84, 84, 14); c.fill(); c.font = '40px sans-serif'; c.fillStyle = '#000'; c.fillText(s.e, s.x, 154);
-        c.fillStyle = '#1f3550'; c.font = 'bold 13px Fredoka, sans-serif'; c.fillText(s.n, s.x, 200);
+        if (s.k === 'oven') {   // brick oven with an arched mouth and a chimney
+          c.fillStyle = '#6b6b6b'; c.fillRect(s.x - 10, 34, 20, 30);
+          c.fillStyle = '#9c4a2e'; lgRound(c, s.x - 62, 58, 124, 158, 14); c.fill();
+          c.fillStyle = '#7d3a24'; for (let y = 66; y < 204; y += 12) { c.fillRect(s.x - 62, y, 124, 1.5); for (let x = s.x - 62 + ((y / 12) % 2 ? 0 : 12); x < s.x + 62; x += 24) c.fillRect(x, y, 1.5, 12); }
+          c.fillStyle = '#d8cbb8'; c.beginPath(); c.moveTo(s.x - 48, 172); c.lineTo(s.x - 48, 128); c.arc(s.x, 128, 48, Math.PI, 0); c.lineTo(s.x + 48, 172); c.closePath(); c.fill();
+          const hot = !!this.oven; c.fillStyle = hot ? '#3a1408' : '#1d1a18'; c.beginPath(); c.moveTo(s.x - 40, 170); c.lineTo(s.x - 40, 130); c.arc(s.x, 130, 40, Math.PI, 0); c.lineTo(s.x + 40, 170); c.closePath(); c.fill();
+          if (hot) { const gl = c.createRadialGradient(s.x, 160, 4, s.x, 150, 46); gl.addColorStop(0, '#ffb347'); gl.addColorStop(1, '#ff6a0000'); c.fillStyle = gl; c.fillRect(s.x - 40, 100, 80, 70);
+            const t = performance.now() / 160; c.fillStyle = '#ff8c1a'; for (let i = 0; i < 4; i++) { const fx = s.x - 30 + i * 9, fh = 10 + Math.sin(t + i * 1.7) * 4; c.beginPath(); c.moveTo(fx - 4, 170); c.quadraticCurveTo(fx, 170 - fh * 2, fx + 4, 170); c.fill(); } }
+          c.fillStyle = '#6b6b6b'; c.fillRect(s.x - 52, 172, 104, 6);
+          if (this.oven) { drawPz(c, s.x + 8, 152, 22, this.oven.pz); c.fillStyle = '#fff'; c.font = 'bold 13px Fredoka, sans-serif'; if (this.oven.pz.burnt) { c.fillStyle = '#d9381e'; c.beginPath(); c.roundRect(s.x - 56, 62, 112, 24, 12); c.fill(); c.fillStyle = '#fff'; c.fillText('🗑️ Remove pizza', s.x, 78); } else { c.fillStyle = this.oven.pz.baked ? '#1f9a5a' : '#2b2b2bcc'; c.beginPath(); c.roundRect(s.x - 40, 62, 80, 22, 11); c.fill(); c.fillStyle = '#fff'; c.fillText(this.oven.pz.baked ? 'READY!' : 'Baking…', s.x, 78); }
+            if (this.oven.pz.baked && !this.oven.pz.burnt) { const left = 1 - (this.oven.t - PZ_BAKE) / (PZ_BURN - PZ_BAKE); c.fillStyle = '#ffffff55'; c.fillRect(s.x - 40, 188, 80, 8); c.fillStyle = left < .4 ? '#d9381e' : '#ffd34d'; c.fillRect(s.x - 40, 188, 80 * Math.max(0, left), 8); }
+            if (!this.oven.pz.baked) { c.fillStyle = '#ffffff55'; c.fillRect(s.x - 40, 188, 80, 8); c.fillStyle = '#f4b400'; c.fillRect(s.x - 40, 188, 80 * Math.min(1, this.oven.t / PZ_BAKE), 8); } }
+          c.fillStyle = '#fff'; c.font = 'bold 13px Fredoka, sans-serif'; c.fillText('Oven', s.x, 210); continue; }
+        // a steel pan of each ingredient set into the table
+        c.fillStyle = '#7e8a95'; lgRound(c, s.x - 33, 112, 66, 58, 8); c.fill();
+        c.fillStyle = '#c9d2d9'; lgRound(c, s.x - 29, 115, 58, 51, 6); c.fill();
+        c.fillStyle = '#a7b2bb'; lgRound(c, s.x - 25, 119, 50, 43, 5); c.fill();
+        c.font = '30px sans-serif'; c.fillStyle = '#000'; c.fillText(s.e, s.x, 152);
+        c.fillStyle = '#fffdf5'; lgRound(c, s.x - 33, 186, 66, 18, 5); c.fill(); c.fillStyle = '#1f3550'; c.font = 'bold 11px Fredoka, sans-serif'; c.fillText(s.n, s.x, 199, 62);
       }
-      // trash
-      c.font = '34px sans-serif'; c.fillText('🗑️', 40, 300); c.font = 'bold 12px Fredoka, sans-serif'; c.fillStyle = '#1f3550'; c.fillText('Trash', 40, 318);
+      // 🔪 wooden cutting board
+      c.fillStyle = '#7d8a98'; c.fillRect(CUT.x - 56, CUT.y + 34, 112, 50); c.fillStyle = '#9aa7b4'; c.fillRect(CUT.x - 60, CUT.y + 28, 120, 10);
+      c.fillStyle = '#c98b4f'; lgRound(c, CUT.x - 48, CUT.y - 30, 96, 60, 12); c.fill(); c.strokeStyle = '#a86d3655'; c.lineWidth = 1.5; for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(CUT.x - 40, CUT.y + i * 9); c.quadraticCurveTo(CUT.x, CUT.y + i * 9 + 4, CUT.x + 40, CUT.y + i * 9); c.stroke(); }
+      c.font = '28px sans-serif'; c.fillStyle = '#000'; c.fillText('🔪', CUT.x, CUT.y + 10); c.fillStyle = '#fffdf5'; lgRound(c, CUT.x - 30, CUT.y + 40, 60, 18, 5); c.fill(); c.font = 'bold 12px Fredoka, sans-serif'; c.fillStyle = '#1f3550'; c.fillText('Slice it', CUT.x, CUT.y + 53);
+      // trash can
+      c.fillStyle = '#5f6b75'; c.beginPath(); c.moveTo(22, 278); c.lineTo(58, 278); c.lineTo(54, 326); c.lineTo(26, 326); c.closePath(); c.fill(); c.fillStyle = '#4a545c'; c.fillRect(18, 272, 44, 8); c.fillStyle = '#3d464d'; for (const lx of [32, 40, 48]) c.fillRect(lx, 284, 2, 36);
+      c.font = 'bold 12px Fredoka, sans-serif'; c.fillStyle = '#fff'; c.fillText('Trash', 40, 342);
       // counter + customers
-      c.fillStyle = '#a86d36'; c.fillRect(0, 470, 960, 26);
+      c.fillStyle = '#7a4a24'; c.fillRect(0, 470, 960, 26); c.fillStyle = '#b07a45'; c.fillRect(0, 466, 960, 8); c.fillStyle = '#00000018'; for (let x = 0; x < 960; x += 80) c.fillRect(x, 474, 2, 22);
       for (const s of this.spots) { const cu = s.cu; if (!cu) continue;
         lgPerson(c, cu.x, cu.y, cu.look, {walking: cu.walking, phase: cu.phase, s: 1, mood: cu.mood || (cu.pat < .3 ? 'sad' : 'ok')});
         if (cu.seated && !cu.leaving) {
@@ -15605,9 +15633,15 @@ function pizzaStart(){
     },
     tap(ev){
       const [x, y] = gmXY(ev), me = this.me;
-      const st = ST.find(s => Math.abs(x - s.x) < (s.k === 'oven' ? 60 : 44) && y > 40 && y < 215);
+      const st = ST.find(s => Math.abs(x - s.x) < (s.k === 'oven' ? 56 : 36) && y > 40 && y < 215);
+      if (Math.abs(x - CUT.x) < 55 && Math.abs(y - CUT.y) < 55) { me.target = {x: CUT.x - 40, y: CUT.y + 10, done: () => {
+          const pz = me.pz; if (!pz) { gmPop(CUT.x - 40, 260, 'Bring a baked pizza here!', '#ef6c2f'); return; }
+          if (pz.burnt) { gmPop(CUT.x - 40, 260, 'It\'s burnt! Throw it away.', '#d9381e'); return; }
+          if (!pz.baked) { gmPop(CUT.x - 40, 260, 'Bake it first!', '#ef6c2f'); return; }
+          if (pz.cut) { gmPop(CUT.x - 40, 260, 'Already sliced!', '#ef6c2f'); return; }
+          pz.cut = true; playSound('tap'); gmPop(CUT.x - 40, 260, '🔪 Sliced!', '#1f7a55'); } }; return; }
       if (st) { me.target = {x: Math.max(60, Math.min(900, st.x)), y: 260, done: () => this.useStation(st)}; return; }
-      if (x < 80 && y > 260 && y < 330) { me.target = {x: 70, y: 300, done: () => { if (me.pz) { me.pz = null; playSound('tap'); } }}; return; }
+      if (x < 80 && y > 260 && y < 350) { me.target = {x: 70, y: 300, done: () => { if (me.pz) { me.pz = null; playSound('tap'); } }}; return; }
       const s = this.spots.find(q => q.cu && q.cu.seated && !q.cu.leaving && Math.abs(x - q.x) < 80 && y > 370);
       if (s) { me.target = {x: s.x, y: 440, done: () => this.serve(s)}; return; }
       if (y > 230 && y < 460) me.target = {x, y, done: () => {}};
@@ -15634,6 +15668,7 @@ function pizzaStart(){
       const me = this.me, cu = s.cu; if (!cu || cu.leaving) return;
       if (!me.pz) { gmPop(s.x, 360, `I want ${cu.tops.map(id => PZ_TOP.find(q => q.id === id).e).join(' ')}`, '#1f3550'); return; }
       if (!me.pz.baked || me.pz.burnt) { gmPop(s.x, 360, me.pz.burnt ? 'Eww, it\'s burnt!' : 'It\'s not baked yet!', '#d9381e'); return; }
+      if (!me.pz.cut) { gmPop(s.x, 360, 'Please slice it first! 🔪', '#ef6c2f'); return; }
       if (me.pz.tops.slice().sort().join() !== cu.tops.slice().sort().join()) { this.wrong++; gmPop(s.x, 360, '😕 That\'s not what I ordered!', '#d9381e'); return; }
       const tip = cu.pat > .5; this.made++; if (tip) this.tips++; me.pz = null; cu.leaving = true; cu.mood = 'happy';
       gmPop(s.x, 360, tip ? '😋 +$1.50 and a 25¢ tip!' : '😋 +$1.50', '#1f7a55'); playSound('register');
