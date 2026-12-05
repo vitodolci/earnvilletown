@@ -431,7 +431,7 @@ body:not(.evvisit) .evhsbar{top:64px}
 .obtop{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 8px}.obtoday{flex:1 1 240px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:#1f3550}.obtoday .bar{flex:1;height:10px;border-radius:5px;background:#e3eaf1;overflow:hidden}.obtoday .bar span{display:block;height:100%;background:#1f9a5a}.obinv{font-weight:700;font-size:14px;color:#1f3550;background:#e9f6f3;border-radius:999px;padding:4px 12px}.obinv b{color:#1f7a55}
 .obrow{margin:12px 0 4px}.obhead{font-weight:800;font-size:14px;color:#1f3550;margin:0 0 8px}.obgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .obcard{position:relative;border:2px solid #e3eaf1;border-radius:16px;background:#fff;padding:14px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit;color:#1f3550;cursor:pointer;box-shadow:0 2px 0 #0000000d;transition:transform .12s}.obcard:hover{transform:translateY(-2px);border-color:#f4b400}.obcard .e{font-size:34px;line-height:1.1}.obcard b{font-size:14px;text-align:center;line-height:1.15}.obcard .pay{font-size:11.5px;color:#53677b;text-align:center}.obcard.open{border-color:#bfe6d4;background:#f6fcf9}
-.oblvl{position:absolute;top:5px;left:8px;font-size:10px;font-weight:800;color:#c99400}.obgo,.obbuy{margin-top:6px;font-size:12.5px;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap}.obgo{background:#1f9a5a;color:#fff}.obbuy{background:#f4b400;color:#3d2a00}.obbuy.free{background:#2f6fd0;color:#fff}.obbuy.short{background:#e3eaf1;color:#6b7c8c}
+.oblvl{position:absolute;top:5px;left:8px;font-size:10px;font-weight:800;color:#c99400}.obgo,.obbuy{margin-top:6px;font-size:12.5px;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap}.obgo{background:#1f9a5a;color:#fff}.obgo.cut{background:#9aa7b4}.obcard.dim{opacity:.55;filter:grayscale(.6)}.obbuy{background:#f4b400;color:#3d2a00}.obbuy.free{background:#2f6fd0;color:#fff}.obbuy.short{background:#e3eaf1;color:#6b7c8c}
 .jbnote{position:relative;border:0;border-radius:3px;padding:18px 8px 12px;background:#fffbe6;box-shadow:0 6px 10px #0003;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:inherit;color:#1f3550;cursor:pointer;transition:transform .15s}
 .jbnote:nth-child(3n+1){transform:rotate(-2.5deg);background:#fff4f8}.jbnote:nth-child(3n+2){transform:rotate(1.5deg);background:#eef7ff}.jbnote:nth-child(3n){transform:rotate(-1deg);background:#effaf0}
 .jbnote:hover,.jbnote:active{transform:rotate(0) scale(1.04)}
@@ -6667,7 +6667,7 @@ const DOLCI_IMG = new Image(); DOLCI_IMG.src = '/dolci-sign.png';
 const dolciLogo = (cx, cy, w) => { if (DOLCI_IMG.complete && DOLCI_IMG.naturalWidth) { const h = w * DOLCI_IMG.naturalHeight / DOLCI_IMG.naturalWidth; ctx.drawImage(DOLCI_IMG, cx - w / 2, cy - h / 2, w, h); } else { ctx.fillStyle = '#fff'; ctx.font = `bold ${w / 7}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('DOLCI GROUP', cx, cy); ctx.textBaseline = 'alphabetic'; } };
 const yardText = (t, cx, cy, size, col, maxW) => { ctx.fillStyle = col; ctx.font = `bold ${size}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, cx, cy, maxW); ctx.textBaseline = 'alphabetic'; };
 function drawYardSign(x, y){
-  const style = window.__evYard || 'a';
+  const style = window.__evYard || 'd';   // the banner sign Vito picked
   if (style === 'b') {   // hanging sign: a white L-shaped post, the sign swinging from the arm on two little chains
     const base = P(x + .9, y + .9), px = base[0] + 9, top = base[1] - 26, W = 20;
     ctx.fillStyle = C('#ffffff'); ctx.fillRect(px - .9, top, 1.8, 26); ctx.fillRect(px - 24, top, 24, 1.8); ctx.fillStyle = C('#d0d6dc'); ctx.fillRect(px - .9, base[1] - 1, 2.6, 1);
@@ -6686,13 +6686,14 @@ function drawYardSign(x, y){
     ctx.fillStyle = '#000'; ctx.beginPath(); ctx.roundRect(base[0] - W / 2 + 1, top + 9.6, W - 2, 4.6, [0, 0, 1.6, 1.6]); ctx.fill(); dolciLogo(base[0], top + 11.9, W - 7);
     return;
   }
-  if (style === 'd') {   // a black Dolci Group board on two posts with a red FOR SALE banner across the middle
-    const base = P(x + .86, y + .9), W = 22, top = base[1] - 23;
-    ctx.fillStyle = C('#ffffff'); ctx.fillRect(base[0] - 8, top + 6, 1.4, 17); ctx.fillRect(base[0] + 6.6, top + 6, 1.4, 17);
-    ctx.fillStyle = '#000'; ctx.fillRect(base[0] - W / 2, top, W, 12); ctx.strokeStyle = '#fff'; ctx.lineWidth = .5; ctx.strokeRect(base[0] - W / 2 + .6, top + .6, W - 1.2, 10.8);
-    dolciLogo(base[0], top + 4, W - 6);
-    ctx.fillStyle = C('#d9381e'); ctx.beginPath(); ctx.moveTo(base[0] - W / 2 - 2, top + 7.4); ctx.lineTo(base[0] + W / 2 + 2, top + 7.4); ctx.lineTo(base[0] + W / 2, top + 9.4); ctx.lineTo(base[0] + W / 2 + 2, top + 11.4); ctx.lineTo(base[0] - W / 2 - 2, top + 11.4); ctx.lineTo(base[0] - W / 2, top + 9.4); ctx.closePath(); ctx.fill();
-    yardText('FOR SALE', base[0], top + 9.5, 3.6, '#fff', W - 4);
+  if (style === 'd') {   // two white posts: a red FOR SALE banner on top, the black Dolci Group board below
+    const base = P(x + .86, y + .9), W = 22, top = base[1] - 24;
+    ctx.fillStyle = C('#ffffff'); ctx.fillRect(base[0] - 8, top + 2, 1.4, 22); ctx.fillRect(base[0] + 6.6, top + 2, 1.4, 22);
+    ctx.fillStyle = C('#d9381e'); ctx.beginPath(); ctx.moveTo(base[0] - W / 2 - 2, top); ctx.lineTo(base[0] + W / 2 + 2, top); ctx.lineTo(base[0] + W / 2, top + 2.2); ctx.lineTo(base[0] + W / 2 + 2, top + 4.4); ctx.lineTo(base[0] - W / 2 - 2, top + 4.4); ctx.lineTo(base[0] - W / 2, top + 2.2); ctx.closePath(); ctx.fill();
+    yardText('FOR SALE', base[0], top + 2.3, 3.7, '#fff', W - 4);
+    const by = top + 5.4;
+    ctx.fillStyle = '#000'; ctx.fillRect(base[0] - W / 2, by, W, 8.6); ctx.strokeStyle = '#fff'; ctx.lineWidth = .5; ctx.strokeRect(base[0] - W / 2 + .6, by + .6, W - 1.2, 7.4);
+    dolciLogo(base[0], by + 4.3, W - 5);
     return;
   }
   const base = P(x + .86, y + .9), W = 20, top = base[1] - 21;
@@ -10583,14 +10584,15 @@ const JOBS = [
   {id: 'bakery', game: 'diner', theme: 'bakery', e: '🧁', name: 'Cupcake Bakery', pay: '$1 a treat + tips', text: 'Carry cupcakes and treats to your customers.'},
   {id: 'icecream', game: 'diner', theme: 'icecream', e: '🍦', name: 'Ice Cream Shop', pay: '$1 a scoop + tips', text: 'Scoop it up and carry it to hungry customers.'},
   {id: 'petwash', game: 'wash', theme: 'pet', e: '🐩', name: 'Pet Groomer', pay: '70¢ a pet + tips', text: 'Every pet wants something different: bath, dry, brush and more.'},
-  {id: 'taco', game: 'diner', theme: 'world', e: '🌮', name: 'Taco Truck', pay: '$1 a dish + tips', text: 'Serve tacos and more from your food truck.'}
+  {id: 'taco', game: 'diner', theme: 'world', e: '🌮', name: 'Taco Truck', pay: '$1 a dish + tips', text: 'Serve tacos and more from your food truck.'},
+  {id: 'coffee', game: 'diner', theme: 'coffee', e: '☕', name: 'Coffee Shop', pay: '$1 a drink + tips', text: 'Carry coffee, cocoa and snacks to your customers.'}
 ];
 /* 🏪 Open Business: every business is a job you can work at. The first row is free, the rest cost money from Investments. */
 const OPEN_BIZ = [
   {p: 0, ids: ['lemon', 'paper', 'mowtown']},
   {p: 10, ids: ['diner', 'wash', 'bakery']},
   {p: 25, ids: ['pizza', 'icecream', 'petwash']},
-  {p: 50, ids: ['taco', 'coins', 'quiz']}
+  {p: 50, ids: ['taco', 'coffee', 'quiz']}
 ];
 const obPrice = id => { const r = OPEN_BIZ.find(r => r.ids.includes(id)); return r ? r.p : null; };
 const obOpen = id => !!((S.jobPlaces && S.jobPlaces[id]) || (S.opened && S.opened[id]));
@@ -10635,10 +10637,10 @@ function jobTop(){
 }
 const JOB_SHORT = {diner: ['Diner', '$1 a dish'], mowtown: ['Mow My Town', '5–15¢ a patch'], wash: ['Car Wash', '70¢ a job'], pizza: ['Pizza Shop', '$1.50 a pizza'], quiz: ['Money Quiz', 'Up to $2'],
   lemon: ['Lemonade', 'Keep your sales'], coins: ['Coin Bank', '50¢ a customer'], park: ['Clean the Park', '10¢ a piece'], paper: ['Paper Route', '30¢ a paper'],
-  bakery: ['Cupcake Bakery', '$1 a treat'], icecream: ['Ice Cream Shop', '$1 a scoop'], petwash: ['Pet Groomer', '70¢ a pet'], taco: ['Taco Truck', '$1 a dish']};
+  bakery: ['Cupcake Bakery', '$1 a treat'], coffee: ['Coffee Shop', '$1 a drink'], icecream: ['Ice Cream Shop', '$1 a scoop'], petwash: ['Pet Groomer', '70¢ a pet'], taco: ['Taco Truck', '$1 a dish']};
 new MutationObserver(() => { if (!$('evJobTitle').textContent.startsWith('📌')) $('evJobDlg').querySelector('.sheet').classList.remove('jobboard'); }).observe($('evJobTitle'), {childList: true, characterData: true, subtree: true});
 /* Every job has a place in town. The first time, you build it; then your kid walks there to work. */
-const JOB_PLACES = {diner: 'Diner', pizza: 'Pizza Shop', wash: 'Car Wash', lemon: 'Lemonade Stand', paper: 'Daily News', quiz: 'Quiz Show Studio', mowtown: 'Lawn Care Shed', bakery: 'Cupcake Bakery', icecream: 'Ice Cream Shop', petwash: 'Pet Groomer', taco: 'Taco Truck', coins: 'Coin Bank'};
+const JOB_PLACES = {diner: 'Diner', pizza: 'Pizza Shop', wash: 'Car Wash', lemon: 'Lemonade Stand', paper: 'Daily News', quiz: 'Quiz Show Studio', mowtown: 'Lawn Care Shed', bakery: 'Cupcake Bakery', icecream: 'Ice Cream Shop', petwash: 'Pet Groomer', taco: 'Taco Truck', coffee: 'Coffee Shop'};
 let jobPlacing = null;
 function jobDoor(id){
   if (String(id).startsWith('b:')) { const b = (S.biz || []).find(x => 'b:' + x.id === id); return b && b.x != null ? [b.x + .5, b.y + 1.12] : null; }
@@ -10753,9 +10755,10 @@ function renderJobList(){
   const card = id => {
     const o = JOBS.find(x => x.id === id), [n, pay] = JOB_SHORT[id] || [o.name, o.pay], price = obPrice(id), open = obOpen(id), placed = !!(S.jobPlaces && S.jobPlaces[id]);
     const L = jobLvl(id), tired = jobRounds(id) >= JOB_TIRED;
-    const foot = open ? (placed ? `<span class="obgo">▶ Work here</span>` : `<span class="obgo">📍 Put it in town</span>`)
+    const mowed = id === 'mowtown' && open && placed && !lawnTiles().some(k => grassAge(k) >= 1);   // nothing to mow until the grass grows back
+    const foot = mowed ? `<span class="obgo cut">🌱 Lawn is cut</span>` : open ? (placed ? `<span class="obgo">▶ Work here</span>` : `<span class="obgo">📍 Put it in town</span>`)
       : price === 0 ? `<span class="obbuy free">Free to open</span>` : `<span class="obbuy${inv >= price ? '' : ' short'}">Open for ${fmt(price)}</span>`;
-    return `<button class="obcard${open ? ' open' : ''}" type="button" data-ob="${id}" title="${esc(o.text)}">${open ? `<span class="oblvl">⭐ Lv ${L}</span>` : ''}<span class="e">${o.e}</span><b>${esc(n)}</b><span class="pay">${esc(pay)}</span>${tired && open ? '<span class="jbtired">😴 Half pay today</span>' : ''}${foot}</button>`;
+    return `<button class="obcard${open ? ' open' : ''}${mowed ? ' dim' : ''}" type="button" data-ob="${id}" title="${esc(o.text)}">${open ? `<span class="oblvl">⭐ Lv ${L}</span>` : ''}<span class="e">${o.e}</span><b>${esc(n)}</b><span class="pay">${esc(pay)}</span>${tired && open ? '<span class="jbtired">😴 Half pay today</span>' : ''}${foot}</button>`;
   };
   const rows = OPEN_BIZ.map(r => `<div class="obrow"><div class="obhead">${r.p === 0 ? '🎁 Free to open' : `💰 ${fmt(r.p)} each from Investments`}</div><div class="obgrid">${r.ids.map(card).join('')}</div></div>`).join('');
   const old = bizJobs();
@@ -11695,7 +11698,7 @@ function coinsNext(){
 }
 function coinsStep(dt){
   const cu = gm.cust; if (!cu) return;
-  if (gm.phase === 'walk') { if (walkTo(cu, 480, 250, dt, 170)) { gm.phase = 'sort'; cu.say = `Hi! Can you count my ${gm.coins.length} coins? I want to put them in the bank.`; } }
+  if (gm.phase === 'walk') { if (walkTo(cu, 480, 250, dt, 170)) { gm.phase = 'sort'; gm.dropAt = performance.now(); cu.say = `Hi! Can you count my ${gm.coins.length} coins? I want to put them in the bank.`; } }
   if (gm.phase === 'leave') { if (walkTo(cu, 1040, 250, dt, 190)) { gm.n++; gm.cust = null; coinsNext(); } }
   for (const cn of gm.coins) if (cn.at < 1 && cn.tray != null) cn.at = Math.min(1, cn.at + dt * 3);
 }
@@ -11767,8 +11770,9 @@ function coinsDraw(c){
     c.fillStyle = cn.c; c.beginPath(); c.arc(x, y, cn.r, 0, 7); c.fill(); c.strokeStyle = lift ? '#f4b400' : '#00000044'; c.lineWidth = lift ? 4 : 2; c.stroke();
     c.fillStyle = '#2b2b2b'; c.font = `bold ${cn.r > 18 ? 13 : 11}px sans-serif`; c.fillText(v + '¢', x, y + 4);
   };
-  for (const cn of gm.coins) {
-    if (cn.tray == null) { const lift = cn === gm.pick; drawCoin(cn.v, cn.x, cn.y - (lift ? 8 : 0), lift); }
+  if (gm.phase !== 'walk') for (const [i, cn] of gm.coins.entries()) {   // the coins only show up once the customer is standing in front of you, and they pour out onto the counter
+    const drop = gm.dropAt ? Math.min(1, Math.max(0, (performance.now() - gm.dropAt - i * 40) / 350)) : 1; if (drop <= 0) continue;
+    if (cn.tray == null) { const lift = cn === gm.pick; drawCoin(cn.v, cn.x, cn.y - (lift ? 8 : 0) - (1 - drop) * 90, lift); }
     else { const [sx, sy] = coinsSpot(cn), t = cn.at; drawCoin(cn.v, cn.ax + (sx - cn.ax) * t, cn.ay + (sy - cn.ay) * t - Math.sin(t * Math.PI) * 60, false); }
   }
   if (gm.pick) { c.fillStyle = '#1f3550'; c.font = 'bold 16px Fredoka, sans-serif'; c.fillText(`Now tap the ${gm.pick.v === 100 ? 'Dollar bills' : CN_TRAYS.find(t => t.v === gm.pick.v).n} tray ↓`, 480, 478); }
@@ -11890,7 +11894,10 @@ function renderInside(){
     if ($('hPlay')) $('hPlay').onclick = () => { if (hMoving) { hMoving = false; renderInside(); } };
     if ($('hShop')) $('hShop').onclick = () => { closeInside(); typeof walkInto === 'function' ? walkInto('shop') : goInside('shop'); };
   }
-  $('evInBody').querySelectorAll('[data-jobgo]').forEach(b => b.onclick = () => { closeInside(); openJobs(); startJob(b.dataset.jobgo); });
+  $('evInBody').querySelectorAll('[data-jobgo]').forEach(b => b.onclick = () => {
+    if (b.dataset.jobgo === 'coins' && inside === 'bank') {   // count the coins right here at the teller's window, then come back into the bank
+      funReturn = inside; hMoving = false; inside = null; $('evInDlg').hidden = true; $('evJobDlg').hidden = false; runJob('coins'); return; }
+    closeInside(); openJobs(); startJob(b.dataset.jobgo); });
   $('evInBody').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => shopBuy(b.dataset.buy));
   $('evInBody').querySelectorAll('[data-store]').forEach(b => { b.onclick = () => mallGo(b.dataset.store); b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') mallGo(b.dataset.store); }; });
   $('evInBody').querySelectorAll('[data-bigbuy]').forEach(b => b.onclick = e => { e.stopPropagation(); bigBuy(b.dataset.bigbuy); });
@@ -12010,7 +12017,9 @@ function hiderPic(h, W = 110, H = 150){
   return `<img class="hiderpic" alt="What they look like" src="${c.toDataURL()}" style="width:${W}px;height:${H}px">`;
 }
 /* ✨ What's New: a button by Checking shows up whenever the game gets new stuff. Each change has a picture and a short note. Newest first. */
-const WHATS_NEW = {id: '2026-12-04b', date: 'December 4', items: [
+const WHATS_NEW = {id: '2026-12-04c', date: 'December 4', items: [
+  {img: 'forsale.jpg', t: '🪧 Houses sell by themselves', d: 'When a House to Sell is being built, a For Sale sign goes up. When it is finished it goes up for sale by itself, and 3 hours later it is SOLD! Say hello to the new owners and pick up your sign.'},
+  {img: 'coins.jpg', t: '🏦 Count coins right in the Bank', d: 'Go inside the Bank and tap the counting job. No extra building needed. The coins show up when the customer walks up to you.'},
   {img: 'openbiz.jpg', t: '🏪 Town Jobs is now Open Business', d: 'Every business you open is a job you can work at. The first 3 are free to open. The next ones cost $10, $25 and $50 from your Investments. Open them all and put each one in your town!'},
   {img: 'school.jpg', t: '🏫 Every town has a School', d: 'A red brick school with a bell tower and a yellow school bus. New towns place it when they start, and your town got one too. Soon your study quizzes will show up inside!'},
   {img: 'painting.jpg', t: '🖼️ Your paintings go right on your wall', d: 'Paint a picture in My House, tap Hang it up, and you stay inside to see it on your wall with a NEW! sign. Games you play inside keep you inside too. Tap 🚪 Go outside when you want to leave.'},
