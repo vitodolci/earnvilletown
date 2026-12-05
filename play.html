@@ -7526,7 +7526,7 @@ function endStroke(){
 /* Tapping the town (build tools closed): show what's there. Moving only happens with Build, then Move. */
 /* A new town starts empty: place each starting building where you want it, one at a time. */
 let firstMe = false;   // the first-time Make your kid step is showing
-const SETUP_ORDER = ['myhouse', 'bank', 'shop', 'church', 'irs', 'school', 'park'];
+const SETUP_ORDER = ['myhouse', 'bank', 'shop', 'church', 'irs', 'school'];   // the park is already in place when a town starts
 const inSetup = name => !!(S && S.map && Array.isArray(S.map.setup) && S.map.setup.includes(name));
 const setupName = () => (S && S.map && Array.isArray(S.map.setup) && S.map.setup[0]) || null;
 function showSetup(){
@@ -11415,7 +11415,7 @@ window.__evItemAct = id => itemAct(id);
 window.__evS = () => S;
 window.__evInside = n => goInside(n);
 window.__evBldXY = n => { const b = S.map.bld[n]; if (!b) return null; const [w, d] = bldSize(n), r = cv.getBoundingClientRect(), s = toScreen(P(b[0] + w / 2, b[1] + d / 2, (BLD[n] && BLD[n].h) || 40)); return [r.left + s[0], r.top + s[1]]; };
-window.__evMe = () => { if (!evMe) return null; const r = cv.getBoundingClientRect(), s = toScreen(P(evMe.rob.x, evMe.rob.y, 6)), m = toScreen(P(evMe.x, evMe.y, 6)); return {me: [evMe.x, evMe.y], rob: [evMe.rob.x, evMe.rob.y], robScreen: [r.left + s[0], r.top + s[1]], meScreen: [r.left + m[0], r.top + m[1]], task: evMe.rob.task}; };
+window.__evMe = () => { if (!evMe) return null; const r = cv.getBoundingClientRect(), s = toScreen(P(evMe.rob.x, evMe.rob.y, 6)), m = toScreen(P(evMe.x, evMe.y, 6)); return {me: [evMe.x, evMe.y], rob: [evMe.rob.x, evMe.rob.y], robScreen: [r.left + s[0], r.top + s[1]], meScreen: [r.left + m[0], r.top + m[1]], task: evMe.rob.task, dogScreen: evMe.dog ? (d => [r.left + d[0], r.top + d[1]])(toScreen(P(evMe.dog.x, evMe.dog.y, 3))) : null, bearScreen: (d => [r.left + d[0], r.top + d[1]])(toScreen(P(evMe.x - .45, evMe.y + .35, 4)))}; };
 window.__evBlk = (x, y) => { buildOcc(); return walkBlocked(Math.floor(x), Math.floor(y)); };
 window.__evGo = (x, y) => { evMeInit(); evMe.tx = x; evMe.ty = y; evMe.arrive = null; return [evMe.tx, evMe.ty]; }; window.__evPath = () => evMe && evMe.path;
 window.__evHider = () => { if (!hsVisit || !hsVisit.pos) return null; const r = cv.getBoundingClientRect(), [x, y] = toScreen(P(hsVisit.pos.x, hsVisit.pos.y)); return [r.left + x, r.top + y - 8 * SC]; };
@@ -13020,7 +13020,12 @@ function evTap(x, y){
   evMeInit();
   if (thb && thb.mode === 'spot') { thPickSpot(x, y); return true; }
   if (S.treehouse && thStage() < TH_STEPS.length) { const tt = tileAt(x, y); if (tt[0] === S.treehouse[0] && tt[1] === S.treehouse[1]) { openThBuilder(); return true; } }
-  if (owns('dog') && evMe.dog) { const [dx, dy] = toScreen(P(evMe.dog.x, evMe.dog.y, 3)); if (Math.hypot(dx - x, dy - y) < Math.max(18, 10 * SC)) { dogPet(); return true; } }
+  { // the dog or the bear, whichever is closest to your tap
+    const near = [];
+    if (owns('dog') && evMe.dog) { const [dx, dy] = toScreen(P(evMe.dog.x, evMe.dog.y, 3)), d = Math.hypot(dx - x, dy - y); if (d < Math.max(18, 10 * SC)) near.push([d, 'dog']); }
+    if (owns('bear') && S.bearWalk !== false) { const [bx, by] = toScreen(P(evMe.x - .45, evMe.y + .35, 4)), d = Math.hypot(bx - x, by - y); if (d < Math.max(16, 9 * SC)) near.push([d, 'bear']); }
+    if (near.length) { near.sort((a, b) => a[0] - b[0]); openFollower(near[0][1]); return true; } }
+  if (kiteOn && owns('kite')) { const [hx, hy] = P(evMe.x, evMe.y, 9), [kx, ky] = toScreen([hx + 26, hy - 46]); if (Math.hypot(kx - x, ky - y) < Math.max(20, 12 * SC)) { openFollower('kite'); return true; } }
   const r = evMe.rob;
   if (owns('robot')) { const [rx, ry] = toScreen(P(r.x, r.y, 6)); if (Math.hypot(rx - x, ry - y) < Math.max(22, 14 * SC)) { openRobot(); return true; } }
   if (['bike', 'scooter', 'skate'].some(owns)) { const [mx, my] = toScreen(P(evMe.x, evMe.y, 8)); if (Math.hypot(mx - x, my - y) < Math.max(20, 12 * SC)) { openRides(); return true; } }
@@ -13151,7 +13156,7 @@ function dogStep(dt){
   d.lpx = me.x; d.lpy = me.y;
   const hx = d.hx == null ? .7071 : d.hx, hy = d.hy == null ? .7071 : d.hy;
   let gx = me.x - hx * .55 + hy * .45, gy = me.y - hy * .55 - hx * .45, sp = 4.2;
-  if (billBlocked('dog') && S.map.bld.myhouse) { const mh = S.map.bld.myhouse, dd = DOOR.myhouse || [1, 2]; gx = mh[0] + dd[0] - .2; gy = mh[1] + dd[1] + .35; sp = 2; }
+  if ((billBlocked('dog') || S.dogHome) && S.map.bld.myhouse) { const mh = S.map.bld.myhouse, dd = DOOR.myhouse || [1, 2]; gx = mh[0] + dd[0] - .2; gy = mh[1] + dd[1] + .35; sp = 2; }
   else if (!me.moving && Math.hypot(gx - d.x, gy - d.y) < .3) { gx = d.x; gy = d.y; }
   if (!landAt(gx, gy)) { gx = d.x; gy = d.y; }   // dogs wait on the shore while you sail
   const ex = gx - d.x, ey = gy - d.y, ed = Math.hypot(ex, ey);
@@ -13175,6 +13180,24 @@ function drawDog(d, now){
   ctx.lineCap = 'butt'; ctx.restore();
   if (asleep) { const z = P(d.x, d.y, 10 + (now / 400) % 6); ctx.font = 'bold 7px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#1f3550'; ctx.fillText('z', z[0] + 4, z[1]); }
 }
+/* Tap anything that follows you: play with it, or tell it to stop following (and call it back later) */
+function openFollower(kind){
+  const F = {
+    dog: {t: '🐶 My Dog', on: !S.dogHome, note: S.dogHome ? 'Your dog is waiting by your house.' : 'Your dog is following you around town.', play: ['🐾', 'Pet my dog', () => dogPet()], set: v => { S.dogHome = !v; }, hi: ['🐶 Woof! Right behind you!', '🐶 Your dog went home to wait by your house. Tap it any time to call it back!']},
+    bear: {t: `🧸 ${S.bearName ? esc(S.bearName) : 'My Teddy Bear'}`, on: S.bearWalk !== false, note: 'Your teddy bear is walking with you in town.', play: ['🤗', 'Give a hug', () => { const now = performance.now(); for (let i = 0; i < 4; i++) funFx.push({k: 'heart', x: evMe.x - .45, y: evMe.y + .35, z: 8, t0: now + i * 120, life: 1300}); playSound('tap'); }], set: v => { S.bearWalk = v; }, hi: ['🧸 Your bear is walking with you again!', '🧸 Your bear went home to My House. Take them for a walk any time from 🎉 Play.']},
+    kite: {t: '🪁 My Kite', on: kiteOn, note: 'Your kite is flying over you.', set: v => { kiteOn = v; }, hi: ['🪁 Your kite is up!', '🪁 You rolled up your kite. Fly it again from 🎉 Play.']}
+  }[kind];
+  $('evRideTitle').innerHTML = F.t;
+  $('evRideBody').innerHTML = `<p class="evnote">${F.note}</p><div class="evrides">
+    ${F.play ? `<button type="button" data-fol="play"><span>${F.play[0]}</span>${F.play[1]}</button>` : ''}
+    ${F.on ? '<button type="button" data-fol="off"><span>🚫</span>Unfollow me</button>' : '<button type="button" data-fol="on"><span>🚶</span>Follow me</button>'}</div>`;
+  $('evRideDlg').hidden = false;
+  $('evRideBody').querySelectorAll('[data-fol]').forEach(b => b.onclick = () => {
+    const w = b.dataset.fol; $('evRideDlg').hidden = true;
+    if (w === 'play') { F.play[2](); return; }
+    F.set(w === 'on'); save(); toast(F.hi[w === 'on' ? 0 : 1], 'good');
+  });
+}
 function dogPet(){
   if (billBlocked('dog')) { billNag('dog'); return; }
   const d = evMe.dog, now = performance.now(); d.hop = 1; playSound('tap');
@@ -13188,7 +13211,7 @@ function openRobot(){
   $('evRideBody').innerHTML = `<p class="evnote">${busy ? 'Your robot is out working right now.' : home ? 'Your robot is resting at home.' : 'Your robot is following you around town.'}</p>
     <div class="evrides">
       <button type="button" data-rob="follow" class="${!home && !busy ? 'on' : ''}"><span>🚶</span>Follow me</button>
-      <button type="button" data-rob="home" class="${home && !busy ? 'on' : ''}"><span>🏠</span>Go home</button>
+      <button type="button" data-rob="home" class="${home && !busy ? 'on' : ''}"><span>🚫</span>Unfollow me</button>
       <button type="button" data-rob="job"${busy || done ? ' disabled' : ''}><span>💼</span>Do a job<small style="display:block;font-size:10px">${done ? 'Again tomorrow' : 'Earns 50¢'}</small></button>
     </div>`;
   $('evRideDlg').hidden = false;
