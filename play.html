@@ -12862,7 +12862,6 @@ function renderLiveBar(){
   let h = v ? `<span class="lbtxt">${v.live === 'watch' ? '👀 Watching' : '👫 In'} <b>${esc(v.info.townName)}</b>${others.length ? ` · with ${names}` : ' · nobody is playing there right now'}</span>`
             : `<span class="lbtxt">👫 ${names} ${others.length === 1 ? 'is' : 'are'} here!${watching.length ? ` <i>${watching.map(p => esc(p.d.name)).join(', ')} ${watching.length === 1 ? 'is' : 'are'} watching</i>` : ''}</span>`;
   if (!v || v.live === 'play') h = `<button type="button" data-lb="hide" class="hsfirst${liveMine.sneak ? ' go' : ''}">${liveMine.sneak ? '✅ Find me!' : liveMine.hide ? '🙈 Hiding… (stop)' : '🙈 Hide &amp; Seek'}</button>` + (liveMine.sneak ? '<button type="button" data-lb="hidecancel">✖ Cancel</button><span id="livePct" class="livepct">👀 25% must show</span>' : '') + h + (liveMine.sneak || liveMine.hide ? '' : `<button type="button" data-lb="wave">👋 Wave</button><button type="button" data-lb="msg">💬 Say</button><button type="button" data-lb="race">🏁 Yo-yo race</button>`);   // hiding: just the hiding buttons
-  if (v && v.live === 'play' && !liveMine.sneak && !liveMine.hide) h += `<button type="button" data-lb="pin" class="${livePinMode ? 'on' : ''}">📍 Idea</button>`;
   if (v) h += `<button type="button" data-lb="home" class="home">🏠 Go home</button>`;
   bar.innerHTML = h; bar.hidden = false;
   bar.querySelectorAll('[data-lb]').forEach(b => b.onclick = () => liveBtn(b.dataset.lb));
