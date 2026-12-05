@@ -2786,9 +2786,9 @@ function placeBld(m, name, homes){
 const homeValue = s => r2(s.homes.reduce((a, h) => a + (h.value || HOME_PRICE), 0));
 const wishSaved = s => r2((s.wishes || []).filter(w => !w.bought).reduce((a, w) => a + w.saved, 0));
 /* Net worth adds the top boxes, but not Set Aside Cash, because that money is already spoken for */
-/* Land you add costs $0.01 a square from Investment Cash, up to 75 squares a day. The starting land is free.
+/* Land you add costs $0.01 a square from Investment Cash, up to 100 squares a day. The starting land is free.
    Bulldozing a square you bought, or putting a road on it, gives the $0.01 back. */
-const LAND_PRICE = 0, LAND_DAY = 75, LAND_MONTH = 0.01;   // land appreciates 1% a month, a little every day
+const LAND_PRICE = 0, LAND_DAY = 100, LAND_MONTH = 0.01;   // land appreciates 1% a month, a little every day
 const landOwned = s => Object.keys((s.map && s.map.lp) || {}).length;
 const landValue = s => r2(s.landVal != null ? s.landVal : landOwned(s) * LAND_PRICE);
 const landPut = s => r2(landOwned(s) * LAND_PRICE);
