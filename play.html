@@ -6015,6 +6015,7 @@ function drawFrame(now){
   }
   objs.sort((a, b) => a[0] - b[0]);
   for (const o of objs) o[1]();
+  drawPlaceGhost(now);
 
   if (selected && selected.type === 'bld' && M.bld[selected.name]) { const b = M.bld[selected.name], [w, h] = bldSize(selected.name); poly([P(b[0],b[1]), P(b[0]+w,b[1]), P(b[0]+w,b[1]+h), P(b[0],b[1]+h)], null, '#ffffff', 2); }
   if (held && held.type === 'bld' && M.bld[held.name]) { const b = M.bld[held.name], [w, h] = bldSize(held.name); poly([P(b[0],b[1]), P(b[0]+w,b[1]), P(b[0]+w,b[1]+h), P(b[0],b[1]+h)], null, '#ef6c2f', 3); }
@@ -6567,6 +6568,24 @@ function newHomeLook(T){
 let buyFlip = false;
 const FLIP_PROFIT = .1;   // a house you build to sell brings back 10% more
 const flipSell = p => r2(p * (1 + FLIP_PROFIT));
+/* Placing a new home or business: a see-through copy of it rides along under your cursor (or finger) so you know to put it down */
+let ghostAt = null;
+function drawPlaceGhost(now){
+  if (!(placing || placingBiz)) return;
+  let t = ghostAt || hover;
+  if (!t) {   // touch screens have no cursor: show it on the nearest empty square to the middle of the town
+    let best = null, bd = 1e9; for (const k of Object.keys(S.map.land)) { const [x, y] = unK(k); if (!isFree(x, y)) continue; const d = Math.hypot(x - 6, y - 6); if (d < bd) { bd = d; best = [x, y]; } }
+    t = best; if (!t) return;
+  }
+  const ok = isFree(t[0], t[1]), pulse = .5 + Math.sin(now / 300) * .08;
+  ctx.save(); ctx.globalAlpha = ok ? pulse : .35;
+  try {
+    if (placingBiz) { const b = S.biz.find(v => v.id === placingBiz); if (b) drawBiz({...b, x: t[0], y: t[1]}, now, false, false); }
+    else { const T = HOME_TIERS[buyPrice] || HOME_TIERS[1]; if (!buyLook || buyLook.p !== buyPrice) buyLook = {...newHomeLook(T), p: buyPrice};
+      drawHouse({x: t[0], y: t[1], s: buyLook.s, r: buyLook.r, w: buyLook.w, ...(buyLook.dz ? {dz: buyLook.dz} : {}), tier: T.tier, price: buyPrice}, now, false, false); }
+  } catch (e) {}
+  ctx.restore();
+}
 function buyAt(x, y){
   const price = buyPrice, T = HOME_TIERS[price];
   if (KIDS || !T || S.cash < price) return;
@@ -8782,11 +8801,11 @@ cv.addEventListener('pointermove', e => {
       if (down.moved) { cam.px = down.px + x - down.x; cam.py = down.py + y - down.y; }
     }
   }
-  if (placing || placingBiz) { const t = tileAt(x, y); buildOcc(); hover = isFree(t[0], t[1]) ? t : null; cv.style.cursor = hover ? 'pointer' : 'default'; }
+  if (placing || placingBiz) { const t = tileAt(x, y); buildOcc(); hover = isFree(t[0], t[1]) ? t : null; ghostAt = S.map.land[K(t[0], t[1])] ? t : null; cv.style.cursor = hover ? 'pointer' : 'default'; }
   else if (selling) { hover = null; cv.style.cursor = pick(x, y) ? 'pointer' : 'default'; }
   else { hover = tileAt(x, y); cv.style.cursor = !buildOpen ? (pick(x, y) ? 'pointer' : (down && down.moved ? 'grabbing' : 'grab')) : tool === 'move' ? (held ? 'copy' : (pick(x, y) || animalAt(hover[0], hover[1]) ? 'grab' : (down && down.moved ? 'grabbing' : 'grab'))) : 'crosshair'; }
 });
-cv.addEventListener('pointerleave', () => { if (!placing && !placingBiz) hover = null; });
+cv.addEventListener('pointerleave', () => { ghostAt = null; if (!placing && !placingBiz) hover = null; });
 cv.addEventListener('pointerup', e => {
   const [x, y] = localXY(e);
   if (down && down.paint) endStroke();
