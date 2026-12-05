@@ -12644,11 +12644,11 @@ function liveSend(force){
     game: liveMine.game || '', gameAt: liveMine.gameAt || 0, score: liveMine.score || 0, done: !!liveMine.done, pin: liveMine.pin || null, found: liveMine.found || null};
   // where you're walking to (and the turns on the way), plus how fast: friends start moving you the moment you tap, instead of waiting for the next update
   const r2c = v => Math.round(v * 100) / 100, tgt = !sneak && me.moving && me.tx != null ? [r2c(me.tx), r2c(me.ty)] : null;
-  d.route = tgt ? [...(me.path || []).slice(0, 8).map(q => [r2c(q[0]), r2c(q[1])]), tgt] : null;
-  d.sp = r2c(mowT && ownsOK('rider') ? 5.5 : RIDES[curRide()].speed * (Date.now() < sugarUntil ? 1.8 : 1));
+  // sent inside 'moving' as one flat list of numbers: the Firebase rules only allow the fields they list, and Firestore can't store lists inside lists
+  if (tgt) d.moving = {r: [...(me.path || []).slice(0, 8).map(q => [r2c(q[0]), r2c(q[1])]), tgt].flat(), sp: r2c(mowT && ownsOK('rider') ? 5.5 : RIDES[curRide()].speed * (Date.now() < sugarUntil ? 1.8 : 1))};
   const tKey = tgt ? tgt.join(',') : '';
   if (tKey !== liveLastTgt) { liveLastTgt = tKey; force = true; }   // a new place to go: send it right now
-  const str = JSON.stringify({...d, at: 0, route: 0, ...(me.moving ? {x: 0, y: 0} : {})});   // while walking the route says where you're going; standing still, your spot counts
+  const str = JSON.stringify({...d, at: 0, moving: !!d.moving, ...(me.moving ? {x: 0, y: 0} : {})});   // while walking the route says where you're going; standing still, your spot counts
   const now = Date.now();
   if (!force && str === liveLastStr && now - liveLastSend < (me.moving ? 1200 : 10000)) return;   // while walking, a quick position check now and then keeps everyone lined up
   if (!force && now - liveLastSend < 300) return;
@@ -12793,9 +12793,10 @@ function liveOthers(objs, now){
     const d = p.d; if (!liveFresh(d) || d.role === 'watch') continue;
     const tNow = performance.now(), fdt = Math.min(.1, ((tNow - (p.lt || tNow)) / 1000) || 0); p.lt = tNow;
     let moving = false;
-    if (Array.isArray(d.route) && d.route.length && !d.hide) {   // follow the route they're walking, at their speed
-      if (p.routeAt !== d.at) { p.routeAt = d.at; p.route = d.route.map(q => q.slice()); if (Math.hypot(d.x - p.rx, d.y - p.ry) > 1.5) { p.rx = d.x; p.ry = d.y; } }
-      let step = (d.sp || 2.2) * fdt;
+    const mv = d.moving && typeof d.moving === 'object' ? d.moving : null, dRoute = mv && Array.isArray(mv.r) ? mv.r.reduce((a, v, i) => (i % 2 ? a[a.length - 1].push(v) : a.push([v]), a), []) : null, dSp = mv && mv.sp;
+    if (dRoute && dRoute.length && !d.hide) {   // follow the route they're walking, at their speed
+      if (p.routeAt !== d.at) { p.routeAt = d.at; p.route = dRoute; if (Math.hypot(d.x - p.rx, d.y - p.ry) > 1.5) { p.rx = d.x; p.ry = d.y; } }
+      let step = (dSp || 2.2) * fdt;
       while (step > 0 && p.route.length) { const q = p.route[0], ex = q[0] - p.rx, ey = q[1] - p.ry, ed = Math.hypot(ex, ey);
         if (ed <= step) { p.rx = q[0]; p.ry = q[1]; p.k += ed; step -= ed; p.route.shift(); } else { p.rx += ex / ed * step; p.ry += ey / ed * step; p.k += step; step = 0; moving = true; } }
     } else {
