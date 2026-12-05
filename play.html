@@ -11992,7 +11992,8 @@ const WHATS_NEW = {id: '2026-12-04b', date: 'December 4', items: [
 ]};
 function wnShow(){
   const btn = $('hcNew'); if (!btn || !store || !S) return;
-  if (!store.wnSeen && S.made === todayISO()) { store.wnSeen = WHATS_NEW.id; save(); }   // a brand new player has nothing "new" to catch up on
+  try { if (sessionStorage.getItem('evWnAgain')) { sessionStorage.removeItem('evWnAgain'); store.wnSeen = 'update'; save(); } } catch (e) {}   // every update brings What's New back up
+  if (store.wnSeen == null && S.made === todayISO()) { store.wnSeen = WHATS_NEW.id; save(); }   // a brand new player has nothing "new" to catch up on
   btn.hidden = window.__evDemo || store.wnSeen === WHATS_NEW.id;
 }
 function wnOpen(){
@@ -13782,7 +13783,7 @@ function evBusy(){
 async function evReloadNow(){
   if (evUpd.busy) return; evUpd.busy = true;
   try { save(); if (typeof flushPushes === 'function') flushPushes(); } catch (e) {}
-  try { if (evUpd.sig != null) sessionStorage.setItem('evUpdTried', String(evUpd.sig)); sessionStorage.setItem('evJustUpdated', '1');
+  try { if (evUpd.sig != null) sessionStorage.setItem('evUpdTried', String(evUpd.sig)); sessionStorage.setItem('evJustUpdated', '1'); sessionStorage.setItem('evWnAgain', '1');
     sessionStorage.setItem('evUpdView', JSON.stringify({z: cam.zoom, px: cam.px, py: cam.py, town: store && store.cur, me: evMe ? [evMe.x, evMe.y] : null})); } catch (e) {}   // come back to the same view
   const t0 = Date.now();
   while (Date.now() - t0 < 6000 && typeof syncState !== 'undefined' && syncState === 'saving') await new Promise(r => setTimeout(r, 250));
