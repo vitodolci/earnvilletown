@@ -699,6 +699,11 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 .ckboard>button.last{box-shadow:inset 0 0 0 3px #ffd34d88}.ckboard>button.can::after{content:'';width:30%;height:30%;border-radius:50%;background:#ffffffaa}
 .ckp{width:78%;height:78%;border-radius:50%;display:grid;place-items:center;font-size:clamp(12px,3.4vw,22px);box-shadow:inset 0 -4px 0 #0004,0 2px 3px #0005}.ckp.r{background:#d9381e}.ckp.b{background:#2b2f36}.ckp.sel{outline:4px solid #ffd34d;outline-offset:1px}.ckp.mov{animation:ckpulse 1s infinite}
 @keyframes ckpulse{50%{transform:scale(1.07)}}
+/* 👉 your turn: a big green banner and a glowing board; while you wait, the board dims a little */
+.ckcard.myturn .ckmsg{background:#1f9a5a;color:#fff;border-radius:16px;padding:12px 10px;font-size:24px;letter-spacing:.3px;animation:ckturn 1.1s ease-in-out infinite;box-shadow:0 6px 18px #1f9a5a66}
+.ckcard.myturn .ckboard{border-color:#1f9a5a;box-shadow:0 0 0 4px #4cd28a,0 0 26px #4cd28acc}
+.ckcard.wait .ckmsg{background:#eef3f8;border-radius:16px;padding:10px;color:#5a6670}.ckcard.wait .ckboard{filter:saturate(.75) brightness(.92)}
+@keyframes ckturn{50%{transform:scale(1.04)}}
 .hsbtns{display:flex;gap:10px;justify-content:center}.hsbtns button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
 .hsbtns .hslater{background:#eef3f8;color:#1f3550}.hsbtns .hsgo{background:#7b4bb8;color:#fff}
 .hsmsgs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.hsmsgs button{border:2px solid #e2d6f3;background:#f6f0ff;border-radius:14px;padding:12px 8px;font:inherit;font-weight:800;font-size:15px;color:#4a2a7a;cursor:pointer}
@@ -12987,7 +12992,8 @@ function ckSeen(id, d){
   if (ck.partner && id !== ck.partner) return;
   if (d.game === 'checkers' && d.gameAt === ck.at) {
     if (!ck.partner) { ck.partner = id; toast(`🔴 ${d.name} said yes! You're red, so you go first.`, 'good'); playSound('stars'); ckShow(); }
-    const sc = d.score; if (sc && typeof sc === 'object' && sc.n > ck.n) { ck.n = sc.n; ck.b = sc.b; ck.turn = sc.t; ck.last = sc.l && sc.l.length ? sc.l : null; ck.win = sc.w || ''; ck.sel = null; ck.chain = null; try { playSound('tap'); } catch (e) {} ckShow(); }
+    const sc = d.score; if (sc && typeof sc === 'object' && sc.n > ck.n) { if (sc.t === ck.me && ck.turn !== ck.me && !sc.w) { try { playSound('stars'); navigator.vibrate && navigator.vibrate(120); } catch (e) {} }   // it just became your turn
+      ck.n = sc.n; ck.b = sc.b; ck.turn = sc.t; ck.last = sc.l && sc.l.length ? sc.l : null; ck.win = sc.w || ''; ck.sel = null; ck.chain = null; try { playSound('tap'); } catch (e) {} ckShow(); }
   } else if (ck.partner && id === ck.partner && !ck.win) { toast(`👋 ${d.name} left the checkers game.`, 'warn'); ckEnd(); }
 }
 // quick friendly messages during a game (kids can't type, just pick one)
@@ -13007,8 +13013,9 @@ function ckShow(){
   if (myTurn && !moves.length && !ck.chain) { ck.win = ck.me === 'r' ? 'b' : 'r'; ckSend(); }   // no moves left: you lose
   const msg = $('ckMsg');
   msg.className = 'ckmsg' + (myTurn ? ' my' : '');
+  dlg.querySelector('.ckcard').className = 'ckcard' + (myTurn ? ' myturn' : ck.partner && !ck.win ? ' wait' : '');
   msg.textContent = !ck.partner ? `⏳ Waiting for ${pn} to say yes…` : ck.win ? (ck.win === ck.me ? '🏆 You win! Great game!' : `🎉 ${pn} wins this time. Good game!`)
-    : myTurn ? (ck.chain != null ? '🔥 Jump again!' : (moves[0] && moves[0][2] != null ? '👉 Your turn. You have to jump!' : '👉 Your turn! Tap a piece, then where it goes.')) : `⏳ ${pn}'s turn…`;
+    : myTurn ? (ck.chain != null ? '🔥 YOUR TURN: jump again!' : (moves[0] && moves[0][2] != null ? '👉 YOUR TURN! You have to jump!' : '👉 YOUR TURN! Tap a piece, then where it goes.')) : `⏳ Waiting for ${pn}…`;
   $('ckTitle').textContent = `🔴 Checkers · you're ${ck.me === 'r' ? 'red' : 'black'}`;
   const cnt = s => [...ck.b].filter(c => c.toLowerCase() === s).length;
   $('ckCount').textContent = `🔴 Red: ${cnt('r')} pieces · ⚫ Black: ${cnt('b')} pieces`;
