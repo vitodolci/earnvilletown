@@ -2527,6 +2527,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     busy(f, true);
     try {
       const cred = await auth.createUserWithEmailAndPassword(email, p1);
+      newSignupAlert(email, 'password');
       await cred.user.sendEmailVerification();
     } catch (err) { say('evUpMsg', nice(err)); }
     busy(f, false);
@@ -2538,6 +2539,14 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     say('evInMsg', 'If there\'s an account for that email, a link to reset the password is on its way.', true);
   };
 
+  // A new family signed up: email the EarnVille office (only on the real site)
+  function newSignupAlert(email, how){
+    try {
+      if (!/(^|\.)earnvilletown\.com$/.test(location.hostname)) return;
+      fetch('https://formsubmit.co/ajax/office@dolcigroup.com', {method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+        body: JSON.stringify({_subject: 'New EarnVille sign-up: ' + email, _template: 'table', _captcha: 'false', 'New sign-up': email, 'Signed up with': how, 'When': new Date().toLocaleString('en-US', {timeZone: 'America/Detroit'}) + ' (Detroit time)'})}).catch(() => {});
+    } catch (e) {}
+  }
   // Passwordless: email a one-time sign-in link
   const LINK_EMAIL = 'ev-link-email';
   $('evSendLink').onclick = async () => {
@@ -2554,7 +2563,8 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   let linkPending = false;
   async function finishLink(email){
     try {
-      await auth.signInWithEmailLink(email, location.href);
+      const lc = await auth.signInWithEmailLink(email, location.href);
+      if (lc && lc.additionalUserInfo && lc.additionalUserInfo.isNewUser) newSignupAlert(email, 'email link');
       try { localStorage.removeItem(LINK_EMAIL); } catch (e) {}
       history.replaceState(null, '', location.pathname);
       linkPending = false;
@@ -2659,6 +2669,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   function start(user){
     if (started) return;
     started = true;
+    if (location.hash === '#alerttest' && (user.email || '').toLowerCase() === 'vito@dolcigroup.com') { newSignupAlert('test-signup@earnvilletown.com', 'test from Vito'); history.replaceState(null, '', location.pathname); }   // sends a test alert (the first one asks the office inbox to confirm)
     useAccount(user.uid);
     // The game saves to the account through this: a Firestore database, the signed-in parent's id, no special downloads.
     window.claude = {
