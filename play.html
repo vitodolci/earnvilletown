@@ -6035,7 +6035,7 @@ function drawFrame(now){
   if (held && held.type === 'biz') { const b = S.biz[held.i]; if (b && b.x !== null) poly(tileDiamond(b.x, b.y), null, '#ef6c2f', 3); }
   if (held && held.type === 'play') { const [x, y] = unK(held.key); poly(tileDiamond(x, y), null, '#ef6c2f', 3); }
 
-  for (const h of (S.flips || [])) { if (flipStage(h) === 'ready') drawFlipBubble(h, now); else drawFlipSign(h, now); }   // signs and bubbles on top, so trees never hide them
+  for (const h of (S.flips || [])) if (flipStage(h) !== 'ready') drawFlipSign(h, now);   // no more Tap to sell: it lists itself when it's built   // signs and bubbles on top, so trees never hide them
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const cb = M.bld.church, ib = M.bld.irs;
   if (!inSetup('church')) mapLabel(P(cb[0] + 1.5, cb[1] + 1, tops.church || 96), 'Church', 'rgba(106,54,133,.92)');
@@ -6629,22 +6629,34 @@ function flipBuild(x, y, price, T){
   popText(x + .5, y + .5, 44, '−' + fmt(price), '#c63f32');
   setPlacing(false);
   act('home', `Built a house to sell on ${address(h)}`, price);
-  toast(`🚧 Construction started on ${address(h)}! It gets framed in 5 minutes and is finished in 10. Then put up a For Sale sign.`, 'good');
+  toast(`🚧 Construction started on ${address(h)}! It gets framed in 5 minutes and is finished in 10. Then it goes up for sale, and a family buys it 3 hours later.`, 'good');
   playSound('home'); burst(); afterChange();
 }
 function flipCheck(){
   if (!S || hsVisit || !Array.isArray(S.flips)) return;
-  const now = Date.now(); let n = 0, got = 0;
+  const now = Date.now(); let n = 0, got = 0, listed = 0;
+  // a finished house goes up for sale by itself, and sells 3 hours later
+  for (const h of S.flips) if (!h.sold && !h.listed && h.built && now - h.built >= FLIP_STEP * 2) {
+    h.listed = h.built + FLIP_STEP * 2; h.sellAt = h.listed + FLIP_SELL_MS; listed++;
+    act('home', `Finished the house on ${address(h)}. It's for sale!`, 0);
+  }
+  if (listed) { save(); setTimeout(() => { toast(`🏡 Your home has been built and is now officially for sale! A family will buy it in 3 hours.`, 'good'); try { burst(); playSound('home'); } catch (e) {} }, 400); }
+  const sold = [];
   for (const h of S.flips) if (!h.sold && h.listed && h.sellAt && now >= h.sellAt) {
-    h.sold = now; n++; got = r2(got + h.sell);
+    h.sold = now; n++; got = r2(got + h.sell); sold.push(h);
     S.cash = r2(S.cash + h.sell);
     act('home', `Sold the house on ${address(h)} for ${fmt(h.sell, true)} (+${fmt(r2(h.sell - h.price), true)} profit)`, h.sell);
   }
-  if (n) { save(); setTimeout(() => { toast(`🎉 SOLD! A family bought ${n === 1 ? 'your house' : n + ' of your houses'}. ${fmt(got, true)} went back to Investment Cash.`, 'good'); try { burst(); playSound('register'); } catch (e) {} }, 800); }
+  if (n) { save(); setTimeout(() => {
+    try { burst(); playSound('register'); } catch (e) {}
+    for (const h of sold) popText(h.x + .5, h.y + .5, 46, '👋 Hi, new neighbors!', '#1f9a5a');
+    hsPop(`<div class="hsbig">🏡</div><h2>Home is SOLD!</h2><p>Say hello to the new owners and pick up your sign!</p><p class="evnote">${n === 1 ? 'Your house' : n + ' of your houses'} sold for ${fmt(got, true)}. It went back to your Investments.</p><div class="hsbtns"><button type="button" class="hsgo">🪧 Pick up my sign</button></div>`,
+      () => { $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); for (const h of sold) h.signGone = 1; save(); toast('🪧 You picked up your sign. Great sale!', 'good'); }; });
+  }, 800); }
 }
-setInterval(() => { try { const before = (S && S.flips || []).filter(h => !h.sold).length; flipCheck(); if (S && S.flips && S.flips.filter(h => !h.sold).length !== before) ui(); } catch (e) {} }, 30000);
+setInterval(() => { try { const key = f => (S && S.flips || []).map(h => (h.listed ? 1 : 0) + (h.sold ? 2 : 0)).join(''); const before = key(); flipCheck(); if (key() !== before) ui(); } catch (e) {} }, 10000);
 /* A house to sell is built in steps: dirt (0-5 min), framed (5-10 min), finished. Then your kid walks over and puts up the For Sale sign. */
-const FLIP_STEP = 5 * 60e3;
+const FLIP_STEP = 5 * 60e3, FLIP_SELL_MS = 3 * 3600e3;
 function flipStage(h){
   if (h.sold || h.listed || !h.built) return 'listed';
   const age = Date.now() - h.built;
@@ -6725,7 +6737,7 @@ function flipReadyCheck(){
 }
 setInterval(() => { try { flipReadyCheck(); } catch (e) {} }, 5000);
 function drawFlipSign(h, now){
-  if (!h.listed && !h.sold) return;
+  if ((!h.listed && !h.sold) || h.signGone) return;
   const fresh = h.sold && Date.now() - h.sold < 36 * 3600e3;
   if (h.sold && !fresh) return;
   // a small sign hung flat on the front wall, beside the door
@@ -13136,9 +13148,9 @@ function evTap(x, y){
   if (o && o.type === 'play' && isFarm(S.map.play[o.key])) { const f = FARM_OBJ[farmKind(S.map.play[o.key])], [fx, fy] = unK(o.key); popText(fx + .5, fy + .5, 30, f.say, '#2f8f3a'); playSound('tap'); return true; }
   if (o && o.type === 'play' && S.map.play[o.key] != null) { actGo(o.key); return true; }
   if (o && o.type === 'bld' && o.name === 'park' && S.map.bld.park) { actGoPark(); return true; }
-  if (o && o.type === 'flip' && S.flips[o.i] && flipStage(S.flips[o.i]) === 'ready') { flipGoSign(S.flips[o.i]); return true; }
+  if (o && o.type === 'flip' && S.flips[o.i] && flipStage(S.flips[o.i]) === 'ready') { flipCheck(); ui(); return true; }
   if (o && o.type === 'flip' && S.flips[o.i] && ['dirt', 'frame'].includes(flipStage(S.flips[o.i]))) { const h = S.flips[o.i], st = flipStage(h), left = Math.ceil(((st === 'dirt' ? FLIP_STEP : FLIP_STEP * 2) - (Date.now() - h.built)) / 60e3); toast(st === 'dirt' ? `🚧 The workers are digging the ground. It gets framed in ${left} min.` : `🔨 The house is framed! It's finished in ${left} min.`, 'good'); return true; }
-  if (o && o.type === 'flip') { const h = S.flips[o.i]; toast(h.sold ? `🏡 A family lives here now. You sold it for ${fmt(h.sell, true)}.` : `🪧 For sale! A family will buy it for ${fmt(h.sell, true)} ${h.sellAt - Date.now() < 45 * 60e3 ? 'very soon' : 'in the next few hours'}.`, 'good'); return true; }
+  if (o && o.type === 'flip') { const h = S.flips[o.i]; toast(h.sold ? `🏡 A family lives here now. You sold it for ${fmt(h.sell, true)}.` : `🪧 For sale! A family will buy it for ${fmt(h.sell, true)} in about ${(m => m >= 60 ? `${Math.floor(m / 60)} hr ${m % 60} min` : `${Math.max(1, m)} min`)(Math.ceil(Math.max(0, h.sellAt - Date.now()) / 60e3))}.`, 'good'); return true; }
   if (evAct) actEnd();
   if (!o) townPoke(x, y);
   let tx, ty;
