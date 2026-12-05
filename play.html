@@ -764,7 +764,7 @@ body.lbon .toasts{top:var(--lbb,150px)}
 .fplabel{grid-column:1 / -1;display:flex;justify-content:center;margin:-15px 0 2px}
 .fplabel span{background:var(--paper);padding:0 10px;font-weight:800;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--kid,#ef6c2f)}
 .funpick button{border:2px solid transparent;border-radius:10px;background:var(--paper-2);padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;font-weight:800;font-size:11px;color:var(--ink);line-height:1.1}
-.funpick button span{font-size:20px;line-height:1.1}.funpick button .fpic{display:block;width:40px;height:28px;margin:0 auto}
+.funpick button span{font-size:20px;line-height:1.1}.funpick button .fpic{display:block;width:40px;height:28px;margin:0 auto}.funpick button img.fpic{width:48px;height:36px;object-fit:contain}
 .funpick button[aria-pressed="true"]{border-color:var(--kid);background:#fff4ec}
 .funpick .fpsub{margin:6px 0 2px}
 .funpick.farmpick,body.nosb .funpick.farmpick{grid-template-columns:repeat(2,minmax(0,1fr))}   /* same big two-across tiles as Fun Stuff */
@@ -4378,13 +4378,45 @@ function drawCrop(x, y, now, kind, k){
       if (g > .5) { ctx.fillStyle = C('#ffd84d'); ctx.beginPath(); ctx.arc(px + sway, py - h, ready ? 2.8 : 1.6, 0, 7); ctx.fill(); ctx.fillStyle = C('#7a4a22'); ctx.beginPath(); ctx.arc(px + sway, py - h, ready ? 1.2 : .7, 0, 7); ctx.fill(); }
     }
   }
-  if (ready) {   // a little ✨ so you know it's time to harvest
+  if (ready && !evThumbing) {   // a little ✨ so you know it's time to harvest
     const c = P(x + .5, y + .5, 22), b = reduce ? 0 : Math.sin(now / 300) * 1.5;
     ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.roundRect(c[0] - 8, c[1] - 8 + b, 16, 14, 7); ctx.fill();
     ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(CROPS[kind].icon, c[0], c[1] - 1 + b);
   }
 }
-const farmPick = {silo: 1, barn: 3, tractor: 6, crop: 0};   // which silo, barn and tractor is picked
+const farmPick = {silo: 1, barn: 3, tractor: 6, crop: 0};
+/* Pictures for the Farm list: the same drawing as in the town, so you can see what you're building */
+let evThumbing = false; const EV_THUMBS = {};
+function evThumb(key, tx, ty, draw){
+  if (EV_THUMBS[key] !== undefined) return EV_THUMBS[key];
+  let url = '';
+  try {
+    const Rg = 240, sc = 2.4, saved = ctx.getImageData(0, 0, Rg, Rg), d0 = DARK, rc = RECOLOR;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, Rg, Rg);
+    const o = P(tx + .5, ty + .5); ctx.setTransform(sc, 0, 0, sc, Rg / 2 - sc * o[0], Rg * .68 - sc * o[1]);
+    DARK = 0; RECOLOR = null; evThumbing = true;
+    try { draw(); } catch (e) {}
+    evThumbing = false; DARK = d0; RECOLOR = rc; ctx.restore();
+    const im = ctx.getImageData(0, 0, Rg, Rg); ctx.putImageData(saved, 0, 0);
+    let x0 = Rg, y0 = Rg, x1 = -1, y1 = -1;
+    for (let yy = 0; yy < Rg; yy++) for (let xx = 0; xx < Rg; xx++) if (im.data[(yy * Rg + xx) * 4 + 3] > 24) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+    if (x1 > x0) {
+      const W = 96, H = 72, w = x1 - x0 + 1, h = y1 - y0 + 1, k = Math.min(W / w, H / h);
+      const src = document.createElement('canvas'); src.width = Rg; src.height = Rg; src.getContext('2d').putImageData(im, 0, 0);
+      const out = document.createElement('canvas'); out.width = W; out.height = H;
+      out.getContext('2d').drawImage(src, x0, y0, w, h, (W - w * k) / 2, (H - h * k) / 2, w * k, h * k);
+      url = out.toDataURL('image/png');
+    }
+  } catch (e) { evThumbing = false; }
+  EV_THUMBS[key] = url; return url;
+}
+function farmThumb(c, i){
+  const X = 900, Y = 900;
+  if (c === 'animals') return evThumb('a' + i, X, Y, () => { const a = {k: i, x: X, y: Y}; ART.set(a, {px: X + .5, py: Y + .5, tx: X + .5, ty: Y + .5, wait: 9, face: 1, step: 0, ph: 0}); drawAnimal(a, 0); ART.delete(a); });
+  if (c === 'crop') return evThumb('c' + i, X, Y, () => { const M = S.map, k = K(X, Y); M.cropT = M.cropT || {}; const had = M.cropT[k]; M.cropT[k] = 1; try { drawCrop(X, Y, 0, i, k); } finally { if (had === undefined) delete M.cropT[k]; else M.cropT[k] = had; } });
+  if (c === 'fence') return '';
+  return evThumb('f' + i, X, Y, () => drawFarmObj(X, Y, 0, i));
+}   // which silo, barn and tractor is picked
 function drawFarmObj(x, y, now, kind){
   const cx = x + .5, cy = y + .5;
   const cyl = (u, w, r, h, col, top, roof) => {   // a round silo: r and h in pixels
@@ -4402,6 +4434,7 @@ function drawFarmObj(x, y, now, kind){
   else if (kind === 1) { cyl(cx, cy, 8, 32, '#b5402f', '#e9eef2', 1.3); const g = P(cx, cy, 0); for (let i = 1; i < 5; i++) { ctx.strokeStyle = C('#f2e6d8', 1, .8); ctx.lineWidth = .9; ctx.beginPath(); ctx.ellipse(g[0], g[1] - 32 * i / 5, 8, 4, 0, 0, Math.PI); ctx.stroke(); } }
   else if (kind === 2) { cyl(x + .35, y + .38, 6.5, 30, '#c9d1d8', '#9aa6b1'); cyl(x + .66, y + .66, 6.5, 24, '#c9d1d8', '#9aa6b1'); }
   else if (kind === 3) {   // the classic red farm barn: a gambrel roof, white trim, big X doors and a hay loft
+    ctx.save(); { const mc = P(x + .5, y + .5)[0]; ctx.translate(2 * mc, 0); ctx.scale(-1, 1); }   // drawn mirrored: the doors face the front, like the other buildings
     const x0 = x + .1, x1 = x + .9, y0 = y + .14, y1 = y + .86, H = 12, R = 13, yc = (y0 + y1) / 2, o = .05;
     const prof = [[y0, H], [y0 + .1, H + R * .62], [yc, H + R], [y1 - .1, H + R * .62], [y1, H]];   // the roof shape seen from the end
     poly(tileDiamond(x, y, .05), 'rgba(0,0,0,.12)');
@@ -4411,8 +4444,8 @@ function drawFarmObj(x, y, now, kind){
     poly([P(x0 - o, y0 + .1, H + R * .62), P(x1 + o, y0 + .1, H + R * .62), P(x1 + o, yc, H + R), P(x0 - o, yc, H + R)], C(roof, 1.05));
     // walls
     const Fy = [P(x0, y1, 0), P(x1, y1, 0), P(x1, y1, H), P(x0, y1, H)];
-    poly(Fy, C(wall, .9));
-    { const pts = [P(x1, y1, 0), P(x1, y0, 0)]; for (const [w, z] of prof) pts.push(P(x1, w, z)); poly(pts, C(wall, .74)); }
+    poly(Fy, C(wall, .74));
+    { const pts = [P(x1, y1, 0), P(x1, y0, 0)]; for (const [w, z] of prof) pts.push(P(x1, w, z)); poly(pts, C(wall, .92)); }
     // board lines and white trim
     for (let i = 1; i < 8; i++) { const u = x0 + (x1 - x0) * i / 8; line(P(u, y1, .5), P(u, y1, H - .5), C('#8f2a20', 1, .6), .5); }
     for (let i = 1; i < 8; i++) { const w = y0 + (y1 - y0) * i / 8, top = prof.reduce((m, [pw, pz], j) => j && w <= pw && w >= prof[j - 1][0] ? prof[j - 1][1] + (pz - prof[j - 1][1]) * (w - prof[j - 1][0]) / (pw - prof[j - 1][0]) : m, H); line(P(x1, w, .5), P(x1, w, top - .8), C('#8f2a20', 1, .6), .5); }
@@ -4433,6 +4466,7 @@ function drawFarmObj(x, y, now, kind){
     const cx0 = x + .44, cx1 = x + .56; box(cx0, yc - .06, cx1, yc + .06, H + R - 1, H + R + 4, '#ffffff');
     poly([P(cx0 - .03, yc - .09, H + R + 4), P(cx1 + .03, yc - .09, H + R + 4), P(cx1 + .03, yc + .09, H + R + 4), P(cx0 - .03, yc + .09, H + R + 4)], C(roof));
     const vane = P(x + .5, yc, H + R + 6.5); line([vane[0], vane[1] + 2], [vane[0], vane[1] - 3], C('#555'), .7); ctx.fillStyle = C('#333'); ctx.fillRect(vane[0] - 2.5, vane[1] - 2.2, 5, 1);
+    ctx.restore();
   }
   else if (kind === 4) {   // big white barn
     const red = false, wall = red ? '#b5402f' : '#f3efe6', roof = red ? '#5b6168' : '#7a3b2e';
@@ -8191,7 +8225,7 @@ function kidHint(){
       ['🌱 Crops · ready in 1 day', [0, 1, 3, 4].map(i => ['crop', i, CROPS[i]])],
       ['🐮 Animals', [3, 4, 10, 5, 8, 0].map(i => ['animals', i, ANIMALS[i]])]];   // the favorites, so the buttons can be big
     const on = (c, i) => c === 'animals' ? tool === 'animals' && picks.animals === i : c === 'fence' ? tool === 'fence' && picks.fence === i : c === 'crop' ? tool === 'crop' && farmPick.crop === i : tool === 'farmobj' && farmCat === c && farmPick[c] === i;
-    fp.innerHTML = sec.map(([h, items], n) => `<div class="fplabel${n ? ' fpsub' : ''}"><span>${h}</span></div>` + items.map(([c, i, f]) => `<button type="button" data-fc="${c}" data-fi="${i}" aria-pressed="${on(c, i)}" title="${esc(f.name)}"${mapCount(c === 'animals' || c === 'fence' || c === 'crop' ? c : 'farmobj', i) ? ` data-n="${mapCount(c === 'animals' || c === 'fence' || c === 'crop' ? c : 'farmobj', i)}"` : ''}${(() => { const n = SHORT[f.name] || f.name; return !n.includes(' ') && n.length >= 9 ? ' style="font-size:8.5px"' : ''; })()}><span aria-hidden="true">${f.pic || f.icon}</span>${esc(SHORT[f.name] || f.name)}</button>`).join('')).join('');
+    fp.innerHTML = sec.map(([h, items], n) => `<div class="fplabel${n ? ' fpsub' : ''}"><span>${h}</span></div>` + items.map(([c, i, f]) => `<button type="button" data-fc="${c}" data-fi="${i}" aria-pressed="${on(c, i)}" title="${esc(f.name)}"${mapCount(c === 'animals' || c === 'fence' || c === 'crop' ? c : 'farmobj', i) ? ` data-n="${mapCount(c === 'animals' || c === 'fence' || c === 'crop' ? c : 'farmobj', i)}"` : ''}${(() => { const n = SHORT[f.name] || f.name; return !n.includes(' ') && n.length >= 9 ? ' style="font-size:8.5px"' : ''; })()}><span aria-hidden="true">${(() => { const u = farmThumb(c, i); return u ? `<img class="fpic" src="${u}" alt="">` : (f.pic || f.icon); })()}</span>${esc(SHORT[f.name] || f.name)}</button>`).join('')).join('');
     fp.style.setProperty('--n', 4);
     fp.querySelectorAll('[data-fc]').forEach(b => b.onclick = () => { const c = b.dataset.fc, i = +b.dataset.fi; farmCat = c;
       if (c === 'animals' || c === 'fence') { tool = c; picks[c] = i; } else if (c === 'crop') { tool = 'crop'; farmPick.crop = i; } else { tool = 'farmobj'; farmPick[c] = i; }
