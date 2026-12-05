@@ -705,6 +705,21 @@ body.evvisit .hstab{display:none}
 #townDlg.pick{background:linear-gradient(#4fb6d8,#3a9cc4)}#townDlg.pick .tsec-this,#townDlg.pick #dlgClose,#townDlg.pick .setrow{display:none!important}
 #townDlg.pick .sheet{display:flex;flex-direction:column}#townDlg.pick .sheet-head{order:-2}#townDlg.pick .tsec-open{order:-1}#townDlg .tsec-app{background:#fff6d6;border-color:#f4b400}#townDlg.first .tsec-app{display:none}
 .bpopt img.bpimg{display:block;width:56px;height:42px;object-fit:contain;margin:0 auto 2px}
+#payBtn{display:none!important}
+.pohero{text-align:center}.pohero small{display:block;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:11px;color:#1f7a3a}.pohero .poamt{display:block;font-size:34px;font-weight:900;color:#1f9a5a;line-height:1.1}.pohero p{margin:2px 0 6px}
+.poq{text-align:center;font-weight:800;font-size:13.5px;color:#3f5466;margin:6px 0 8px}
+.porow{display:flex;align-items:center;gap:9px;border-radius:13px;padding:7px 9px;margin-bottom:5px;border:2px solid transparent}
+.poic{font-size:20px;width:26px;text-align:center}.pot{flex:1;min-width:0}.pot b{display:block;font-size:14px}.pot small{font-size:11px;font-weight:700;opacity:.7}
+.poamt2{font-weight:900;font-size:15px;min-width:48px;text-align:right}
+.pobtn{border:0;border-radius:11px;padding:7px 10px;font-weight:800;font-size:13px;color:#fff;min-width:70px;text-align:center;cursor:pointer;font-family:inherit}
+.po-church{background:#f5effa;border-color:#e2d3f0}.po-church .poamt2{color:#6a3685}.po-church .pobtn{background:#6a3685}
+.po-tax{background:#eef1f4;border-color:#dbe1e7}.po-tax .poamt2{color:#4b5b6e}.po-tax .pobtn{background:#4b5b6e}
+.po-cash{background:#fbf6e6;border-color:#efe1b0}.po-cash .poamt2{color:#9a6a00}.po-cash .pobtn{background:#c98f00}
+.po-save{background:#eaf1fc;border-color:#cfdcf3}.po-save .poamt2{color:#2f63b8}.po-save .pobtn{background:#2f63b8}
+.po-spend{background:#fcecf3;border-color:#f3cfe0}.po-spend .poamt2{color:#b23f78}.po-spend .pobtn{background:#b23f78}
+.porow.done{opacity:.65}.porow .pobtn.ok{background:#fff!important;color:#1f9a5a;border:2px solid #1f9a5a;padding:5px 8px}
+.poallbtn{display:block;width:100%;border:0;border-radius:15px;padding:12px;margin-top:8px;background:#f4b400;color:#3d2a00;font-weight:900;font-size:17px;font-family:inherit;box-shadow:inset 0 -4px 0 #c98f00;cursor:pointer}
+.poall{text-align:center;font-weight:900;font-size:22px;color:#1f9a5a;margin:4px 0 8px}.poall span{display:block;font-size:13px;color:#5a6b7c;font-weight:700}
 .townout{margin-top:8px;border:1.5px solid #c3cfdb;background:#fff;color:#4a5a6a;border-radius:999px;padding:7px 16px;font:800 13px inherit;font-family:inherit;cursor:pointer}.townout:disabled{opacity:.6}
 #townDlg .tsec-first{display:none}#townDlg.first .tsec-first{display:block}#townDlg.first .tsec-new,#townDlg.first .tsec-open,#townDlg.first .tsec-this,#townDlg.first #dlgClose{display:none}
 .townwho{margin:14px 0 2px;text-align:center;font-size:14px;color:#5a6670}.townwho b{color:#1f3550}#townDlg[data-only="backup"] .townwho{display:none}
@@ -10544,8 +10559,7 @@ const offBuild = get => onTown(() => { if (buildOpen) setBuild(false); return ge
 const TOUR = [   // short and simple: one idea per step
   {el: offBuild(() => $('stage')), title: '👋 Welcome to EarnVille!', text: 'This is your town, and that\'s you! Tap anywhere to walk around.'},
   {el: offBuild(() => $('hud')), title: '💵 Your money', text: 'These boxes show your money. Checking is for spending, Savings is for saving up, and Investments is for building.'},
-  {el: offBuild(() => $('jobsBtn')), title: '💼 Go to Work', text: 'Tap here to work and earn money, like running a lemonade stand.'},
-  {el: offBuild(() => $('payBtn')), title: '✉️ Budget', text: 'After work, tap here to give every dollar a job: give, pay taxes, save, invest and spend.'},
+  {el: offBuild(() => $('jobsBtn')), title: '💼 Go to Work', text: 'Tap here to work and earn money, like running a lemonade stand. When you finish, give every dollar a job: give, pay taxes, invest, save and spend.'},
   {el: onTown(() => { setBuild(true); return $('kidBar'); }), title: '🛠️ Build', text: 'Use your Investments to build houses and grow your town.'},
   {el: offBuild(() => $('shopBtn')), title: '🛍️ Shop', text: 'Buy toys with Checking, or save up for something big like a bike or a puppy.'},
   {el: offBuild(() => $('hsBtn')), title: '👫 Play Together', text: 'Play games with a friend in their town, once a parent says yes.'},
@@ -10579,11 +10593,7 @@ function spotlightPayOut(first){
   if (allPaid(S.wk)) return;
   payNudge = true; ui();
   const left = r2(PKEYS.reduce((a, k) => a + (S.wk.paid[k] ? 0 : oweOf(S.wk, k)), 0));
-  spotlight({el: () => { showPhone('town'); return $('payBtn'); },
-    title: first ? 'Now budget your money!' : '✉️ Budget your job money',
-    text: first ? `You earned ${fmt(S.wk.earn, true)}! Tap each envelope to fill it, or tap Pay all.`
-      : `You have ${fmt(left, true)} to budget. Tap each envelope, or Pay all.`},
-    'Open Budget', openPay);
+  openPayPanel();
 }
 function promptBuild(){
   if (store.onboard !== 'build') return;
@@ -11565,11 +11575,38 @@ function jobDone(pay, line){
   const lvlNote = notes.map(n => `<p class="evnote${n.startsWith('😴') ? ' warn' : ''}">${n}</p>`).join('');
   const capNote = lvlNote + (got < r2(pay) - 0.001 ? `<p class="evnote warn">${got > 0 ? `You earned ${fmt(pay, true)}, but only ${fmt(got, true)} fit under today's limit.` : 'Today\'s job limit is reached, so this one was just for fun.'}</p>` : '');
   if (got > 0) { burst(); }
-  $('evJobBody').innerHTML = `<div class="evdone"><div class="big">${got > 0 ? '🎉' : '👍'}</div><h3>${got > 0 ? `You earned ${fmt(got, true)}!` : 'Nice work!'}</h3><p>${esc(line)}</p>${capNote}
-    ${got > 0 ? '<p class="evnote">It\'s in your Job Money Budget. Tap Budget to give every dollar a job.</p>' : ''}
-    <div class="evbtns">${got > 0 ? '<button class="evgo" type="button" id="evPayNow">💰 Pay it out</button>' : ''}<button class="evsec" type="button" id="evMore">💼 Another job</button></div></div>`;
-  $('evMore').onclick = renderJobList;
-  if ($('evPayNow')) $('evPayNow').onclick = () => { closeJobs(); spotlightPayOut(store.onboard === 'pay'); };
+  const owing = S.wk && !allPaid(S.wk);
+  $('evJobBody').innerHTML = `<div class="evdone pohero${got > 0 ? '' : ' none'}"><div class="big">${got > 0 ? o.e || '🎉' : '👍'}</div>${got > 0 ? `<small>You earned</small><b class="poamt">${fmt(got, true)}</b>` : '<h3>Nice work!</h3>'}<p>${esc(line)}</p></div>${capNote}
+    ${owing ? '<div id="poPanel"></div>' : `<div class="evbtns"><button class="evsec" type="button" id="evMore">💼 Another job</button></div>`}`;
+  if ($('evMore')) $('evMore').onclick = renderJobList;
+  if (owing) renderPayPanel($('poPanel'), id);
+}
+/* Pay out right after a job: each part with its own button, or pay out all at once */
+const PO_ROWS = [['church', '⛪', 'Church', 'Give', 'Given'], ['tax', '🏛️', 'Taxes', 'Pay', 'Paid'], ['cash', '📈', 'Investments', 'Invest', 'Invested'], ['save', '🐷', 'Savings', 'Save', 'Saved'], ['spend', '💳', 'Checking', 'Deposit', 'Deposited']];
+function renderPayPanel(box, jobId){
+  if (!box) return;
+  const w = S.wk, P = pctOf(S);
+  if (!w || !w.paid) { box.innerHTML = ''; return; }
+  const rows = PO_ROWS.filter(([k]) => (w[k] || 0) > 0);
+  const left = r2(rows.reduce((a, [k]) => a + (w.paid[k] ? 0 : oweOf(w, k)), 0)), done = allPaid(w);
+  box.innerHTML = (done ? '<div class="poall">✓ All paid! <span>Every dollar has a job</span></div>' : `<p class="poq">Give every dollar a job! Tap each one, or pay out all at once.</p>`)
+    + rows.map(([k, e, n, b, d]) => { const paid = w.paid[k], amt = paid ? r2(w[k]) : oweOf(w, k);
+      return `<div class="porow po-${k}${paid ? ' done' : ''}"><span class="poic">${e}</span><span class="pot"><b>${n}</b><small>${paid ? d : (P[k] != null ? P[k] + '%' : '')}</small></span><span class="poamt2">${fmt(amt, true)}</span>${paid ? `<span class="pobtn ok">✓ ${d}</span>` : `<button type="button" class="pobtn" data-po="${k}">${b}</button>`}</div>`; }).join('')
+    + (done ? `<div class="evbtns"><button class="evsec" type="button" id="poTown">🏡 Back to town</button><button class="evgo" type="button" id="poMore">▶ Work again</button></div>`
+      : `<button type="button" class="poallbtn" id="poAll">💰 Pay out ${rows.some(([k]) => w.paid[k]) ? 'the rest' : 'all'} ${fmt(left, true)}</button>`);
+  box.querySelectorAll('[data-po]').forEach(bt => bt.onclick = () => { pay(bt.dataset.po); renderPayPanel(box, jobId); });
+  if ($('poAll')) $('poAll').onclick = () => { for (const [k] of PO_ROWS) if (S.wk.paid && !S.wk.paid[k] && (S.wk[k] || 0) > 0) pay(k); renderPayPanel(box, jobId); };
+  if ($('poTown')) $('poTown').onclick = closeJobs;
+  if ($('poMore')) $('poMore').onclick = renderJobList;
+}
+/* Money waiting to be paid out (for example after a parent starts a new payday): the same panel on its own */
+function openPayPanel(){
+  if (!S.wk || allPaid(S.wk)) return;
+  if (typeof openJobs === 'function') openJobs();
+  $('evJobTitle').textContent = '💰 Pay out';
+  const left = r2(PKEYS.reduce((a, k) => a + (S.wk.paid[k] ? 0 : oweOf(S.wk, k)), 0));
+  $('evJobBody').innerHTML = `<div class="evdone pohero"><div class="big">💵</div><small>Ready to pay out</small><b class="poamt">${fmt(left, true)}</b></div><div id="poPanel"></div>`;
+  renderPayPanel($('poPanel'));
 }
 function stepHead(n, total, right){ return `<div class="evstep"><span>${n} of ${total}</span><span>✓ ${right}</span></div>`; }
 function answerUI(q, choices, ok, onNext){
