@@ -11166,6 +11166,7 @@ function lgLeave(c, mood){ c.state = 'leave'; c.mood = mood; c.tx = c.x < LG.W /
 function lgStep(dt){
   lg.t += dt;
   for (const k in lg.flash) { lg.flash[k] -= dt; if (lg.flash[k] <= 0) delete lg.flash[k]; }
+  if (lg.cupHint > 0) lg.cupHint -= dt;
   if (!lg.paused && lg.spawned < LG.TOTAL && lg.t >= lg.nextSpawn) { if (lgSpawn()) lg.nextSpawn = lg.t + 3.5 + Math.random() * 4; else lg.nextSpawn = lg.t + 1; }
   for (const c of lg.custs) {
     if (c.sayT > 0) c.sayT -= dt;
@@ -11253,6 +11254,10 @@ function lgTap(ev){
   }
   if (y > 380) {
     const st = LG_ST.find(s => Math.abs(x - s.x) < 48);
+    if (st && st.id !== 'trash' && st.id !== 'cupS' && st.id !== 'cupL') {   // lemonade or ice with no cup coming: point at the cups instead of walking over
+      let cup = !!lg.me.cup; for (const q of lg.queue) if (q.type === 'st') { if (q.id === 'cupS' || q.id === 'cupL') cup = true; else if (q.id === 'trash') cup = false; }
+      if (!cup) { lg.cupHint = 2.6; lgSay(lg.me, 'I need a cup first!', 1.6); try { playSound('tap'); } catch (e) {} return; }
+    }
     if (st) { lg.queue.push({type: 'st', id: st.id}); lg.flash[st.id] = .3; }
   }
 }
@@ -11420,6 +11425,20 @@ function lgDraw(){
   if (me.busy > 0) { c.fillStyle = '#ffffffcc'; lgRound(c, me.x - 24, top - 16, 48, 8, 4); c.fill(); c.fillStyle = '#1f7a55'; const f = me.busyKind === 'pour' ? 1 - me.busy / .9 : 1 - me.busy / .35; lgRound(c, me.x - 24, top - 16, 48 * Math.max(0, f), 8, 4); c.fill(); }
   if (me.sayT > 0) lgBubbleText(c, me.x, top - 14, me.say);
   if (lg.paused) { c.fillStyle = '#0003'; c.fillRect(0, 0, W, H); }
+  if (lg.cupHint > 0) lgCupHint(c);
+}
+function lgCupHint(c){   // a bouncing arrow over the cups: grab a cup first
+  const t = performance.now() / 1000, b = Math.abs(Math.sin(t * 6)) * 12, x = 145, a = Math.min(1, lg.cupHint / .4);
+  c.save(); c.globalAlpha = a;
+  c.fillStyle = '#ffffff55'; lgRound(c, 44, 370, 202, 220, 16); c.fill();
+  c.strokeStyle = '#f4b400'; c.lineWidth = 4; lgRound(c, 44, 370, 202, 220, 16); c.stroke();
+  c.font = 'bold 18px Fredoka, Trebuchet MS, sans-serif'; c.textAlign = 'center';
+  const msg = '🥤 Grab a cup first!', w = c.measureText(msg).width + 30, by = 262 + b;
+  c.fillStyle = '#1f3550'; lgRound(c, x - w / 2, by, w, 38, 19); c.fill();
+  c.fillStyle = '#fff'; c.fillText(msg, x, by + 25);
+  c.fillStyle = '#f4b400'; c.strokeStyle = '#3d2a00'; c.lineWidth = 2.5;
+  const ay = 304 + b; c.beginPath(); c.moveTo(x - 11, ay); c.lineTo(x + 11, ay); c.lineTo(x + 11, ay + 22); c.lineTo(x + 24, ay + 22); c.lineTo(x, ay + 48); c.lineTo(x - 24, ay + 22); c.lineTo(x - 11, ay + 22); c.closePath(); c.fill(); c.stroke();
+  c.restore();
 }
 function lgOrder(c, cu, top){
   const n = cu.items.length, cw = 58, w = n * cw + 14, h = 84, x = cu.x - w / 2, y = top - 92;
