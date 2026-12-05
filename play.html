@@ -2258,6 +2258,17 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 .ev-a2hs[hidden]{display:none}.ev-a2hs .ai{font-size:30px;flex:none}.ev-a2hs .at{flex:1}.ev-a2hs b{font-family:Fredoka,sans-serif;font-weight:600;font-size:17px;display:block}
 .ev-a2hs .sh{display:inline-block;vertical-align:-3px;width:18px;height:18px}.ev-a2hs .ago{flex:none;border:0;border-radius:12px;padding:10px 16px;background:#f4b400;color:#3d2a00;font-family:Fredoka,sans-serif;font-weight:700;font-size:16px;box-shadow:inset 0 -3px 0 #c98f00;cursor:pointer}
 .ev-a2hs .ax{flex:none;border:0;background:none;font-size:22px;color:#7a6420;cursor:pointer;padding:4px 6px}
+.ev-soft{position:fixed;inset:0;z-index:9000;background:rgba(16,32,48,.55);display:grid;place-items:center;padding:18px;font-family:Nunito,system-ui,sans-serif}.ev-soft[hidden]{display:none}
+.ev-softcard{background:#fff;border-radius:26px;max-width:420px;width:100%;padding:24px 22px 18px;text-align:center;box-shadow:0 18px 50px #0005;color:#17283a}
+.ev-softic img{border-radius:18px;box-shadow:0 6px 16px #0003}
+.ev-softcard h2{margin:12px 0 6px;font:700 26px Fredoka,system-ui,sans-serif}
+.ev-softcard p{margin:0 0 14px;color:#4b5d6e;font-size:16px;line-height:1.4}
+.ev-softsteps{list-style:none;margin:0 0 14px;padding:0;text-align:left;display:grid;gap:8px}
+.ev-softsteps li{display:flex;align-items:center;gap:12px;background:#f2f7fb;border-radius:14px;padding:11px 14px;font-size:16px;font-weight:700}
+.ev-softsteps li .nm{flex:none;width:28px;height:28px;border-radius:50%;background:#f4b400;color:#3d2a00;display:grid;place-items:center;font:700 15px Fredoka,system-ui}
+.ev-softsteps .sh{display:inline-block;vertical-align:-4px;width:22px;height:22px}
+.ev-softadd{display:block;width:100%;border:0;border-radius:16px;padding:15px;background:#f4b400;color:#3d2a00;font:700 20px Fredoka,system-ui;box-shadow:inset 0 -4px 0 #c98f00;cursor:pointer;margin-bottom:8px}.ev-softadd[hidden]{display:none}
+.ev-softskip{display:block;width:100%;border:0;background:none;color:#1d6fd6;font:800 16px Nunito,system-ui;padding:12px;cursor:pointer;text-decoration:underline}
 .ev-wrap{flex:1;display:grid;place-items:center;padding:28px 16px 48px}
 .ev-card{width:min(440px,100%);background:#fff;border-radius:22px;padding:26px 26px 22px;box-shadow:0 18px 50px rgba(10,40,70,.25)}
 .ev-card h1{margin:0 0 6px;font-family:Fredoka,sans-serif;font-weight:600;font-size:30px;line-height:1.1}
@@ -2285,6 +2296,14 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 .ev-go:focus-visible,.ev-link:focus-visible,.ev-tabs button:focus-visible{outline:3px solid #1d6fd6;outline-offset:2px}
 </style>
 
+<div id="evA2hsDlg" class="ev-soft" role="dialog" aria-modal="true" aria-labelledby="evSoftT" hidden><div class="ev-softcard">
+  <div class="ev-softic"><img src="/icons/icon-192.png" alt="" width="72" height="72"></div>
+  <h2 id="evSoftT">Play EarnVille full screen</h2>
+  <p>EarnVille works best from your Home Screen: full screen, no jumping around, and alerts when friends want to play.</p>
+  <ol id="evSoftSteps" class="ev-softsteps"></ol>
+  <button type="button" class="ev-softadd" id="evSoftAdd" hidden>📲 Add to Home Screen</button>
+  <button type="button" class="ev-softskip" id="evSoftSkip">Keep playing in the browser →</button>
+</div></div>
 <div id="evAuth" class="ev-auth">
   <header class="ev-top">
     <a class="ev-brand" href="/"><i aria-hidden="true"><svg width="26" height="26" viewBox="0 0 28 28"><path d="M14 4.5 L24.5 13.6 H21.6 V23.5 H16.6 V17.6 H11.4 V23.5 H6.4 V13.6 H3.5 Z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg></i><span>Earn<b>Ville</b> Town</span></a>
@@ -2406,8 +2425,25 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   (() => {
     const ua = navigator.userAgent, app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
     let framed = false; try { framed = window.top !== window; } catch (e) { framed = true; }
-    try { if (app || framed || sessionStorage.getItem('evA2hsX')) return; } catch (e) { if (app || framed) return; }
+    if (app || framed || /demo/.test(location.search)) return;
     const ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
+    // The soft recommendation: a pop-up with the steps, and a button to keep playing in the browser (once per visit)
+    const shareI = '<svg class="sh" viewBox="0 0 24 24" aria-label="Share"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="#1d6fd6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H6v11h12V10h-2" fill="none" stroke="#1d6fd6" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+    const soft = $('evA2hsDlg'); let softAsk = null;
+    const softSteps = list => { $('evSoftSteps').innerHTML = list.map((t, i) => `<li><span class="nm">${i + 1}</span><span>${t}</span></li>`).join(''); };
+    let softSeen = false; try { softSeen = !!sessionStorage.getItem('evA2hsSoft'); } catch (e) {}
+    if ((ios || android) && !softSeen) {
+      if (ios && /FxiOS|EdgiOS|OPiOS/.test(ua)) softSteps(['Open <b>earnvilletown.com</b> in Safari', `Tap Share ${shareI}`, 'Tap <b>Add to Home Screen</b>']);
+      else if (ios) softSteps([`Tap Share ${shareI}${/CriOS/.test(ua) ? ' in the address bar' : ''}`, 'Tap <b>Add to Home Screen</b>, then <b>Add</b>', 'Open <b>EarnVille</b> from your Home Screen']);
+      else softSteps(['Tap the <b>⋮</b> menu', 'Tap <b>Add to Home screen</b> or <b>Install app</b>', 'Open <b>EarnVille</b> from your Home Screen']);
+      soft.hidden = false;
+    }
+    const softClose = () => { soft.hidden = true; try { sessionStorage.setItem('evA2hsSoft', '1'); } catch (e) {} };
+    $('evSoftSkip').onclick = softClose;
+    $('evSoftAdd').onclick = async () => { if (!softAsk) return; softAsk.prompt(); try { await softAsk.userChoice; } catch (e) {} softAsk = null; softClose(); };
+    window.addEventListener('beforeinstallprompt', e => { softAsk = e; $('evSoftAdd').hidden = false; });
+    window.addEventListener('appinstalled', softClose);
+    try { if (sessionStorage.getItem('evA2hsX')) return; } catch (e) {}
     const box = $('evA2hs'), txt = $('evA2hsText'), go = $('evA2hsGo');
     const share = '<svg class="sh" viewBox="0 0 24 24" aria-label="Share"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="#1d6fd6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H6v11h12V10h-2" fill="none" stroke="#1d6fd6" stroke-width="2.2" stroke-linejoin="round"/></svg>';
     const then = ' Then open EarnVille from your Home Screen and sign in there.';
