@@ -431,7 +431,8 @@ body:not(.evvisit) .evhsbar{top:64px}
 .obtop{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 8px}.obtoday{flex:1 1 240px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:#1f3550}.obtoday .bar{flex:1;height:10px;border-radius:5px;background:#e3eaf1;overflow:hidden}.obtoday .bar span{display:block;height:100%;background:#1f9a5a}.obinv{font-weight:700;font-size:14px;color:#1f3550;background:#e9f6f3;border-radius:999px;padding:4px 12px}.obinv b{color:#1f7a55}
 .obrow{margin:12px 0 4px}.obhead{font-weight:800;font-size:14px;color:#1f3550;margin:0 0 8px}.obgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .obcard{position:relative;border:2px solid #e3eaf1;border-radius:16px;background:#fff;padding:14px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit;color:#1f3550;cursor:pointer;box-shadow:0 2px 0 #0000000d;transition:transform .12s}.obcard:hover{transform:translateY(-2px);border-color:#f4b400}.obcard .e{font-size:34px;line-height:1.1}.obcard b{font-size:14px;text-align:center;line-height:1.15}.obcard .pay{font-size:11.5px;color:#53677b;text-align:center}.obcard.open{border-color:#bfe6d4;background:#f6fcf9}
-.oblvl{position:absolute;top:5px;left:8px;font-size:10px;font-weight:800;color:#c99400}.obgo,.obbuy{margin-top:6px;font-size:12.5px;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap}.obgo{background:#1f9a5a;color:#fff}.obgo.cut{background:#9aa7b4}.obcard.dim{opacity:.55;filter:grayscale(.6)}.obbuy{background:#f4b400;color:#3d2a00}.obbuy.free{background:#2f6fd0;color:#fff}.obbuy.short{background:#e3eaf1;color:#6b7c8c}
+.oblvl{position:absolute;top:5px;left:8px;font-size:10px;font-weight:800;color:#c99400}.obgo,.obbuy{margin-top:6px;font-size:12.5px;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap}.bpopt{position:relative}.bpn{position:absolute;top:3px;right:4px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#1f9a5a;color:#fff;font-size:11px;font-weight:800;line-height:17px;text-align:center;box-shadow:0 1px 2px #0003}
+.obgo{background:#1f9a5a;color:#fff}.obgo.cut{background:#9aa7b4}.obcard.dim{opacity:.55;filter:grayscale(.6)}.obbuy{background:#f4b400;color:#3d2a00}.obbuy.free{background:#2f6fd0;color:#fff}.obbuy.short{background:#e3eaf1;color:#6b7c8c}
 .jbnote{position:relative;border:0;border-radius:3px;padding:18px 8px 12px;background:#fffbe6;box-shadow:0 6px 10px #0003;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:inherit;color:#1f3550;cursor:pointer;transition:transform .15s}
 .jbnote:nth-child(3n+1){transform:rotate(-2.5deg);background:#fff4f8}.jbnote:nth-child(3n+2){transform:rotate(1.5deg);background:#eef7ff}.jbnote:nth-child(3n){transform:rotate(-1deg);background:#effaf0}
 .jbnote:hover,.jbnote:active{transform:rotate(0) scale(1.04)}
@@ -1497,7 +1498,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 .bbtier h3 .pr{font-family:var(--display);font-weight:600;font-size:28px;line-height:1}
 .bbtier h3 small{font-size:12.5px;font-weight:700;color:var(--muted)}
 .bbtier h3 .bbneed{margin-left:auto;font-size:12px;font-weight:800;color:#a14a1c;background:#fff;border-radius:999px;padding:3px 10px}
-.bbtier.off > .bbgrid{opacity:.45}
+.bbtier.off > .bbgrid{opacity:1}.bbtier.off > .bbgrid > .bpopt > :not(.bpn){opacity:.45}.bbtier.off > .bbgrid > .bpopt{color:#1f355073}
 .bbgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:6px}
 .bbgrid button:disabled{cursor:default}
 .bbgrid .bbhome canvas{display:block;width:44px;height:36px}
@@ -6035,7 +6036,7 @@ function drawFrame(now){
   if (held && held.type === 'biz') { const b = S.biz[held.i]; if (b && b.x !== null) poly(tileDiamond(b.x, b.y), null, '#ef6c2f', 3); }
   if (held && held.type === 'play') { const [x, y] = unK(held.key); poly(tileDiamond(x, y), null, '#ef6c2f', 3); }
 
-  for (const h of (S.flips || [])) if (flipStage(h) !== 'ready') drawFlipSign(h, now);   // no more Tap to sell: it lists itself when it's built   // signs and bubbles on top, so trees never hide them
+  for (const h of (S.flips || [])) { if (flipStage(h) !== 'ready') drawFlipSign(h, now); if (h.needSign && !h.signGone) drawFlipBubble(h, now); }   // sold: a little bubble says to come take the sign down   // signs and bubbles on top, so trees never hide them
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const cb = M.bld.church, ib = M.bld.irs;
   if (!inSetup('church')) mapLabel(P(cb[0] + 1.5, cb[1] + 1, tops.church || 96), 'Church', 'rgba(106,54,133,.92)');
@@ -6643,15 +6644,13 @@ function flipCheck(){
   if (listed) { save(); setTimeout(() => { toast(`🏡 Your home has been built and is now officially for sale! A family will buy it in 3 hours.`, 'good'); try { burst(); playSound('home'); } catch (e) {} }, 400); }
   const sold = [];
   for (const h of S.flips) if (!h.sold && h.listed && h.sellAt && now >= h.sellAt) {
-    h.sold = now; n++; got = r2(got + h.sell); sold.push(h);
+    h.sold = now; h.needSign = 1; n++; got = r2(got + h.sell); sold.push(h);
     S.cash = r2(S.cash + h.sell);
     act('home', `Sold the house on ${address(h)} for ${fmt(h.sell, true)} (+${fmt(r2(h.sell - h.price), true)} profit)`, h.sell);
   }
   if (n) { save(); setTimeout(() => {
     try { burst(); playSound('register'); } catch (e) {}
-    for (const h of sold) popText(h.x + .5, h.y + .5, 46, '👋 Hi, new neighbors!', '#1f9a5a');
-    hsPop(`<div class="hsbig">🏡</div><h2>Home is SOLD!</h2><p>Say hello to the new owners and pick up your sign!</p><p class="evnote">${n === 1 ? 'Your house' : n + ' of your houses'} sold for ${fmt(got, true)}. It went back to your Investments.</p><div class="hsbtns"><button type="button" class="hsgo">🪧 Pick up my sign</button></div>`,
-      () => { $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); for (const h of sold) h.signGone = 1; save(); toast('🪧 You picked up your sign. Great sale!', 'good'); }; });
+    toast(`🏡 Home is SOLD for ${fmt(got, true)}! Tap the house to say hello to the new owners and pick up your sign.`, 'good');
   }, 800); }
 }
 setInterval(() => { try { const key = f => (S && S.flips || []).map(h => (h.listed ? 1 : 0) + (h.sold ? 2 : 0)).join(''); const before = key(); flipCheck(); if (key() !== before) ui(); } catch (e) {} }, 10000);
@@ -6738,8 +6737,20 @@ function drawFlipLot(h, now){
 function drawFlipBubble(h, now){
   const g = P(h.x + .5, h.y + .5), bob = Math.sin(now / 250) * 2, y0 = g[1] - homeTop(h) - 16 + bob;
   ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#d9381e'; ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.roundRect(g[0] - 26, y0 - 9, 52, 13, 6); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#d9381e'; ctx.font = 'bold 6.5px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🪧 Tap to sell!', g[0], y0 - .5);
+  ctx.beginPath(); ctx.roundRect(g[0] - 27, y0 - 9, 54, 13, 6); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(g[0] - 3, y0 + 4); ctx.lineTo(g[0] + 3, y0 + 4); ctx.lineTo(g[0], y0 + 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#d9381e'; ctx.font = 'bold 6px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🎉 SOLD! Get your sign', g[0], y0 - .5, 48);
+}
+/* A sold house: your kid walks over, says hi to the new family and pulls up the sign */
+function flipTakeSign(h){
+  evMeInit();
+  const tx = h.x + .9, ty = h.y + 1.15;
+  const done = () => { if (h.signGone) return; h.signGone = 1; save(); playSound('stars'); burst();
+    popText(h.x + .5, h.y + .5, 46, '👋 Hi, new neighbors!', '#1f9a5a');
+    toast('🪧 You took down your sign and said hello to the new owners. Great sale!', 'good'); };
+  if (Math.hypot(evMe.x - tx, evMe.y - ty) < .3) { done(); return; }
+  evMe.tx = tx; evMe.ty = ty; evMe.arrive = done;
+  toast('🚶 Walking over to take down your sign…', 'good');
 }
 /* Tap a finished house: your kid walks over and hammers in the For Sale sign */
 function flipGoSign(h){
@@ -7850,7 +7861,8 @@ function openBigBuy(kind){
       });
     } else {
       const list = kind === 'biz' ? bizChoicesFor(z.p) : civItemsFor(kind, i).map(v => [v.name, v.icon]);
-      grid.innerHTML = list.map(([n, ic], j) => `<button type="button" class="bpopt" data-bt="${i}" data-bi="${j}"${off ? ' disabled' : ''}><span aria-hidden="true">${ic}</span>${esc(n)}</button>`).join('');
+      const built = n => (kind === 'church' || kind === 'tax') ? (S.biz || []).filter(v => v.civ === kind && v.name === n).length : 0;   // a little number in the corner: how many of this one you've built
+      grid.innerHTML = list.map(([n, ic], j) => { const c = built(n); return `<button type="button" class="bpopt${c ? ' hasn' : ''}" data-bt="${i}" data-bi="${j}"${off ? ' disabled' : ''}>${c ? `<span class="bpn" title="You built ${c}">${c}</span>` : ''}<span aria-hidden="true">${ic}</span>${esc(n)}</button>`; }).join('');
     }
     sec.appendChild(grid); body.appendChild(sec);
   });
@@ -13189,6 +13201,7 @@ function evTap(x, y){
   if (o && o.type === 'play' && S.map.play[o.key] != null) { actGo(o.key); return true; }
   if (o && o.type === 'bld' && o.name === 'park' && S.map.bld.park) { actGoPark(); return true; }
   if (o && o.type === 'flip' && S.flips[o.i] && flipStage(S.flips[o.i]) === 'ready') { flipCheck(); ui(); return true; }
+  if (o && o.type === 'flip' && S.flips[o.i] && S.flips[o.i].needSign && !S.flips[o.i].signGone) { flipTakeSign(S.flips[o.i]); return true; }
   if (o && o.type === 'flip' && S.flips[o.i] && ['dirt', 'frame'].includes(flipStage(S.flips[o.i]))) { const h = S.flips[o.i], st = flipStage(h), left = Math.ceil(((st === 'dirt' ? FLIP_STEP : FLIP_STEP * 2) - (Date.now() - h.built)) / 60e3); toast(st === 'dirt' ? `🚧 The workers are digging the ground. It gets framed in ${left} min.` : `🔨 The house is framed! It's finished in ${left} min.`, 'good'); return true; }
   if (o && o.type === 'flip') { const h = S.flips[o.i]; toast(h.sold ? `🏡 A family lives here now. You sold it for ${fmt(h.sell, true)}.` : `🪧 For sale! A family will buy it for ${fmt(h.sell, true)} in about ${(m => m >= 60 ? `${Math.floor(m / 60)} hr ${m % 60} min` : `${Math.max(1, m)} min`)(Math.ceil(Math.max(0, h.sellAt - Date.now()) / 60e3))}.`, 'good'); return true; }
   if (evAct) actEnd();
