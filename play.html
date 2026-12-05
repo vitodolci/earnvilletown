@@ -262,6 +262,7 @@ body.evvisit .playbar,body.evvisit .zoom #zoomFull,body.evvisit #buildBtn{displa
 .evhsbar{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:4;display:flex;gap:10px;align-items:center;background:#1f3550;color:#fff;border-radius:14px;padding:10px 12px 10px 16px;font-weight:700;max-width:calc(100% - 24px);box-shadow:0 6px 18px #0004}
 .evhsbar button{border:0;border-radius:10px;padding:8px 12px;font-weight:800;background:#fff;color:#1f3550;cursor:pointer;white-space:nowrap}
 body:not(.evvisit) .evhsbar{top:64px}
+[data-menu=live].hasinv,#hsBtn.hasinv{position:relative}[data-menu=live].hasinv::after,#hsBtn.hasinv::after{content:'1';position:absolute;top:6px;right:8px;min-width:20px;height:20px;border-radius:10px;background:#e5323f;color:#fff;font:800 12px/20px system-ui;text-align:center;box-shadow:0 0 0 2px #fff}
 .evinvtip{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fff4d6;border:2px solid #f4b400;font-weight:700;color:#5a4300}
 .evinvtip button{margin-left:6px;border:0;border-radius:9px;padding:6px 10px;font-weight:800;background:#f4b400;color:#3a2a00;cursor:pointer}
 .evjobs2{background:#f4b400!important;color:#3a2a00!important;margin-bottom:8px}
@@ -439,6 +440,44 @@ body:not(.evvisit) .evhsbar{top:64px}
 .jbcap{background:#fff4cf;border-radius:10px;padding:6px 10px;font-weight:700;margin:-6px 0 12px}
 .sheet.jobboard .evbody{container-type:inline-size}
 .jbgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 14px;padding:4px 2px 6px}
+/* ---- My Businesses (new look) ---- */
+.obnew{padding:0!important;overflow:auto;gap:0!important}
+.obnew .sheet-head{position:sticky;top:0;z-index:2;margin:0!important;padding:16px 18px 6px!important;background:linear-gradient(135deg,#1f3550,#2c5a85);color:#fff;border-radius:0}
+.obnew .sheet-head h2{color:#fff}
+.obnew .sheet-head .evdonebtn{background:#fff!important;color:#1f3550!important;box-shadow:none!important}
+.obnew #evJobBody{padding:0 16px 18px!important;margin-top:0!important}.obnew .sheet-head{margin-bottom:0!important;border-bottom:0!important;box-shadow:none!important}
+.obhero{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin:0 -16px 14px;padding:8px 18px 16px;background:linear-gradient(135deg,#1f3550,#2c5a85)}
+.obst{background:#ffffff1a;border-radius:16px;padding:10px 12px;color:#fff}
+.obst small{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#bcd3ea}
+.obst b{font-size:20px;font-weight:800}.obst b span{font-size:13px;color:#bcd3ea;font-weight:700}
+.obsub{font-size:12px;color:#bcd3ea;font-weight:700;margin-top:3px}
+.obbar{height:9px;border-radius:9px;background:#ffffff26;margin-top:6px;overflow:hidden}.obbar i{display:block;height:100%;background:linear-gradient(90deg,#7ee08f,#c6f36b);border-radius:9px}
+.obintro{display:flex;gap:10px;align-items:center;background:#f2f7fb;border-radius:14px;padding:10px 12px;font-size:13.5px;font-weight:600;color:#3f5466;margin-bottom:6px}.obintro span{font-size:22px}
+.obnew .obrow{margin:14px 0 4px}
+.obsec{display:flex;align-items:center;gap:8px;margin:0 0 12px}.obsec h3{margin:0;font-size:15.5px;font-weight:800;color:#1f3550;white-space:nowrap}
+.obsec hr{flex:1;border:0;border-top:2px dashed #e1e8ef;margin:0}
+.obtag{font-size:12px;font-weight:800;border-radius:999px;padding:3px 9px;white-space:nowrap;background:#e6effc;color:#2f5fae}
+.tw .obtag{background:#f3eafd;color:#6a3fb0}.fif .obtag{background:#fdeee3;color:#a5521c}
+.obnew .obgrid{gap:10px}
+.obnew .obcard{border-radius:20px;padding:12px 8px 10px;border:2px solid transparent;gap:0;box-shadow:none}
+.obnew .obcard.own{background:linear-gradient(#f6fff8,#eaf8ee);border-color:#bfe6c9}
+.obnew .obcard.lock{background:#f5f7fa;border-color:#e3e9ef}
+.obnew .obcard:hover{transform:translateY(-2px)}
+.obnew .obcard.hot{box-shadow:0 0 0 3px #ffd84d,0 6px 16px #f4b40044}
+.obpic{width:60px;height:60px;border-radius:18px;display:grid;place-items:center;font-size:36px;margin:6px 0 6px;box-shadow:inset 0 -4px 0 #0000000f;background:#fff}
+.obnew .lock .obpic{background:#e9edf2;filter:grayscale(.85);opacity:.7}
+.obnew .obcard b{font-size:15px;font-weight:800;min-height:35px;display:flex;align-items:center;justify-content:center}
+.obnew .obcard .pay{font-size:12.5px;font-weight:800;color:#1f7a3a;margin:1px 0 8px}.obnew .lock .pay{color:#7a8794}
+.obnew .oblvl{position:absolute;top:8px;left:8px;background:#fff;border-radius:999px;font-size:11px;font-weight:800;padding:2px 7px;color:#8a6a00;box-shadow:0 1px 3px #0002}
+.obbest{position:absolute;top:8px;right:8px;font-size:11px;font-weight:800;color:#1f7a3a;background:#fff;border-radius:999px;padding:2px 7px;box-shadow:0 1px 3px #0002}
+.oblk{position:absolute;top:8px;right:9px;font-size:15px}
+.obhot{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:#f4b400;color:#3d2a00;font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px;white-space:nowrap;box-shadow:0 2px 0 #c98f00}
+.obbtn{margin-top:auto;width:100%;box-sizing:border-box;border-radius:13px;padding:9px 4px;font-weight:800;font-size:14px;white-space:nowrap}
+.obbtn.go{background:#1f9a5a;color:#fff;box-shadow:inset 0 -3px 0 #137a44}
+.obbtn.opn{background:#2f6fd0;color:#fff;box-shadow:inset 0 -3px 0 #1d4fa0}
+.obbtn.cost{background:#fff;color:#4a5a6a;border:2px solid #d3dce5}.obbtn.cost.short{color:#9aa7b4}
+.obbtn.cut{background:#9aa7b4;color:#fff}
+@media (max-width:560px){.obnew .obgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.obhero{grid-template-columns:1fr 1fr}.obst b{font-size:17px}.obsec .obtag{display:none}}
 .obtop{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 8px}.obtoday{flex:1 1 240px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:#1f3550}.obtoday .bar{flex:1;height:10px;border-radius:5px;background:#e3eaf1;overflow:hidden}.obtoday .bar span{display:block;height:100%;background:#1f9a5a}.obinv{font-weight:700;font-size:14px;color:#1f3550;background:#e9f6f3;border-radius:999px;padding:4px 12px}.obinv b{color:#1f7a55}
 .obrow{margin:12px 0 4px}.obhead{font-weight:800;font-size:14px;color:#1f3550;margin:0 0 8px}.obgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .obcard{position:relative;border:2px solid #e3eaf1;border-radius:16px;background:#fff;padding:14px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit;color:#1f3550;cursor:pointer;box-shadow:0 2px 0 #0000000d;transition:transform .12s}.obcard:hover{transform:translateY(-2px);border-color:#f4b400}.obcard .e{font-size:34px;line-height:1.1}.obcard b{font-size:14px;text-align:center;line-height:1.15}.obcard .pay{font-size:11.5px;color:#53677b;text-align:center}.obcard.open{border-color:#bfe6d4;background:#f6fcf9}
@@ -6190,7 +6229,7 @@ function drawFrame(now){
   // depth-sorted objects
   const objs = [];
   (S.flips || []).forEach(h => objs.push([h.x + h.y + 1, () => { drawFlipLot(h, now); }]));
-  S.homes.forEach((h, i) => objs.push([h.x + h.y + 1, () => drawHouse(h, now, selected && selected.type === 'home' && selected.i === i, held && held.type === 'home' && held.i === i, i)]));
+  S.homes.forEach((h, i) => objs.push([h.x + h.y + 1, () => { drawHouse(h, now, selected && selected.type === 'home' && selected.i === i, held && held.type === 'home' && held.i === i, i); if (h.forRent && !hsVisit) drawYardSign(h.x, h.y, false, true); }]));
   (S.biz || []).forEach((b, i) => { if (b.x !== null) objs.push([b.x + b.y + 1, () => drawBiz(b, now, selected && selected.type === 'biz' && selected.i === i, held && held.type === 'biz' && held.i === i)]); });
   for (const [k, arr] of Object.entries(M.trees)) {
     if (occ[k] || M.road[k] || (M.lake && M.lake[k])) continue;
@@ -6819,7 +6858,7 @@ function buyAt(x, y){
   checkpoint('buying a home');
   const look = varyColors(buyLook && buyLook.p === price ? buyLook : newHomeLook(T));
   buyLook = null;
-  const h = {x, y, s: look.s, r: look.r, w: look.w, ...(look.dz ? {dz: look.dz} : {}), tier: T.tier, price, bought: S.week, rent: 0, bills: 0, repairs: 0, repairCost: 0, value: price};
+  const h = {x, y, s: look.s, r: look.r, w: look.w, ...(look.dz ? {dz: look.dz} : {}), tier: T.tier, price, bought: S.week, rent: 0, bills: 0, repairs: 0, repairCost: 0, value: price, forRent: Date.now()};
   S.homes.push(h);
   delete S.map.trees[K(x, y)];
   bornAt.set(K(x, y), performance.now());
@@ -6881,8 +6920,8 @@ function flipStage(h){
 const DOLCI_IMG = new Image(); DOLCI_IMG.src = '/dolci-sign.png';
 const dolciLogo = (cx, cy, w) => { if (DOLCI_IMG.complete && DOLCI_IMG.naturalWidth) { const h = w * DOLCI_IMG.naturalHeight / DOLCI_IMG.naturalWidth; ctx.drawImage(DOLCI_IMG, cx - w / 2, cy - h / 2, w, h); } else { ctx.fillStyle = '#fff'; ctx.font = `bold ${w / 7}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('DOLCI GROUP', cx, cy); ctx.textBaseline = 'alphabetic'; } };
 const yardText = (t, cx, cy, size, col, maxW) => { ctx.fillStyle = col; ctx.font = `bold ${size}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, cx, cy, maxW); ctx.textBaseline = 'alphabetic'; };
-function drawYardSign(x, y, sold){
-  const style = window.__evYard || 'd';   // the banner sign Vito picked
+function drawYardSign(x, y, sold, rent){
+  const style = rent ? 'd' : (window.__evYard || 'd');   // the banner sign Vito picked
   if (style === 'b') {   // hanging sign: a white L-shaped post, the sign swinging from the arm on two little chains
     const base = P(x + .9, y + .9), px = base[0] + 9, top = base[1] - 26, W = 20;
     ctx.fillStyle = C('#ffffff'); ctx.fillRect(px - .9, top, 1.8, 26); ctx.fillRect(px - 24, top, 24, 1.8); ctx.fillStyle = C('#d0d6dc'); ctx.fillRect(px - .9, base[1] - 1, 2.6, 1);
@@ -6904,8 +6943,8 @@ function drawYardSign(x, y, sold){
   if (style === 'd') {   // two white posts: a red FOR SALE banner on top, the black Dolci Group board below
     const base = P(x + .86, y + .9), W = 22, top = base[1] - 24;
     ctx.fillStyle = C('#ffffff'); ctx.fillRect(base[0] - 8, top + 2, 1.4, 22); ctx.fillRect(base[0] + 6.6, top + 2, 1.4, 22);
-    ctx.fillStyle = C('#d9381e'); ctx.beginPath(); ctx.moveTo(base[0] - W / 2 - 2, top); ctx.lineTo(base[0] + W / 2 + 2, top); ctx.lineTo(base[0] + W / 2, top + 2.2); ctx.lineTo(base[0] + W / 2 + 2, top + 4.4); ctx.lineTo(base[0] - W / 2 - 2, top + 4.4); ctx.lineTo(base[0] - W / 2, top + 2.2); ctx.closePath(); ctx.fill();
-    yardText(sold ? 'SOLD!' : 'FOR SALE', base[0], top + 2.3, sold ? 4 : 3.7, '#fff', W - 4);
+    ctx.fillStyle = C(rent ? '#2f6fd0' : '#d9381e'); ctx.beginPath(); ctx.moveTo(base[0] - W / 2 - 2, top); ctx.lineTo(base[0] + W / 2 + 2, top); ctx.lineTo(base[0] + W / 2, top + 2.2); ctx.lineTo(base[0] + W / 2 + 2, top + 4.4); ctx.lineTo(base[0] - W / 2 - 2, top + 4.4); ctx.lineTo(base[0] - W / 2, top + 2.2); ctx.closePath(); ctx.fill();
+    yardText(rent ? 'FOR RENT' : sold ? 'SOLD!' : 'FOR SALE', base[0], top + 2.3, sold ? 4 : 3.7, '#fff', W - 4);
     const by = top + 5.4;
     ctx.fillStyle = '#000'; ctx.fillRect(base[0] - W / 2, by, W, 8.6); ctx.strokeStyle = '#fff'; ctx.lineWidth = .5; ctx.strokeRect(base[0] - W / 2 + .6, by + .6, W - 1.2, 7.4);
     dolciLogo(base[0], by + 4.3, W - 5);
@@ -6994,6 +7033,17 @@ function flipReadyCheck(){
   }
 }
 setInterval(() => { try { flipReadyCheck(); } catch (e) {} }, 5000);
+/* A new rental home has a FOR RENT sign until a renter moves in, about a minute later */
+const RENT_WAIT = 60e3;
+setInterval(() => { try {
+  if (typeof S === 'undefined' || !S || !S.homes || hsVisit) return;
+  for (const h of S.homes) if (h.forRent && Date.now() - h.forRent > RENT_WAIT) {
+    delete h.forRent; save();
+    popText(h.x + .5, h.y + .5, 46, '🔑 Rented!', '#2f6fd0');
+    toast(`🔑 A renter moved into your home on ${address(h)}! They'll pay you ${fmt(homeRent(h), true)} rent every month.`, 'good');
+    try { playSound('stars'); } catch (e) {}
+  }
+} catch (e) {} }, 3000);
 function drawFlipSign(h, now){
   return;   // the yard sign does the job now (FOR SALE, then SOLD!)
   if ((!h.listed && !h.sold) || h.signGone) return;
@@ -10891,6 +10941,7 @@ function earnJob(amt, label){
     if (S.away) S.away.pseen = true;
   } else rebudget(r2(S.wk.earn + amt));
   const j = jobDay(); j.earned = r2(j.earned + amt);
+  try { if (typeof job !== 'undefined' && job && job.id) { job.run = r2((job.run || 0) + amt); S.jobBest = S.jobBest || {}; if (job.run > (S.jobBest[job.id] || 0)) S.jobBest[job.id] = job.run; } } catch (e) {}
   if (store.onboard === 'jobs') store.onboard = 'pay';
   logEvent({w: S.week, t: 'job', amt, name: label});
   act('job', `Earned at ${label}`, amt);
@@ -10969,7 +11020,7 @@ function jobTop(){
 const JOB_SHORT = {diner: ['Diner', '$1 a dish'], mowtown: ['Mow My Town', '5–15¢ a patch'], wash: ['Car Wash', '70¢ a job'], pizza: ['Pizza Shop', '$1.50 a pizza'], quiz: ['Money Quiz', 'Up to $2'],
   lemon: ['Lemonade', 'Keep your sales'], coins: ['Coin Bank', '50¢ a customer'], park: ['Clean the Park', '10¢ a piece'], paper: ['Paper Route', '30¢ a paper'],
   bakery: ['Cupcake Bakery', '$1 a treat'], coffee: ['Coffee Shop', '$1 a drink'], icecream: ['Ice Cream Shop', '$1 a scoop'], petwash: ['Pet Groomer', '70¢ a pet'], taco: ['Taco Truck', '$1 a dish']};
-new MutationObserver(() => { if (!$('evJobTitle').textContent.startsWith('📌')) $('evJobDlg').querySelector('.sheet').classList.remove('jobboard'); }).observe($('evJobTitle'), {childList: true, characterData: true, subtree: true});
+new MutationObserver(() => { if ($('evJobTitle').textContent !== '💼 My Businesses') $('evJobDlg').querySelector('.sheet').classList.remove('obnew'); if (!$('evJobTitle').textContent.startsWith('📌')) $('evJobDlg').querySelector('.sheet').classList.remove('jobboard'); }).observe($('evJobTitle'), {childList: true, characterData: true, subtree: true});
 /* Every job has a place in town. The first time, you build it; then your kid walks there to work. */
 const JOB_PLACES = {diner: 'Diner', pizza: 'Pizza Shop', wash: 'Car Wash', lemon: 'Lemonade Stand', paper: 'Daily News', quiz: 'Quiz Show Studio', mowtown: 'Lawn Care Shed', bakery: 'Cupcake Bakery', icecream: 'Ice Cream Shop', petwash: 'Pet Groomer', taco: 'Taco Truck', coffee: 'Coffee Shop'};
 let jobPlacing = null;
@@ -11083,22 +11134,27 @@ function jobsLocked(){
 }
 function renderJobList(){
   $('evJobTitle').textContent = '💼 My Businesses';
-  $('evJobDlg').querySelector('.sheet').classList.remove('jobboard');
+  const sh = $('evJobDlg').querySelector('.sheet'); sh.classList.remove('jobboard'); sh.classList.add('obnew');
   const j = jobDay(), cap = jobCap(), pct = Math.min(100, j.earned / cap * 100), inv = S.cash || 0;
+  const played = Object.keys(S.jobXP || {}).length > 0 || Object.keys(S.jobBest || {}).length > 0;
   const card = id => {
     const o = JOBS.find(x => x.id === id), [n, pay] = JOB_SHORT[id] || [o.name, o.pay], price = obPrice(id), open = obOpen(id), placed = !!(S.jobPlaces && S.jobPlaces[id]);
-    const L = jobLvl(id), tired = jobRounds(id) >= JOB_TIRED;
+    const L = jobLvl(id), tired = jobRounds(id) >= JOB_TIRED, best = (S.jobBest && S.jobBest[id]) || 0;
     const mowed = id === 'mowtown' && open && placed && !lawnTiles().some(k => grassAge(k) >= 1);   // nothing to mow until the grass grows back
-    const foot = mowed ? `<span class="obgo cut">🌱 Lawn is cut</span>` : open ? (placed ? `<span class="obgo">▶ Work here</span>` : `<span class="obgo">📍 Put it in town</span>`)
-      : price === 0 ? `<span class="obbuy free">Free to open</span>` : `<span class="obbuy${inv >= price ? '' : ' short'}">Open for ${fmt(price)}</span>`;
-    return `<button class="obcard${open ? ' open' : ''}${mowed ? ' dim' : ''}" type="button" data-ob="${id}" title="${esc(o.text)}">${open ? `<span class="oblvl">⭐ Lv ${L}</span>` : ''}<span class="e">${o.e}</span><b>${esc(n)}</b><span class="pay">${esc(pay)}</span>${tired && open ? '<span class="jbtired">😴 Half pay today</span>' : ''}${foot}</button>`;
+    const start = !played && id === 'lemon';
+    const foot = mowed ? `<span class="obbtn cut">🌱 Lawn is cut</span>` : open ? (placed ? `<span class="obbtn go">▶ Work</span>` : `<span class="obbtn go">📍 Put it in town</span>`)
+      : price === 0 ? `<span class="obbtn opn">Open free</span>` : `<span class="obbtn cost${inv >= price ? '' : ' short'}">Open · ${fmt(price)}</span>`;
+    return `<button class="obcard ${open ? 'own' : 'lock'}${mowed ? ' dim' : ''}${start ? ' hot' : ''}" type="button" data-ob="${id}" title="${esc(o.text)}">${start ? '<span class="obhot">⭐ Start here</span>' : ''}${open ? `<span class="oblvl">Lv ${L}</span>` : '<span class="oblk">🔒</span>'}${open && best ? `<span class="obbest">🏆 ${fmt(best, true)}</span>` : ''}<span class="obpic">${o.e}</span><b>${esc(n)}</b><span class="pay">${esc(pay)}</span>${tired && open ? '<span class="jbtired">😴 Half pay today</span>' : ''}${foot}</button>`;
   };
-  const rows = OPEN_BIZ.map(r => `<div class="obrow"><div class="obhead">${r.p === 0 ? '🎁 Free to open' : `💰 ${fmt(r.p)} each from Investments`}</div><div class="obgrid">${r.ids.map(card).join('')}</div></div>`).join('');
+  const SEC = {0: ['🎁 Free to open', '', 'free'], 10: ['🏪 Shops', `${fmt(10)} each from Investments`, 'ten'], 25: ['🏬 Big businesses', `${fmt(25)} each`, 'tw'], 50: ['🌆 City businesses', `${fmt(50)} each`, 'fif']};
+  const rows = OPEN_BIZ.map(r => { const [h, tag, c] = SEC[r.p] || [`💰 ${fmt(r.p)} each`, '', 'ten'];
+    return `<div class="obrow ${c}"><div class="obsec"><h3>${h}</h3>${tag ? `<span class="obtag">${tag}</span>` : ''}<hr></div><div class="obgrid">${r.ids.map(card).join('')}</div></div>`; }).join('');
   const old = bizJobs();
-  $('evJobBody').innerHTML = `<div class="obtop"><div class="obtoday">Earned today <span class="bar"><span style="width:${pct}%"></span></span><b>${fmt(j.earned, true)}</b> / ${fmt(cap)}</div><div class="obinv">📈 Investments <b>${fmt(inv, true)}</b></div></div>
+  $('evJobBody').innerHTML = `<div class="obhero"><div class="obst"><small>Earned today</small><b>${fmt(j.earned, true)} <span>of ${fmt(cap)}</span></b><div class="obbar"><i style="width:${pct}%"></i></div></div>
+      <div class="obst"><small>📈 Investments</small><b>${fmt(inv, true)}</b><div class="obsub">Use it to open more</div></div></div>
     ${jobLeft() <= 0 ? '<p class="evnote warn">You reached today\'s job limit. You can still play for fun!</p>' : ''}
-    <p class="evnote">Every business you open is a job you can work at to make money.</p>${rows}
-    ${old.length ? `<div class="obrow"><div class="obhead">🏪 Businesses you invested in</div><div class="obgrid">${old.map(o => `<button class="obcard open" type="button" data-job="${o.id}"><span class="e">${o.e}</span><b>${esc(o.name)}</b><span class="pay">${esc(o.pay)}</span><span class="obgo">▶ Work here</span></button>`).join('')}</div></div>` : ''}`;
+    <div class="obintro"><span>💡</span>Every business you open is a job. Tap ▶ Work to play it and earn money.</div>${rows}
+    ${old.length ? `<div class="obrow ten"><div class="obsec"><h3>🏪 Businesses you invested in</h3><hr></div><div class="obgrid">${old.map(o => `<button class="obcard own" type="button" data-job="${o.id}"><span class="obpic">${o.e}</span><b>${esc(o.name)}</b><span class="pay">${esc(o.pay)}</span><span class="obbtn go">▶ Work</span></button>`).join('')}</div></div>` : ''}`;
   $('evJobBody').querySelectorAll('[data-job]').forEach(b => b.onclick = () => startJob(b.dataset.job));
   $('evJobBody').querySelectorAll('[data-ob]').forEach(b => b.onclick = () => obTap(b.dataset.ob));
 }
@@ -12915,6 +12971,7 @@ async function loadFriends(){
 function renderHS(){
   const here = hidesHere(), others = Object.keys(store.list).filter(k => k !== store.cur);
   let h = '';
+  if (window.__evInvN) h += `<div class="evinvtip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">📨 ${window.__evInvN === 1 ? 'A family invited' : window.__evInvN + ' families invited'} you to play together! <button type="button" id="evInvOpen2">👪 See invite</button></div>`;
   if (here.length) h += `<section class="evsec2 seek"><h4>🔎 Someone is hiding in ${esc(S.name)}!</h4>${here.map(x => `<div class="evrow"><span><b>${esc(x.fromName)}</b> is hiding here</span><button class="evgo" type="button" data-seek="${esc(x.id)}">Go find them</button></div>`).join('')}</section>`;
   else h += `<p class="evnote">Nobody is hiding in ${esc(S.name)} right now.</p>`;
   h += `<section class="evsec2"><h4>🙈 Hide in one of your towns</h4>${others.length ? others.map(k => `<div class="evrow"><span>${esc(store.list[k].name || 'Town')}</span><button class="evsec" type="button" data-hideown="${k}">Hide here</button></div>`).join('')
@@ -12932,6 +12989,7 @@ function renderHS(){
   });
   $('evHsBody').querySelectorAll('[data-hidefr]').forEach(b => b.onclick = () => friendTowns(hsFriends.find(f => f.uid === b.dataset.hidefr)));
   $('evFriendsBtn').onclick = () => askCode('Friends', 'Type the 4-digit parent code to invite or manage friends.', openFriends);
+  if ($('evInvOpen2')) $('evInvOpen2').onclick = () => askCode('Friends', 'Type the 4-digit parent code to see the invite.', openFriends);
   out.forEach(async (o, i) => {
     try { const d = await fdb().doc(o.path).get(); const el = $('evOut' + i); if (!el) return; el.textContent = !d.exists ? 'gone' : d.data().found ? (() => { const t = d.data().tries || 0; if (t >= HS_T0 && t < CHAL_T0) { const secs = Math.floor((t - HS_T0) / 10); return (t - HS_T0) % 10 === HS_COMEOUT ? `they couldn't find you (${durText(secs)}) 🏆` : `found in ${durText(secs)}`; } return 'found ✓'; })() : 'still hidden 🤫'; }
     catch (e) { const el = $('evOut' + i); if (el) el.textContent = ''; }
@@ -13469,6 +13527,8 @@ async function hsInviteCheck(){
   try {
     const snap = await fdb().collection('invites').where('toEmail', '==', (u.email || '').toLowerCase()).where('status', '==', 'pending').get();
     const n = snap.docs.length, b = $('evInvTip');
+    window.__evInvN = n; const mi = document.querySelector('[data-menu=live]'); if (mi) mi.classList.toggle('hasinv', n > 0);
+    const pt = $('hsBtn'); if (pt) pt.classList.toggle('hasinv', n > 0);
     b.hidden = !n;
     if (n) b.innerHTML = `📨 ${n === 1 ? 'A family invited you' : n + ' families invited you'} to play Hide & Seek. <button type="button" id="evInvOpen">Parents: see invite</button>`;
     if (n) $('evInvOpen').onclick = () => askCode('Friends', 'Type the 4-digit parent code to see the invite.', openFriends);
