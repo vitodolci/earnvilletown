@@ -12596,12 +12596,12 @@ function liveSubscribe(fam, town){
   if (!liveAt) return;
   try {
     liveSub = liveCol(fam, town).onSnapshot(snap => {
-      const me = liveMyId(), seen = new Set();
+      const me = liveMyId(), seen = new Set(); let arrived = false;
       snap.docs.forEach(doc => {
         if (doc.id === me) return;
         const d = doc.data(); seen.add(doc.id);
         const p = livePl[doc.id] || (livePl[doc.id] = {rx: d.x, ry: d.y, k: 0});
-        const was = p.d; p.d = d;
+        const was = p.d; p.d = d; if (liveFresh(d) && (!was || !liveFresh(was))) arrived = true;
         if (!liveFresh(d)) return;
         if (!was || !liveFresh(was)) { if (d.role === 'watch') toast(`👀 ${d.name} is watching!`, 'good'); else if (!hsVisit || hsVisit.live) toast(`👫 ${d.name} is here!`, 'good'); try { playSound('stars'); } catch (e) {} }
         if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) toast(`💬 ${d.name}: ${d.msg}`, 'good'); }
@@ -12611,7 +12611,7 @@ function liveSubscribe(fam, town){
       });
       for (const id of Object.keys(livePl)) if (!seen.has(id)) delete livePl[id];
       renderLiveBar();
-      if (!hsVisit) liveSend(true);   // the town's own kid shows up for visitors as soon as someone is here
+      if (!hsVisit && arrived) liveSend(true);   // the town's own kid shows up as soon as someone NEW is here (not on every update: that re-sent on our own saves over and over, and Firebase slowed our updates down)
     }, err => liveErr(err));
   } catch (e) { liveErr(e); }
 }
