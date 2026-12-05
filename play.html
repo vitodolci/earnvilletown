@@ -8064,9 +8064,10 @@ function kidHint(){
     const SHORT = {'Strawberries': 'Berries', 'Sunflowers': 'Sunflower', 'Pumpkins': 'Pumpkin', 'Chicken': 'Chicken', 'Carrots': 'Carrot', 'Wood Fence': 'Wood', 'White Picket': 'Picket', 'Stone Wall': 'Stone', 'Metal Silo': 'Silo', 'Red Silo': 'Red Silo', 'Twin Silos': 'Twin Silo', 'Red Barn': 'Red Barn', 'Big White Barn': 'White Barn', 'Hay Barn': 'Hay Barn', 'Green Tractor': 'Tractor', 'Red Tractor': 'Red Tractor', 'Tractor & Hay Wagon': 'Hay Wagon'};
     const objs = c => FARM_OBJ.map((f, i) => [c, i, f]).filter(x => x[2].cat === c);
     const sec = [
-      ['🐮 Animals', [3, 4, 5, 6, 8, 9, 0, 1].map(i => ['animals', i, ANIMALS[i]])], ['🌱 Crops · ready in 1 day', [0, 1, 3, 4].map(i => ['crop', i, CROPS[i]])],
+      ['🐴 Barns & Tractors', [['barn', 3, FARM_OBJ[3]], ['barn', 5, FARM_OBJ[5]], ['tractor', 6, FARM_OBJ[6]], ['tractor', 8, FARM_OBJ[8]]]],
       ['🪵 Fences & Silos', [['fence', 0, FENCES[0]], ['fence', 1, FENCES[1]], ['silo', 1, FARM_OBJ[1]], ['silo', 2, FARM_OBJ[2]]]],
-      ['🐴 Barns & Tractors', [['barn', 3, FARM_OBJ[3]], ['barn', 5, FARM_OBJ[5]], ['tractor', 6, FARM_OBJ[6]], ['tractor', 8, FARM_OBJ[8]]]]];   // the favorites, so the buttons can be big
+      ['🌱 Crops · ready in 1 day', [0, 1, 3, 4].map(i => ['crop', i, CROPS[i]])],
+      ['🐮 Animals', [3, 4, 5, 6, 8, 9, 0, 1].map(i => ['animals', i, ANIMALS[i]])]];   // the favorites, so the buttons can be big
     const on = (c, i) => c === 'animals' ? tool === 'animals' && picks.animals === i : c === 'fence' ? tool === 'fence' && picks.fence === i : c === 'crop' ? tool === 'crop' && farmPick.crop === i : tool === 'farmobj' && farmCat === c && farmPick[c] === i;
     fp.innerHTML = sec.map(([h, items], n) => `<div class="fplabel${n ? ' fpsub' : ''}"><span>${h}</span></div>` + items.map(([c, i, f]) => `<button type="button" data-fc="${c}" data-fi="${i}" aria-pressed="${on(c, i)}" title="${esc(f.name)}"${mapCount(c === 'animals' || c === 'fence' || c === 'crop' ? c : 'farmobj', i) ? ` data-n="${mapCount(c === 'animals' || c === 'fence' || c === 'crop' ? c : 'farmobj', i)}"` : ''}${(() => { const n = SHORT[f.name] || f.name; return !n.includes(' ') && n.length >= 9 ? ' style="font-size:8.5px"' : ''; })()}><span aria-hidden="true">${f.icon}</span>${esc(SHORT[f.name] || f.name)}</button>`).join('')).join('');
     fp.style.setProperty('--n', 4);
@@ -12279,7 +12280,7 @@ function startVisit(town, info){
     if (f !== null && f < .25) { toast(`Only ${Math.round(f * 100)}% of you is showing. At least 25% has to be seen, so move out a little!`, 'warn'); return; }
     saveHide({x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100, bld: 'drag'});
   };
-  clearInterval(hsShowTimer); hsShowTimer = setInterval(() => { if (!hsVisit) { clearInterval(hsShowTimer); return; } const p = hsVisit.pos; if (p && !p.moving) { const f = hiderShowing(), el = $('evHsPct'); if (el && f !== null) { el.textContent = `👀 ${Math.round(f * 100)}% showing`; el.className = 'evhspct' + (f < .25 ? ' low' : ''); } } }, 700);
+  clearInterval(hsShowTimer); hsShowTimer = setInterval(() => { if (!hsVisit) { clearInterval(hsShowTimer); return; } if (hsVisit.live) return; const p = hsVisit.pos; if (p && !p.moving) { const f = hiderShowing(), el = $('evHsPct'); if (el && f !== null) { el.textContent = `👀 ${Math.round(f * 100)}% showing`; el.className = 'evhspct' + (f < .25 ? ' low' : ''); } } }, 700);
 }
 let hsShowTimer = null;
 /* How much of the hider can be seen: draw the town with the hider, without, and with the hider on top, then compare pixels */
@@ -13903,7 +13904,7 @@ const EV_SIG = evSig(document);   // read before anything adds its own style tag
 let evUpd = {ready: false, last: 0, busy: false};
 function evBusy(){
   const open = sel => { const el = document.querySelector(sel); return el && !el.hidden; };
-  return !!(typeof gm !== 'undefined' && gm) || !!inside || buildOpen || !!evAct || !!(typeof mowT !== 'undefined' && mowT) || !!(typeof cleanT !== 'undefined' && cleanT)
+  return !!(typeof hsVisit !== 'undefined' && hsVisit) || !!(typeof gm !== 'undefined' && gm) || !!inside || buildOpen || !!evAct || !!(typeof mowT !== 'undefined' && mowT) || !!(typeof cleanT !== 'undefined' && cleanT)
     || (typeof walkers !== 'undefined' && walkers.length) || open('#evJobDlg') || open('#evMeDlg') || open('#paySheet') || open('#tour') || open('#lemGame') || open('#prGame') || open('#gmGame') || open('#evHsDlg');
 }
 async function evReloadNow(){
