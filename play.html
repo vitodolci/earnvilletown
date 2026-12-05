@@ -6562,6 +6562,15 @@ function setPlacing(on){
   if (placing) { selected = null; renderInfo(); }
 }
 /* A new home's look: the next style for its size, and colors that don't match the last home bought */
+/* Same house picked again? Give it its own wall and roof colors, so a street of the same house isn't all one color. (Custom Homes keep the colors you designed.) */
+function varyColors(look){
+  if (!look || look.varied || look.p === CUSTOM_P) return look;
+  const all = [...(S.homes || []), ...(S.flips || [])], colOf = h => [(h.dz && h.dz.wc) || WALLS[(h.w || 0) % WALLS.length], (h.dz && h.dz.rc) || ROOFS[(h.r || 0) % ROOFS.length]].join('|');
+  const used = new Set(all.filter(h => h.s === look.s).map(colOf)), last = all.length ? colOf(all[all.length - 1]) : '';
+  let r = look.r || 0, w = look.w || 0;
+  for (let t = 0; t < 60; t++) { const rr = rnd(0, ROOFS.length - 1), ww = rnd(0, WALLS.length - 1), c = WALLS[ww] + '|' + ROOFS[rr]; if (c !== last && (!used.has(c) || t > 40)) { r = rr; w = ww; break; } }
+  return {...look, r, w, ...(look.dz ? {dz: {...look.dz, wc: WALLS[w], rc: ROOFS[r]}} : {}), varied: true};
+}
 function newHomeLook(T){
   const same = S.homes.filter(h => h.tier === T.tier), prev = S.homes[S.homes.length - 1];
   const s = T.styles[same.length % T.styles.length];
@@ -6590,7 +6599,7 @@ function drawPlaceGhost(now){
   ctx.save(); ctx.globalAlpha = ok ? pulse : .35;
   try {
     if (placingBiz) { const b = S.biz.find(v => v.id === placingBiz); if (b) drawBiz({...b, x: t[0], y: t[1]}, now, false, false); }
-    else { const T = HOME_TIERS[buyPrice] || HOME_TIERS[1]; if (!buyLook || buyLook.p !== buyPrice) buyLook = {...newHomeLook(T), p: buyPrice};
+    else { const T = HOME_TIERS[buyPrice] || HOME_TIERS[1]; if (!buyLook || buyLook.p !== buyPrice) buyLook = {...newHomeLook(T), p: buyPrice}; buyLook = varyColors(buyLook);   // the see-through preview shows the colors it will really get
       drawHouse({x: t[0], y: t[1], s: buyLook.s, r: buyLook.r, w: buyLook.w, ...(buyLook.dz ? {dz: buyLook.dz} : {}), tier: T.tier, price: buyPrice}, now, false, false); }
   } catch (e) {}
   ctx.restore();
@@ -6602,7 +6611,7 @@ function buyAt(x, y){
   if (!isFree(x, y)) return;
   if (buyFlip) { buyFlip = false; return flipBuild(x, y, price, T); }
   checkpoint('buying a home');
-  const look = buyLook && buyLook.p === price ? buyLook : newHomeLook(T);
+  const look = varyColors(buyLook && buyLook.p === price ? buyLook : newHomeLook(T));
   buyLook = null;
   const h = {x, y, s: look.s, r: look.r, w: look.w, ...(look.dz ? {dz: look.dz} : {}), tier: T.tier, price, bought: S.week, rent: 0, bills: 0, repairs: 0, repairCost: 0, value: price};
   S.homes.push(h);
@@ -6622,7 +6631,7 @@ function buyAt(x, y){
    (45 minutes to 3 hours later) for 10% more. The money goes back to Investment Cash, and the family stays in town. */
 function flipBuild(x, y, price, T){
   checkpoint('building a house to sell');
-  const look = buyLook && buyLook.p === price ? buyLook : newHomeLook(T); buyLook = null;
+  const look = varyColors(buyLook && buyLook.p === price ? buyLook : newHomeLook(T)); buyLook = null;
   const h = {x, y, s: look.s, r: look.r, w: look.w, ...(look.dz ? {dz: look.dz} : {}), tier: T.tier, price, sell: flipSell(price), built: Date.now(), listed: 0, sellAt: 0, sold: 0};
   if (!Array.isArray(S.flips)) S.flips = [];
   S.flips.push(h);
@@ -7869,7 +7878,7 @@ function openBigBuy(kind){
       const T = HOME_TIERS[z.p], sc = z.p >= 5 ? .5 : z.p >= 3 ? .6 : .75;
       HOME_PICKS[z.p].forEach((pk, j) => {
         const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'bpopt bbhome'; btn.dataset.bt = i; btn.dataset.bi = j; btn.disabled = off;
-        { const st = T.styles[pk.st], c = (kind === 'home' ? S.homes : S.flips || []).filter(h => h.price === z.p && h.s === st && (h.r || 0) === (pk.r || 0) && (h.w || 0) === (pk.w || 0)).length;
+        { const st = T.styles[pk.st], c = (kind === 'home' ? S.homes : S.flips || []).filter(h => h.price === z.p && h.s === st && !!h.dz === !!pk.dz).length;
           if (c) { const nb = document.createElement('span'); nb.className = 'bpn'; nb.title = c + ' in your town'; nb.textContent = c; btn.appendChild(nb); } }
         btn.appendChild(homePreview({x: 0, y: 0, s: T.styles[pk.st], r: pk.r, w: pk.w, dz: pk.dz}, 44, 36, sc));
         btn.appendChild(document.createTextNode(pk.name));
@@ -12059,6 +12068,8 @@ function hiderPic(h, W = 110, H = 150){
 /* ✨ What's New: a button by Checking shows up whenever the game gets new stuff. Each change has a picture and a short note. Newest first. */
 /* ✨ What's New: each update adds a release at the top. The button shows up only when there's a release you haven't seen yet. Newest first. */
 const WN_RELEASES = [
+  {id: '2026-12-04e', date: 'December 4 · tonight', items: [
+  {img: 'colors.jpg', t: '🎨 Every house gets its own colors', d: 'Build the same house again and it comes in different wall and roof colors, so your street is colorful. Custom Homes keep the colors you design.'}]},
   {id: '2026-12-04d', date: 'December 4 · later', items: [
   {img: 'gotowork.jpg', t: '💼 Open Business is now Go to Work', d: 'Tap Go to Work to see My Businesses. Open new ones there and work at the ones you have to make money.'},
   {img: 'counts.jpg', t: '🔢 See how many you have built', d: 'In Build, a tiny number in the corner of each building and decoration shows how many of it are in your town.'},
