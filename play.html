@@ -704,6 +704,7 @@ body.evvisit .hstab{display:none}
 .challist{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;max-height:46vh;overflow:auto}.challist button{border:2px solid #e2d6f3;background:#f6f0ff;border-radius:14px;padding:12px;font:inherit;font-weight:800;font-size:16px;color:#4a2a7a;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px}.challist small{font-weight:600;font-size:12px;color:#7a6a99}
 #townDlg.pick{background:linear-gradient(#4fb6d8,#3a9cc4)}#townDlg.pick .tsec-this,#townDlg.pick #dlgClose,#townDlg.pick .setrow{display:none!important}
 #townDlg.pick .sheet{display:flex;flex-direction:column}#townDlg.pick .sheet-head{order:-2}#townDlg.pick .tsec-open{order:-1}#townDlg .tsec-app{background:#fff6d6;border-color:#f4b400}#townDlg.first .tsec-app{display:none}
+.bpopt img.bpimg{display:block;width:56px;height:42px;object-fit:contain;margin:0 auto 2px}
 .townout{margin-top:8px;border:1.5px solid #c3cfdb;background:#fff;color:#4a5a6a;border-radius:999px;padding:7px 16px;font:800 13px inherit;font-family:inherit;cursor:pointer}.townout:disabled{opacity:.6}
 #townDlg .tsec-first{display:none}#townDlg.first .tsec-first{display:block}#townDlg.first .tsec-new,#townDlg.first .tsec-open,#townDlg.first .tsec-this,#townDlg.first #dlgClose{display:none}
 .townwho{margin:14px 0 2px;text-align:center;font-size:14px;color:#5a6670}.townwho b{color:#1f3550}#townDlg[data-only="backup"] .townwho{display:none}
@@ -10109,7 +10110,14 @@ const bizTier = p => p >= 50 ? 5 : p >= 25 ? 3 : p >= 10 ? 1 : p >= 5 ? 5 : p >=
 const bizChoicesFor = p => BIZ_BY_PRICE[bizTier(p)];
 let bizPickPrice = 1, bizPickList = BIZ_CHOICES, pickMode = 'biz';
 const openBizLand = () => freeTiles().length - (S.biz || []).filter(b => b.x === null).length;
-const fillBizPick = list => { bizPickList = list; $('bpGrid').innerHTML = list.map(([n, ic], i) => `<button type="button" class="bpopt" data-bp="${i}"><span aria-hidden="true">${ic}</span>${esc(n)}</button>`).join(''); };
+/* The picture in the picker is the same drawing you'll see in town */
+function bpThumb(n, t){
+  if (typeof S === 'undefined' || !S || !S.map) return '';
+  const civ = pickMode === 'church' || pickMode === 'tax' ? pickMode : null;
+  const size = civ ? (civPick ? CIV_PRICES[civPick.i].size : 1) : (typeof bizPickPrice !== 'undefined' && bizPickPrice ? BIZ_SIZES[bizTier(bizPickPrice)].size || 1 : 1);
+  return evThumb(`bp:${civ || 'biz'}:${n}:${size}`, 900, 900, () => drawBiz({id: 'thumb', name: n, civ, t, size, x: 900, y: 900, k: n.length, put: 0, value: 0}, 0, false, false));
+}
+const fillBizPick = list => { bizPickList = list; $('bpGrid').innerHTML = list.map(([n, ic, t], i) => { const u = bpThumb(n, t); return `<button type="button" class="bpopt" data-bp="${i}"><span aria-hidden="true">${u ? `<img class="bpimg" src="${u}" alt="">` : ic}</span>${esc(n)}</button>`; }).join(''); };
 fillBizPick(BIZ_CHOICES);
 document.querySelectorAll('#bizRow .bizopt').forEach(b => b.onclick = () => {
   if (KIDS) return;
@@ -10198,7 +10206,7 @@ function civOpenPick(k, i){
   if (left < c.p - 0.001) { toast(`${CIV_NAME[k]} has ${fmt(left, true)}. A ${c.name.toLowerCase()} building costs ${fmt(c.p, true)}.`, 'warn'); return; }
   if (openBizLand() <= 0) { toast('There is no empty land for a new building. Add more land, or move things around, then try again.', 'warn'); return; }
   civPick = {k, i}; pickMode = k;
-  fillBizPick(civItemsFor(k, i).map(v => [v.name, v.icon]));
+  fillBizPick(civItemsFor(k, i).map(v => [v.name, v.icon, v.t]));
   $('bpTitle').textContent = `Pick a ${c.name.toLowerCase()} ${k === 'church' ? 'church' : 'town'} building (${fmt(c.p, true)})`;
   $('bpText').textContent = `What do you want to build with ${k === 'church' ? 'church giving' : 'taxes'}? It will be ${c.floors} tall. 18 to pick from.`;
   $('bizPickDlg').hidden = false;
