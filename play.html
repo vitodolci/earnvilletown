@@ -15624,8 +15624,10 @@ function pizzaStart(){
       for (const s of this.spots) { const cu = s.cu; if (!cu) continue;
         lgPerson(c, cu.x, cu.y, cu.look, {walking: cu.walking, phase: cu.phase, s: 1, mood: cu.mood || (cu.pat < .3 ? 'sad' : 'ok')});
         if (cu.seated && !cu.leaving) {
-          const bw = 56 + cu.tops.length * 40; c.fillStyle = '#fff'; lgRound(c, s.x - bw / 2, 380, bw, 54, 14); c.fill();
-          c.font = '30px sans-serif'; c.fillStyle = '#000'; c.fillText('🍕', s.x - bw / 2 + 26, 418); cu.tops.forEach((id, i) => c.fillText(PZ_TOP.find(q => q.id === id).e, s.x - bw / 2 + 66 + i * 40, 418));
+          // the order ticket: a picture of the pizza they want, then each topping with its name (a 🍕 emoji looked like pepperoni)
+          const bw = 64 + cu.tops.length * 46; c.fillStyle = '#fff'; lgRound(c, s.x - bw / 2, 368, bw, 66, 14); c.fill();
+          drawPz(c, s.x - bw / 2 + 32, 401, 24, {sauce: true, cheese: true, tops: cu.tops, baked: true});
+          cu.tops.forEach((id, i) => { const q = PZ_TOP.find(z => z.id === id), tx = s.x - bw / 2 + 84 + i * 46; c.font = '26px sans-serif'; c.fillStyle = '#000'; c.fillText(q.e, tx, 402); c.font = 'bold 10px Fredoka, sans-serif'; c.fillStyle = '#1f3550'; c.fillText(q.n, tx, 427, 44); });
           c.fillStyle = '#0002'; c.fillRect(s.x - 45, 440, 90, 7); c.fillStyle = cu.pat > .5 ? '#1f9a5a' : cu.pat > .25 ? '#f4b400' : '#d9381e'; c.fillRect(s.x - 45, 440, 90 * Math.max(0, cu.pat), 7); }
       }
       const me = this.me; lgPerson(c, me.x, me.y, me.look, {walking: me.walking, phase: me.phase, s: 1.1}); drawDashQ(c, me);
