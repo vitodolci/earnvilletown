@@ -419,6 +419,11 @@ body:not(.evvisit) .evhsbar{top:64px}
 .metabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;border-bottom:2px solid #eef2f6}.metabs button{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;border:0;border-radius:12px;padding:6px 10px;background:#f3f6f9;font-weight:800;font-size:12px;font-family:inherit;color:#5a6b7c;cursor:pointer}.metabs button span{font-size:20px}.metabs button.on{background:#1f3550;color:#fff}
 .mepane{min-height:96px}.mehats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.mehats button{display:flex;flex-direction:column;align-items:center;border:2px solid #e3eaf1;border-radius:12px;background:#fff;padding:4px 6px;font-size:11px;font-weight:800;font-family:inherit;color:#5a6b7c;cursor:pointer;min-width:54px}.mehats button span{font-size:20px}.mehats button.on{border-color:#1f3550;background:#eef3fb;color:#1f3550}.melbl{display:block;font-weight:800;color:#5a6b7c;margin:2px 0 4px}
 .evme h4{margin:12px 0 6px;font-size:16px}.mesw{display:flex;flex-wrap:wrap;gap:7px}.mesw button{width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #dbe4ec;cursor:pointer;background:#f3f6f9;font-size:16px}.mesw button.on{box-shadow:0 0 0 3px #1f3550}
+.evarrow{position:fixed;z-index:60;width:0;height:0;pointer-events:none}.evarrow[hidden]{display:none}
+.evarrow svg{position:absolute;left:-26px;bottom:2px;width:52px;height:62px;filter:drop-shadow(0 0 8px #fff6a0) drop-shadow(0 0 14px #ffd23c);animation:evarrowB .8s ease-in-out infinite}
+.evarrow .eal{position:absolute;left:0;bottom:78px;transform:translateX(-50%);white-space:nowrap;background:#1f3550;color:#fff;font:700 15px Fredoka,system-ui,sans-serif;padding:7px 14px;border-radius:999px;box-shadow:0 0 0 3px #ffd23c,0 4px 12px #0004;animation:evarrowB .8s ease-in-out infinite}
+@keyframes evarrowB{0%,100%{translate:0 -14px}50%{translate:0 0}}
+@media (prefers-reduced-motion:reduce){.evarrow svg,.evarrow .eal{animation:none}}
 .mekid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}
 .mekid button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;border:3px solid #d4e2ec;border-radius:16px;background:#fff;color:#1f3550;font-family:Fredoka,inherit;font-weight:700;font-size:21px;cursor:pointer}
 .mekid button span{font-size:30px;line-height:1}
@@ -5954,9 +5959,45 @@ let KIDS = false, tool = 'look', held = null;
 const t0 = performance.now();
 let drawErrShown = false;
 /* Keep the map animating even if one frame hits a problem. */
+/* A glowing arrow on the map: the first town setup, and the first home, business and job place you build */
+const evArrow = {el: null, t: null, mode: '', at: 0};
+function evArrowTarget(){
+  const dlg = id => { const e = $(id); return e && !e.hidden; };
+  if (typeof S === 'undefined' || !S || !S.map || tourI >= 0 || firstMe || dlg('hsPopDlg') || dlg('townDlg') || dlg('evMeDlg') || dlg('evJobDlg')) return null;
+  const sn = setupName();
+  if (sn) { const sp = setupSpot(); if (!sp) return null; const fp = footprint({type: 'bld', name: sn}, sp[0], sp[1]); let ax = 0, ay = 0; for (const [a, b] of fp) { ax += a; ay += b; }
+    return {mode: 'setup', x: ax / fp.length, y: ay / fp.length, z: 58, label: `Tap here to build your ${BLD[sn].name.replace(/^My /, '')}`}; }
+  let mode = '', label = '';
+  if (placingBiz && !store.arrowBiz) { mode = 'biz'; label = 'Tap here to build your business'; }
+  else if (placing && !store.arrowHome) { mode = 'home'; label = 'Tap here to build your home'; }
+  else if (jobPlacing && !store.arrowJob) { mode = 'job'; label = `Tap here to build your ${JOB_PLACES[jobPlacing] || 'business'}`; }
+  if (!mode) return null;
+  buildOcc();
+  const okT = (x, y) => isFree(x, y) && !(S.map.trees && S.map.trees[K(x, y)]);   // an empty lot, so it's clear where to tap
+  const r = cv.getBoundingClientRect(), onScreen = (x, y) => { const p = toScreen(P(x + .5, y + .5, 0)); return p[0] > 60 && p[0] < r.width - 60 && p[1] > 140 && p[1] < r.height - 40; };
+  const c = evArrow.t;
+  if (c && c.mode === mode && okT(c.tx, c.ty) && onScreen(c.tx, c.ty) && performance.now() - evArrow.at < 4000) return c;
+  const mid = tileAt(r.width / 2, r.height / 2); let best = null, bd = 1e9;
+  for (const k of Object.keys(S.map.land)) { const [x, y] = unK(k); if (!okT(x, y) || !onScreen(x, y)) continue; const d = Math.hypot(x - mid[0], y - mid[1]); if (d < bd) { bd = d; best = [x, y]; } }
+  if (!best) return null;
+  evArrow.at = performance.now();
+  return {mode, tx: best[0], ty: best[1], x: best[0] + .5, y: best[1] + .5, z: 6, label};
+}
+function evArrowTick(){
+  let t = null; try { t = evArrowTarget(); } catch (e) {}
+  let el = evArrow.el;
+  if (!t) { evArrow.t = null; if (el) el.hidden = true; return; }
+  evArrow.t = t;
+  if (!el) { el = evArrow.el = document.createElement('div'); el.className = 'evarrow'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<span class="eal"></span><svg viewBox="0 0 60 72"><path d="M18 4h24v30h14L30 68 4 34h14z" fill="#ffd23c" stroke="#7a4f00" stroke-width="4" stroke-linejoin="round"/></svg>'; document.body.appendChild(el); }
+  const r = cv.getBoundingClientRect(), p = toScreen(P(t.x, t.y, t.z));
+  el.style.left = (r.left + p[0]) + 'px'; el.style.top = (r.top + p[1]) + 'px';
+  const lb = el.firstChild; if (lb.textContent !== t.label) lb.textContent = t.label;
+  el.hidden = false;
+}
 function frame(now){
   requestAnimationFrame(frame);
-  try { drawFrame(now); }
+  try { drawFrame(now); evArrowTick(now); }
   catch (err) {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
     if (!drawErrShown) { drawErrShown = true; console.error(err); toast('Part of the map had trouble drawing. Your money and progress are safe.', 'warn'); }
@@ -6727,6 +6768,7 @@ function buyAt(x, y){
   if (KIDS || !T || S.cash < price) return;
   buildOcc();
   if (!isFree(x, y)) return;
+  if (!store.arrowHome) { store.arrowHome = 1; }
   if (buyFlip) { buyFlip = false; return flipBuild(x, y, price, T); }
   checkpoint('buying a home');
   const look = varyColors(buyLook && buyLook.p === price ? buyLook : newHomeLook(T));
@@ -6961,6 +7003,7 @@ function placeBizAt(x, y){
   if (!b) { stopBizPlacing(); return; }
   buildOcc();
   if (!isFree(x, y)) { toast('Pick an empty grass square for your business.', 'warn'); return; }
+  store.arrowBiz = 1;
   b.x = x; b.y = y; delete S.map.trees[K(x, y)];
   bornAt.set(K(x, y), performance.now());
   stopBizPlacing();
@@ -10897,6 +10940,7 @@ function beginJobPlacing(id){
 function placeJobAt(sx, sy){
   const id = jobPlacing, [x, y] = tileAt(sx, sy), k = K(x, y); buildOcc();
   if (!isFree(x, y) || (S.map.trees && S.map.trees[k])) { toast('Pick an empty glowing spot to build on.', 'warn'); return; }
+  store.arrowJob = 1;
   if (!S.jobPlaces) S.jobPlaces = {}; S.jobPlaces[id] = [x, y]; jobPlacing = null; freeCache.t = 0;
   bornAt.set(k, performance.now()); buildOcc(); save(); playSound('stars');
   const bar = $('evMowBar'); if (bar) bar.hidden = true;
