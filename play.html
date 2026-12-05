@@ -6665,7 +6665,7 @@ function flipStage(h){
 const DOLCI_IMG = new Image(); DOLCI_IMG.src = '/dolci-sign.png';
 const dolciLogo = (cx, cy, w) => { if (DOLCI_IMG.complete && DOLCI_IMG.naturalWidth) { const h = w * DOLCI_IMG.naturalHeight / DOLCI_IMG.naturalWidth; ctx.drawImage(DOLCI_IMG, cx - w / 2, cy - h / 2, w, h); } else { ctx.fillStyle = '#fff'; ctx.font = `bold ${w / 7}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('DOLCI GROUP', cx, cy); ctx.textBaseline = 'alphabetic'; } };
 const yardText = (t, cx, cy, size, col, maxW) => { ctx.fillStyle = col; ctx.font = `bold ${size}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, cx, cy, maxW); ctx.textBaseline = 'alphabetic'; };
-function drawYardSign(x, y){
+function drawYardSign(x, y, sold){
   const style = window.__evYard || 'd';   // the banner sign Vito picked
   if (style === 'b') {   // hanging sign: a white L-shaped post, the sign swinging from the arm on two little chains
     const base = P(x + .9, y + .9), px = base[0] + 9, top = base[1] - 26, W = 20;
@@ -6689,7 +6689,7 @@ function drawYardSign(x, y){
     const base = P(x + .86, y + .9), W = 22, top = base[1] - 24;
     ctx.fillStyle = C('#ffffff'); ctx.fillRect(base[0] - 8, top + 2, 1.4, 22); ctx.fillRect(base[0] + 6.6, top + 2, 1.4, 22);
     ctx.fillStyle = C('#d9381e'); ctx.beginPath(); ctx.moveTo(base[0] - W / 2 - 2, top); ctx.lineTo(base[0] + W / 2 + 2, top); ctx.lineTo(base[0] + W / 2, top + 2.2); ctx.lineTo(base[0] + W / 2 + 2, top + 4.4); ctx.lineTo(base[0] - W / 2 - 2, top + 4.4); ctx.lineTo(base[0] - W / 2, top + 2.2); ctx.closePath(); ctx.fill();
-    yardText('FOR SALE', base[0], top + 2.3, 3.7, '#fff', W - 4);
+    yardText(sold ? 'SOLD!' : 'FOR SALE', base[0], top + 2.3, sold ? 4 : 3.7, '#fff', W - 4);
     const by = top + 5.4;
     ctx.fillStyle = '#000'; ctx.fillRect(base[0] - W / 2, by, W, 8.6); ctx.strokeStyle = '#fff'; ctx.lineWidth = .5; ctx.strokeRect(base[0] - W / 2 + .6, by + .6, W - 1.2, 7.4);
     dolciLogo(base[0], by + 4.3, W - 5);
@@ -6708,7 +6708,7 @@ function drawYardSign(x, y){
 }
 function drawFlipLot(h, now){
   const st = flipStage(h);
-  if (st === 'listed' || st === 'ready') { drawHouse(h, now, false, false); if (st === 'ready') drawYardSign(h.x, h.y); return; }
+  if (st === 'listed' || st === 'ready') { drawHouse(h, now, false, false); if (!h.sold || (h.needSign && !h.signGone)) drawYardSign(h.x, h.y, !!h.sold); return; }   // the same sign stays up the whole time, FOR SALE then SOLD!, until you pick it up
   const x = h.x, y = h.y;
   poly(tileDiamond(x, y, .08), C('#8a5a33'), C('#6b4426'), 1);   // dirt
   const mound = P(x + .3, y + .7); ctx.fillStyle = C('#a0703f'); ctx.beginPath(); ctx.ellipse(mound[0], mound[1], 7, 3.5, 0, Math.PI, 0); ctx.fill();
@@ -6779,6 +6779,7 @@ function flipReadyCheck(){
 }
 setInterval(() => { try { flipReadyCheck(); } catch (e) {} }, 5000);
 function drawFlipSign(h, now){
+  return;   // the yard sign does the job now (FOR SALE, then SOLD!)
   if ((!h.listed && !h.sold) || h.signGone) return;
   const fresh = h.sold && Date.now() - h.sold < 36 * 3600e3;
   if (h.sold && !fresh) return;
@@ -13172,6 +13173,9 @@ function evTap(x, y){
   if (hsVisit) return false;
   if (drive && drive.phase === 'drive') { const [tsx, tsy] = toScreen(P(drive.x, drive.y, 10)); if (Math.hypot(tsx - x, tsy - y) < Math.max(24, 14 * SC)) { driveExit(false); return true; } const w = screenToWorldTile(x, y + 6 * SC); if (onLand(w)) { drive.tx = w.x; drive.ty = w.y; } else toast('🚜 Tractors stay on land!', 'warn'); return true; }
   if (jobPlacing) { placeJobAt(x, y); return true; }
+  for (const h of (S.flips || [])) if (h.needSign && !h.signGone) {   // tapping the SOLD bubble works too
+    const g = P(h.x + .5, h.y + .5), [bx, by] = toScreen([g[0], g[1] - homeTop(h) - 18]);
+    if (Math.abs(bx - x) < 30 * SC && Math.abs(by - y) < 10 * SC + 6) { flipTakeSign(h); return true; } }
   if (cleanT || mowT) {   // during an in-town job, a tap walks right to that spot (or the trash you tapped), not to a building's door
     evMeInit();
     let best = null, bd = Math.max(26, 16 * SC);
