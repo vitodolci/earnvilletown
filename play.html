@@ -15691,7 +15691,8 @@ function pizzaStart(){
 /* 🍔 Diner: be the waiter. Grab food in the kitchen, walk it to the right table before customers lose patience. $1 a dish + tips. */
 const DN_MENUS = {
   burger: [{id: 'burger', e: '🍔', n: 'Burger', cook: 4}, {id: 'fries', e: '🍟', n: 'Fries', cook: 3}, {id: 'hotdog', e: '🌭', n: 'Hot dog', cook: 3}, {id: 'pancake', e: '🥞', n: 'Pancakes', cook: 3.5}, {id: 'grilled', e: '🥪', n: 'Grilled cheese', cook: 3}, {id: 'egg', e: '🍳', n: 'Eggs', cook: 2.5}, {id: 'shake', e: '🥤', n: 'Milkshake', cook: 0}, {id: 'pie', e: '🥧', n: 'Pie', cook: 0}],
-  bakery: [{id: 'cookie', e: '🍪', n: 'Cookies', cook: 2}, {id: 'crois', e: '🥐', n: 'Croissant', cook: 2.5}, {id: 'pie', e: '🥧', n: 'Pie', cook: 3}, {id: 'cup', e: '🧁', n: 'Cupcake', cook: 0}, {id: 'donut', e: '🍩', n: 'Donut', cook: 0}],
+  bakery: [{id: 'cookie', e: '🍪', n: 'Cookies', cook: 3}, {id: 'crois', e: '🥐', n: 'Croissant', cook: 3.5}, {id: 'bread', e: '🍞', n: 'Bread', cook: 4}, {id: 'pie', e: '🥧', n: 'Pie', cook: 4}, {id: 'cocoa', e: '☕', n: 'Hot cocoa', cook: 2.5},
+    {id: 'cup', e: '🧁', n: 'Cupcake', cook: 0}, {id: 'donut', e: '🍩', n: 'Donut', cook: 0}, {id: 'milk', e: '🥛', n: 'Milk', cook: 0}, {id: 'juice', e: '🧃', n: 'Juice', cook: 0}],
   icecream: [{id: 'waffle', e: '🧇', n: 'Waffle cone', cook: 2}, {id: 'cone', e: '🍦', n: 'Cone', cook: 0}, {id: 'sundae', e: '🍨', n: 'Sundae', cook: 0}, {id: 'snow', e: '🍧', n: 'Snow cone', cook: 0}, {id: 'smoothie', e: '🥤', n: 'Smoothie', cook: 0}],
   coffee: [{id: 'cocoa', e: '☕', n: 'Hot cocoa', cook: 2}, {id: 'bagel', e: '🥯', n: 'Bagel', cook: 2}, {id: 'crois', e: '🥐', n: 'Croissant', cook: 2.5}, {id: 'boba', e: '🧋', n: 'Boba', cook: 0}, {id: 'cookie', e: '🍪', n: 'Cookie', cook: 0}],
   world: [{id: 'taco', e: '🌮', n: 'Taco', cook: 2.5}, {id: 'noodle', e: '🍜', n: 'Noodles', cook: 3}, {id: 'dump', e: '🥟', n: 'Dumplings', cook: 2.5}, {id: 'sushi', e: '🍣', n: 'Sushi', cook: 0}, {id: 'drink', e: '🥤', n: 'Drink', cook: 0}],
@@ -15703,7 +15704,7 @@ function dinerStart(){
   const NST = DN_FOOD.length, SPC = 900 / NST, BW = Math.min(140, SPC - 10), DN_BURN = 5;
   const st = DN_FOOD.map((f, i) => ({...f, x: 30 + SPC * (i + .5), y: 150, w: BW, state: f.cook ? 'idle' : 'ready', t: 0}));
   const look = () => ({skin: pickOf(LG_SKIN), shirt: pickOf(['#e5487f', '#2f8fd8', '#f4b400', '#8a4fd0', '#ef6c2f', '#16a3a3']), pants: pickOf(['#3a4a6a', '#2b2b2b', '#6b4a2b']), hair: pickOf(['#2b1d14', '#6b3d1e', '#d9a35a', '#1a1a1a', '#9a9a9a']), kid: Math.random() < .35, long: Math.random() < .4});
-  const g = {title: '🍔 Diner', help: 'Tap a hot food to start cooking it, then grab it when it\'s Ready (carry 2) and take it to the table that ordered it. Don\'t let it burn: tap burnt food to toss it. Grabbed the wrong thing? Tap the 🗑️ trash. Cold food is ready to grab.',
+  const g = {title: job && job.o && (job.o.biz || job.o.id !== 'diner') ? `${job.o.e} ${job.o.name}` : '🍔 Diner', help: 'Tap a hot food to start cooking it, then grab it when it\'s Ready (carry 2) and take it to the table that ordered it. Don\'t let it burn: tap burnt food to toss it. Grabbed the wrong thing? Tap the 🗑️ trash. Cold food is ready to grab.',
     left: 100, served: 0, tips: 0, lost: 0, st, tables: DN_TABLES.map(t => ({...t, cu: null})), next: 1,
     me: dashMe({x: 480, y: 330, phase: 0, walking: false, hands: [], look: myLook()}),
     spawn(){
@@ -15736,7 +15737,7 @@ function dinerStart(){
       c.fillStyle = '#c3cbd2'; for (let y = 40; y < 208; y += 14) { c.fillRect(0, y, 960, 1); for (let x = (y / 14) % 2 ? 0 : 14; x < 960; x += 28) c.fillRect(x, y, 1, 14); }
       for (let x = 0; x < 960; x += 60) for (let y = 262; y < 600; y += 60) { c.fillStyle = (x / 60 + (y - 262) / 60) % 2 ? '#2b2f36' : '#f4f1ea'; c.fillRect(x, y, 60, 60); }   // black & white floor
       c.fillStyle = '#c0392b'; c.fillRect(0, 0, 960, 40); c.fillStyle = '#e8edf1'; c.fillRect(0, 38, 960, 4);
-      c.fillStyle = '#fff'; c.font = 'bold 20px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText(job && job.o && job.o.biz ? job.o.e + ' ' + job.o.name.toUpperCase() : '🍔 EARNVILLE DINER', 480, 28);
+      c.fillStyle = '#fff'; c.font = 'bold 20px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText(job && job.o && (job.o.biz || job.o.id !== 'diner') ? job.o.e + ' ' + job.o.name.toUpperCase() : '🍔 EARNVILLE DINER', 480, 28);
       for (const s of this.st) {
         const hw = s.w / 2, st2 = s.state, L = s.x - hw, Rr = s.x + hw;
         if (s.cook) {   // a stove: steel body, black cooktop, burner that glows while it cooks
