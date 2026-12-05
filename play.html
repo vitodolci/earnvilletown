@@ -652,6 +652,7 @@ body.evvisit .hstab{display:none}
 .pcttot{text-align:center;font-size:16px;margin-bottom:12px;padding:8px;border-radius:12px}.pcttot.ok{background:#e3f7ee;color:#13734d}.pcttot.bad{background:#fff1e6;color:#b25a00}
 .hsbtns button:disabled{opacity:.45}
 .evcap.prow{display:flex;align-items:center;gap:12px;font-size:22px;background:#fff;border:1.5px solid #dbe3ec;border-radius:16px;padding:12px 16px}.evcap.prow>span:first-of-type{flex:1;display:flex;flex-direction:column;font-size:16px;font-weight:800;color:#1f3550}.evcap.prow small{font-size:13px;font-weight:600;color:#6a7a8a}
+@media (max-width:520px){.evcap.prow{flex-wrap:wrap}.evcap.prow>span:first-of-type{min-width:0;flex:1 1 60%}.evcap .capin{flex:1 0 100%;justify-content:flex-end}}   /* phones: the limit box goes on its own line instead of squeezing the words */
 .evcap .capin{display:flex;align-items:center;gap:6px;font-size:18px;font-weight:800;color:#1f3550}.evcap .capin input{width:70px}.evcap .capin button{width:auto!important;flex:none}
 .menusheet{max-width:640px}.menugrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
 .menugrid button,.menugrid .menuadm{border:2px solid #e3e9f0;background:#fff;border-radius:16px;padding:14px;text-align:left;font:inherit;cursor:pointer;display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center}
@@ -1939,7 +1940,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <div class="pmrow" hidden><button id="backBtn" type="button">◀<span>Back a week<small>Moves the calendar only</small></span></button>
           <label class="jumprow"><span>Jump to week</span><select id="jumpSel" aria-label="Jump to a specific week"></select></label></div>
         <div class="evcap prow">💼<span>Daily job limit<small>Most your child can earn from jobs in one day</small></span><span class="capin">$<input id="evCapIn" type="number" min="1" max="500" step="1" inputmode="numeric" aria-label="Daily job limit in dollars"><button id="evCapSave" type="button">Save</button></span></div>
-        <button type="button" id="evFriends2">👪<span>Friends for Hide &amp; Seek<small>Invite a family by email, or answer an invite</small></span></button>
+        <button type="button" id="evFriends2">👪<span>Friends for Play Together<small>Invite a family by email, or answer an invite</small></span></button>
         <button type="button" id="pctBtn">％<span>Change the percents<small id="pcPctNow">Savings, Checking and Investing</small></span></button>
         <button type="button" id="grTowns">🏘️<span>Towns and backups<small>Switch or add towns, or delete one</small></span></button>
         <button type="button" id="grCode" hidden>🔒<span>Change parent code</span></button>
@@ -9885,11 +9886,11 @@ const onMoney = sel => () => { if (buildOpen) setBuild(false); showPhone('money'
 const onTown = get => () => { showPhone('town'); return get(); };
 const offBuild = get => onTown(() => { if (buildOpen) setBuild(false); return get(); });
 const TOUR = [
-  {el: offBuild(() => $('stage')), title: 'Welcome to EarnVille!', text: 'This is your town, and that\'s you walking around in it! Work town jobs to earn money, give every dollar a job, and use your money to grow from a little Village into a Big City.'},
+  {el: offBuild(() => $('stage')), title: 'Welcome to EarnVille!', text: 'This is your town, and that\'s you walking around in it! Go to work at your businesses to earn money, give every dollar a job, and use your money to grow from a little Village into a Big City.'},
   {el: offBuild(() => $('hud')), title: 'Your money at a glance', text: 'The top bar shows every account. Church Account and Tax Account are money you gave and paid. Checking is for toys and bills, Savings is for big dreams and surprise repairs, Investments is money to build with, and Net Worth is everything you own.'},
-  {el: offBuild(() => $('jobsBtn')), title: 'Go to Work: earn money', text: 'Tap Go to Work to play a job, like the Lemonade Stand, Paper Route, Car Wash or Clean the Park. You can tap up to 3 things at once to stay busy! Every 5 rounds your job levels up and pays 10% more. After 3 rounds of the same job in a day it pays half, so try a different one. Parents set a daily limit (it starts at $50).'},
+  {el: offBuild(() => $('jobsBtn')), title: 'Go to Work: earn money', text: 'Tap Go to Work to work at your businesses, like the Lemonade Stand, Paper Route or Mow My Town. Open more businesses there, like a Diner, Pizza Shop or Bakery, with money from your Investments. You can tap up to 3 things at once to stay busy! Every 5 rounds your job levels up and pays 10% more. After 3 rounds of the same job in a day it pays half, so try a different one. Parents set a daily limit (it starts at $50).'},
   {el: offBuild(() => $('payBtn')), title: 'Budget: give every dollar a job', text: 'Job money goes into five envelopes: Church 10%, Taxes 15%, Investments 40%, Savings 25% and Checking 10%. Tap Donate, Pay or Deposit on each one. When every dollar has a job, you head to Build. Parents can change the percents with ⚙️.'},
-  {el: onTown(() => { setBuild(true); return $('kidBar'); }), title: 'Build: make money', text: 'Under 💰 Make Money · Invest: build a House to Sell (it sells for 10% more in 45 minutes to 3 hours), a Rental Home (renters pay you every month), or Open a Business. Every new business opens a new town job!'},
+  {el: onTown(() => { setBuild(true); return $('kidBar'); }), title: 'Build: make money', text: 'Under 💰 Make Money · Invest: build a House to Sell (it\'s built, then sells by itself 3 hours later: go pick up your sign!) or a Rental Home (renters pay you every month). New businesses open in 💼 Go to Work.'},
   {el: onTown(() => { setBuild(true); return $('kidBar'); }), title: 'Build: give back and grow', text: '🤝 Give Back uses your Church and Tax money for churches, parks, a library and more. 🗺️ Grow My Town lets you add land (75 squares a day), roads, move things or bulldoze. 🎨 Decorate adds trees, fun stuff, animals and fences. More people moving in turns your Village into a Town, a City, then a Big City, and unlocks bigger businesses.'},
   {el: offBuild(() => $('shopBtn')), title: 'Shop at the mall', text: 'Walk to the Shopping Center and visit the Toy Box, Corner Store, Sports & Wheels and Big Dreams. Small things are paid with Checking. Big things like a bike, a dog or a pony need Savings, so pick one as your goal! Some big things have weekly bills, like dog food.'},
   {el: offBuild(() => $('playStuffBtn')), title: 'Play with your stuff', text: 'Tap Play to go inside your house. Everything you buy shows up in your room. Tap a toy to play with it, or tap Fun Stuff in town and your kid walks over to slide, swing and play.'},
@@ -10705,6 +10706,7 @@ function jobDoor(id){
 }
 function startJob(id){
   if (hsVisit) return;
+  if (typeof mowT !== 'undefined' && mowT) { toast('🌱 You\'re still mowing! Tap Done on the mowing bar first.', 'warn'); return; }
   if (JOB_PLACES[id] && !(S.jobPlaces && S.jobPlaces[id])) { beginJobPlacing(id); return; }
   const door = jobDoor(id);
   if (!door) { runJob(id); return; }
@@ -10852,6 +10854,7 @@ const jobLvl = id => { const b = String(id).startsWith('b:') && (S.biz || []).fi
 const jobRounds = id => { const d = jobDay(); return (d.rounds && d.rounds[id]) || 0; };
 const curJobLvl = () => (job && isJobId(job.id)) ? jobLvl(job.id) : 1;
 function jobDone(pay, line){
+  if (!job) return;   // the job was already closed (e.g. another one started)
   const o = job.o, id = job.id; stopJob();
   const notes = [];
   if (isJobId(id) && pay > 0) {
@@ -11594,6 +11597,7 @@ window.__evMe = () => { if (!evMe) return null; const r = cv.getBoundingClientRe
 window.__evBlk = (x, y) => { buildOcc(); return walkBlocked(Math.floor(x), Math.floor(y)); };
 window.__evGo = (x, y) => { evMeInit(); evMe.tx = x; evMe.ty = y; evMe.arrive = null; return [evMe.tx, evMe.ty]; }; window.__evPath = () => evMe && evMe.path;
 window.__evHider = () => { if (!hsVisit || !hsVisit.pos) return null; const r = cv.getBoundingClientRect(), [x, y] = toScreen(P(hsVisit.pos.x, hsVisit.pos.y)); return [r.left + x, r.top + y - 8 * SC]; };
+window.__evGames = {job: id => startJob(id), fun: k => { const F = {ball: ['Penalty Kicks', '⚽', () => kickStart()], book: ['My Book', '📚', () => bookOpen()], car: ['Toy Car Drop', '🚗', () => carStart()], game: ['Coin Catcher', '🎮', () => arcadeStart()], guitar: ['Park Concert', '🎸', () => guitarStart()], kart: ['Go-Kart Race', '🏎️', () => kartStart()], paint: ['Paint a Picture', '🎨', () => paintStart()], scope: ['Star Gazing', '🔭', () => scopeStart()], yoyo: ['Yo-Yo Tricks', '🪀', () => yoyoStart()], puzzle: ['Puzzle', '🧩', () => puzzleStart('puzzle')], puzzle3: ['Giant Puzzle', '🧩', () => puzzleStart('puzzle3')]}[k]; funStart(k, F[0], F[1], F[2]); }, stop: () => { try { stopJob(); } catch (e) {} }};   // test hooks
 window.__evSync = {applyCloud: (d, f) => applyCloud(d, f), recalc: () => recalcBounds(), townRef: u => townRef(u), store: () => store, visit: () => hsVisit, end: m => endVisit(m)};
 window.__evVisit = () => startVisit(JSON.parse(JSON.stringify(S)), {familyUid: "f", townUid: "t", townName: "Test Town", who: "friend@example.com"});
 window.__evToScreen = (x, y) => toScreen(P(x, y, 4));
@@ -14305,7 +14309,7 @@ function renderStatement(){
     <div class="sthero"><div class="stper">${period}</div>
       <div class="stbig"><small>Net Worth</small><b>${fmt(we, true)}</b></div>
       <div class="stchg">${change == null ? 'This is your first day. Come back tomorrow to see how much you grew!' : change === 0 ? 'Same as the start.' : `${change > 0 ? '📈 Up' : '📉 Down'} <b>${money(change)}</b> from ${fmt(ws, true)}`}</div></div>
-    <section class="stsec"><h4>💵 Income</h4><p class="stwhat">Money that came in</p>${inItems.length ? inItems.map(x => line(x[0], x[1], (x[2] > 0 ? '+' : '−') + money(x[2]), x[2] > 0 ? 'p' : 'n')).join('') + line('', '<b>Total Income</b>', (inTot >= 0 ? '+' : '−') + money(inTot), (inTot >= 0 ? 'p' : 'n') + ' tot') : '<p class="stnone">Nothing yet. Play a Town Job to earn money!</p>'}</section>
+    <section class="stsec"><h4>💵 Income</h4><p class="stwhat">Money that came in</p>${inItems.length ? inItems.map(x => line(x[0], x[1], (x[2] > 0 ? '+' : '−') + money(x[2]), x[2] > 0 ? 'p' : 'n')).join('') + line('', '<b>Total Income</b>', (inTot >= 0 ? '+' : '−') + money(inTot), (inTot >= 0 ? 'p' : 'n') + ' tot') : '<p class="stnone">Nothing yet. Tap Go to Work to earn money!</p>'}</section>
     <section class="stsec"><h4>🛒 Expenses</h4><p class="stwhat">Money that went out</p>${outItems.length ? outItems.map(x => line(x[0], x[1], '−' + money(x[2]), 'n')).join('') + line('', '<b>Total Expenses</b>', '−' + money(outTot), 'n tot') : '<p class="stnone">No expenses. Nice saving!</p>'}</section>
     <section class="stsec stprofit ${profit >= 0 ? 'up' : 'down'}"><h4>💰 Total Profit</h4><p class="stwhat">Income minus Expenses</p>
       ${line('💵', 'Total Income', (inTot >= 0 ? '+' : '−') + money(inTot), inTot >= 0 ? 'p' : 'n')}${line('🛒', 'Total Expenses', '−' + money(outTot), 'n')}
@@ -15541,7 +15545,7 @@ function washGame(){
           car.state = 'work'; car.work = 1.1; } }; return; }
       if (y > 280 && y < 480) me.target = {x, y, done: () => {}};
     },
-    result(){ const pay = this.cash; return [pay, `You washed ${this.washed} car${this.washed === 1 ? '' : 's'}${this.tips ? ` and got ${this.tips} tip${this.tips === 1 ? '' : 's'}` : ''}${this.lost ? `. ${this.lost} drove away before you finished` : ''}.`]; }};
+    result(){ const pay = this.cash, w = washPet ? 'pet' : 'car'; return [pay, `You washed ${this.washed} ${w}${this.washed === 1 ? '' : 's'}${this.tips ? ` and got ${this.tips} tip${this.tips === 1 ? '' : 's'}` : ''}${this.lost ? `. ${this.lost} ${washPet ? 'went home' : 'drove away'} before you finished` : ''}.`]; }};
   gmOpen(g);
 }
 
@@ -15813,7 +15817,7 @@ function dinerStart(){
         } }; return; }
       if (y > 260) me.target = {x, y: Math.max(300, Math.min(560, y)), done: () => {}};
     },
-    result(){ const pay = r2(this.served + this.tips * .25); return [pay, `You served ${this.served} dish${this.served === 1 ? '' : 'es'}${this.tips ? ` and got ${this.tips} tip${this.tips === 1 ? '' : 's'}` : ''}${this.lost ? `. ${this.lost} customer${this.lost === 1 ? '' : 's'} left hungry` : ''}.`]; }};
+    result(){ const pay = r2(this.served + this.tips * .25), unit = DN_FOOD === DN_MENUS.burger || DN_FOOD === DN_MENUS.world ? ['dish', 'dishes'] : ['order', 'orders']; return [pay, `You served ${this.served} ${unit[this.served === 1 ? 0 : 1]}${this.tips ? ` and got ${this.tips} tip${this.tips === 1 ? '' : 's'}` : ''}${this.lost ? `. ${this.lost} customer${this.lost === 1 ? '' : 's'} left hungry` : ''}.`]; }};
   gmOpen(g);
 }
 
