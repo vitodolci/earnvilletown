@@ -3031,6 +3031,7 @@ const slimStr = s => JSON.stringify(slimTown(s));
 const lastStr = {};     // what each town looked like when it was last saved, to spot changes
 function noteChange(s){
   if (!s || !s.uid) return;
+  try { if (hsVisit && s === S && s !== hsVisit.home) return; } catch (e) {}   // a friend's town you're visiting is theirs: never saved into your account
   const str = slimStr(s);
   if (lastStr[s.uid] === undefined) { lastStr[s.uid] = str; return; }
   if (str === lastStr[s.uid]) return;
@@ -10178,7 +10179,8 @@ async function applyCloud(docs, first){
     }
   }
   if (!changed.length && !removed.length) return;
-  const curUid = S && S.uid, wasCur = changed.includes(store.cur);
+  const visiting = hsVisit ? S : null;   // in a friend's town, S is THEIR town: keep it on screen and only refresh your own towns in the background
+  const curUid = visiting ? (hsVisit.home && hsVisit.home.uid) : S && S.uid, wasCur = changed.includes(store.cur);
   for (const key of removed) delete store.list[key];
   if (!Object.keys(store.list).length) { const id = 't' + Date.now().toString(36); store.list[id] = newState('My Town'); }
   if (!store.list[store.cur]) {   // the town that was open is gone: open the one played most recently
@@ -10186,6 +10188,7 @@ async function applyCloud(docs, first){
   }
   prepareStore();
   try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
+  if (visiting) { hsVisit.home = store.list[store.cur] || hsVisit.home; S = visiting; return; }   // you go back to the fresh copy of your town when you leave
   if (store.cur && S && S.uid !== curUid) { switchTown(store.cur); if (!first) toast('That town was deleted on another computer.', 'warn'); }
   else if (wasCur) {
     undoStack = []; selected = null; held = null; editingGoal = null; walkers = [];
@@ -11576,6 +11579,7 @@ window.__evMe = () => { if (!evMe) return null; const r = cv.getBoundingClientRe
 window.__evBlk = (x, y) => { buildOcc(); return walkBlocked(Math.floor(x), Math.floor(y)); };
 window.__evGo = (x, y) => { evMeInit(); evMe.tx = x; evMe.ty = y; evMe.arrive = null; return [evMe.tx, evMe.ty]; }; window.__evPath = () => evMe && evMe.path;
 window.__evHider = () => { if (!hsVisit || !hsVisit.pos) return null; const r = cv.getBoundingClientRect(), [x, y] = toScreen(P(hsVisit.pos.x, hsVisit.pos.y)); return [r.left + x, r.top + y - 8 * SC]; };
+window.__evSync = {applyCloud: (d, f) => applyCloud(d, f), townRef: u => townRef(u), store: () => store, visit: () => hsVisit, end: m => endVisit(m)};
 window.__evVisit = () => startVisit(JSON.parse(JSON.stringify(S)), {familyUid: "f", townUid: "t", townName: "Test Town", who: "friend@example.com"});
 window.__evToScreen = (x, y) => toScreen(P(x, y, 4));
 window.__evClean = () => cleanT ? {items: cleanT.items.map(i => [i.x, i.y, i.bin]), bins: cleanT.bins, held: cleanT.held.map(h => h.bin), started: cleanT.started, right: cleanT.right} : null;
