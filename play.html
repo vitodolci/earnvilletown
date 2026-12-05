@@ -15564,7 +15564,7 @@ function drawPz(c, x, y, r, pz){
   pz.tops.forEach((id, j) => { const q = PZ_TOP.find(z => z.id === id); for (let k = 0; k < 5; k++) { const a = k * 1.26 + j * .6, rr = r * (.3 + (k % 2) * .32); if (id === 'pep') { drawPep(c, x + Math.cos(a) * rr, y + Math.sin(a) * rr, r * .15); continue; } c.fillStyle = q.col; c.beginPath(); c.arc(x + Math.cos(a) * rr, y + Math.sin(a) * rr, r * .1, 0, 7); c.fill(); } });
 }
 function pizzaStart(){
-  const ST = [{k: 'dough', e: '🫓', n: 'Crust'}, {k: 'sauce', e: '🍅', n: 'Sauce'}, {k: 'cheese', e: '🧀', n: 'Cheese'}, ...PZ_TOP.map(q => ({k: q.id, e: q.e, n: q.n}))].map((q, i) => ({...q, x: 52 + i * 74}));
+  const ST = [{k: 'dough', e: '🫓', n: 'Crust'}, {k: 'sauce', e: '🍅', n: 'Sauce'}, {k: 'cheese', e: '🧀', n: 'Cheese'}, ...PZ_TOP.map(q => ({k: q.id, e: q.e, n: q.n}))].map((q, i) => ({...q, x: 50 + i * 72 + (i >= 3 ? 12 : 0)}));   // a gap after crust, sauce and cheese
   ST.push({k: 'oven', e: '🔥', n: 'Oven', x: 890});
   const PZ_BAKE = 4, PZ_BURN = 8, CUT = {x: 905, y: 330};   // baked at 4 seconds, burnt at 8; then slice it on the cutting board
   const SPOTS = [{x: 250}, {x: 480}, {x: 710}];
@@ -15597,6 +15597,9 @@ function pizzaStart(){
       c.fillStyle = '#c0392b'; c.fillRect(0, 0, 960, 34); c.fillStyle = '#fff'; c.font = 'bold 18px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText('🍕 EARNVILLE PIZZA', 480, 24);
       { const tb = c.createLinearGradient(0, 168, 0, 214); tb.addColorStop(0, '#e9eef2'); tb.addColorStop(.35, '#b7c1ca'); tb.addColorStop(1, '#8e9aa6'); c.fillStyle = tb; c.fillRect(10, 168, 820, 46); }   // steel prep table
       c.fillStyle = '#6f7b87'; c.fillRect(10, 210, 820, 6); c.fillStyle = '#5c6670'; for (const lx of [24, 420, 812]) c.fillRect(lx, 216, 6, 16);
+      // divider: crust, sauce and cheese go on every pizza; toppings only when they're on the ticket
+      { const dx = (ST[2].x + ST[3].x) / 2; c.fillStyle = '#6f7b87'; c.fillRect(dx - 3, 104, 6, 108); c.fillStyle = '#c0392b'; c.fillRect(dx - 1.5, 104, 3, 108);
+        c.font = 'bold 11px Fredoka, sans-serif'; c.fillStyle = '#5a6670'; c.textAlign = 'center'; c.fillText('EVERY PIZZA', (ST[0].x + ST[2].x) / 2, 104); c.fillText('TOPPINGS · only what\'s on the ticket', (ST[3].x + ST[10].x) / 2, 104); }
       for (const s of ST) {
         if (s.k === 'oven') {   // brick oven with an arched mouth and a chimney
           c.fillStyle = '#6b6b6b'; c.fillRect(s.x - 10, 34, 20, 30);
