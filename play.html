@@ -419,6 +419,11 @@ body:not(.evvisit) .evhsbar{top:64px}
 .metabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;border-bottom:2px solid #eef2f6}.metabs button{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;border:0;border-radius:12px;padding:6px 10px;background:#f3f6f9;font-weight:800;font-size:12px;font-family:inherit;color:#5a6b7c;cursor:pointer}.metabs button span{font-size:20px}.metabs button.on{background:#1f3550;color:#fff}
 .mepane{min-height:96px}.mehats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.mehats button{display:flex;flex-direction:column;align-items:center;border:2px solid #e3eaf1;border-radius:12px;background:#fff;padding:4px 6px;font-size:11px;font-weight:800;font-family:inherit;color:#5a6b7c;cursor:pointer;min-width:54px}.mehats button span{font-size:20px}.mehats button.on{border-color:#1f3550;background:#eef3fb;color:#1f3550}.melbl{display:block;font-weight:800;color:#5a6b7c;margin:2px 0 4px}
 .evme h4{margin:12px 0 6px;font-size:16px}.mesw{display:flex;flex-wrap:wrap;gap:7px}.mesw button{width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #dbe4ec;cursor:pointer;background:#f3f6f9;font-size:16px}.mesw button.on{box-shadow:0 0 0 3px #1f3550}
+.mekid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}
+.mekid button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;border:3px solid #d4e2ec;border-radius:16px;background:#fff;color:#1f3550;font-family:Fredoka,inherit;font-weight:700;font-size:21px;cursor:pointer}
+.mekid button span{font-size:30px;line-height:1}
+.mekid button.boy.on{border-color:#2f6fd0;background:#e4efff;color:#1d4fa0;box-shadow:0 3px 0 #2f6fd0}
+.mekid button.girl.on{border-color:#e5487f;background:#ffe6ef;color:#a8285a;box-shadow:0 3px 0 #e5487f}
 .metog{display:inline-flex;background:#eef2f6;border-radius:999px;padding:4px;gap:4px;margin:2px 0 6px}.metog button{border:0;border-radius:999px;padding:8px 14px;font-weight:800;font-size:15px;font-family:inherit;background:transparent;color:#5a6b7c;cursor:pointer}.metog button.on{background:#fff;color:#1f3550;box-shadow:0 2px 6px #0002}
 @media (max-width:620px){.evme{grid-template-columns:96px 1fr;gap:10px}.mesw button{width:30px;height:30px}}
 .sheet.jobboard{background:#c98b4f;background-image:radial-gradient(#b5763c 1.2px,transparent 1.4px);background-size:14px 14px;border:8px solid #8a5a33;max-width:640px}
@@ -10150,9 +10155,9 @@ function placeTour(){
     y = side === 'below' ? r.b + gap : r.t - gap - bh;
     const ax = clamp(cx - x - 8, 14, bw - 30);
     Object.assign(arrow.style, {left: ax + 'px', [side === 'below' ? 'top' : 'bottom']: '-8px'});
-  } else {   // no room around it: sit inside the highlighted spot, near the bottom
+  } else {   // no room around it (like the whole town): sit in the middle
     x = clamp(cx - bw / 2, 8, vw - bw - 8);
-    y = clamp(r.b - bh - 16, 8, vh - bh - 8);
+    y = clamp(cy - bh / 2, 8, vh - bh - 8);
   }
   bub.style.left = x + 'px'; bub.style.top = y + 'px';
 }
@@ -14528,7 +14533,7 @@ function openMe(){
   const L = myLook(), girl = S.person === 'girl';
   const sw = (key, list) => `<div class="mesw">${list.map(c => `<button type="button" data-me="${key}" data-v="${c || ''}" class="${(L[key] || null) === c ? 'on' : ''}" style="${c ? `background:${c}` : ''}" aria-label="${key} ${c || 'none'}">${c ? '' : '🚫'}</button>`).join('')}</div>`;
   const tog = (key, a, b) => `<div class="metog"><button type="button" data-metog="${key}" data-v="0" class="${!L[key] ? 'on' : ''}">${a}</button><button type="button" data-metog="${key}" data-v="1" class="${L[key] ? 'on' : ''}">${b}</button></div>`;
-  const TABS = [['kid', '🧒', 'Me'], ['hair', '💇', 'Hair'], ['top', '👕', 'Top'], ['bottom', '👖', 'Bottom'], ['extra', '🧢', 'Extras'], ['ride', '🛴', 'Ride']];
+  const TABS = [['kid', '✋', 'Skin'], ['hair', '💇', 'Hair'], ['top', '👕', 'Top'], ['bottom', '👖', 'Bottom'], ['extra', '🧢', 'Extras'], ['ride', '🛴', 'Ride']];
   const tab = openMe.tab || 'kid';
   const rideCur = curRide();
   const ridePane = `<small class="melbl">How do you get around town?</small><div class="mehats">${Object.keys(RIDES).map(k => { const have = k === 'walk' || owns(RIDE_ITEM[k]), it = BIG.find(b => b.id === RIDE_ITEM[k]);
@@ -14537,12 +14542,12 @@ function openMe(){
     ${Object.keys(RIDE_ITEM).some(k => !owns(RIDE_ITEM[k])) ? '<small class="melbl">🔒 Save up at the Shopping Center to unlock more rides.</small>' : ''}`;
   const pane = {
     ride: ridePane,
-    kid: `<div class="metog"><button type="button" data-kid="boy" class="${!girl ? 'on' : ''}">🧒 Boy</button><button type="button" data-kid="girl" class="${girl ? 'on' : ''}">👧 Girl</button></div>${sw('skin', ME_OPTS.skin)}`,
+    kid: `<small class="melbl">Skin</small>${sw('skin', ME_OPTS.skin)}`,
     hair: `${tog('long', 'Short', 'Long')}${sw('hair', ME_OPTS.hair)}`,
     top: `${tog('dress', '👕 Shirt', '👗 Dress')}${sw('shirt', ME_OPTS.shirt)}`,
     bottom: `<small class="melbl">${L.dress ? 'Shoes' : 'Pants'}</small>${sw('pants', ME_OPTS.pants)}`,
     extra: `<small class="melbl">Hat</small><div class="mehats">${HATS.map(([k, e, n]) => `<button type="button" data-mehat="${k || ''}" class="${(hatStyle(L) || null) === k ? 'on' : ''}" title="${n}"><span>${e}</span>${n}</button>`).join('')}</div>${['cap', 'sunhat', 'beanie', 'headband'].includes(hatStyle(L)) ? `<small class="melbl">Hat color</small>${sw('cap', ME_OPTS.cap.filter(Boolean))}` : ''}${hatStyle(L) ? '' : tog('bow', 'No bow', '🎀 Bow')}`}[tab];
-  $('evMeBody').innerHTML = `<div class="metabs">${TABS.map(([k, e, n]) => `<button type="button" data-metab="${k}" class="${k === tab ? 'on' : ''}"><span>${e}</span>${n}</button>`).join('')}</div><div class="mepane">${pane}</div>`;
+  $('evMeBody').innerHTML = `<div class="mekid" role="radiogroup" aria-label="Boy or girl"><button type="button" role="radio" aria-checked="${!girl}" data-kid="boy" class="boy${!girl ? ' on' : ''}"><span>🧒</span>Boy</button><button type="button" role="radio" aria-checked="${girl}" data-kid="girl" class="girl${girl ? ' on' : ''}"><span>👧</span>Girl</button></div><div class="metabs">${TABS.map(([k, e, n]) => `<button type="button" data-metab="${k}" class="${k === tab ? 'on' : ''}"><span>${e}</span>${n}</button>`).join('')}</div><div class="mepane">${pane}</div>`;
   $('evMeBody').querySelectorAll('[data-metab]').forEach(b => b.onclick = () => { openMe.tab = b.dataset.metab; openMe(); });
   $('evMeBody').querySelectorAll('[data-meride]').forEach(b => b.onclick = () => { const k = b.dataset.meride;
     if (k !== 'walk' && !owns(RIDE_ITEM[k])) { toast(`Save up for the ${RIDES[k].n} at the Shopping Center to ride it!`, 'warn'); return; }
