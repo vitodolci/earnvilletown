@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#4fb6d8" id="evTheme"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><meta name="apple-mobile-web-app-title" content="EarnVille"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* ---- Town Jobs, Go inside, Hide & Seek ---- */
 .playbar button .ic{margin-right:5px}
-.bldboxes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 4px}.bldboxes .bbx-flip,.bldboxes .bbx-home,.bldboxes .bbx-biz{grid-column:span 2}.bldboxes .bbx-church,.bldboxes .bbx-tax{grid-column:span 3}
+.bldboxes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 4px}.bldboxes .bbx-flip,.bldboxes .bbx-home{grid-column:span 3}.bldboxes .bbx-biz{grid-column:span 2}.bldboxes .bbx-church,.bldboxes .bbx-tax{grid-column:span 3}
 .bbx{padding-top:6px!important}.bbx .bn{font-size:12px!important;line-height:1.15}.bbx .bph{font-size:26px!important}.bldboxes[hidden]{display:none}
 /* the three Make money boxes line up straight across: same height, names in a two-line slot, pictures and amounts on one line */
 .bldboxes{align-items:stretch}.bbx{vertical-align:top;margin:0}.bbx .bn{display:flex;align-items:center;justify-content:center;width:100%;font-size:9px!important;white-space:nowrap;letter-spacing:-.02em;min-height:1.5em;margin:0;letter-spacing:-.03em}.bldboxes .bbx{padding-left:1px!important;padding-right:1px!important}.bbx .bph{line-height:1.15;margin-top:2px}.bbx .bam{margin-top:auto}
@@ -6664,7 +6664,37 @@ function flipStage(h){
 }
 /* While a house to sell is being built: a little yard sign at the front of the lot. FOR SALE in red and white, and under it a black rider with the Dolci Group name and logo. */
 const DOLCI_IMG = new Image(); DOLCI_IMG.src = '/dolci-sign.png';
+const dolciLogo = (cx, cy, w) => { if (DOLCI_IMG.complete && DOLCI_IMG.naturalWidth) { const h = w * DOLCI_IMG.naturalHeight / DOLCI_IMG.naturalWidth; ctx.drawImage(DOLCI_IMG, cx - w / 2, cy - h / 2, w, h); } else { ctx.fillStyle = '#fff'; ctx.font = `bold ${w / 7}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('DOLCI GROUP', cx, cy); ctx.textBaseline = 'alphabetic'; } };
+const yardText = (t, cx, cy, size, col, maxW) => { ctx.fillStyle = col; ctx.font = `bold ${size}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, cx, cy, maxW); ctx.textBaseline = 'alphabetic'; };
 function drawYardSign(x, y){
+  const style = window.__evYard || 'a';
+  if (style === 'b') {   // hanging sign: a white L-shaped post, the sign swinging from the arm on two little chains
+    const base = P(x + .9, y + .9), px = base[0] + 9, top = base[1] - 26, W = 20;
+    ctx.fillStyle = C('#ffffff'); ctx.fillRect(px - .9, top, 1.8, 26); ctx.fillRect(px - 24, top, 24, 1.8); ctx.fillStyle = C('#d0d6dc'); ctx.fillRect(px - .9, base[1] - 1, 2.6, 1);
+    const sx = px - 13; ctx.strokeStyle = '#555'; ctx.lineWidth = .4; ctx.beginPath(); ctx.moveTo(sx - 7, top + 1.8); ctx.lineTo(sx - 7, top + 4); ctx.moveTo(sx + 7, top + 1.8); ctx.lineTo(sx + 7, top + 4); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.fillRect(sx - W / 2, top + 4, W, 8); ctx.strokeStyle = C('#d9381e'); ctx.lineWidth = .9; ctx.strokeRect(sx - W / 2 + .5, top + 4.5, W - 1, 7);
+    yardText('FOR SALE', sx, top + 8.2, 4.4, '#d9381e', W - 3);
+    ctx.strokeStyle = '#555'; ctx.lineWidth = .4; ctx.beginPath(); ctx.moveTo(sx - 6, top + 12); ctx.lineTo(sx - 6, top + 13.2); ctx.moveTo(sx + 6, top + 12); ctx.lineTo(sx + 6, top + 13.2); ctx.stroke();
+    ctx.fillStyle = '#000'; ctx.fillRect(sx - W / 2 + 1, top + 13.2, W - 2, 6); dolciLogo(sx, top + 16.2, W - 5);
+    return;
+  }
+  if (style === 'c') {   // one rounded board: red FOR SALE on white, Dolci Group across a black strip at the bottom
+    const base = P(x + .86, y + .9), W = 21, H = 15, top = base[1] - 24;
+    ctx.fillStyle = C('#8a5a33'); ctx.fillRect(base[0] - 6, top + H - 1, 1.4, 25 - H); ctx.fillRect(base[0] + 4.6, top + H - 1, 1.4, 25 - H);
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = C('#d9381e'); ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(base[0] - W / 2, top, W, H, 2.2); ctx.fill(); ctx.stroke();
+    yardText('FOR', base[0], top + 3.4, 3.4, '#d9381e', W - 4); yardText('SALE', base[0], top + 7.2, 4.6, '#d9381e', W - 4);
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.roundRect(base[0] - W / 2 + 1, top + 9.6, W - 2, 4.6, [0, 0, 1.6, 1.6]); ctx.fill(); dolciLogo(base[0], top + 11.9, W - 7);
+    return;
+  }
+  if (style === 'd') {   // a black Dolci Group board on two posts with a red FOR SALE banner across the middle
+    const base = P(x + .86, y + .9), W = 22, top = base[1] - 23;
+    ctx.fillStyle = C('#ffffff'); ctx.fillRect(base[0] - 8, top + 6, 1.4, 17); ctx.fillRect(base[0] + 6.6, top + 6, 1.4, 17);
+    ctx.fillStyle = '#000'; ctx.fillRect(base[0] - W / 2, top, W, 12); ctx.strokeStyle = '#fff'; ctx.lineWidth = .5; ctx.strokeRect(base[0] - W / 2 + .6, top + .6, W - 1.2, 10.8);
+    dolciLogo(base[0], top + 4, W - 6);
+    ctx.fillStyle = C('#d9381e'); ctx.beginPath(); ctx.moveTo(base[0] - W / 2 - 2, top + 7.4); ctx.lineTo(base[0] + W / 2 + 2, top + 7.4); ctx.lineTo(base[0] + W / 2, top + 9.4); ctx.lineTo(base[0] + W / 2 + 2, top + 11.4); ctx.lineTo(base[0] - W / 2 - 2, top + 11.4); ctx.lineTo(base[0] - W / 2, top + 9.4); ctx.closePath(); ctx.fill();
+    yardText('FOR SALE', base[0], top + 9.5, 3.6, '#fff', W - 4);
+    return;
+  }
   const base = P(x + .86, y + .9), W = 20, top = base[1] - 21;
   ctx.fillStyle = C('#ffffff'); ctx.fillRect(base[0] - .7, top, 1.4, 21);                      // post
   ctx.fillStyle = C('#d9381e'); ctx.fillRect(base[0] - W / 2, top, W, 7.5);                    // FOR SALE
