@@ -5382,7 +5382,234 @@ const BIZ_LOOK = {
   money:   {wall:'columns', wc:'#fff4cc', H:26}
 };
 const BIZ_AWNING = new Set(['lemon', 'pizza', 'icecream', 'bakery', 'candy', 'coffee', 'pet', 'sport', 'toy', 'grocery', 'salon', 'clothes', 'art']);
+/* Church and Town things that aren't ordinary buildings: each one drawn as what it is */
+function civCyl(u, w, r, h, z0, col, topCol){   // an upright cylinder, r and h in pixels
+  const g = P(u, w, z0), t = [g[0], g[1] - h];
+  const gr = ctx.createLinearGradient(g[0] - r, 0, g[0] + r, 0); gr.addColorStop(0, C(col, .82)); gr.addColorStop(.4, C(col, 1.08)); gr.addColorStop(1, C(col, .64));
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(g[0] - r, g[1]); ctx.ellipse(g[0], g[1], r, r * .5, 0, Math.PI, 0, true); ctx.lineTo(t[0] + r, t[1]); ctx.ellipse(t[0], t[1], r, r * .5, 0, 0, Math.PI, true); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = C(topCol || col, 1.12); ctx.beginPath(); ctx.ellipse(t[0], t[1], r, r * .5, 0, 0, 7); ctx.fill();
+  return t;
+}
+const civPad = (x, y, col, k = .04) => poly(tileDiamond(x, y, k), C(col));
+const civShadow = (x0, y0, x1, y1) => poly([P(x0 + .05, y1 + .08), P(x1 + .1, y1 + .08), P(x1 + .1, y0 + .05), P(x1, y0)], C('#1c3d1c', 1, .16));
+function civCross(px, py, s, col){ ctx.fillStyle = C(col || '#f4c542'); ctx.fillRect(px - .7 * s, py - 6 * s, 1.4 * s, 7 * s); ctx.fillRect(px - 2.4 * s, py - 4.4 * s, 4.8 * s, 1.3 * s); }
+function civSteeple(u, w, z, h, roof){   // a pointed roof on a small square
+  const a = P(u - .09, w + .09, z), b = P(u + .09, w + .09, z), c = P(u + .09, w - .09, z), t = P(u, w, z + h);
+  poly([a, b, t], C(roof, .95)); poly([b, c, t], C(roof, .75));
+  return t;
+}
+function civBench(u, w){ box(u - .1, w - .03, u + .1, w + .03, 2, 3.2, '#9a6a3c'); box(u - .1, w - .05, u + .1, w - .03, 3.2, 6, '#8a5a30'); }
+function civFlowers(x0, y0, x1, y1, cols, n){ for (let i = 0; i < n; i++) { const u = x0 + (x1 - x0) * ((i * 37 % 100) / 100), w = y0 + (y1 - y0) * ((i * 61 % 100) / 100), p = P(u, w, 1.2); circ(p[0], p[1], 1.5, C('#3f9a52')); circ(p[0], p[1] - 1, 1.1, C(cols[i % cols.length])); } }
+const CIV_ART = {
+  'Prayer Garden'(x, y, now){
+    civPad(x, y, '#8fcf6e');
+    poly([P(x + .45, y + .04), P(x + .55, y + .04), P(x + .55, y + .96), P(x + .45, y + .96)], C('#e8dcc0'));   // a stone path in a cross
+    poly([P(x + .04, y + .45), P(x + .96, y + .45), P(x + .96, y + .55), P(x + .04, y + .55)], C('#e8dcc0'));
+    civFlowers(x + .08, y + .08, x + .4, y + .4, ['#e5487f', '#ffd84d', '#ffffff'], 8); civFlowers(x + .6, y + .6, x + .92, y + .92, ['#8a4fd0', '#ffffff', '#ef6c2f'], 8);
+    civFlowers(x + .6, y + .08, x + .92, y + .4, ['#ffd84d', '#e5487f'], 6);
+    drawTree(x + .2, y + .78, .45, 0, '#3d9853');
+    civBench(x + .78, y + .3);
+    const c = P(x + .5, y + .5, 0); ctx.fillStyle = C('#d8dde3'); ctx.fillRect(c[0] - 3, c[1] - 3, 6, 3); civCross(c[0], c[1] - 3, 1.6, '#f3efe6');   // a stone cross in the middle
+  },
+  'Bake Sale Booth'(x, y, now){
+    civPad(x, y, '#d9e7c8');
+    for (const [u, w] of [[.22, .3], [.78, .3], [.22, .7], [.78, .7]]) line(P(x + u, y + w, 0), P(x + u, y + w, 20), C('#ffffff'), 1.2);
+    box(x + .22, y + .48, x + .78, y + .72, 0, 9, '#f3efe6');   // the table
+    for (let i = 0; i < 4; i++) { const p = P(x + .3 + i * .13, y + .6, 9); circ(p[0], p[1] - 1.5, 2, C(['#f7a8c8', '#ffd84d', '#a8d8ef', '#c8a2f0'][i])); ctx.fillStyle = C('#c98f5a'); ctx.fillRect(p[0] - 1.6, p[1] - 1, 3.2, 2); }
+    for (let i = 0; i < 6; i++) {   // a striped awning
+      const u0 = .2 + i * .1, u1 = u0 + .1;
+      poly([P(x + u0, y + .28, 22), P(x + u1, y + .28, 22), P(x + u1, y + .74, 18), P(x + u0, y + .74, 18)], C(i % 2 ? '#ffffff' : '#e5487f'));
+    }
+    const s = P(x + .5, y + .76, 14); ctx.fillStyle = '#fff'; ctx.fillRect(s[0] - 9, s[1] - 4, 18, 6); ctx.fillStyle = '#b23f78'; ctx.font = 'bold 4px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('BAKE SALE', s[0], s[1] + .6);
+  },
+  'Bell Tower'(x, y, now){
+    civPad(x, y, '#cfd8c4'); civShadow(x + .3, y + .3, x + .7, y + .7);
+    box(x + .32, y + .32, x + .68, y + .68, 0, 44, '#e9e2d4');   // the tall tower
+    for (const z of [14, 28]) line(P(x + .32, y + .68, z), P(x + .68, y + .68, z), C('#c9bfae'), .8);
+    box(x + .3, y + .3, x + .7, y + .7, 44, 47, '#d6ccb8');
+    for (const [u, w] of [[.31, .69], [.69, .69], [.69, .31]]) box(x + u - .025, y + w - .025, x + u + .025, y + w + .025, 47, 60, '#e9e2d4');   // the open belfry: posts and the bell inside
+    const bl = P(x + .5, y + .5, 52); ctx.fillStyle = C('#e0a72e'); ctx.beginPath(); ctx.moveTo(bl[0] - 4, bl[1] + 3); ctx.quadraticCurveTo(bl[0] - 3.5, bl[1] - 4, bl[0], bl[1] - 5); ctx.quadraticCurveTo(bl[0] + 3.5, bl[1] - 4, bl[0] + 4, bl[1] + 3); ctx.closePath(); ctx.fill();
+    circ(bl[0] + (reduce ? 0 : Math.sin(now / 400) * .8), bl[1] + 3.6, 1, C('#8a5a20'));
+    box(x + .28, y + .28, x + .72, y + .72, 60, 62, '#d6ccb8');
+    const t = civSteeple(x + .5, y + .5, 62, 16, '#3f4a52'); civCross(t[0], t[1], 1, '#f4c542');
+    const d = faceRect([P(x + .32, y + .68, 0), P(x + .68, y + .68, 0), P(x + .68, y + .68, 44), P(x + .32, y + .68, 44)], .35, .65, 0, .22); poly(d, C('#7a4a2a'));
+  },
+  'Community Garden'(x, y, now){
+    civPad(x, y, '#8fcf6e');
+    const veg = ['#e5323f', '#ef7d2f', '#3f9a52', '#f4c542'];
+    for (const [u, w, k] of [[.1, .1, 0], [.55, .1, 1], [.1, .55, 2], [.55, .55, 3]]) {
+      box(x + u, y + w, x + u + .35, y + w + .35, 0, 3, '#9a6a3c');
+      poly([P(x + u + .03, y + w + .03, 3), P(x + u + .32, y + w + .03, 3), P(x + u + .32, y + w + .32, 3), P(x + u + .03, y + w + .32, 3)], C('#6b4426'));
+      for (let i = 0; i < 4; i++) { const p = P(x + u + .09 + (i % 2) * .17, y + w + .09 + Math.floor(i / 2) * .17, 3); circ(p[0], p[1] - 2, 2.2, C('#4fa64a')); circ(p[0] + 1, p[1] - 2.5, 1.1, C(veg[k])); }
+    }
+    const s = P(x + .92, y + .92, 0); line(s, [s[0], s[1] - 9], C('#8a5a33'), 1); ctx.fillStyle = '#fff'; ctx.fillRect(s[0] - 5, s[1] - 13, 10, 5); ctx.font = '4px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🥕', s[0], s[1] - 9.4);
+  },
+  'Nativity Stage'(x, y, now){
+    civPad(x, y, '#d9c79a'); civShadow(x + .15, y + .2, x + .85, y + .7);
+    box(x + .15, y + .2, x + .85, y + .3, 0, 20, '#9a6a3c');   // the stable: back wall, sides and a slanted roof, open at the front
+    box(x + .15, y + .2, x + .22, y + .7, 0, 20, '#8a5a30'); box(x + .78, y + .2, x + .85, y + .7, 0, 20, '#8a5a30');
+    poly([P(x + .1, y + .15, 23), P(x + .9, y + .15, 23), P(x + .9, y + .75, 17), P(x + .1, y + .75, 17)], C('#6b4426'));
+    for (let i = 1; i < 6; i++) line(P(x + .1 + i * .133, y + .15, 23), P(x + .1 + i * .133, y + .75, 17), C('#5a3820'), .6);
+    box(x + .4, y + .45, x + .6, y + .58, 0, 4, '#c9a36a'); const m = P(x + .5, y + .51, 4); ctx.fillStyle = C('#f4d36b'); ctx.fillRect(m[0] - 4, m[1] - 1.5, 8, 2);   // the manger with hay
+    for (const [u, c] of [[.3, '#3a6fd0'], [.7, '#8a4a2a']]) { const p = P(x + u, y + .55, 0); ctx.fillStyle = C(c); ctx.beginPath(); ctx.moveTo(p[0] - 3, p[1]); ctx.lineTo(p[0], p[1] - 10); ctx.lineTo(p[0] + 3, p[1]); ctx.fill(); circ(p[0], p[1] - 11, 2, C('#f2c7a0')); }
+    const st = P(x + .5, y + .45, 34), tw = reduce ? 1 : .85 + Math.sin(now / 300) * .15;   // the star on top
+    ctx.save(); ctx.translate(st[0], st[1]); ctx.scale(tw, tw); ctx.fillStyle = '#ffd84d'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 2.4 : 6, a = -Math.PI / 2 + i * Math.PI / 5; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.restore();
+  },
+  'Candle Chapel'(x, y, now){ civChapel(x, y, now, .7, false); },
+  'Chapel'(x, y, now){ civChapel(x, y, now, 1, false); },
+  'Cathedral'(x, y, now){ civChapel(x, y, now, 1.25, true); },
+  'Pet Blessing Barn'(x, y, now){ civPad(x, y, '#8fcf6e'); drawFarmObj(x, y, now, 3); const p = P(x + .2, y + .85, 0); ctx.font = '7px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🐕', p[0], p[1]); },
+  'Mission Airfield'(x, y, now){ civAirstrip(x, y, now); },
+  'Bus Stop'(x, y, now){
+    civPad(x, y, '#cfd5db');
+    poly([P(x + .04, y + .62), P(x + .96, y + .62), P(x + .96, y + .96), P(x + .04, y + .96)], C('#b9c2cc'));   // the curb
+    box(x + .2, y + .3, x + .8, y + .36, 0, 18, '#a8d8ef', 1.1);   // glass back wall
+    box(x + .2, y + .3, x + .25, y + .58, 0, 18, '#a8d8ef'); box(x + .75, y + .3, x + .8, y + .58, 0, 18, '#a8d8ef');
+    poly([P(x + .16, y + .26, 19), P(x + .84, y + .26, 19), P(x + .84, y + .62, 19), P(x + .16, y + .62, 19)], C('#2f6fd0'));   // the roof
+    poly([P(x + .16, y + .62, 19), P(x + .84, y + .62, 19), P(x + .84, y + .62, 17), P(x + .16, y + .62, 17)], C('#1d4fa0'));
+    box(x + .28, y + .38, x + .72, y + .46, 4, 5.5, '#9a6a3c');   // the bench
+    const p0 = P(x + .9, y + .78, 0), p1 = P(x + .9, y + .78, 24); line(p0, p1, C('#8d98a4'), 1.2);   // the BUS STOP sign
+    circ(p1[0], p1[1], 4, C('#2f8f3a')); ctx.fillStyle = '#fff'; ctx.font = 'bold 3px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('BUS', p1[0], p1[1] - .2); ctx.fillText('STOP', p1[0], p1[1] + 2.6);
+  },
+  'Post Box'(x, y, now){
+    civPad(x, y, '#cfd5db');
+    box(x + .38, y + .42, x + .62, y + .62, 2, 14, '#2f5fae');   // the big blue mailbox on legs
+    for (const u of [.4, .6]) line(P(x + u, y + .6, 0), P(x + u, y + .6, 2), C('#1d3f7a'), 1.3);
+    const top = P(x + .5, y + .52, 14); ctx.fillStyle = C('#2f5fae', 1.1); ctx.beginPath(); ctx.ellipse(top[0], top[1], 7.5, 4, 0, Math.PI, 0); ctx.fill();
+    const s = P(x + .5, y + .62, 9); ctx.fillStyle = '#fff'; ctx.font = 'bold 3.2px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('U.S. MAIL', s[0], s[1]);
+    drawTree(x + .2, y + .2, .4, 0, '#3d9853');
+  },
+  'Ranger Station'(x, y, now){
+    civPad(x, y, '#8fcf6e'); civShadow(x + .2, y + .25, x + .8, y + .75);
+    const {Fy, Fx} = gabled(x + .2, x + .8, y + .25, y + .75, 13, 9, .06, '#8a5a30', '#3f6b3a', false, true) || {};
+    if (Fy) { for (let r = 1; r < 5; r++) { line(lerp(Fy[0], Fy[3], r / 5), lerp(Fy[1], Fy[2], r / 5), C('#6b4426'), .7); } poly(faceRect(Fy, .4, .6, 0, .7), C('#5a3820')); }
+    drawTree(x + .12, y + .15, .5, 1, '#2f7d45'); drawTree(x + .88, y + .9, .45, 1, '#2f7d45');
+    const f = P(x + .9, y + .3, 0); line(f, [f[0], f[1] - 26], C('#8d98a4'), 1); ctx.fillStyle = C('#2f8f3a'); ctx.fillRect(f[0], f[1] - 26, 8, 5);
+  },
+  'Lifeguard Tower'(x, y, now){
+    civPad(x, y, '#f2dca0');
+    for (const [u, w] of [[.32, .38], [.68, .38], [.32, .7], [.68, .7]]) line(P(x + u, y + w, 0), P(x + u, y + w, 18), C('#ffffff'), 1.6);   // white stilts
+    for (let k = 0; k < 4; k++) line(P(x + .5, y + .72 + k * .05, 4 * k), P(x + .5, y + .72 + k * .05 + .05, 4 * k + 4), C('#ffffff'), 1);   // ladder
+    box(x + .3, y + .36, x + .7, y + .72, 18, 30, '#ffffff');
+    poly(faceRect([P(x + .3, y + .72, 18), P(x + .7, y + .72, 18), P(x + .7, y + .72, 30), P(x + .3, y + .72, 30)], .15, .85, .35, .85), C('#a8d8ef'));
+    poly([P(x + .25, y + .3, 31), P(x + .75, y + .3, 31), P(x + .75, y + .78, 31), P(x + .25, y + .78, 31)], C('#e5323f'));   // red roof
+    const f = P(x + .7, y + .36, 31); line(f, [f[0], f[1] - 10], C('#555'), .8); ctx.fillStyle = C('#e5323f'); ctx.fillRect(f[0], f[1] - 10, 6, 3.5); ctx.fillStyle = C('#ffd84d'); ctx.fillRect(f[0], f[1] - 6.5, 6, 3);
+    const r = P(x + .18, y + .85, 3); ctx.strokeStyle = C('#ef6c2f'); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(r[0], r[1], 3.5, 2, 0, 0, 7); ctx.stroke();
+  },
+  'Recycling Center'(x, y, now){
+    civPad(x, y, '#cfd5db');
+    box(x + .1, y + .1, x + .55, y + .5, 0, 16, '#2f8f6b'); const s = P(x + .32, y + .5, 9); ctx.fillStyle = '#fff'; ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('♻️', s[0], s[1] + 2);
+    [['#2f6fd0', .14], ['#1f9a5a', .38], ['#f4b400', .62]].forEach(([c, u]) => { box(x + u, y + .64, x + u + .2, y + .86, 0, 9, c); box(x + u - .01, y + .63, x + u + .21, y + .87, 9, 10.5, c, 1.25); });
+  },
+  'Water Tower'(x, y, now){
+    civPad(x, y, '#cfd8c4');
+    for (const [u, w] of [[.32, .32], [.68, .32], [.32, .68], [.68, .68]]) line(P(x + u, y + w, 0), P(x + u, y + w, 32), C('#8d98a4'), 1.6);
+    line(P(x + .32, y + .68, 10), P(x + .68, y + .68, 22), C('#8d98a4'), .8); line(P(x + .68, y + .68, 10), P(x + .68, y + .32, 22), C('#8d98a4'), .8);
+    const t = civCyl(x + .5, y + .5, 13, 16, 32, '#a8d8ef', '#8cc4e4');
+    ctx.fillStyle = C('#5a9ac4'); ctx.beginPath(); ctx.moveTo(t[0] - 14, t[1]); ctx.quadraticCurveTo(t[0], t[1] - 12, t[0] + 14, t[1]); ctx.fill();
+    const s = P(x + .5, y + .5, 40); ctx.fillStyle = '#fff'; ctx.font = 'bold 4px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText((S.name || 'TOWN').slice(0, 10).toUpperCase(), s[0], s[1] + 1);
+  },
+  'Dog Park'(x, y, now){
+    civPad(x, y, '#8fcf6e');
+    const pts = [[.08, .08], [.92, .08], [.92, .92], [.08, .92]];
+    for (let i = 0; i < 4; i++) { const [u0, w0] = pts[i], [u1, w1] = pts[(i + 1) % 4]; if (i === 2) continue; line(P(x + u0, y + w0, 5), P(x + u1, y + w1, 5), C('#d0d6dc'), 1); for (let k = 0; k <= 6; k++) { const u = u0 + (u1 - u0) * k / 6, w = w0 + (w1 - w0) * k / 6; line(P(x + u, y + w, 0), P(x + u, y + w, 6), C('#c0c8d0'), .7); } }
+    const h = P(x + .3, y + .3, 0); civCyl(x + .3, y + .3, 2, 6, 0, '#e5323f');   // a fire hydrant
+    drawTree(x + .78, y + .22, .45, 0, '#3d9853');
+    const bounce = reduce ? 0 : Math.abs(Math.sin(now / 250)) * 3, d = P(x + .55 + (reduce ? 0 : Math.sin(now / 1500) * .15), y + .65, 0); ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🐕', d[0], d[1] - bounce);
+    const ball = P(x + .35, y + .75, 0); circ(ball[0], ball[1] - 1, 1.6, C('#d6e84a'));
+  },
+  'Swim Center'(x, y, now){
+    civPad(x, y, '#e8edf2');
+    box(x + .1, y + .12, x + .9, y + .88, 0, 2, '#d0d6dc');
+    poly([P(x + .14, y + .16, 2), P(x + .86, y + .16, 2), P(x + .86, y + .84, 2), P(x + .14, y + .84, 2)], C('#4fb6e8'));   // the pool
+    for (let i = 1; i < 4; i++) line(P(x + .14 + i * .18, y + .16, 2.2), P(x + .14 + i * .18, y + .84, 2.2), C('#ffffff', 1, .8), .7);
+    const sh = reduce ? 0 : Math.sin(now / 600) * .03; for (let i = 0; i < 4; i++) { const p = P(x + .25 + i * .15, y + .3 + sh, 2.2); line([p[0] - 2, p[1]], [p[0] + 2, p[1]], C('#ffffff', 1, .6), .5); }
+    box(x + .44, y + .84, x + .56, y + .98, 2, 6, '#ffffff');   // diving board
+    const u = P(x + .9, y + .1, 0); line(u, [u[0], u[1] - 14], C('#8d98a4'), 1); ctx.fillStyle = C('#ef6c2f'); ctx.beginPath(); ctx.moveTo(u[0] - 7, u[1] - 14); ctx.quadraticCurveTo(u[0], u[1] - 22, u[0] + 7, u[1] - 14); ctx.fill();
+  },
+  'Bus Station'(x, y, now){
+    civPad(x, y, '#cfd5db');
+    box(x + .1, y + .1, x + .9, y + .45, 0, 22, '#e9e2d4'); poly(faceRect([P(x + .1, y + .45, 0), P(x + .9, y + .45, 0), P(x + .9, y + .45, 22), P(x + .1, y + .45, 22)], .1, .9, .55, .85), C('#a8d8ef'));
+    const s = P(x + .5, y + .45, 18); ctx.fillStyle = '#1f3550'; ctx.font = 'bold 4.5px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('BUS STATION', s[0], s[1]);
+    civBus(x + .12, y + .58, x + .88, y + .86);
+  },
+  'Train Station'(x, y, now){
+    civPad(x, y, '#cfd5db');
+    poly([P(x + .02, y + .66), P(x + .98, y + .66), P(x + .98, y + .94), P(x + .02, y + .94)], C('#8a7a6a'));   // tracks
+    for (let i = 0; i < 9; i++) { const u = .05 + i * .11; poly([P(x + u, y + .67), P(x + u + .04, y + .67), P(x + u + .04, y + .93), P(x + u, y + .93)], C('#6b4426')); }
+    for (const w of [.72, .88]) line(P(x + .02, y + w, 1), P(x + .98, y + w, 1), C('#c0c8d0'), 1);
+    box(x + .06, y + .5, x + .94, y + .64, 0, 3, '#d0d6dc');   // the platform
+    const {Fy} = gabled(x + .2, x + .8, y + .12, y + .48, 18, 9, .06, '#c46a3c', '#3f4a52', true, false) || {};   // the brick station
+    if (Fy) { for (const u of [.1, .7]) poly(faceRect(Fy, u, u + .2, .2, .75), C('#a8d8ef')); poly(faceRect(Fy, .4, .6, 0, .8), C('#5a3820')); }
+    const c = P(x + .5, y + .48, 24); circ(c[0], c[1], 3.4, '#fff'); ctx.strokeStyle = '#1f3550'; ctx.lineWidth = .5; ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(c[0], c[1] - 2.4); ctx.moveTo(c[0], c[1]); ctx.lineTo(c[0] + 1.8, c[1]); ctx.stroke();   // the clock
+    const tx = reduce ? .3 : ((now / 6000) % 1.6) - .3;   // a little train rolls through
+    if (tx > -.2 && tx < 1.1) { const u0 = Math.max(0, tx - .3), u1 = Math.min(1, tx + .3); if (u1 > u0) { box(x + u0, y + .72, x + u1, y + .88, 2, 12, '#e5323f'); const w = P(x + Math.min(u1, Math.max(u0, tx)), y + .88, 8); ctx.fillStyle = C('#a8d8ef'); ctx.fillRect(w[0] - 3, w[1] - 2, 6, 3); } }
+  },
+  'Airport Tower'(x, y, now){
+    civPad(x, y, '#cfd5db'); civAirstrip(x, y, now, true);
+    civCyl(x + .7, y + .3, 5, 40, 0, '#e9e2d4');   // the control tower
+    const t = civCyl(x + .7, y + .3, 9, 9, 40, '#5aa6d8', '#3f4a52');
+    for (let i = 0; i < 3; i++) line([t[0] - 8 + i * 8, t[1] + 1], [t[0] - 8 + i * 8, t[1] + 9], C('#2b343a'), .6);
+    const b = P(x + .7, y + .3, 52); circ(b[0], b[1] - 2, 1.4, (Math.floor(now / 500) % 2) ? '#ff5a3c' : '#ffffff');
+  },
+  'Power Plant'(x, y, now){
+    civPad(x, y, '#cfd5db');
+    box(x + .5, y + .45, x + .92, y + .9, 0, 18, '#b9c2cc'); for (let k = 1; k < 5; k++) line(P(x + .5 + k * .084, y + .9, 2), P(x + .5 + k * .084, y + .9, 16), C('#9aa7b3'), .5);
+    const g = P(x + .3, y + .35, 0), H = 38, r0 = 14, r1 = 9;   // the cooling tower
+    ctx.fillStyle = C('#d6dbe0'); ctx.beginPath(); ctx.moveTo(g[0] - r0, g[1]); ctx.quadraticCurveTo(g[0] - r1 + 2, g[1] - H * .6, g[0] - r1 - 1, g[1] - H); ctx.lineTo(g[0] + r1 + 1, g[1] - H); ctx.quadraticCurveTo(g[0] + r1 - 2, g[1] - H * .6, g[0] + r0, g[1]); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C('#b9c2cc'); ctx.beginPath(); ctx.ellipse(g[0], g[1] - H, r1 + 1, 3.5, 0, 0, 7); ctx.fill();
+    for (let i = 0; i < 3; i++) { const k = reduce ? i / 3 : ((now / 2500) + i / 3) % 1; circ(g[0] + k * 6, g[1] - H - 4 - k * 18, 4 + k * 6, `rgba(255,255,255,${.85 - k * .8})`); }   // steam
+    const ch = P(x + .82, y + .55, 18); ctx.fillStyle = C('#8d98a4'); ctx.fillRect(ch[0] - 2, ch[1] - 18, 4, 18); ctx.fillStyle = C('#e5323f'); ctx.fillRect(ch[0] - 2, ch[1] - 18, 4, 3);
+    const z = P(x + .6, y + .9, 12); ctx.font = '6px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚡', z[0], z[1]);
+  },
+  'Stadium'(x, y, now){
+    civPad(x, y, '#cfd5db');
+    const c = P(x + .5, y + .5, 0);
+    ctx.fillStyle = C('#9aa7b3'); ctx.beginPath(); ctx.ellipse(c[0], c[1] - 6, 30, 15, 0, 0, 7); ctx.fill();   // the stands
+    ctx.fillStyle = C('#d0d6dc'); ctx.beginPath(); ctx.ellipse(c[0], c[1] - 12, 30, 15, 0, 0, 7); ctx.fill();
+    for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; circ(c[0] + Math.cos(a) * 25, c[1] - 12 + Math.sin(a) * 12, 1.4, C(['#e5487f', '#2f6fd0', '#f4b400', '#1f9a5a'][i % 4])); }   // the crowd
+    ctx.fillStyle = C('#4fa64a'); ctx.beginPath(); ctx.ellipse(c[0], c[1] - 12, 20, 9, 0, 0, 7); ctx.fill();   // the field
+    ctx.strokeStyle = '#ffffffcc'; ctx.lineWidth = .6; ctx.beginPath(); ctx.moveTo(c[0], c[1] - 21); ctx.lineTo(c[0], c[1] - 3); ctx.stroke(); ctx.beginPath(); ctx.ellipse(c[0], c[1] - 12, 4, 2, 0, 0, 7); ctx.stroke();
+    for (const dx of [-28, 28]) { line([c[0] + dx, c[1] - 12], [c[0] + dx, c[1] - 34], C('#8d98a4'), 1); ctx.fillStyle = (DARK > .14) ? '#fff6c0' : '#e8edf2'; ctx.fillRect(c[0] + dx - 3, c[1] - 37, 6, 3); }   // lights
+  }
+};
+function civChapel(x, y, now, s, big){
+  civPad(x, y, '#cfd8c4'); civShadow(x + .15, y + .2, x + .85, y + .8);
+  const m = .5 - .32 * s, H = 16 * s;
+  const {Fy, Fx} = gabled(x + .5 - .3 * s, x + .5 + .3 * s, y + .5 - .25 * s, y + .5 + .3 * s, H, 10 * s, .05, '#f3efe6', big ? '#5a6b80' : '#3f4a52', false, false) || {};
+  if (Fx) { const d = faceRect(Fx, .38, .62, 0, .55); poly(d, C('#7a4a2a')); for (const u of [.12, .76]) poly(faceRect(Fx, u, u + .12, .35, .8), C('#c8a2f0')); }
+  if (Fy) for (const u of [.15, .45, .75]) poly(faceRect(Fy, u, u + .12, .3, .8), C(['#e5487f', '#2f6fd0', '#f4b400'][Math.round(u * 3) % 3]));
+  const ux = x + .5 + .3 * s - .08, wy = y + .5;   // the steeple over the front door
+  box(ux - .07 * s, wy - .07 * s, ux + .07 * s, wy + .07 * s, H, H + 12 * s, '#f3efe6');
+  const t = civSteeple(ux, wy, H + 12 * s, 14 * s, big ? '#5a6b80' : '#3f4a52'); civCross(t[0], t[1], s, '#f4c542');
+  if (big) { box(x + .1, y + .2, x + .24, y + .34, 0, H + 14, '#f3efe6'); const t2 = civSteeple(x + .17, y + .27, H + 14, 12, '#5a6b80'); civCross(t2[0], t2[1], .8, '#f4c542');
+    const rw = P(ux + .07, wy, H + 6); circ(rw[0], rw[1], 3.2, C('#c8a2f0')); }
+  if (s < .9) { const c = P(x + .2, y + .8, 0); ctx.fillStyle = C('#fff6c0'); ctx.fillRect(c[0] - 1, c[1] - 6, 2, 6); circ(c[0], c[1] - 7, 1.2 + (reduce ? 0 : Math.sin(now / 200) * .3), '#ffb02e'); }   // a candle out front
+}
+function civAirstrip(x, y, now, small){
+  if (!small) civPad(x, y, '#8fcf6e');
+  poly([P(x + .05, y + .55), P(x + .95, y + .55), P(x + .95, y + .85), P(x + .05, y + .85)], C('#4a5560'));
+  for (let i = 0; i < 5; i++) { const u = .1 + i * .17; poly([P(x + u, y + .69), P(x + u + .08, y + .69), P(x + u + .08, y + .71), P(x + u, y + .71)], C('#ffffff')); }
+  if (small) return;
+  const p = P(x + .45 + (reduce ? 0 : Math.sin(now / 3000) * .2), y + .7, 3); ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🛩️', p[0], p[1]);
+  box(x + .15, y + .12, x + .5, y + .42, 0, 14, '#e9e2d4'); poly([P(x + .12, y + .09, 14), P(x + .53, y + .09, 14), P(x + .53, y + .45, 14), P(x + .12, y + .45, 14)], C('#2f6fd0'));   // a little hangar
+  const w = P(x + .85, y + .2, 0), sw = reduce ? 0 : Math.sin(now / 500) * 1.5; line(w, [w[0], w[1] - 16], C('#8d98a4'), 1); poly([[w[0], w[1] - 17], [w[0] + 8, w[1] - 15 + sw], [w[0] + 8, w[1] - 13 + sw], [w[0], w[1] - 14]], C('#ff7a1f'));
+}
+function civBus(x0, y0, x1, y1){
+  box(x0, y0, x1, y1, 2, 13, '#f4b400');
+  const F = [P(x0, y1, 2), P(x1, y1, 2), P(x1, y1, 13), P(x0, y1, 13)]; for (let i = 0; i < 5; i++) poly(faceRect(F, .06 + i * .18, .2 + i * .18, .5, .85), C('#a8d8ef'));
+  for (const u of [.18, .82]) { const p = lerp(F[0], F[1], u); circ(p[0], p[1], 2, '#2b2b2b'); }
+}
 function drawBiz(b, now, isSel, lifted){
+  if (b.civ && CIV_ART[b.name]) {   // church and town things that aren't ordinary buildings
+    const born = bornAt.get(K(b.x, b.y)); let sc = 1; if (born !== undefined && !reduce) sc = Math.max(.02, easeBack(Math.min(1, (now - born) / 700)));
+    if (lifted) ctx.globalAlpha = .55;
+    ctx.save(); if (sc !== 1) { const g = P(b.x + .5, b.y + .5); ctx.translate(g[0], g[1]); ctx.scale(1, sc); ctx.translate(-g[0], -g[1]); }
+    try { CIV_ART[b.name](b.x, b.y, now, b); } catch (e) {}
+    ctx.restore(); ctx.globalAlpha = 1;
+    if (isSel) poly(tileDiamond(b.x, b.y), null, '#ffffff', 2);
+    return;
+  }
   const x = b.x, y = b.y, type = bizType(b), id = type ? type.id : null, look = id ? BIZ_LOOK[id] : null;
   let sc = 1;
   const born = bornAt.get(K(x, y));
