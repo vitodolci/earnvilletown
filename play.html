@@ -689,8 +689,10 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 .demobar b{color:#ffd45e}.demobar a{background:#f4b400;color:#3d2a00;text-decoration:none;border-radius:12px;padding:10px 16px;font-family:Fredoka,sans-serif;font-weight:600;box-shadow:inset 0 -3px 0 #c98f00;white-space:nowrap}
 .driveout{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:55;border:0;border-radius:16px;background:#2f8f3a;color:#fff;font:600 18px Fredoka,Trebuchet MS,sans-serif;padding:12px 22px;box-shadow:inset 0 -4px 0 #1f6a28,0 8px 20px #0003;cursor:pointer}.driveout[hidden]{display:none}
 .ptpick{display:grid;gap:10px;margin:4px 0 14px}.ptpick button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;border:2px solid #d4e2ec;background:#fff;border-radius:16px;padding:12px 14px;font-family:inherit;cursor:pointer}.ptpick button:hover{border-color:var(--kid);background:#fff8f2}.ptpick span{grid-row:1/3;font-size:34px}.ptpick b{font-size:17px}.ptpick small{color:var(--ink-2,#53677b);font-weight:700}
-.lgstep{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:3;background:#ffd34d;color:#3d2a00;border:3px solid #fff;border-radius:16px;padding:8px 16px;font-weight:900;font-size:clamp(14px,2.2vw,20px);box-shadow:0 6px 18px #0004;white-space:nowrap;pointer-events:none;animation:ckturn 1.2s ease-in-out infinite}.lgstep[hidden]{display:none}
-.evtip{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9500;display:flex;align-items:center;gap:12px;max-width:min(560px,calc(100% - 24px));background:#fff6cc;color:#3d2a00;border:3px solid #f4b400;border-radius:18px;padding:12px 12px 12px 16px;font-weight:800;font-size:16px;box-shadow:0 10px 28px #0004;animation:ckpop .35s}
+.lgstep{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:3;background:#ffd34d;color:#3d2a00;border:3px solid #fff;border-radius:16px;padding:8px 16px;font-weight:900;font-size:clamp(14px,2.2vw,20px);box-shadow:0 6px 18px #0004;white-space:nowrap;pointer-events:none;animation:lgpulse 1.2s ease-in-out infinite}.lgstep[hidden]{display:none}
+@keyframes lgpulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.04)}}   /* keep it centered while it pulses */
+.evtip{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9500;display:flex;align-items:center;gap:12px;max-width:min(560px,calc(100% - 24px));background:#fff6cc;color:#3d2a00;border:3px solid #f4b400;border-radius:18px;padding:12px 12px 12px 16px;font-weight:800;font-size:16px;box-shadow:0 10px 28px #0004;animation:tippop .35s}
+@keyframes tippop{0%{transform:translateX(-50%) scale(.85);opacity:0}100%{transform:translateX(-50%);opacity:1}}
 .evtip[hidden]{display:none}.evtip button{flex:none;border:0;border-radius:12px;background:#f4b400;color:#3d2a00;font:inherit;font-weight:800;padding:9px 14px;cursor:pointer}
 .ckdlg{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:#0f223388;padding:10px}.ckdlg[hidden]{display:none}
 .ckcard{background:#fff;border-radius:22px;padding:14px;box-shadow:0 18px 50px #0006;width:min(560px,100%);max-height:100%;overflow:auto;box-sizing:border-box}
@@ -11078,16 +11080,12 @@ function lemonOpen(){
   cancelAnimationFrame(lgRaf);
   lgRaf = requestAnimationFrame(lgFrame);
 }
-/* 🍋 the first customers: a big yellow banner says exactly what to do next */
+/* 🍋 the very first lemonade game: one guide at the start, then it goes away for good */
 function lgCoach(){
   const el = $('lgStep'); if (!el) return;
-  if (lg.done >= 3 && (S.lemonGames || 0) >= 1) { el.hidden = true; return; }
-  const me = lg.me, paying = lg.custs.some(c => c.state === 'pay'), waiting = lg.custs.some(c => c.state === 'wait');
-  const t = paying ? '💵 Tap the money on the counter to grab it!' : !waiting && !me.cup ? '👀 Here come your customers!'
-    : !me.cup ? '1️⃣ Tap a cup: Small or Large, like the order says' : !me.cup.flavor ? '2️⃣ Tap the lemonade they want'
-    : !me.cup.ice ? '3️⃣ Want ice? Tap Ice. If not, tap the customer!' : '4️⃣ Now tap the customer to hand it over!';
-  if (el.textContent !== t) el.textContent = t;
-  el.hidden = false;
+  if (lg.coachGone || (S.lemonGames || 0) >= 1) { if (!el.hidden) el.hidden = true; return; }
+  if (el.hidden) { el.textContent = '🥤 Tap a cup → 🍋 a lemonade → 🧊 ice if they want it → 🙂 tap the customer'; el.hidden = false; }
+  if (lg.t > 9 || lg.me.cup) { lg.coachGone = true; el.hidden = true; }   // gone after 9 seconds, or as soon as you grab a cup
 }
 function lgHud(){ $('lgCash').textContent = fmt(lg.cash / 100, true); $('lgCount').textContent = `${Math.min(lg.done, LG.TOTAL)} of ${LG.TOTAL}`; }
 function lgFrame(now){
