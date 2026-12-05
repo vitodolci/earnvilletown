@@ -11691,7 +11691,7 @@ function parkMe(c){
 const CN_TRAYS = [{v: 1, n: 'Pennies', x: 170}, {v: 5, n: 'Nickels', x: 325}, {v: 10, n: 'Dimes', x: 480}, {v: 25, n: 'Quarters', x: 635}, {v: 100, n: 'Dollar bills', x: 790}];
 const CN_CUST = 4;
 function coinsStart(){
-  gmOpen({title: '🏦 Count the Coins', help: 'Tap a coin, then tap the tray it belongs in. When every coin is sorted, add up the deposit.',
+  gmOpen({title: '🏦 Count the Coins', help: 'Count the coins on the tray, then type how much it is in all at the bottom.',
     n: 0, cust: null, coins: [], pick: null, ok: 0, tries: 0, cash: 0, phase: 'walk',
     step: coinsStep, draw: coinsDraw, tap: coinsTap, move: coinsMove, up: coinsUp,
     result: () => { coinsBar(false); return [r2(gm.ok * .5), `You counted ${gm.ok} of ${CN_CUST} deposits right for the bank.`]; }});
@@ -11701,9 +11701,11 @@ function coinsHud(){ gmStats(`Customer <b>${Math.min(gm.n + 1, CN_CUST)}</b> of 
 function coinsNext(){
   if (gm.n >= CN_CUST) { gm.over = true; return; }
   const n = 5 + gm.n * 2, coins = [];
+  const slots = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) slots.push([318 + c * 64, 340 + r * 38]);   // spread out on the tray so none sit on top of each other
+  for (let i = slots.length - 1; i > 0; i--) { const j = rnd(0, i); [slots[i], slots[j]] = [slots[j], slots[i]]; }
   for (let i = 0; i < n; i++) {
-    const v = gm.n >= 2 && Math.random() < .15 ? 100 : [1, 5, 10, 25][rnd(0, 3)];
-    coins.push({v, x: 300 + Math.random() * 360, y: 320 + Math.random() * 110, tray: null, ax: 0, ay: 0, at: 0, r: Math.random() * 6});
+    const v = gm.n >= 2 && Math.random() < .15 ? 100 : [1, 5, 10, 25][rnd(0, 3)], [sx, sy] = slots[i % slots.length];
+    coins.push({v, x: sx + (Math.random() - .5) * 14, y: sy + (Math.random() - .5) * 10, tray: null, ax: 0, ay: 0, at: 0, r: Math.random() * 6});
   }
   gm.coins = coins; gm.pick = null; gm.tries = 0; gm.phase = 'walk'; coinsBar(false);
   gm.cust = {x: -60, y: 250, phase: 0, walking: true, look: {skin: pickOf(LG_SKIN), shirt: pickOf(LG_SHIRT), pants: '#3a4a6a', hair: pickOf(LG_HAIR), long: Math.random() < .5, kid: Math.random() < .3}, say: ''};
@@ -11711,7 +11713,7 @@ function coinsNext(){
 }
 function coinsStep(dt){
   const cu = gm.cust; if (!cu) return;
-  if (gm.phase === 'walk') { if (walkTo(cu, 480, 250, dt, 170)) { gm.phase = 'add'; gm.dropAt = performance.now(); cu.say = `Hi! Can you count my ${gm.coins.length === 1 ? 'money' : gm.coins.length + ' coins'}? I want to put it in the bank.`; coinsBar(true); } }
+  if (gm.phase === 'walk') { if (walkTo(cu, 480, 250, dt, 170)) { gm.phase = 'add'; gm.dropAt = performance.now(); cu.say = `Hi! Can you count my ${gm.coins.length === 1 ? 'money' : gm.coins.length + ' coins'}? I want to put ${gm.coins.length === 1 ? 'it' : 'them'} in the bank.`; coinsBar(true); } }
   if (gm.phase === 'leave') { if (walkTo(cu, 1040, 250, dt, 190)) { gm.n++; gm.cust = null; coinsNext(); } }
   for (const cn of gm.coins) if (cn.at < 1 && cn.tray != null) cn.at = Math.min(1, cn.at + dt * 3);
 }
@@ -11786,11 +11788,7 @@ function coinsDraw(c){
   c.fillStyle = '#7a5230'; c.fillRect(0, 230, W, 26); c.fillStyle = '#9b6b3e'; c.fillRect(0, 256, W, 344);
   c.fillStyle = '#2d5a3f'; lgRound(c, 270, 290, 420, 170, 18); c.fill(); c.fillStyle = '#3a7350'; lgRound(c, 278, 298, 404, 154, 14); c.fill();
   c.fillStyle = '#ffffffaa'; c.font = 'bold 12px sans-serif'; c.fillText('COIN TRAY', 480, 312);
-  for (const t of CN_TRAYS) {
-    c.fillStyle = '#5e3e22'; lgRound(c, t.x - 66, 492, 132, 76, 10); c.fill();
-    c.fillStyle = '#4a3019'; lgRound(c, t.x - 58, 500, 116, 60, 8); c.fill();
-    c.fillStyle = '#fff'; c.font = 'bold 14px Fredoka, sans-serif'; c.fillText(t.n, t.x, 588);
-  }
+  // no sorting trays any more: just count what's on the coin tray and type the total
   const drawCoin = (v, x, y, lift) => {
     if (v === 100) { c.save(); c.translate(x, y); c.fillStyle = '#cfe8c4'; c.strokeStyle = lift ? '#f4b400' : '#4d7d43'; c.lineWidth = lift ? 4 : 2; lgRound(c, -26, -13, 52, 26, 3); c.fill(); c.stroke(); c.fillStyle = '#2e5a26'; c.font = 'bold 13px sans-serif'; c.fillText('$1', 0, 5); c.restore(); return; }
     const cn = COINS.find(q => q.v === v);
