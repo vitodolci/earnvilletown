@@ -15694,7 +15694,7 @@ function dinerStart(){
   const NST = DN_FOOD.length, SPC = 900 / NST, BW = Math.min(140, SPC - 10), DN_BURN = 5;
   const st = DN_FOOD.map((f, i) => ({...f, x: 30 + SPC * (i + .5), y: 150, w: BW, state: f.cook ? 'idle' : 'ready', t: 0}));
   const look = () => ({skin: pickOf(LG_SKIN), shirt: pickOf(['#e5487f', '#2f8fd8', '#f4b400', '#8a4fd0', '#ef6c2f', '#16a3a3']), pants: pickOf(['#3a4a6a', '#2b2b2b', '#6b4a2b']), hair: pickOf(['#2b1d14', '#6b3d1e', '#d9a35a', '#1a1a1a', '#9a9a9a']), kid: Math.random() < .35, long: Math.random() < .4});
-  const g = {title: '🍔 Diner', help: 'Tap a hot food to start cooking it, then grab it when it\'s Ready (carry 2) and take it to the table that ordered it. Don\'t let it burn! Cold food is ready to grab.',
+  const g = {title: '🍔 Diner', help: 'Tap a hot food to start cooking it, then grab it when it\'s Ready (carry 2) and take it to the table that ordered it. Don\'t let it burn: tap burnt food to toss it. Grabbed the wrong thing? Tap the 🗑️ trash. Cold food is ready to grab.',
     left: 100, served: 0, tips: 0, lost: 0, st, tables: DN_TABLES.map(t => ({...t, cu: null})), next: 1,
     me: dashMe({x: 480, y: 330, phase: 0, walking: false, hands: [], look: myLook()}),
     spawn(){
@@ -15757,6 +15757,9 @@ function dinerStart(){
       c.fillStyle = '#c0392b'; c.fillRect(20, 244, 920, 8); c.fillStyle = '#ffffff'; for (let x = 30; x < 940; x += 40) c.fillRect(x, 246, 20, 3);
       for (const s of this.st) { c.fillStyle = '#1f3550'; c.font = `bold ${s.w < 120 ? 13 : 15}px Fredoka, sans-serif`; c.fillText(s.n, s.x, 230, s.w + 8); }
       c.font = '22px sans-serif'; c.fillText('🛎️', 935, 222);
+      // trash can: tap it to throw away what you're carrying
+      c.fillStyle = '#5f6b75'; c.beginPath(); c.moveTo(22, 290); c.lineTo(58, 290); c.lineTo(54, 338); c.lineTo(26, 338); c.closePath(); c.fill(); c.fillStyle = '#4a545c'; c.fillRect(18, 284, 44, 8); c.fillStyle = '#3d464d'; for (const lx of [32, 40, 48]) c.fillRect(lx, 296, 2, 36);
+      c.fillStyle = '#fffdf5'; lgRound(c, 14, 344, 52, 18, 6); c.fill(); c.font = 'bold 12px Fredoka, sans-serif'; c.fillStyle = '#1f3550'; c.fillText('Trash', 40, 357);
       for (const t of this.tables) {   // red vinyl booth behind each table
         c.fillStyle = '#a82a20'; lgRound(c, t.x - 100, t.y - 128, 200, 96, 18); c.fill(); c.fillStyle = '#c63a2e'; lgRound(c, t.x - 92, t.y - 120, 184, 80, 14); c.fill();
         c.fillStyle = '#ffffff22'; for (let k = -2; k <= 2; k++) c.fillRect(t.x + k * 34 - 1, t.y - 116, 2, 72);
@@ -15788,6 +15791,7 @@ function dinerStart(){
           if (s.cook && s.state === 'burnt') { s.state = 'idle'; s.t = 0; playSound('tap'); gmPop(s.x, 120, '🗑️ Tossed it. Cook a new one!', '#ef6c2f'); return; }
           if (me.hands.length >= 2) { gmPop(s.x, 120, 'Hands full!', '#d9381e'); return; }
           me.hands.push(s.id); if (s.cook) { s.state = 'idle'; s.t = 0; } playSound('tap'); } }; return; }
+      if (x < 80 && y > 270 && y < 370) { me.target = {x: 80, y: 320, done: () => { if (!me.hands.length) { gmPop(70, 270, 'Your hands are empty', '#ef6c2f'); return; } me.hands = []; playSound('tap'); gmPop(90, 270, '🗑️ Tossed it!', '#ef6c2f'); }}; return; }
       const t = this.tables.find(q => Math.abs(x - q.x) < 110 && y > q.y - 200 && y < q.y + 60);
       if (t) { me.target = {x: t.x + 70, y: t.y + 20, done: () => {
           const cu = t.cu; if (!cu || !cu.seated || cu.leaving) return;
