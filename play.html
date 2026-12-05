@@ -5966,7 +5966,7 @@ function evArrowTarget(){
   if (typeof S === 'undefined' || !S || !S.map || tourI >= 0 || firstMe || dlg('hsPopDlg') || dlg('townDlg') || dlg('evMeDlg') || dlg('evJobDlg')) return null;
   const sn = setupName();
   if (sn) { const sp = setupSpot(); if (!sp) return null; const fp = footprint({type: 'bld', name: sn}, sp[0], sp[1]); let ax = 0, ay = 0; for (const [a, b] of fp) { ax += a; ay += b; }
-    return {mode: 'setup', x: ax / fp.length, y: ay / fp.length, z: 58, label: `Tap here to build your ${BLD[sn].name.replace(/^My /, '')}`}; }
+    return {mode: 'setup', x: ax / fp.length, y: ay / fp.length, z: 58, label: `Tap here to build your ${sn === 'myhouse' ? 'house' : BLD[sn].name}`}; }
   let mode = '', label = '';
   if (placingBiz && !store.arrowBiz) { mode = 'biz'; label = 'Tap here to build your business'; }
   else if (placing && !store.arrowHome) { mode = 'home'; label = 'Tap here to build your home'; }
