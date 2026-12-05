@@ -14936,9 +14936,28 @@ if (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) {
   // pinch-zooming the whole page (not the town) and the page sliding after typing both made the game jump around
   document.addEventListener('gesturestart', e => e.preventDefault(), {passive: false});
   document.addEventListener('dblclick', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); }, {passive: false});
-  const back = () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); };
+  const typing = () => { const a = document.activeElement; return !!(a && a.matches && a.matches('input,textarea,select')); };
+  const back = () => { if (!typing() && (window.scrollX || window.scrollY)) window.scrollTo(0, 0); };
   window.addEventListener('scroll', back, {passive: true});
-  document.addEventListener('focusout', () => setTimeout(back, 60));
+  // Typing: the on-screen keyboard covers the bottom of the screen, so fit the open window above it and scroll the box you're typing in into view
+  let kbBox = null;
+  const fitKb = () => {
+    const a = document.activeElement, vv = window.visualViewport;
+    if (!typing() || !vv) return;
+    const box = a.closest('.ev-auth, .overlay, .lgwrap, .ev-soft, [role=dialog]'); if (!box) return;
+    if (kbBox && kbBox !== box) unfitKb();
+    kbBox = box;
+    const covered = window.innerHeight - vv.height - vv.offsetTop > 80;   // the keyboard is up
+    if (covered) { Object.assign(box.style, {top: vv.offsetTop + 'px', height: vv.height + 'px', bottom: 'auto', overflowY: 'auto'}); }
+    else { box.style.top = box.style.height = box.style.bottom = box.style.overflowY = ''; }
+    const sc = a.closest('.sheet, .ev-card, .ev-softcard') || box;
+    const r = a.getBoundingClientRect(), top = vv.offsetTop + 12, bot = vv.offsetTop + vv.height - 12;
+    if (r.top < top || r.bottom > bot) a.scrollIntoView({block: 'center', behavior: 'smooth'});
+  };
+  const unfitKb = () => { if (kbBox) { kbBox.style.top = kbBox.style.height = kbBox.style.bottom = kbBox.style.overflowY = ''; kbBox = null; } };
+  document.addEventListener('focusin', () => { setTimeout(fitKb, 50); setTimeout(fitKb, 400); });
+  if (window.visualViewport) { visualViewport.addEventListener('resize', () => setTimeout(fitKb, 30)); visualViewport.addEventListener('scroll', () => setTimeout(fitKb, 30)); }
+  document.addEventListener('focusout', () => setTimeout(() => { if (!typing()) { unfitKb(); back(); } }, 120));
 }
 const evTouchLand = () => document.documentElement.classList.contains('evtouch') && matchMedia('(orientation: landscape)').matches;
 function evGoFull(el){
