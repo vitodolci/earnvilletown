@@ -7598,8 +7598,14 @@ function applyTool(x, y, first){
       const want = picks.road + 1;   // 1 street, 2 brick, 3 dirt, 4 stone
       // tapping a road that's already there does nothing (use Bulldoze to remove roads)
       if (first) paintMode = 'add';
-      if (road) return false;
-      if (!land) { if (first) toast('Roads go on land. Use the Land tool to add land first.', 'warn'); return false; }
+      if (road && M.road[k] === want) return false;   // a different kind of road (like dirt) just gets replaced
+      if (!land) {   // a road over water (like where you bulldozed land) puts the land back under it automatically
+        const next = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => M.land[K(x + dx, y + dy)]);
+        if (!next) { if (first) toast('Roads have to connect to your land.', 'warn'); return false; }
+        const used = landToday(S);
+        if (used >= LAND_DAY) { if (!strokeNote) { strokeNote = true; toast(`You can add ${LAND_DAY} land squares a day. Come back tomorrow for more!`, 'warn'); } return false; }
+        S.landDay = {d: todayISO(), n: used + 1}; M.land[k] = 1; strokeLand++;
+      }
       if (o || fence) return false;
       if (road && M.road[k] === want) return false;
       delete M.trees[k]; delete M.lake[k]; M.road[k] = want;
@@ -7687,13 +7693,15 @@ function applyTool(x, y, first){
       if (M.play[k]) { delete M.play[k]; buildOcc(); return true; }
       if (land && Object.keys(M.land).length > 1) {
         if (M.lp && M.lp[k]) { giveLandBack(k); if (LAND_PRICE > 0) popText(x + .5, y + .5, 30, '+' + fmt(LAND_PRICE, true), '#138552'); }
-        delete M.land[k]; return true;
+        delete M.land[k];
+        { const used = landToday(S); if (used > 0) { S.landDay = {d: todayISO(), n: used - 1}; landFreed++; } }   // bulldozed land goes back into today's 100, so you can build it again
+        return true;
       }
       return false;
   }
   return false;
 }
-let strokeLand = 0, landBack = 0;
+let strokeLand = 0, landBack = 0, landFreed = 0;
 function giveLandBack(k){
   const n = landOwned(S), v = S.landVal != null ? S.landVal : n * LAND_PRICE;
   S.landVal = Math.max(0, v - (n ? v / n : 0));
@@ -7710,7 +7718,9 @@ function endStroke(){
     save(); recalcBounds(); pushUndo(strokePre, TOOL_UNDO[tool] || 'changing the map', true);
     if (tool === 'fence' && pens().count > strokePens) { toast('You closed the fence! Animals inside it will stay in the pen.', 'good'); playSound('cash'); burst(); }
   }
-  if (strokeLand && !LAND_PRICE) toast(`🏝️ You added ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'}! You can add ${LAND_DAY - landToday(S)} more today.`, 'good');
+  if (landFreed) { toast(`🚜 ${landFreed} land ${landFreed === 1 ? 'square' : 'squares'} back! You can add ${LAND_DAY - landToday(S)} more today.`, 'good'); landFreed = 0; }
+  if (strokeLand && tool === 'road') toast(`🛣️ Road built! It added ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'} under it. ${LAND_DAY - landToday(S)} land squares left today.`, 'good');
+  else if (strokeLand && !LAND_PRICE) toast(`🏝️ You added ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'}! You can add ${LAND_DAY - landToday(S)} more today.`, 'good');
   else if (strokeLand) { toast(`You bought ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'} for ${fmt(r2(strokeLand * LAND_PRICE), true)}. You can add ${LAND_DAY - landToday(S)} more today.`, 'good'); act('land', `Bought ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'}`, r2(strokeLand * LAND_PRICE)); }
   if (landBack && LAND_PRICE) toast(`${fmt(r2(landBack * LAND_PRICE), true)} went back to Investment Cash for the land.`, 'good');
   if (strokeLand || landBack) { save(); ui(); }
@@ -11683,6 +11693,8 @@ window.__evBlk = (x, y) => { buildOcc(); return walkBlocked(Math.floor(x), Math.
 window.__evGo = (x, y) => { evMeInit(); evMe.tx = x; evMe.ty = y; evMe.arrive = null; return [evMe.tx, evMe.ty]; }; window.__evPath = () => evMe && evMe.path;
 window.__evHider = () => { if (!hsVisit || !hsVisit.pos) return null; const r = cv.getBoundingClientRect(), [x, y] = toScreen(P(hsVisit.pos.x, hsVisit.pos.y)); return [r.left + x, r.top + y - 8 * SC]; };
 window.__evGames = {job: id => startJob(id), fun: k => { const F = {ball: ['Penalty Kicks', '⚽', () => kickStart()], book: ['My Book', '📚', () => bookOpen()], car: ['Toy Car Drop', '🚗', () => carStart()], game: ['Coin Catcher', '🎮', () => arcadeStart()], guitar: ['Park Concert', '🎸', () => guitarStart()], kart: ['Go-Kart Race', '🏎️', () => kartStart()], paint: ['Paint a Picture', '🎨', () => paintStart()], scope: ['Star Gazing', '🔭', () => scopeStart()], yoyo: ['Yo-Yo Tricks', '🪀', () => yoyoStart()], puzzle: ['Puzzle', '🧩', () => puzzleStart('puzzle')], puzzle3: ['Giant Puzzle', '🧩', () => puzzleStart('puzzle3')]}[k]; funStart(k, F[0], F[1], F[2]); }, stop: () => { try { stopJob(); } catch (e) {} }};   // test hooks
+window.__evTool = () => [tool, picks.road, buildOpen, typeof down !== 'undefined' ? JSON.stringify(down) : ''];
+window.__evTileAt = (cx, cy) => { const r = cv.getBoundingClientRect(); return tileAt(cx - r.left, cy - r.top); };
 window.__evFit = (name, x, y) => { buildOcc(); return nearFit({type: 'bld', name}, x, y); };
 window.__evSync = {applyCloud: (d, f) => applyCloud(d, f), recalc: () => recalcBounds(), townRef: u => townRef(u), store: () => store, visit: () => hsVisit, end: m => endVisit(m)};
 window.__evVisit = () => startVisit(JSON.parse(JSON.stringify(S)), {familyUid: "f", townUid: "t", townName: "Test Town", who: "friend@example.com"});
