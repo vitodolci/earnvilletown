@@ -7297,6 +7297,11 @@ function footprint(it, x, y){
 }
 function canPlaceAt(it, x, y){
   const park = it.type === 'bld' && it.name === 'park', mid = park ? Math.floor(bldSize('park')[0] / 2) : -1;
+  if (park && bldSize('park')[0] > 2 && (mod(x, 3) !== 1 || mod(y, 3) !== 1)) return false;   // the wide park only fits 2 whole blocks, lined up with the roads
+  if (!park && Array.isArray(S.map.setup) && S.map.setup.includes('park') && S.map.bld && S.map.bld.park) {   // while setting up, keep the park's spot free for the park
+    const [qx, qy] = S.map.bld.park, [qw, qh] = bldSize('park');
+    if (footprint(it, x, y).some(([a, b]) => a >= qx && a < qx + qw && b >= qy && b < qy + qh)) return false;
+  }
   return footprint(it, x, y).every(([a, b]) => {
     const k = K(a, b);
     // the wide park covers 2 blocks, so it may sit over the one road between them (its middle column) and nowhere else
@@ -7465,10 +7470,18 @@ function showSetup(){
   $('setupBar').hidden = !n || tourI >= 0 || !$('codeDlg').hidden || firstMe;
   if (!n) return;
   const done = SETUP_ORDER.length - S.map.setup.length;
-  $('setupText').textContent = `Place your ${BLD[n].name} (${done + 1} of ${SETUP_ORDER.length}). Tap where it goes. ${n === 'park' ? 'It takes 2 empty blocks side by side.' : 'It needs 4 empty grass squares.'}`;
+  $('setupText').textContent = `Place your ${BLD[n].name} (${done + 1} of ${SETUP_ORDER.length}). ${n === 'park' && parkHomeSpot() ? 'Its spot is ready (the green area). Tap anywhere to put it there.' : `Tap where it goes. ${n === 'park' ? 'It takes 2 empty blocks side by side.' : 'It needs 4 empty grass squares.'}`}`;
+}
+/* Setting up a town: the park has its own spot waiting for it (the 2 blocks with no road between them) */
+function parkHomeSpot(){
+  const b = S.map.bld && S.map.bld.park;
+  if (!b) return null;
+  buildOcc();
+  return canPlaceAt({type: 'bld', name: 'park'}, b[0], b[1]) ? [b[0], b[1]] : null;
 }
 function setupSpot(){
   const n = setupName(); if (!n) return null;
+  if (n === 'park') { const ph = parkHomeSpot(); if (ph) return ph; }
   if (hover && canPlaceAt({type: 'bld', name: n}, hover[0], hover[1])) return hover;
   buildOcc();
   let best = null, bd = 1e9; const [cxm, cym] = [6, 6];
@@ -7477,7 +7490,7 @@ function setupSpot(){
 }
 function drawSetupGhost(now){
   if (tourI >= 0) return;
-  const n = setupName(), spot = hover || setupSpot(); if (!spot) return;
+  const n = setupName(), ph = n === 'park' ? parkHomeSpot() : null, spot = ph || hover || setupSpot(); if (!spot) return;
   const ok = canPlaceAt({type: 'bld', name: n}, spot[0], spot[1]);
   for (const [a, b] of footprint({type: 'bld', name: n}, spot[0], spot[1])) poly(tileDiamond(a, b, .04), ok ? 'rgba(80,220,120,.45)' : 'rgba(230,70,60,.45)', '#ffffff', 1.2);
   const o = BLD[n].orig, d = P(spot[0] - o[0], spot[1] - o[1]);
@@ -7506,7 +7519,9 @@ function setupTap(x, y){
   if (tourI >= 0) return true;
   let t = tileAt(x, y);
   buildOcc();
-  { // forgiving: any square under the building works, and a spot a little off still finds the closest place that fits
+  const ph = n === 'park' ? parkHomeSpot() : null;
+  if (ph) t = ph;   // the park always goes in its own spot, wherever you tap
+  else { // forgiving: any square under the building works, and a spot a little off still finds the closest place that fits
     const [W, H] = bldSize(n), w = screenToWorldTile(x, y), cands = [];
     for (let ax = t[0] - W - 1; ax <= t[0] + 1; ax++) for (let ay = t[1] - H - 1; ay <= t[1] + 1; ay++)
       if (canPlaceAt({type: 'bld', name: n}, ax, ay)) cands.push([Math.hypot(ax + W / 2 - w.x, ay + H / 2 - w.y), ax, ay]);
