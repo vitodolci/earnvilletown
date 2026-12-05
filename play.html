@@ -663,6 +663,8 @@ body.evvisit .hstab{display:none}
 .hiderpic{display:block;margin:0 auto 6px;border-radius:18px}.hstab .hiderpic{display:inline-block;vertical-align:middle;margin:-8px 4px -8px -8px;border-radius:50%;background:#fff}.hstab .hstime{font-variant-numeric:tabular-nums}
 .chaltab{background:#e5487f;box-shadow:0 6px 18px rgba(150,30,80,.35)}.chaltab span{color:#e5487f}.chaltab.two{top:calc(var(--hudh,84px) + 56px)}
 .challist{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;max-height:46vh;overflow:auto}.challist button{border:2px solid #e2d6f3;background:#f6f0ff;border-radius:14px;padding:12px;font:inherit;font-weight:800;font-size:16px;color:#4a2a7a;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px}.challist small{font-weight:600;font-size:12px;color:#7a6a99}
+#townDlg.pick{background:linear-gradient(#4fb6d8,#3a9cc4)}#townDlg.pick .tsec-this,#townDlg.pick #dlgClose,#townDlg.pick .setrow{display:none!important}
+#townDlg.pick .sheet{display:flex;flex-direction:column}#townDlg.pick .sheet-head{order:-2}#townDlg.pick .tsec-open{order:-1}#townDlg .tsec-app{background:#fff6d6;border-color:#f4b400}#townDlg.first .tsec-app{display:none}
 #townDlg .tsec-first{display:none}#townDlg.first .tsec-first{display:block}#townDlg.first .tsec-new,#townDlg.first .tsec-open,#townDlg.first .tsec-this,#townDlg.first #dlgClose{display:none}
 .townwho{margin:14px 0 2px;text-align:center;font-size:14px;color:#5a6670}.townwho b{color:#1f3550}#townDlg[data-only="backup"] .townwho{display:none}
 #townDlg[data-only="towns"] .tsec-bk{display:none}#townDlg[data-only="backup"] .tsec-this,#townDlg[data-only="backup"] .tsec-open,#townDlg[data-only="backup"] .tsec-new{display:none}#townDlg[data-only="backup"] .tsec-bk>h3{display:none}
@@ -2063,6 +2065,11 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <h3>✨ Create a Town</h3>
       <button id="newTownOpen" class="solid" type="button">✨ Create a new town</button>
     </div>
+    <section class="tsec tsec-app" id="townApp" hidden>
+      <h3>📲 Play as an app</h3>
+      <p class="hint" style="margin:0 0 10px">On iPad, EarnVille plays best from your Home Screen: full screen, no jumping around, and alerts when friends want to play.</p>
+      <button id="townAppBtn" class="solid" type="button">📲 Show me how</button>
+    </section>
     <section class="tsec tsec-open">
       <h3>🏘️ Load a Town</h3>
       <p class="hint" style="margin:0" id="townsHint">Each child can have their own town. Towns are saved in this browser on this device.</p>
@@ -2432,12 +2439,14 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     const soft = $('evA2hsDlg'); let softAsk = null;
     const softSteps = list => { $('evSoftSteps').innerHTML = list.map((t, i) => `<li><span class="nm">${i + 1}</span><span>${t}</span></li>`).join(''); };
     let softSeen = false; try { softSeen = !!sessionStorage.getItem('evA2hsSoft'); } catch (e) {}
-    if ((ios || android) && !softSeen) {
+    const softShow = () => {
       if (ios && /FxiOS|EdgiOS|OPiOS/.test(ua)) softSteps(['Open <b>earnvilletown.com</b> in Safari', `Tap Share ${shareI}`, 'Tap <b>Add to Home Screen</b>']);
       else if (ios) softSteps([`Tap Share ${shareI}${/CriOS/.test(ua) ? ' in the address bar' : ''}`, 'Tap <b>Add to Home Screen</b>, then <b>Add</b>', 'Open <b>EarnVille</b> from your Home Screen']);
       else softSteps(['Tap the <b>⋮</b> menu', 'Tap <b>Add to Home screen</b> or <b>Install app</b>', 'Open <b>EarnVille</b> from your Home Screen']);
       soft.hidden = false;
-    }
+    };
+    if (ios || android) window.evShowA2hs = softShow;   // the My Towns screen offers it too
+    if ((ios || android) && !softSeen) softShow();
     const softClose = () => { soft.hidden = true; try { sessionStorage.setItem('evA2hsSoft', '1'); } catch (e) {} };
     $('evSoftSkip').onclick = softClose;
     $('evSoftAdd').onclick = async () => { if (!softAsk) return; softAsk.prompt(); try { await softAsk.userChoice; } catch (e) {} softAsk = null; softClose(); };
@@ -10535,14 +10544,22 @@ function openDlg(){
   $('startDate').value = todayISO();
   const entries = Object.entries(store.list);
   $('townList').innerHTML = entries.map(([id, s]) =>
-    `<li class="${id === store.cur ? 'cur' : ''}"><div><div class="tn">${esc(s.name)}</div><div class="ts">${weekRange(s, s.week)} · ${s.homes.length} ${s.homes.length === 1 ? 'home' : 'homes'}</div></div><div class="tact">${id === store.cur ? '<span class="pill">Playing</span>' : `<button class="solid" type="button" data-id="${id}">Play</button>`}<button class="danger tdel" type="button" data-del="${id}">Delete</button></div></li>`).join('');
+    `<li class="${id === store.cur ? 'cur' : ''}"><div><div class="tn">${esc(s.name)}</div><div class="ts">${weekRange(s, s.week)} · ${s.homes.length} ${s.homes.length === 1 ? 'home' : 'homes'}</div></div><div class="tact">${id === store.cur && !$('townDlg').classList.contains('pick') ? '<span class="pill">Playing</span>' : `<button class="solid" type="button" data-id="${id}">▶ Play</button>`}<button class="danger tdel" type="button" data-del="${id}">Delete</button></div></li>`).join('');
   $('townList').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { switchTown(b.dataset.id); closeDlg(); });
   $('townList').querySelectorAll('[data-del]').forEach(b => b.onclick = () => askDelete(b.dataset.del));
   disarm();
   refreshCloudNote();
+  $('townApp').hidden = !window.evShowA2hs || document.documentElement.classList.contains('evapp');
   $('townDlg').hidden = false;
 }
-function closeDlg(){ if ($('townDlg').classList.contains('first')) return; $('townDlg').hidden = true; }   // the first time, you have to name your town
+function closeDlg(){ if ($('townDlg').classList.contains('first')) return; $('townDlg').hidden = true; $('townDlg').classList.remove('pick'); }
+/* After signing in: just My Towns, on its own, until you pick a town */
+function openTownPick(n = 0){
+  if (window.__evUpdReload || hsVisit) return;   // coming back from an update, or visiting a friend: stay where you were
+  if (typeof syncOn !== 'undefined' && syncOn && !syncReady && n < 25) { setTimeout(() => openTownPick(n + 1), 200); return; }   // wait for the account's towns
+  $('townDlg').classList.add('pick'); openDlg(); $('dlgTitle').textContent = '🏡 Pick a town to play';
+}
+$('townAppBtn').onclick = () => { if (window.evShowA2hs) window.evShowA2hs(); };   // the first time, you have to name your town
 function townWho(){ let em = ''; try { em = firebase.auth().currentUser.email || ''; } catch (e) {} $('townWho').innerHTML = em ? `Logged in with <b>${esc(em)}</b>` : ''; }
 /* 🏡 the very first time: the My Town screen, name your town, then it opens */
 function openFirstTown(){
@@ -14447,7 +14464,7 @@ function evNotifAsk(){
 }
 setInterval(evNotifAsk, 2000);
 try { sessionStorage.removeItem('evWnAgain'); } catch (e) {}
-try { if (sessionStorage.getItem('evJustUpdated')) { sessionStorage.removeItem('evJustUpdated'); let n = 0; const tk = setInterval(() => { n++; if ((typeof S !== 'undefined' && S && S.map) || n > 60) { clearInterval(tk); if (n <= 60) { try { const v = JSON.parse(sessionStorage.getItem('evUpdView') || 'null'); sessionStorage.removeItem('evUpdView'); if (v && v.town === store.cur) { cam.zoom = v.z; cam.px = v.px; cam.py = v.py; if (v.me && typeof evMeInit === 'function') { evMeInit(); evMe.x = evMe.tx = v.me[0]; evMe.y = evMe.ty = v.me[1]; evMe.path = null; } } } catch (e) {} setTimeout(() => toast('✨ EarnVille just updated to the newest version!', 'good'), 1200); } } }, 1000); } } catch (e) {}
+try { if (sessionStorage.getItem('evJustUpdated')) { sessionStorage.removeItem('evJustUpdated'); window.__evUpdReload = 1; let n = 0; const tk = setInterval(() => { n++; if ((typeof S !== 'undefined' && S && S.map) || n > 60) { clearInterval(tk); if (n <= 60) { try { const v = JSON.parse(sessionStorage.getItem('evUpdView') || 'null'); sessionStorage.removeItem('evUpdView'); if (v && v.town === store.cur) { cam.zoom = v.z; cam.px = v.px; cam.py = v.py; if (v.me && typeof evMeInit === 'function') { evMeInit(); evMe.x = evMe.tx = v.me[0]; evMe.y = evMe.ty = v.me[1]; evMe.path = null; } } } catch (e) {} setTimeout(() => toast('✨ EarnVille just updated to the newest version!', 'good'), 1200); } } }, 1000); } } catch (e) {}
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') evCheckUpdate(true); });
 addEventListener('pageshow', e => { if (e.persisted) evCheckUpdate(true); });
 addEventListener('focus', () => evCheckUpdate(false));
@@ -14684,7 +14701,7 @@ function openPay(){ closeDrawer(); if (buildOpen) setBuild(false); $('payHolder'
 function closePay(){ $('paySheet').hidden = true; }
 /* My Towns and Back Up share one window: show only the part that was picked */
 function townDlgOnly(m){
-  const d = $('townDlg'); d.dataset.only = m;
+  const d = $('townDlg'); d.dataset.only = m; if (m !== 'towns') d.classList.remove('pick');
   $('dlgTitle').textContent = m === 'backup' ? '💾 Back Up & Restore' : '🏡 My Towns';
   d.querySelector('.sheet').scrollTop = 0;
 }
@@ -16605,6 +16622,7 @@ function start(data){
   setChal(!!store.chOpen);
   setKids();
   if (!store.tourDone) setTimeout(firstRun, 700);   // the first time the game opens: make your kid, place the buildings, how to play, then Go to Work
+  else if (!DEMO && !KIDS) setTimeout(openTownPick, 400);   // every other time: My Towns first, so you pick which town to play
   requestAnimationFrame(t => { last = t; frame(t); });
   initBackup();
   evBootExtras();
