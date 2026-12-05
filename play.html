@@ -12896,7 +12896,7 @@ function liveBtn(k){
               $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; });
     return;
   }
-  if (k === 'race') { const at = Date.now(); liveMine.game = 'yoyo'; liveMine.gameAt = at; liveMine.score = 0; liveMine.done = false; liveSend(true); toast('🏁 Race sent! Start tricking!', 'good'); liveRaceStart(at, null); }
+  if (k === 'race') { const at = Date.now(); liveMine.game = 'yoyo'; liveMine.gameAt = at; liveMine.score = 0; liveMine.done = false; liveSend(true); toast('🏁 Race sent! Waiting for a friend to join…', 'good'); liveRaceStart(at, null); }
 }
 /* 🏁 Yo-yo race: both play at once and see each other's tricks */
 function liveRaceInvite(id, d){
@@ -15128,10 +15128,26 @@ function carStart(){
 
 /* 🪀 Yo-yo: tap when the yo-yo reaches the bottom to send it back up */
 function yoyoStart(){
-  gmOpen({title: yoyoChal ? `🪀 Challenge: beat ${yoyoChal.x} tricks!` : '🪀 Yo-Yo Tricks', help: yoyoChal ? `${yoyoChal.fromName} did ${yoyoChal.x} tricks. Do more to win! Tap when the yo-yo is in the green zone.` : 'Tap when the yo-yo is in the green zone at the bottom to keep it going!',
+  gmOpen({title: yoyoChal ? `🪀 Challenge: beat ${yoyoChal.x} tricks!` : liveRace && !liveRace.over ? '🏁 Yo-Yo Race' : '🪀 Yo-Yo Tricks', help: yoyoChal ? `${yoyoChal.fromName} did ${yoyoChal.x} tricks. Do more to win! Tap when the yo-yo is in the green zone.` : 'Tap when the yo-yo is in the green zone at the bottom to keep it going!',
     k: 0, dir: 1, sp: .9, tricks: 0, fail: false, msg: '', msgT: 0,
+    // 🏁 a live race waits until a friend joins, counts down 3-2-1 for both, then you play side by side
+    race: !!(liveRace && !liveRace.over), phase: liveRace && !liveRace.over ? (liveRace.partner ? 'count' : 'wait') : 'play', cd: 3, waitT: 0, t: 0, rvS: 0, rvFlash: 0,
     step(dt){
       if (this.msgT > 0) this.msgT -= dt;
+      this.t += dt; if (this.rvFlash > 0) this.rvFlash -= dt;
+      if (this.race) { const rv = liveRivals()[0]; if (rv && (rv.d.score || 0) > this.rvS) { this.rvS = rv.d.score || 0; this.rvFlash = .7; } }
+      if (this.race && this.phase !== 'play') {
+        if (this.phase === 'wait') {
+          this.waitT += dt;
+          if (liveRivals().length) { this.phase = 'count'; this.cd = 3; playSound('tap'); }
+          else if (this.waitT > 60) { this.phase = 'gone'; liveRace.over = true; liveMine.game = ''; liveSend(true); this.msg = 'Nobody joined this time'; this.msgT = 3; setTimeout(() => { if (gm) this.over = true; }, 2200); }
+        } else if (this.phase === 'count') {
+          const was = Math.ceil(this.cd); this.cd -= dt;
+          if (this.cd <= 0) { this.phase = 'play'; this.msg = 'GO!'; this.msgT = .8; playSound('jar'); } else if (Math.ceil(this.cd) !== was) playSound('tap');
+        }
+        gmStats(this.phase === 'wait' ? `🏁 Waiting for a friend to join… <b>${Math.max(0, 60 - Math.floor(this.waitT))}s</b>` : this.phase === 'count' ? `🏁 Get ready…` : '🏁 Race over');
+        return;
+      }
       if (this.fail) return;
       this.k += this.dir * this.sp * dt;
       if (this.k >= 1.12) { this.fail = true; this.msg = '😵 Tangled!'; this.msgT = 2; setTimeout(() => { if (gm) this.over = true; }, 1400); }
@@ -15141,23 +15157,43 @@ function yoyoStart(){
     },
     draw(c){
       const g = c.createLinearGradient(0, 0, 0, 600); g.addColorStop(0, '#ffe9c7'); g.addColorStop(1, '#ffd29a'); c.fillStyle = g; c.fillRect(0, 0, 960, 600);
-      c.fillStyle = '#1f9a5a33'; c.fillRect(380, 430, 200, 90); c.fillStyle = '#1f7a55'; c.font = 'bold 16px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText('TAP HERE ZONE', 480, 512);
-      c.font = '60px sans-serif'; c.fillStyle = '#000'; c.fillText('✋', 480, 90);
-      const y = 90 + this.k * 380; c.strokeStyle = '#1f3550'; c.lineWidth = 2; c.beginPath(); c.moveTo(480, 80); c.lineTo(480, y); c.stroke();
-      c.save(); c.translate(480, y + 10); c.rotate(this.k * 30); c.font = '56px sans-serif'; c.fillText('🪀', 0, 20); c.restore();
-      if (this.msgT > 0) { c.font = 'bold 40px Fredoka, sans-serif'; c.fillStyle = '#e5487f'; c.fillText(this.msg, 480, 300); }
+      const X = this.race ? 300 : 480;   // racing: you on the left, your friend on the right
+      c.fillStyle = '#1f9a5a33'; c.fillRect(X - 100, 430, 200, 90); c.fillStyle = '#1f7a55'; c.font = 'bold 16px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText('TAP HERE ZONE', X, 512);
+      c.font = '60px sans-serif'; c.fillStyle = '#000'; c.fillText('✋', X, 90);
+      const y = 90 + this.k * 380; c.strokeStyle = '#1f3550'; c.lineWidth = 2; c.beginPath(); c.moveTo(X, 80); c.lineTo(X, y); c.stroke();
+      c.save(); c.translate(X, y + 10); c.rotate(this.k * 30); c.font = '56px sans-serif'; c.fillText('🪀', 0, 20); c.restore();
+      if (this.race) {
+        c.font = 'bold 22px Fredoka, sans-serif'; c.fillStyle = '#1f3550'; c.fillText(`You · ${this.tricks}`, X, 560);
+        c.fillStyle = '#e8d2b0'; c.fillRect(479, 40, 2, 540);
+        const rv = liveRivals()[0], RX = 660;
+        if (rv) {
+          const done = !!rv.d.done, sc = rv.d.score || 0;
+          c.fillStyle = '#7b4bb81f'; c.fillRect(RX - 100, 430, 200, 90);
+          c.font = '60px sans-serif'; c.fillStyle = '#000'; c.fillText('✋', RX, 90);
+          const rk = done ? .1 : this.phase === 'play' ? (1 - Math.cos(this.t * (2.2 + Math.min(sc, 20) * .12))) / 2 : 0, ry = 90 + rk * 380;
+          c.strokeStyle = '#7b4bb8'; c.lineWidth = 2; c.beginPath(); c.moveTo(RX, 80); c.lineTo(RX, ry); c.stroke();
+          c.save(); c.translate(RX, ry + 10); c.rotate(rk * 30); c.font = '56px sans-serif'; c.fillText('🪀', 0, 20); c.restore();
+          c.font = 'bold 22px Fredoka, sans-serif'; c.fillStyle = '#7b4bb8'; c.fillText(`${rv.d.name} · ${sc}${done ? ' ✓' : ''}`, RX, 560);
+          if (this.rvFlash > 0) { c.font = 'bold 28px Fredoka, sans-serif'; c.fillText('Nice!', RX, 300); }
+          if (done && this.phase === 'play') { c.font = 'bold 24px Fredoka, sans-serif'; c.fillText('Finished!', RX, 340); }
+        }
+        if (this.phase === 'wait') { c.fillStyle = '#ffffffcc'; c.fillRect(0, 230, 960, 120); c.font = 'bold 34px Fredoka, sans-serif'; c.fillStyle = '#1f3550'; c.fillText('🏁 Waiting for a friend to join' + '.'.repeat(1 + Math.floor(this.t * 2) % 3), 480, 285); c.font = 'bold 18px Fredoka, sans-serif'; c.fillText('The race starts for both of you at the same time', 480, 320); }
+        if (this.phase === 'count') { c.fillStyle = '#ffffffcc'; c.fillRect(0, 200, 960, 160); c.font = 'bold 96px Fredoka, sans-serif'; c.fillStyle = '#e5487f'; c.fillText(String(Math.max(1, Math.ceil(this.cd))), 480, 315); }
+      }
+      if (this.msgT > 0) { c.font = 'bold 40px Fredoka, sans-serif'; c.fillStyle = '#e5487f'; c.fillText(this.msg, X, 300); }
     },
     tap(){
-      if (this.fail) return;
+      if (this.fail || (this.race && this.phase !== 'play')) return;
       if (this.dir > 0 && this.k > .85) { this.dir = -1; this.tricks++; this.sp = Math.min(2.6, this.sp + .1); this.msg = pickOf(['Nice!', 'Walk the dog!', 'Around the world!', 'Rock the baby!', 'Sleeper!']); this.msgT = .8; playSound('jar'); }
       else if (this.dir > 0) { this.msg = 'Too early!'; this.msgT = .6; }
     },
     result(){ const best = Math.max(S.yoyoBest || 0, this.tricks), nb = this.tricks > (S.yoyoBest || 0); S.yoyoBest = best; save(); job = null;
       if (yoyoChal) { const c = yoyoChal; yoyoChal = null; chalResult(c, this.tricks); return [0, '']; }
       if (liveRace && !liveRace.over) { liveRace.over = true; liveMine.score = this.tricks; liveMine.done = true; liveSend(true); const sc = this.tricks;
-        const show = () => { const r = liveRivals(); const best = r.reduce((m, p) => Math.max(m, p.d.score || 0), 0), wait = r.some(p => !p.d.done);
-          if (!$('raceRes')) return; $('raceRes').innerHTML = r.length ? r.map(p => `<p>${esc(p.d.name)}: <b>${p.d.score || 0}</b> tricks${p.d.done ? '' : ' (still playing…)'}</p>`).join('') + `<h3>${wait ? '⏳ Waiting for them to finish…' : sc > best ? '🏆 You did the most tricks!' : sc === best ? '🤝 It\'s a tie!' : '🌟 Great race! They did more this time.'}</h3>` : '<p>Nobody else joined this race.</p>';
-          if (wait) setTimeout(show, 1500); };
+        let tries = 0;
+        const show = () => { const r = liveRivals(); tries++; const best = r.reduce((m, p) => Math.max(m, p.d.score || 0), 0), wait = r.some(p => !p.d.done);
+          if (!$('raceRes')) return; $('raceRes').innerHTML = r.length ? r.map(p => `<p>${esc(p.d.name)}: <b>${p.d.score || 0}</b> tricks${p.d.done ? '' : ' (still playing…)'}</p>`).join('') + `<h3>${wait ? '⏳ Waiting for them to finish…' : sc > best ? '🏆 You did the most tricks!' : sc === best ? '🤝 It\'s a tie!' : '🌟 Great race! They did more this time.'}</h3>` : (tries < 12 ? '<h3>⏳ Waiting for your friend…</h3>' : '<p>Nobody else joined this race.</p>');
+          if (wait || (!r.length && tries < 12)) setTimeout(show, 1500); };
         funDone(`You did ${sc} yo-yo tricks!`, '<div id="raceRes"></div>'); show(); return [0, '']; }
       funDone(`You did ${this.tricks} yo-yo tricks!`, `<p>${nb ? '🏆 New best!' : `Your best is ${best}.`}</p>${this.tricks > 0 ? `<div class="evbtns"><button class="evgo" type="button" id="yyChal">🪀 Send challenge to a friend</button></div>` : ''}`);
       if ($('yyChal')) { const sc = this.tricks; $('yyChal').onclick = () => chalPick(sc); }
