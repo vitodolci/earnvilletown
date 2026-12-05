@@ -1703,7 +1703,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <div class="menugrid">
           <button type="button" data-menu="towns"><span>🏡</span><b>My Towns</b><small>Switch towns, start a new one, rename</small></button>
           <button type="button" data-menu="parents"><span>👨‍👩‍👧</span><b>Parents</b><small>Budget percents, daily job limit, friends</small></button>
-          <button type="button" data-menu="live"><span>👫</span><b>Play Together</b><small>Hide &amp; Seek, or play in a town with a friend</small></button>
+          <button type="button" data-menu="live"><span>👫</span><b>Play Together Friends</b><small>Parents: invite a family by email, or answer an invite</small></button>
           <button type="button" data-menu="how"><span>📖</span><b>How to Play</b><small>Take the tour again</small></button>
           <button type="button" data-menu="stmt"><span>📄</span><b>Statement</b><small>Where your money went</small></button>
           <button type="button" data-menu="backup"><span>💾</span><b>Back Up</b><small>Save or restore your towns</small></button>
@@ -13472,7 +13472,19 @@ async function hsInviteCheck(){
     b.hidden = !n;
     if (n) b.innerHTML = `📨 ${n === 1 ? 'A family invited you' : n + ' families invited you'} to play Hide & Seek. <button type="button" id="evInvOpen">Parents: see invite</button>`;
     if (n) $('evInvOpen').onclick = () => askCode('Friends', 'Type the 4-digit parent code to see the invite.', openFriends);
+    if (n) invitePop(snap.docs.map(d => d.data().fromEmail));
   } catch (e) {}
+}
+/* The note above lives in the old side panel, which is hidden now: say it with a pop-up (once each time the game opens) */
+let invPopped = false;
+function invitePop(from, tries = 0){
+  if (invPopped) return;
+  const open = id => { const e = $(id); return e && !e.hidden; };
+  if (open('hsPopDlg') || open('townDlg') || open('tour') || open('evMeDlg') || open('evA2hsDlg') || firstMe || (typeof setupName === 'function' && setupName())) { if (tries < 120) setTimeout(() => invitePop(from, tries + 1), 2500); return; }
+  invPopped = true;
+  const who = from.length === 1 ? `<b>${esc(from[0])}</b>` : `<b>${from.length} families</b>`;
+  hsPop(`<div class="hsbig">📨</div><h2>You got a Play Together invite!</h2><p>${who} ${from.length === 1 ? 'wants' : 'want'} to play together with your family: visit each other's towns, Hide & Seek, races and Checkers. A parent can say yes.</p><div class="hsbtns"><button type="button" class="hslater">Later</button><button type="button" class="hsgo">👪 See invite</button></div>`,
+    () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); askCode('Friends', 'Type the 4-digit parent code to see the invite.', openFriends); }; });
 }
 
 /* ---------- Savings has a job: big things, weekly interest, rainy-day surprises ---------- */
@@ -14718,7 +14730,7 @@ $('menuDlg').querySelectorAll('[data-menu]').forEach(b => b.onclick = () => {
   if (k === 'towns') { openDlg(); townDlgOnly('towns'); }
   else if (k === 'parents') $('grownBtn').click();
   else if (k === 'how') startTour();
-  else if (k === 'live') $('hsBtn').click();
+  else if (k === 'live') askCode('Friends', 'Type the 4-digit parent code to invite or manage friends.', openFriends);   // parents: invite a friend's family by email
   else if (k === 'undo') $('undoBtn').click();
   else if (k === 'stmt') openStatement();
   else if (k === 'hs') openHS();
