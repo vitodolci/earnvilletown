@@ -10607,7 +10607,7 @@ function drawJobPlaces(objs, now){
 
 /* 💼 Businesses create jobs. A new town has 3 starter jobs; every business you open adds its own job.
    Bigger businesses start at a higher job level (better pay). Jobs you built before stay yours. */
-const STARTER_JOBS = ['mowtown', 'park', 'paper', 'lemon'];   // your grass grows, so mowing it is one of the first jobs
+const STARTER_JOBS = ['lemon', 'paper', 'mowtown'];   // in this order: Lemonade, Paper Route, Mow My Town (Clean the Park was taken out)
 const BIZ_JOB_RULES = [
   [/pizza/, 'pizza'], [/pet|groom|vet|kennel/, 'wash', 'pet'], [/car wash|gas|car dealer|garage|auto|tire/, 'wash', 'car'],
   [/bak|cupcake|donut|pie|bread|pastr|cookie/, 'diner', 'bakery'], [/ice cream|snow cone|smoothie|froyo|gelato|shake|frozen/, 'diner', 'icecream'],
@@ -10632,7 +10632,8 @@ function bizJobs(){
   });
 }
 function jobsAll(){
-  const own = JOBS.filter(o => STARTER_JOBS.includes(o.id) || (S.jobPlaces && S.jobPlaces[o.id])).sort((a, b) => (b.id === 'mowtown') - (a.id === 'mowtown'));   // Mow My Town first
+  const rank = id => { const i = STARTER_JOBS.indexOf(id); return i < 0 ? 99 : i; };
+  const own = JOBS.filter(o => o.id !== 'park' && (STARTER_JOBS.includes(o.id) || (S.jobPlaces && S.jobPlaces[o.id]))).sort((a, b) => rank(a.id) - rank(b.id));   // Lemonade, Paper Route, Mow My Town, then the rest
   return [...own, ...bizJobs()];
 }
 const jobById = id => jobsAll().find(o => o.id === id) || JOBS.find(o => o.id === id);
@@ -15555,7 +15556,13 @@ function shopScene(){
    day 3+ it's really long. Mowing pays more for longer grass: 5¢, 10¢ or 15¢ a patch, +$1 for mowing it all. */
 let mowT = null, freeCache = {t: 0, list: []};
 const dayDiff = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
-function grassInit(){ if (S && S.grassV !== 2) { S.grassBorn = todayISO(); S.mowed = {}; S.grassV = 2; } }
+function grassInit(){
+  if (!S || S.grassV === 3) return;
+  const d = new Date(); d.setDate(d.getDate() - 2); const twoAgo = isoDate(d);   // the grass starts a couple of days long, so you can mow on your very first day
+  if (S.grassV !== 2) { S.grassBorn = twoAgo; S.mowed = {}; }
+  else if (!Object.keys(S.mowed || {}).length && dayDiff(S.grassBorn, todayISO()) < 2) S.grassBorn = twoAgo;
+  S.grassV = 3;
+}
 function grassAge(k){ grassInit(); const last = (S.mowed && S.mowed[k]) || S.grassBorn; return Math.max(0, dayDiff(last, todayISO())); }
 const GRASS_PAY = [0, .05, .10, .15];
 function lawnTiles(){
