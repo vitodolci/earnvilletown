@@ -232,7 +232,7 @@ html.evtouch .x{min-width:44px;min-height:44px}
 .lemface{font-size:clamp(40px,9vw,64px);line-height:1}
 .lembub{background:#fff;border-radius:14px;padding:7px 9px;font-weight:700;font-size:clamp(11px,1.9vw,14px);box-shadow:0 3px 10px #0002;margin-bottom:4px;position:relative;min-height:1em}
 .lembub:after{content:"";position:absolute;bottom:-7px;left:50%;border:7px solid transparent;border-top-color:#fff;border-bottom:0;margin-left:-7px}
-.lembub.pop{animation:lempop .25s ease}@keyframes lempop{from{transform:scale(.85)}to{transform:none}}
+.lembub.pop{animation:lempop .25s ease}@keyframes lempop{from{transform:scale(.85)}to{transform:none}}.evartnew{animation:evartglow 1s ease-in-out infinite alternate}@keyframes evartglow{from{opacity:.35}to{opacity:1}}
 .lempat{width:70%;height:7px;background:#ffffff99;border-radius:9px;margin-top:4px;overflow:hidden}.lempat span{display:block;height:100%;width:100%;background:#3f9a52;transition:width .25s linear}
 .lemmake{display:grid;grid-template-columns:auto 100px 1fr;gap:10px;align-items:center}
 .lemticket{background:#fffbe9;border:2px dashed #e0c66b;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:700;max-width:170px}
@@ -1845,7 +1845,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   <div class="evbody" id="evRideBody"></div></div>
 </div>
 <div id="evInDlg" class="evin" hidden role="dialog" aria-modal="true" aria-labelledby="evInTitle">
-  <div class="evinbox" id="evInBox"><div class="evinhead"><h2 id="evInTitle">Inside</h2><button id="evInClose" class="x evdonebtn" type="button" aria-label="Go back outside">Done ✓</button></div>
+  <div class="evinbox" id="evInBox"><div class="evinhead"><h2 id="evInTitle">Inside</h2><button id="evInClose" class="x evdonebtn" type="button" aria-label="Go outside">🚪 Go outside</button></div>
   <div class="evinscene" id="evInScene"></div><div class="evinbody" id="evInBody"></div></div>
 </div>
 <div id="paySheet" class="paysheet" hidden role="dialog" aria-modal="true" aria-label="Budget your job money">
@@ -10530,7 +10530,7 @@ function openJobs(){
   if (hsSeek) stopSeek();
   $('evJobDlg').hidden = false; renderJobList();
 }
-function closeJobs(){ stopJob(); $('evJobDlg').hidden = true; ui(); }
+function closeJobs(){ stopJob(); $('evJobDlg').hidden = true; if (funReturn) { const n = funReturn; funReturn = null; goInside(n); } ui(); }
 function stopJob(){ if (jobTimer) { clearInterval(jobTimer); jobTimer = null; } if (typeof lgRaf !== 'undefined') cancelAnimationFrame(lgRaf); const lgw = $('lemGame'); if (lgw) lgw.hidden = true; if (typeof prRaf !== 'undefined') cancelAnimationFrame(prRaf); const prw = $('prGame'); if (prw) prw.hidden = true; if (typeof gmRaf !== 'undefined') cancelAnimationFrame(gmRaf); const gmw = $('gmGame'); if (gmw) gmw.hidden = true; job = null; const sh = $('evJobDlg').querySelector('.sheet'); if (sh) sh.classList.remove('evwide'); }
 function jobTop(){
   const j = jobDay(), cap = jobCap(), pct = Math.min(100, j.earned / cap * 100);
@@ -10554,7 +10554,7 @@ function startJob(id){
   if (JOB_PLACES[id] && !(S.jobPlaces && S.jobPlaces[id])) { beginJobPlacing(id); return; }
   const door = jobDoor(id);
   if (!door) { runJob(id); return; }
-  $('evJobDlg').hidden = true; if (inside) closeInside(); closePay(); closeDrawer(); if (buildOpen) setBuild(false);
+  $('evJobDlg').hidden = true; leaveTucked(); if (inside) closeInside(); closePay(); closeDrawer(); if (buildOpen) setBuild(false);
   evMeInit();
   const place = String(id).startsWith('b:') ? (jobById(id) || {}).name : JOB_PLACES[id] || (id === 'park' ? 'the Park' : 'the Bank');
   let done = false; const go = () => { if (done) return; done = true; evMe.arrive = null; $('evJobDlg').hidden = false; runJob(id); };
@@ -10565,7 +10565,7 @@ function startJob(id){
   setTimeout(go, Math.min(14000, Math.hypot(evMe.x - door[0], evMe.y - door[1]) / sp * 1000 + 2500));
 }
 function beginJobPlacing(id){
-  $('evJobDlg').hidden = true; if (inside) closeInside(); closePay(); closeDrawer(); if (buildOpen) setBuild(false);
+  $('evJobDlg').hidden = true; leaveTucked(); if (inside) closeInside(); closePay(); closeDrawer(); if (buildOpen) setBuild(false);
   jobPlacing = id;
   let bar = $('evMowBar'); if (!bar) { bar = document.createElement('div'); bar.id = 'evMowBar'; bar.className = 'evmowbar'; document.body.appendChild(bar); }
   bar.hidden = false;
@@ -11720,7 +11720,7 @@ const SHOP = [
   {id: 'car', e: '🚗', n: 'Toy car', p: 2}, {id: 'yoyo', e: '🪀', n: 'Yo-yo', p: 2}, {id: 'stickers', e: '🌟', n: 'Stickers', p: 1}, {id: 'puzzle', e: '🧩', n: 'Puzzle', p: 5},
   {id: 'puzzle2', e: '🧩', n: 'Big puzzle · 16 pieces', p: 6}, {id: 'puzzle3', e: '🧩', n: 'Giant puzzle · 25 pieces', p: 7}
 ];
-let inside = null;
+let inside = null, artNewAt = 0;
 function goInside(name){
   if (hsVisit) return;
   if (hsSeek) stopSeek();
@@ -12040,7 +12040,7 @@ function townCopy(s){
 }
 function startVisit(town, info){
   if (hsVisit) return;
-  closeHS(); closeJobs(); if (inside) closeInside();
+  closeHS(); closeJobs(); leaveTucked(); if (inside) closeInside();
   if (buildOpen) setBuild(false);
   hsVisit = {home: S, info, wasFull: isFull(), look: (() => { const L = myLook(); return {skin: L.skin, shirt: L.shirt, pants: L.pants, hair: L.hair, long: !!L.long, dress: !!L.dress, bow: !!L.bow, hat: hatStyle(L) || null, cap: L.cap || null}; })()};
   S = town;
@@ -12653,7 +12653,7 @@ function liveRaceInvite(id, d){
 }
 function liveRaceStart(at, partner){
   liveRace = {at, partner, over: false};
-  if (inside) closeInside();
+  leaveTucked(); if (inside) closeInside();
   stopJob(); job = {id: 'yoyo', o: {id: 'yoyo', name: 'Yo-Yo Race', e: '🪀'}};
   $('evJobDlg').hidden = false; $('evJobTitle').textContent = '🏁 Yo-Yo Race';
   yoyoStart();
@@ -13476,7 +13476,7 @@ function thBestSpot(){
 }
 function openThBuilder(move){
   if (!owns('treehouse') || hsVisit) return;
-  if (inside) closeInside(); showPhone('town'); if (buildOpen) setBuild(false);
+  leaveTucked(); if (inside) closeInside(); showPhone('town'); if (buildOpen) setBuild(false);
   evMeInit();
   if (!S.treehouse || move) thb = {mode: 'spot', spot: thBestSpot(), move: !!move};
   else thb = {mode: 'build', pending: false, hammer: 0};
@@ -13747,7 +13747,7 @@ window.__evWalkInto = n => walkInto(n);
 function walkInto(name, after){
   const open = () => { goInside(name); if (after) setTimeout(after, 80); };
   if (hsVisit || !S || !S.map || !S.map.bld || !S.map.bld[name]) { open(); return; }
-  closeDrawer(); closePay(); closeJobs(); if (inside) closeInside(); if (buildOpen) setBuild(false);
+  closeDrawer(); closePay(); closeJobs(); leaveTucked(); if (inside) closeInside(); if (buildOpen) setBuild(false);
   evMeInit();
   // stand right in front of the front door, then step in through it
   const dg = doorGeom(name), [tx, ty] = dg.from;
@@ -13794,7 +13794,7 @@ const ownsOK = id => owns(id) && !billBlocked(id);
 function billNag(id){
   const b = BILLS[id]; if (!b) return;
   toast(`${b.e} Your ${BILL_OF[id]} needs ${b.n.toLowerCase()} (${fmt(b.c, true)}). Pay the bill in Budget!`, 'warn');
-  setTimeout(() => { if (inside) closeInside(); if (typeof openPay === 'function') openPay(); }, 400);
+  setTimeout(() => { leaveTucked(); if (inside) closeInside(); if (typeof openPay === 'function') openPay(); }, 400);
 }
 function payBill(id){
   const b = BILLS[id]; if (!b || !billBlocked(id)) return;
@@ -14256,9 +14256,11 @@ function funButtons(){
   return `<h4 class="evh" id="evPlayH">🎉 Play with your stuff</h4>` + (b.length || sm ? `${b.length ? `<div class="evfun">${b.join('')}</div>` : ''}${sm}` : '<p class="evnote">Nothing to play with yet. Tap 🛍️ Shop to buy something fun!</p>');
 }
 /* Fun games you unlock by saving up. Results show in the Town Jobs window. */
+function leaveTucked(){ if (funReturn && !inside) inside = funReturn; funReturn = null; }   // starting something out in town from a game you began inside: walk out the door properly
+let funReturn = null;   // a game started inside a building: you stay inside, and come right back in when it's over. You only leave with Go outside.
 function funStart(id, name, e, fn){
   if (billBlocked(id)) { billNag(id); return; }
-  if (inside) closeInside();
+  if (inside) { funReturn = inside; hMoving = false; inside = null; $('evInDlg').hidden = true; }   // just tuck the room away: your person stays inside
   stopJob();
   job = {id, o: {id, name, e}};
   $('evJobDlg').hidden = false; $('evJobTitle').textContent = e + ' ' + name;
@@ -14267,7 +14269,7 @@ function funStart(id, name, e, fn){
 }
 function funDone(line, extra){
   stopJob();
-  $('evJobBody').innerHTML = `<div class="evdone"><div class="big">🎉</div><h3>${esc(line)}</h3>${extra || ''}<div class="evbtns"><button class="evsec" type="button" id="evFunClose">Back to town</button></div></div>`;
+  $('evJobBody').innerHTML = `<div class="evdone"><div class="big">🎉</div><h3>${esc(line)}</h3>${extra || ''}<div class="evbtns"><button class="evsec" type="button" id="evFunClose">${funReturn ? `Back inside ${funReturn === 'myhouse' ? 'my house' : 'the ' + esc(BLD[funReturn] ? BLD[funReturn].name : 'building')}` : 'Back to town'}</button></div></div>`;
   $('evFunClose').onclick = closeJobs;
 }
 
@@ -14733,7 +14735,10 @@ function paintStart(){
     result(){
       if (this.saveIt) { const sm = document.createElement('canvas'); sm.width = 192; sm.height = 100; sm.getContext('2d').drawImage(pc, 0, 0, 192, 100);
         if (!Array.isArray(S.paintings)) S.paintings = []; S.paintings.push(sm.toDataURL('image/jpeg', .6)); S.paintings = S.paintings.slice(-4); save();
-        job = null; funDone('Your painting is on your wall!', '<p>🖼️ Look for it in My House. Your wall holds your 4 newest paintings.</p>'); }
+        job = null;
+        if (funReturn) { artNewAt = Date.now(); closeJobs(); playSound('stars'); toast('🖼️ Your painting is on the wall! Your wall holds your 4 newest paintings.', 'good'); setTimeout(() => { if (inside === 'myhouse') renderInside(); }, 6200); }
+        else funDone('Your painting is on your wall!', '<p>🖼️ Look for it in My House. Your wall holds your 4 newest paintings.</p>'); }
+      else if (funReturn) { job = null; closeJobs(); }
       else { job = null; funDone('Painting put away.', ''); }
       return [0, ''];
     }});
@@ -15468,7 +15473,9 @@ function houseScene(bare){
   const em = (id, x, y, s, extra = '') => `<text class="evtoy" data-hplay="${id}" x="${x}" y="${y}" font-size="${s}" text-anchor="middle" ${extra}>${[...SHOP, ...BIG].find(i => i.id === id).e}</text>`;
   let toys = '';
   for (const [id, pos] of Object.entries(HOUSE_SPOTS)) if (pos && own.has(id)) toys += em(id, pos[0], pos[1], pos[2]);
-  const art = (S.paintings || []).slice(-4).map((src, i) => `<g transform="translate(${300 + i * 0},0)"></g><rect x="${852 + (i % 2) * 104}" y="${46 + Math.floor(i / 2) * 70}" width="94" height="60" rx="4" fill="#c98b4f"/><image href="${src}" x="${857 + (i % 2) * 104}" y="${51 + Math.floor(i / 2) * 70}" width="84" height="50" preserveAspectRatio="xMidYMid slice"/>`).join('');
+  const pics = (S.paintings || []).slice(-4), fresh = Date.now() - artNewAt < 6000;
+  const art = pics.map((src, i) => { const x = 852 + (i % 2) * 104, y = 46 + Math.floor(i / 2) * 70, nw = fresh && i === pics.length - 1;
+    return `${nw ? `<rect class="evartnew" x="${x - 5}" y="${y - 5}" width="104" height="70" rx="7" fill="none" stroke="#f5b400" stroke-width="4"/>` : ''}<rect x="${x}" y="${y}" width="94" height="60" rx="4" fill="#c98b4f"/><image href="${src}" x="${x + 5}" y="${y + 5}" width="84" height="50" preserveAspectRatio="xMidYMid slice"/>${nw ? `<rect x="${x + 26}" y="${y - 16}" width="42" height="16" rx="8" fill="#f5b400"/><text x="${x + 47}" y="${y - 4}" font-size="11" font-weight="700" text-anchor="middle" fill="#17283a" font-family="Fredoka, sans-serif">NEW!</text>` : ''}`; }).join('');
   const tree = own.has('treehouse') ? `<g data-hplay="treehouse" class="evtoy"><rect x="212" y="150" width="10" height="70" fill="#7a5233"/><circle cx="217" cy="140" r="34" fill="#3f9a52"/><rect x="196" y="128" width="42" height="26" fill="#c98b4f"/><polygon points="192,128 217,108 242,128" fill="#d9381e"/></g>` : `<circle cx="230" cy="190" r="28" fill="#3f9a52"/><rect x="226" y="200" width="8" height="40" fill="#7a5233"/>`;
   const sky = night ? ['#1b2a55', '#3a4f8f'] : ['#8fd0ff', '#d8f0ff'];
   return `<svg class="evscene" viewBox="0 0 1280 520" preserveAspectRatio="xMidYMid ${bare ? 'meet' : innerWidth < 700 ? 'meet' : 'slice'}">
@@ -15541,13 +15548,16 @@ function mowTownStart(){
   for (let i = grown.length - 1; i > 0; i--) { const j = rnd(0, i); [grown[i], grown[j]] = [grown[j], grown[i]]; }
   const tiles = new Set(grown.slice(0, 40));
   job = {id: 'mowtown', o: {id: 'mowtown', name: 'Mow My Town', e: '🏡'}};
-  $('evJobDlg').hidden = true; if (inside) closeInside(); closePay(); closeDrawer(); if (buildOpen) setBuild(false);
+  $('evJobDlg').hidden = true; leaveTucked(); if (inside) closeInside(); closePay(); closeDrawer(); if (buildOpen) setBuild(false);
   evMeInit();
   mowT = {tiles, total: tiles.size, cut: 0, left: 90, earned: 0};
   let bar = $('evMowBar');
   if (!bar) { bar = document.createElement('div'); bar.id = 'evMowBar'; bar.className = 'evmowbar'; document.body.appendChild(bar); }
   bar.hidden = false;
-  const paint = () => { if (!mowT) return; bar.innerHTML = `<span>🌱 <b>${mowT.cut}</b> of ${mowT.total}</span><span>⏱ <b>${Math.ceil(mowT.left)}</b> s</span><span>💰 <b>${fmt(r2(mowT.earned), true)}</b></span><button type="button" id="evMowDone">✓ Done</button>`; $('evMowDone').onclick = () => mowTownEnd(); };
+  // the bar is built once, and only its numbers change: rebuilding it 10 times a second swapped the Done button out from under your finger
+  bar.innerHTML = `<span>🌱 <b class="mw1"></b> of <span class="mw2"></span></span><span>⏱ <b class="mw3"></b> s</span><span>💰 <b class="mw4"></b></span><button type="button" id="evMowDone">✓ Done</button>`;
+  $('evMowDone').onclick = () => mowTownEnd();
+  const paint = () => { if (!mowT) return; bar.querySelector('.mw1').textContent = mowT.cut; bar.querySelector('.mw2').textContent = mowT.total; bar.querySelector('.mw3').textContent = Math.ceil(mowT.left); bar.querySelector('.mw4').textContent = fmt(r2(mowT.earned), true); };
   paint();
   toast('🌱 Tap the long grass to walk there and mow it. Longer grass pays more!', 'good');
   jobTimer = setInterval(() => {
@@ -15598,7 +15608,7 @@ function parkStart(){
   const pk = S.map && S.map.bld && S.map.bld.park;
   if (!pk) { parkGameOld(); return; }
   const [W] = bldSize('park'), px = pk[0], py = pk[1];
-  $('evJobDlg').hidden = true; if (inside) closeInside(); closePay(); closeDrawer(); if (buildOpen) setBuild(false);
+  $('evJobDlg').hidden = true; leaveTucked(); if (inside) closeInside(); closePay(); closeDrawer(); if (buildOpen) setBuild(false);
   evMeInit();
   const items = [];
   for (let i = 0; i < 12; i++) { let u, v, tries = 0;
@@ -15614,7 +15624,9 @@ function parkStart(){
   let bar = $('evMowBar');
   if (!bar) { bar = document.createElement('div'); bar.id = 'evMowBar'; bar.className = 'evmowbar'; document.body.appendChild(bar); }
   bar.hidden = false;
-  const paint = () => { if (!cleanT) return; bar.innerHTML = `<span>♻️ <b>${cleanT.right}</b> sorted</span><span>✋ <b>${cleanT.held.map(h => h.e).join('') || '0'}</b> / 3</span><span>⏱ <b>${Math.ceil(cleanT.left)}</b> s</span><span>💰 <b>${fmt(r2(cleanT.right * .1), true)}</b></span><button type="button" id="evMowDone">✓ Done</button>`; $('evMowDone').onclick = () => cleanEnd(); };
+  bar.innerHTML = `<span>♻️ <b class="cl1"></b> sorted</span><span>✋ <b class="cl2"></b> / 3</span><span>⏱ <b class="cl3"></b> s</span><span>💰 <b class="cl4"></b></span><button type="button" id="evMowDone">✓ Done</button>`;
+  $('evMowDone').onclick = () => cleanEnd();
+  const paint = () => { if (!cleanT) return; bar.querySelector('.cl1').textContent = cleanT.right; bar.querySelector('.cl2').textContent = cleanT.held.map(h => h.e).join('') || '0'; bar.querySelector('.cl3').textContent = Math.ceil(cleanT.left); bar.querySelector('.cl4').textContent = fmt(r2(cleanT.right * .1), true); };
   paint();
   jobTimer = setInterval(() => {
     const c = cleanT; if (!c) return;
