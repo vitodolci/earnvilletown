@@ -629,6 +629,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .placebar{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;
   background:var(--ink);color:#fff;padding:8px 8px 8px 16px;border-radius:999px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:calc(100% - 90px)}
 .placebar button{border:0;border-radius:999px;background:#fff;color:var(--ink);padding:6px 14px;font-weight:800;flex:none}
+@media (max-width:699px){   /* phones: banners wrap onto two lines under the top bar instead of squeezing into a blob */
+  body .placebar,body .setupbar{top:calc(var(--hudh,84px) + 6px);flex-wrap:wrap;justify-content:center;text-align:center;border-radius:18px;padding:10px 12px;width:calc(100% - 24px);max-width:none;box-sizing:border-box;font-size:15px}
+  .playbar{overflow-x:auto;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch}.playbar::-webkit-scrollbar{display:none}body .playbar>*{flex:none;width:auto}
+}
 .bizbar{background:var(--teal);flex-wrap:wrap;justify-content:center;border-radius:18px;padding:8px 10px 8px 14px}
 .bizbar .txt{width:170px;padding:5px 10px;font-size:14px}
 .bb-hint{font-size:13px;opacity:.9}
@@ -14106,7 +14110,7 @@ function fitHud(){
   const h = document.querySelector('.hud'); if (!h) return;
   const hb = h.offsetTop + h.offsetHeight; document.documentElement.style.setProperty('--hudh', hb + 'px');
   // the buttons on the left stay centered, but never slide up under the top bar (short screens and the website's window)
-  const pb = $('playBar'); if (!pb || !document.body.classList.contains('nosb')) { if (pb) { pb.style.top = ''; pb.style.transform = ''; pb.style.maxHeight = ''; } return; }
+  const pb = $('playBar'); if (!pb || !document.body.classList.contains('nosb') || !matchMedia('(min-width:700px)').matches) { if (pb) { pb.style.top = ''; pb.style.transform = ''; pb.style.maxHeight = ''; pb.style.overflowY = ''; pb.style.justifyContent = ''; } document.body.classList.remove('pbtight'); return; }   // phones keep the bar across the bottom
   if (!pb.offsetParent) return;   // hidden right now (Build is open): place it when it comes back
   const host = pb.offsetParent || document.body, H = host.clientHeight, top0 = hb + 10, room = H - top0 - 12;
   pb.style.maxHeight = ''; pb.style.overflowY = ''; pb.style.justifyContent = '';
