@@ -674,6 +674,15 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 .demobar b{color:#ffd45e}.demobar a{background:#f4b400;color:#3d2a00;text-decoration:none;border-radius:12px;padding:10px 16px;font-family:Fredoka,sans-serif;font-weight:600;box-shadow:inset 0 -3px 0 #c98f00;white-space:nowrap}
 .driveout{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:55;border:0;border-radius:16px;background:#2f8f3a;color:#fff;font:600 18px Fredoka,Trebuchet MS,sans-serif;padding:12px 22px;box-shadow:inset 0 -4px 0 #1f6a28,0 8px 20px #0003;cursor:pointer}.driveout[hidden]{display:none}
 .ptpick{display:grid;gap:10px;margin:4px 0 14px}.ptpick button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;border:2px solid #d4e2ec;background:#fff;border-radius:16px;padding:12px 14px;font-family:inherit;cursor:pointer}.ptpick button:hover{border-color:var(--kid);background:#fff8f2}.ptpick span{grid-row:1/3;font-size:34px}.ptpick b{font-size:17px}.ptpick small{color:var(--ink-2,#53677b);font-weight:700}
+.ckdlg{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:#0f223388;padding:10px}.ckdlg[hidden]{display:none}
+.ckcard{background:#fff;border-radius:22px;padding:14px;box-shadow:0 18px 50px #0006;width:min(560px,100%);max-height:100%;overflow:auto;box-sizing:border-box}
+.ckhead{display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:Fredoka,sans-serif;font-size:22px;color:#1f3550}.ckhead button{border:0;border-radius:12px;padding:9px 14px;font:inherit;font-size:15px;font-weight:800;background:#eef3f8;color:#1f3550;cursor:pointer}
+.ckmsg{margin:8px 0 10px;text-align:center;font-weight:800;font-size:17px;color:#1f3550;min-height:24px}.ckmsg.my{color:#1f8a55}.ckcount{margin:8px 0 0;text-align:center;font-weight:700;color:#5a6670;font-size:14px}
+.ckboard{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:6px solid #7a4a24;border-radius:10px;overflow:hidden;width:100%;max-width:min(520px,calc(100vh - 220px));margin:0 auto}
+.ckboard>button{border:0;padding:0;margin:0;display:grid;place-items:center;cursor:default;background:#f1dcb4;position:relative}.ckboard>button.dk{background:#8f5a33;cursor:pointer}
+.ckboard>button.last{box-shadow:inset 0 0 0 3px #ffd34d88}.ckboard>button.can::after{content:'';width:30%;height:30%;border-radius:50%;background:#ffffffaa}
+.ckp{width:78%;height:78%;border-radius:50%;display:grid;place-items:center;font-size:clamp(12px,3.4vw,22px);box-shadow:inset 0 -4px 0 #0004,0 2px 3px #0005}.ckp.r{background:#d9381e}.ckp.b{background:#2b2f36}.ckp.sel{outline:4px solid #ffd34d;outline-offset:1px}.ckp.mov{animation:ckpulse 1s infinite}
+@keyframes ckpulse{50%{transform:scale(1.07)}}
 .hsbtns{display:flex;gap:10px;justify-content:center}.hsbtns button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
 .hsbtns .hslater{background:#eef3f8;color:#1f3550}.hsbtns .hsgo{background:#7b4bb8;color:#fff}
 .hsmsgs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.hsmsgs button{border:2px solid #e2d6f3;background:#f6f0ff;border-radius:14px;padding:12px 8px;font:inherit;font-weight:800;font-size:15px;color:#4a2a7a;cursor:pointer}
@@ -1681,6 +1690,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <div class="kidhint" id="kidHint">Tap a house, building or playground to pick it up.</div>
       </div>
       <div id="toasts" class="toasts" aria-live="polite"></div>
+      <div id="ckDlg" class="ckdlg" hidden role="dialog" aria-label="Checkers"><div class="ckcard"><div class="ckhead"><b id="ckTitle">🔴 Checkers</b><button id="ckQuit" type="button">Leave game</button></div><p id="ckMsg" class="ckmsg"></p><div id="ckBoard" class="ckboard"></div><p id="ckCount" class="ckcount"></p></div></div>
     </section>
 
     <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-label="Drag to make the side panel wider or narrower" title="Drag to make the side panel wider or narrower. Double-click to reset." tabindex="0"></div>
@@ -12335,6 +12345,7 @@ function hiderShowing(pos){
   } catch (e) { hsMode = 'normal'; return null; }
 }
 function endVisit(msg){
+  if (typeof ck !== 'undefined' && ck) ckEnd();   // leaving the town ends a checkers game
   if (!hsVisit) return;
   const v = hsVisit; hsVisit = null;
   if (v.live) liveLeave(v);
@@ -12625,11 +12636,13 @@ function liveSubscribe(fam, town){
         if (!liveFresh(d)) return;
         if (!was || !liveFresh(was)) { if (d.role === 'watch') toast(`👀 ${d.name} is watching!`, 'good'); else if (!hsVisit || hsVisit.live) toast(`👫 ${d.name} is here!`, 'good'); try { playSound('stars'); } catch (e) {} }
         if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) toast(`💬 ${d.name}: ${d.msg}`, 'good'); }
+        ckSeen(doc.id, d);
         if (d.game === 'yoyo' && d.gameAt && d.gameAt !== liveSeen[doc.id + 'g'] && Date.now() - d.gameAt < 60000) { liveSeen[doc.id + 'g'] = d.gameAt; if (!liveRace || liveRace.at !== d.gameAt) liveRaceInvite(doc.id, d); }
         if (d.hide && d.hideAt !== liveSeen[doc.id + 'h'] && !hidesHere().some(h => h.fromUid === d.uid)) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running!</p><div class="hsbtns"><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); }
         if (d.found && d.found.id === me && d.found.at !== liveSeen[doc.id + 'f']) { liveSeen[doc.id + 'f'] = d.found.at; if (liveMine.hide) { liveMine.hide = false; liveMine.hidePos = null; liveMine.hideDoc = null; liveSend(true); renderLiveBar(); } hsPop(`<div class="hsbig">👀</div><h2>${esc(d.name)} found you!</h2>${seekClock(d.found.secs || 1)}${(d.found.secs || 0) >= 120 ? '<p>Great hiding spot!</p>' : ''}<div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); playSound('stars'); }
       });
       for (const id of Object.keys(livePl)) if (!seen.has(id)) delete livePl[id];
+      if (ck && ck.partner && !ck.win && !(livePl[ck.partner] && liveFresh(livePl[ck.partner].d))) { toast('👋 Your friend left, so the checkers game ended.', 'warn'); ckEnd(); }
       renderLiveBar();
       if (!hsVisit && arrived) liveSend(true);   // the town's own kid shows up as soon as someone NEW is here (not on every update: that re-sent on our own saves over and over, and Firebase slowed our updates down)
     }, err => liveErr(err));
@@ -12866,7 +12879,7 @@ function renderLiveBar(){
   const watching = others.filter(p => p.d.role === 'watch');
   let h = v ? `<span class="lbtxt">${v.live === 'watch' ? '👀 Watching' : '👫 In'} <b>${esc(v.info.townName)}</b>${others.length ? ` · with ${names}` : ' · nobody is playing there right now'}</span>`
             : `<span class="lbtxt">👫 ${names} ${others.length === 1 ? 'is' : 'are'} here!${watching.length ? ` <i>${watching.map(p => esc(p.d.name)).join(', ')} ${watching.length === 1 ? 'is' : 'are'} watching</i>` : ''}</span>`;
-  if (!v || v.live === 'play') h = `<button type="button" data-lb="hide" class="hsfirst${liveMine.sneak ? ' go' : ''}">${liveMine.sneak ? '✅ Find me!' : liveMine.hide ? '🙈 Hiding… (stop)' : '🙈 Hide &amp; Seek'}</button>` + (liveMine.sneak ? '<button type="button" data-lb="hidecancel">✖ Cancel</button><span id="livePct" class="livepct">👀 25% must show</span>' : '') + h + (liveMine.sneak || liveMine.hide ? '' : `<button type="button" data-lb="wave">👋 Wave</button><button type="button" data-lb="msg">💬 Say</button><button type="button" data-lb="race">🏁 Yo-yo race</button>`);   // hiding: just the hiding buttons
+  if (!v || v.live === 'play') h = `<button type="button" data-lb="hide" class="hsfirst${liveMine.sneak ? ' go' : ''}">${liveMine.sneak ? '✅ Find me!' : liveMine.hide ? '🙈 Hiding… (stop)' : '🙈 Hide &amp; Seek'}</button>` + (liveMine.sneak ? '<button type="button" data-lb="hidecancel">✖ Cancel</button><span id="livePct" class="livepct">👀 25% must show</span>' : '') + h + (liveMine.sneak || liveMine.hide ? '' : `<button type="button" data-lb="wave">👋 Wave</button><button type="button" data-lb="msg">💬 Say</button><button type="button" data-lb="race">🏁 Yo-yo race</button><button type="button" data-lb="checkers">🔴 Checkers</button>`);   // hiding: just the hiding buttons
   if (v) h += `<button type="button" data-lb="home" class="home">🏠 Go home</button>`;
   bar.innerHTML = h; bar.hidden = false;
   document.body.classList.add('lbon'); requestAnimationFrame(() => { const r = bar.getBoundingClientRect(), st = $('stage').getBoundingClientRect(); document.body.style.setProperty('--lbb', Math.round(r.bottom - st.top + 8) + 'px'); });   // pop-up messages go below the Play Together bar, not on top of its buttons
@@ -12902,6 +12915,7 @@ function liveBtn(k){
               $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; });
     return;
   }
+  if (k === 'checkers') { ckInvite(); return; }
   if (k === 'race') { const at = Date.now(); liveMine.game = 'yoyo'; liveMine.gameAt = at; liveMine.score = 0; liveMine.done = false; liveSend(true); toast('🏁 Race sent! Waiting for a friend to join…', 'good'); liveRaceStart(at, null); }
 }
 /* 🏁 Yo-yo race: both play at once and see each other's tricks */
@@ -12910,6 +12924,98 @@ function liveRaceInvite(id, d){
   hsPop(`<div class="hsbig">🏁</div><h2>${esc(d.name)} wants a Yo-Yo race!</h2><p>You both play at the same time. Whoever does more tricks wins!</p><div class="hsbtns"><button type="button" class="hslater">No thanks</button><button type="button" class="hsgo">🪀 Race!</button></div>`,
     () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); liveMine.game = 'yoyo'; liveMine.gameAt = d.gameAt; liveMine.score = 0; liveMine.done = false; liveSend(true); liveRaceStart(d.gameAt, id); }; });
 }
+/* ♟️ Checkers in Play Together: one friend asks, the other says yes, then you take turns.
+   The whole board goes in 'score' after every move (the Firebase rules allow that field; it has no fixed type).
+   The friend who asks plays red and goes first. Red starts at the bottom of their own screen, and so does black on theirs. */
+let ck = null;   // {at, me: 'r'|'b', partner, n, b, turn, last, win, sel, chain, waitT}
+const CK_START = (() => { let b = ''; for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) b += (r + c) % 2 ? (r < 3 ? 'b' : r > 4 ? 'r' : '.') : ' '; return b; })();
+const ckOwn = (pc, side) => pc !== '.' && pc !== ' ' && pc.toLowerCase() === side;
+function ckMoves(b, side, from){   // [[from, to, captured?], ...]; captures only, if from is in the middle of a multi-jump
+  const out = [], caps = [];
+  for (let i = 0; i < 64; i++) {
+    if (from != null && i !== from) continue;
+    const pc = b[i]; if (!ckOwn(pc, side)) continue;
+    const r = i >> 3, c = i & 7, king = pc === pc.toUpperCase(), dirs = king ? [-1, 1] : [side === 'r' ? -1 : 1];
+    for (const dr of dirs) for (const dc of [-1, 1]) {
+      const r1 = r + dr, c1 = c + dc; if (r1 < 0 || r1 > 7 || c1 < 0 || c1 > 7) continue;
+      const j = r1 * 8 + c1;
+      if (b[j] === '.') { if (from == null) out.push([i, j]); continue; }
+      if (!ckOwn(b[j], side)) { const r2 = r1 + dr, c2 = c1 + dc; if (r2 >= 0 && r2 <= 7 && c2 >= 0 && c2 <= 7 && b[r2 * 8 + c2] === '.') caps.push([i, r2 * 8 + c2, j]); }
+    }
+  }
+  return caps.length ? caps : out;   // if you can jump, you have to (real checkers rules)
+}
+function ckApply(b, mv){
+  const a = b.split(''); let pc = a[mv[0]]; a[mv[0]] = '.'; if (mv[2] != null) a[mv[2]] = '.';
+  const r = mv[1] >> 3, crowned = pc === 'r' && r === 0 || pc === 'b' && r === 7; if (crowned) pc = pc.toUpperCase();
+  a[mv[1]] = pc; return {b: a.join(''), crowned};
+}
+function ckSend(){ liveMine.score = {n: ck.n, b: ck.b, t: ck.turn, l: ck.last || [], w: ck.win || ''}; liveSend(true); }
+function ckInvite(){
+  if (ck) { ckShow(); return; }
+  const at = Date.now();
+  ck = {at, me: 'r', partner: null, n: 0, b: CK_START, turn: 'r', last: null, win: '', sel: null, chain: null, waitT: Date.now()};
+  liveMine.game = 'checkers'; liveMine.gameAt = at; liveMine.done = false; ckSend();
+  toast('🔴 Checkers invite sent! Waiting for your friend to say yes…', 'good'); ckShow();
+}
+function ckSeen(id, d){
+  if (d.game === 'checkers' && d.gameAt && d.gameAt !== liveSeen[id + 'ck'] && Date.now() - d.gameAt < 90000 && !ck) {   // a new invite
+    liveSeen[id + 'ck'] = d.gameAt; if (d.score && d.score.n) return;   // that game already started without us
+    hsPop(`<div class="hsbig">🔴</div><h2>${esc(d.name)} wants to play Checkers!</h2><p>You take turns. Jump over their pieces to win them!</p><div class="hsbtns"><button type="button" class="hslater">No thanks</button><button type="button" class="hsgo">🔴 Play!</button></div>`,
+      () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose();
+        ck = {at: d.gameAt, me: 'b', partner: id, n: 0, b: CK_START, turn: 'r', last: null, win: '', sel: null, chain: null};
+        liveMine.game = 'checkers'; liveMine.gameAt = d.gameAt; liveMine.done = false; ckSend(); toast(`🔴 You're black. ${d.name} goes first!`, 'good'); ckShow(); }; });
+    return;
+  }
+  if (!ck) return;
+  if (ck.partner && id !== ck.partner) return;
+  if (d.game === 'checkers' && d.gameAt === ck.at) {
+    if (!ck.partner) { ck.partner = id; toast(`🔴 ${d.name} said yes! You're red, so you go first.`, 'good'); playSound('stars'); ckShow(); }
+    const sc = d.score; if (sc && typeof sc === 'object' && sc.n > ck.n) { ck.n = sc.n; ck.b = sc.b; ck.turn = sc.t; ck.last = sc.l && sc.l.length ? sc.l : null; ck.win = sc.w || ''; ck.sel = null; ck.chain = null; try { playSound('tap'); } catch (e) {} ckShow(); }
+  } else if (ck.partner && id === ck.partner && !ck.win) { toast(`👋 ${d.name} left the checkers game.`, 'warn'); ckEnd(); }
+}
+function ckEnd(){ ck = null; liveMine.game = ''; liveMine.score = 0; liveSend(true); $('ckDlg').hidden = true; }
+function ckShow(){
+  const dlg = $('ckDlg'); if (!ck) { dlg.hidden = true; return; }
+  dlg.hidden = false;
+  const pn = ck.partner && livePl[ck.partner] && livePl[ck.partner].d ? livePl[ck.partner].d.name : 'your friend';
+  const myTurn = ck.partner && !ck.win && ck.turn === ck.me, moves = myTurn ? ckMoves(ck.b, ck.me, ck.chain) : [];
+  if (myTurn && !moves.length && !ck.chain) { ck.win = ck.me === 'r' ? 'b' : 'r'; ckSend(); }   // no moves left: you lose
+  const msg = $('ckMsg');
+  msg.className = 'ckmsg' + (myTurn ? ' my' : '');
+  msg.textContent = !ck.partner ? `⏳ Waiting for ${pn} to say yes…` : ck.win ? (ck.win === ck.me ? '🏆 You win! Great game!' : `🎉 ${pn} wins this time. Good game!`)
+    : myTurn ? (ck.chain != null ? '🔥 Jump again!' : (moves[0] && moves[0][2] != null ? '👉 Your turn. You have to jump!' : '👉 Your turn! Tap a piece, then where it goes.')) : `⏳ ${pn}'s turn…`;
+  $('ckTitle').textContent = `🔴 Checkers · you're ${ck.me === 'r' ? 'red' : 'black'}`;
+  const cnt = s => [...ck.b].filter(c => c.toLowerCase() === s).length;
+  $('ckCount').textContent = `🔴 Red: ${cnt('r')} pieces · ⚫ Black: ${cnt('b')} pieces`;
+  $('ckQuit').textContent = ck.win || !ck.partner ? (ck.win ? 'Done' : 'Cancel') : 'Leave game';
+  const fromSet = new Set(moves.map(m => m[0])), toSet = new Set(moves.filter(m => m[0] === ck.sel).map(m => m[1]));
+  let h = '';
+  for (let k = 0; k < 64; k++) {
+    const i = ck.me === 'r' ? k : 63 - k, pc = ck.b[i], dk = pc !== ' ';
+    const cls = [dk ? 'dk' : '', ck.last && (ck.last[0] === i || ck.last[1] === i) ? 'last' : '', toSet.has(i) ? 'can' : ''].filter(Boolean).join(' ');
+    const piece = pc !== '.' && pc !== ' ' ? `<span class="ckp ${pc.toLowerCase()}${ck.sel === i ? ' sel' : ''}${fromSet.has(i) && ck.sel == null ? ' mov' : ''}">${pc === pc.toUpperCase() ? '👑' : ''}</span>` : '';
+    h += `<button type="button" class="${cls}" data-i="${i}" aria-label="square">${piece}</button>`;
+  }
+  $('ckBoard').innerHTML = h;
+}
+$('ckBoard').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-i]'); if (!btn || !ck || !ck.partner || ck.win || ck.turn !== ck.me) return;
+  const i = +btn.dataset.i, moves = ckMoves(ck.b, ck.me, ck.chain);
+  if (moves.some(m => m[0] === i)) { ck.sel = i; ckShow(); return; }   // pick a piece
+  const mv = moves.find(m => m[0] === ck.sel && m[1] === i);
+  if (!mv) { if (ckOwn(ck.b[i], ck.me) && moves.length && moves[0][2] != null) toast('You have to jump when you can!', 'warn'); return; }
+  const res = ckApply(ck.b, mv); ck.b = res.b; ck.last = [mv[0], mv[1]]; ck.n++;
+  playSound(mv[2] != null ? 'jar' : 'tap');
+  if (mv[2] != null && !res.crowned && ckMoves(ck.b, ck.me, mv[1]).some(m => m[2] != null)) { ck.chain = mv[1]; ck.sel = mv[1]; }   // another jump with the same piece
+  else { ck.chain = null; ck.sel = null; ck.turn = ck.me === 'r' ? 'b' : 'r'; }
+  const opp = ck.me === 'r' ? 'b' : 'r';
+  if (![...ck.b].some(c => c.toLowerCase() === opp) || (ck.turn === opp && !ckMoves(ck.b, opp, null).length)) { ck.win = ck.me; burst(); playSound('stars'); }
+  ckSend(); ckShow();
+});
+$('ckQuit').onclick = () => { if (ck && ck.partner && !ck.win) toast('You left the checkers game.', 'warn'); ckEnd(); };
+window.__evCk = {get: () => ck, edit: f => { f(ck); ckSend(); ckShow(); }};   // test hook
+setInterval(() => { if (ck && !ck.partner && ck.waitT && Date.now() - ck.waitT > 90000) { toast('Nobody said yes to checkers this time.', 'warn'); ckEnd(); } }, 3000);
 function liveRaceStart(at, partner){
   liveRace = {at, partner, over: false};
   leaveTucked(); if (inside) closeInside();
