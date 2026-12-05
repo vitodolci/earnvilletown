@@ -5422,7 +5422,7 @@ const CIV_ART = {
       const u0 = .2 + i * .1, u1 = u0 + .1;
       poly([P(x + u0, y + .28, 22), P(x + u1, y + .28, 22), P(x + u1, y + .74, 18), P(x + u0, y + .74, 18)], C(i % 2 ? '#ffffff' : '#e5487f'));
     }
-    const s = P(x + .5, y + .76, 14); ctx.fillStyle = '#fff'; ctx.fillRect(s[0] - 9, s[1] - 4, 18, 6); ctx.fillStyle = '#b23f78'; ctx.font = 'bold 4px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('BAKE SALE', s[0], s[1] + .6);
+    const s = P(x + .5, y + .76, 14); ctx.fillStyle = '#fff'; ctx.fillRect(s[0] - 9, s[1] - 4, 18, 6); ctx.fillStyle = '#b23f78'; ctx.font = 'bold 4px Fredoka, sans-serif'; ctx.textAlign = 'center'; if (!evThumbing) ctx.fillText('BAKE SALE', s[0], s[1] + .6);
   },
   'Bell Tower'(x, y, now){
     civPad(x, y, '#cfd8c4'); civShadow(x + .3, y + .3, x + .7, y + .7);
@@ -5486,7 +5486,7 @@ const CIV_ART = {
     box(x + .38, y + .42, x + .62, y + .62, 2, 14, '#2f5fae');   // the big blue mailbox on legs
     for (const u of [.4, .6]) line(P(x + u, y + .6, 0), P(x + u, y + .6, 2), C('#1d3f7a'), 1.3);
     const top = P(x + .5, y + .52, 14); ctx.fillStyle = C('#2f5fae', 1.1); ctx.beginPath(); ctx.ellipse(top[0], top[1], 7.5, 4, 0, Math.PI, 0); ctx.fill();
-    const s = P(x + .5, y + .62, 9); ctx.fillStyle = '#fff'; ctx.font = 'bold 3.2px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('U.S. MAIL', s[0], s[1]);
+    const s = P(x + .5, y + .62, 9); ctx.fillStyle = '#fff'; ctx.font = 'bold 3.2px Fredoka, sans-serif'; ctx.textAlign = 'center'; if (!evThumbing) ctx.fillText('U.S. MAIL', s[0], s[1]);
     drawTree(x + .2, y + .2, .4, 0, '#3d9853');
   },
   'Ranger Station'(x, y, now){
@@ -5517,7 +5517,7 @@ const CIV_ART = {
     line(P(x + .32, y + .68, 10), P(x + .68, y + .68, 22), C('#8d98a4'), .8); line(P(x + .68, y + .68, 10), P(x + .68, y + .32, 22), C('#8d98a4'), .8);
     const t = civCyl(x + .5, y + .5, 13, 16, 32, '#a8d8ef', '#8cc4e4');
     ctx.fillStyle = C('#5a9ac4'); ctx.beginPath(); ctx.moveTo(t[0] - 14, t[1]); ctx.quadraticCurveTo(t[0], t[1] - 12, t[0] + 14, t[1]); ctx.fill();
-    const s = P(x + .5, y + .5, 40); ctx.fillStyle = '#fff'; ctx.font = 'bold 4px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText((S.name || 'TOWN').slice(0, 10).toUpperCase(), s[0], s[1] + 1);
+    const s = P(x + .5, y + .5, 40); ctx.fillStyle = '#fff'; ctx.font = 'bold 4px Fredoka, sans-serif'; ctx.textAlign = 'center'; if (!evThumbing) ctx.fillText((S.name || 'TOWN').slice(0, 10).toUpperCase(), s[0], s[1] + 1);
   },
   'Dog Park'(x, y, now){
     civPad(x, y, '#8fcf6e');
@@ -5540,7 +5540,7 @@ const CIV_ART = {
   'Bus Station'(x, y, now){
     civPad(x, y, '#cfd5db');
     box(x + .1, y + .1, x + .9, y + .45, 0, 22, '#e9e2d4'); poly(faceRect([P(x + .1, y + .45, 0), P(x + .9, y + .45, 0), P(x + .9, y + .45, 22), P(x + .1, y + .45, 22)], .1, .9, .55, .85), C('#a8d8ef'));
-    const s = P(x + .5, y + .45, 18); ctx.fillStyle = '#1f3550'; ctx.font = 'bold 4.5px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('BUS STATION', s[0], s[1]);
+    const s = P(x + .5, y + .45, 18); ctx.fillStyle = '#1f3550'; ctx.font = 'bold 4.5px Fredoka, sans-serif'; ctx.textAlign = 'center'; if (!evThumbing) ctx.fillText('BUS STATION', s[0], s[1]);
     civBus(x + .12, y + .58, x + .88, y + .86);
   },
   'Train Station'(x, y, now){
@@ -5632,7 +5632,7 @@ function civBuilding(x, y, now, o){
   if (o.garage) for (let i = 0; i < o.garage; i++) { const u0 = .08 + i * (.84 / o.garage), d = faceRect(Fx, u0, u0 + .84 / o.garage - .06, 0, Math.min(.55, .7 / fl)); poly(d, C(o.garageCol || '#d9381e')); for (let k = 1; k < 4; k++) line(lerp(d[0], d[3], k / 4), lerp(d[1], d[2], k / 4), C('#ffffff', 1, .5), .5); }
   if (o.columns) { for (let i = 0; i < 4; i++) { const u = .12 + i * .25, b0 = lerp(Fy[0], Fy[1], u), t0 = lerp(Fy[3], Fy[2], u); ctx.fillStyle = C('#ffffff'); ctx.fillRect(b0[0] - 1.6, t0[1] + 2, 3.2, b0[1] - t0[1] - 2); }
     poly([Fy[3], Fy[2], lerp(lerp(Fy[3], Fy[2], .5), [0, 0], 0).map((v, i) => i ? v - 9 : v)], C('#f3efe6')); }
-  if (o.sign) { const a = lerp(Fy[3], Fy[2], .5), sy = a[1] + (o.columns ? -12 : 4), w = Math.min(36, o.sign.length * 3.1 + 6); ctx.fillStyle = C(o.signCol || '#1f3550'); ctx.fillRect(a[0] - w / 2, sy - 4, w, 6.5); ctx.fillStyle = '#fff'; ctx.font = 'bold 3.6px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(o.sign, a[0], sy + .9, w - 2); }
+  if (o.sign && !evThumbing) { const a = lerp(Fy[3], Fy[2], .5), sy = a[1] + (o.columns ? -12 : 4), w = Math.min(36, o.sign.length * 3.1 + 6); ctx.fillStyle = C(o.signCol || '#1f3550'); ctx.fillRect(a[0] - w / 2, sy - 4, w, 6.5); ctx.fillStyle = '#fff'; ctx.font = 'bold 3.6px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(o.sign, a[0], sy + .9, w - 2); }
   const rc = P((x0 + x1) / 2, (y0 + y1) / 2, top);
   if (o.cross) { const c = lerp(lerp(Fx[0], Fx[1], .5), lerp(Fx[3], Fx[2], .5), .78); ctx.fillStyle = '#fff'; ctx.fillRect(c[0] - 5, c[1] - 5, 10, 10); ctx.fillStyle = C('#e5323f'); ctx.fillRect(c[0] - 1.4, c[1] - 4, 2.8, 8); ctx.fillRect(c[0] - 4, c[1] - 1.4, 8, 2.8); }
   if (o.dome) { ctx.fillStyle = C(o.dome); ctx.beginPath(); ctx.ellipse(rc[0], rc[1], 11, 5.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(rc[0], rc[1], 11, 11, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = C(o.dome, 1.25, .5); ctx.beginPath(); ctx.ellipse(rc[0] - 4, rc[1] - 6, 3, 2, -.5, 0, 7); ctx.fill(); line([rc[0], rc[1] - 11], [rc[0], rc[1] - 16], C('#8d98a4'), 1); }
