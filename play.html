@@ -132,6 +132,7 @@ body.nosb .hudmenu,body.nosb .hud{scroll-margin-top:env(safe-area-inset-top,0px)
 @media (min-width:641px){
   .hc{padding:0;overflow:hidden;background:#fff!important;text-align:center;border-radius:14px;min-width:104px}
   .hc small{display:block;color:#fff!important;background:var(--hcc);padding:4px 10px;letter-spacing:.06em}
+.hc>small,.hc>b{width:100%;min-width:100%;box-sizing:border-box;align-self:stretch;flex:none}   /* some iPads don't stretch the inside of a button: make the colored heading fill the whole box */
   .hc b{display:block;padding:3px 12px 6px;color:#1f3550!important}
 }
 .hc-church{--hcc:#7a4fa3}.hc-tax{--hcc:#5a6b80}.hc-spend{--hcc:#e5487f}.hc-save{--hcc:#2f6fd0}.hc-inv{--hcc:#1f9a8a}.hc-worth{--hcc:#1f3550}.hc-undo{--hcc:#5a6b80}.hc-undo b{text-align:center;font-size:18px!important;line-height:1.2;height:1.2em;display:flex!important;align-items:center;justify-content:center;box-sizing:content-box}.hc-undo.off{opacity:.55}
