@@ -607,6 +607,12 @@ body:has(#evUpdBtn:not([hidden])) .saybar{bottom:86px}
 .sayx{position:absolute;top:8px;right:10px;border:0;background:#eef1f5;color:#5b6b7c;border-radius:10px;padding:4px 8px;font-weight:800;cursor:pointer}
 
 .ptsay{display:block;width:100%;border:2px solid #d9cdf3;background:#f6f1ff;color:#5b34a8;border-radius:14px;padding:10px;font:inherit;font-weight:800;cursor:pointer;margin:-4px 0 10px}
+
+.hspop:has(.saygrid){max-width:360px;padding:12px 14px 10px}
+.hspop:has(.saygrid) h2{font-size:19px;margin:0 0 4px}.hspop:has(.saygrid) .hssub{font-size:12px;margin:0 0 6px}
+.saytabs{gap:4px!important;margin:4px 0 8px!important}.saytabs button{padding:4px 9px!important;font-size:13px}
+.saygrid{gap:5px!important;margin-bottom:8px!important}.saygrid button{padding:7px 5px!important;font-size:13px!important;border-radius:11px!important}
+.hspop:has(.saygrid) .hsbtns button{padding:8px;font-size:14px}
 </style></head><body>
 <title>Play EarnVille</title><meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14418,7 +14424,7 @@ let sayTab = 'hi';
 function openSay(){
   const tab = SAY_TABS.find(t => t.k === sayTab) || SAY_TABS[0];
   const alone = !liveOthersList().length;
-  hsPop(`<div class="hsbig">💬</div><h2>Say something</h2>${alone ? '<p class="hssub">Nobody is in your town right now, so friends who are online will see it with a 🚶 Go button.</p>' : ''}
+  hsPop(`<h2>💬 Say something</h2>${alone ? '<p class="hssub">Friends who are online in other towns will see it.</p>' : ''}
     <div class="saytabs">${SAY_TABS.map(t => `<button type="button" data-st="${t.k}" class="${t.k === tab.k ? 'on' : ''}">${t.t}</button>`).join('')}</div>
     <div class="hsmsgs saygrid">${tab.m.map((m, i) => `<button type="button" data-sm="${i}">${m}</button>`).join('')}</div>
     <div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
