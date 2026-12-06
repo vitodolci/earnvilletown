@@ -3419,6 +3419,25 @@ function save(){
   if (DEMO) return;   // the website's demo town: look, walk, nothing is saved
   noteChange(S);   // a changed town gets saved to the parent's claude.ai account a moment later
   try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
+  try { hidesOutPush(); } catch (e) {}
+}
+/* Where you're hiding is kept in the account too, so every device on the same account knows (not just the one you hid from) */
+let hidesOutLast = null, hidesOutT = 0;
+const hidesOutRef = () => { try { const u = firebase.auth().currentUser; return u ? firebase.firestore().doc('data/users/' + u.uid + '/hides/out') : null; } catch (e) { return null; } };
+function hidesOutPush(){
+  const j = JSON.stringify(store.hidesOut || []); if (j === hidesOutLast) return;
+  clearTimeout(hidesOutT); hidesOutT = setTimeout(() => { const r = hidesOutRef(); if (!r) return; hidesOutLast = j; r.set({list: JSON.parse(j), at: Date.now()}).catch(() => { hidesOutLast = null; }); }, 1500);
+}
+async function hidesOutPull(){   // bring in hides made on the account's other devices
+  const r = hidesOutRef(); if (!r) return;
+  try {
+    const g = await r.get(); const list = g.exists && Array.isArray(g.data().list) ? g.data().list : [];
+    const mine = Array.isArray(store.hidesOut) ? store.hidesOut : [], have = new Set(mine.map(h => h.path));
+    const add = list.filter(h => h && h.path && !have.has(h.path));
+    if (!add.length) return;
+    store.hidesOut = [...mine, ...add].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 20);
+    try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
+  } catch (e) {}
 }
 /* ---------- Recently deleted: a deleted town is kept on this device for 30 days so it can be restored ---------- */
 const TRASH_DAYS = 30, TRASH_MAX = 6;
@@ -13961,6 +13980,7 @@ async function livePick(){
             $('hsPopBody').querySelectorAll('[data-ptseek]').forEach(b => b.onclick = () => { hsPopClose(); startSeek(hsInbox.find(x => x.id === b.dataset.ptseek)); }); }); };
   draw([], true);
   (async () => {   // which towns am I hiding in? (hides from this town that nobody has found yet)
+    await hidesOutPull();
     const mine = (store.hidesOut || []).filter(h => h.path && h.townUid && h.fromTown === (S && S.uid));
     await Promise.all(mine.map(async h => { try { const g = await fdb().doc(h.path).get(); const d = g.exists ? g.data() : null; if (d && !d.found) hid[h.townUid] = d.at || h.at || Date.now(); } catch (e) {} }));
     if (Object.keys(hid).length && !$('hsPopDlg').hidden && $('hsPopBody').querySelector('.livelist')) draw(frNow, loadingNow);
@@ -14659,6 +14679,7 @@ async function linkFriend(inv, u){
 /* When the game opens: tell the parent if an invite is waiting, and the child if someone is hiding */
 async function hsInviteCheck(){
   const u = meUser(); if (!u) return;
+  hidesOutPull();   // also learn where you're hiding from your other devices
   try {
     const snap = await fdb().collection('invites').where('toEmail', '==', (u.email || '').toLowerCase()).where('status', '==', 'pending').get();
     const n = snap.docs.length, b = $('evInvTip');
