@@ -15356,8 +15356,12 @@ async function openFriends(){
   await renderFriends();
 }
 function closeFriends(){ $('evFrDlg').hidden = true; if (!$('evHsDlg').hidden) openHS(); }
+let frTokenFresh = false;
+async function frFreshToken(){ if (frTokenFresh) return; try { const cu = firebase.auth().currentUser; if (cu) { await cu.reload(); await cu.getIdToken(true); frTokenFresh = true; } } catch (e) {} }
+const frWhy = e => e && e.code ? ` (${String(e.code).replace(/^.*\//, '')})` : '';
 async function renderFriends(){
   const u = meUser(); if (!u) return;
+  await frFreshToken();
   const email = (u.email || '').toLowerCase();
   let sent = [], got = [];
   try {
@@ -15367,11 +15371,11 @@ async function renderFriends(){
       loadFriends()]);
     sent = a.docs.map(d => ({id: d.id, ...d.data()})).sort((x, y) => (y.at || 0) - (x.at || 0));
     got = b.docs.map(d => ({id: d.id, ...d.data()}));
-  } catch (e) { console.warn(e); }
+  } catch (e) { console.warn(e); toast('Friends could not load' + frWhy(e) + '. Check your internet and try again.', 'warn'); }
   const friendUids = new Set(hsFriends.map(f => f.uid));
   const status = s => s.status === 'accepted' ? '✓ Said yes' : s.status === 'declined' ? 'Said no' : 'Waiting';
   $('evFrBody').innerHTML = `
-    ${got.length ? `<section class="evsec2 seek"><h4>📨 Invites for you</h4>${got.map(g => `<div class="evrow"><span><b>${esc(g.fromEmail)}</b> wants to play Hide & Seek with your family</span><span class="evrb"><button class="evgo" type="button" data-yes="${esc(g.id)}">Yes</button><button class="evsec" type="button" data-no="${esc(g.id)}">No thanks</button></span></div>`).join('')}</section>` : ''}
+    ${got.length ? `<section class="evsec2 seek"><h4>📨 Invites for you</h4>${got.map(g => `<div class="evrow"><span><b>${esc(g.fromEmail)}</b> wants to Play Together with your family (visit towns, Hide & Seek, games)</span><span class="evrb"><button class="evgo" type="button" data-yes="${esc(g.id)}">Yes</button><button class="evsec" type="button" data-no="${esc(g.id)}">No thanks</button></span></div>`).join('')}</section>` : ''}
     <section class="evsec2"><h4>✉️ Invite a friend's family</h4>
       <p class="evnote">Type their parent's email. When they sign in to EarnVille, they'll see your invite and can say yes. Until then it says Waiting. EarnVille never shows whether an email has an account.</p>
       <form id="evInvForm" class="evinv"><input id="evInvEmail" type="email" placeholder="parent@email.com" autocomplete="off" required><button class="evgo" type="submit">Send invite</button></form></section>
@@ -15383,11 +15387,13 @@ async function renderFriends(){
     if (!EMAIL_RE.test(to)) { toast('Type a full email address.', 'warn'); return; }
     if (to === email) { toast('That\'s your own email.', 'warn'); return; }
     if (sent.some(s => s.toEmail === to && s.status === 'pending')) { toast('You already invited that email. It\'s waiting for them to say yes.', 'warn'); return; }
+    if (friendsBusy) return;
+    const btn = $('evInvForm').querySelector('button'); friendsBusy = true; btn.disabled = true; btn.textContent = 'Sending…'; $('evInvEmail').blur();
     try {
       await fdb().collection('invites').add({fromUid: u.uid, fromEmail: email, toEmail: to, status: 'pending', at: Date.now()});
-      toast(`Invite saved for ${to}. When they sign in to EarnVille, they can say yes.`, 'good');
-      renderFriends();
-    } catch (err) { console.warn(err); toast('The invite could not be sent. Try again in a moment.', 'warn'); }
+      toast(`Invite sent to ${to}! When they open EarnVille, they can say yes.`, 'good');
+      friendsBusy = false; await renderFriends();
+    } catch (err) { console.warn(err); friendsBusy = false; btn.disabled = false; btn.textContent = 'Send invite'; toast('The invite could not be sent' + frWhy(err) + '. Try again in a moment.', 'warn'); }
   };
   $('evFrBody').querySelectorAll('[data-yes]').forEach(b => b.onclick = () => answerInvite(got.find(g => g.id === b.dataset.yes), true));
   $('evFrBody').querySelectorAll('[data-no]').forEach(b => b.onclick = () => answerInvite(got.find(g => g.id === b.dataset.no), false));
@@ -15398,13 +15404,18 @@ async function renderFriends(){
     toast('Friend removed.', 'good'); renderFriends();
   });
 }
+let friendsBusy = false;
 async function answerInvite(inv, yes){
-  const u = meUser(); if (!inv || !u) return;
+  const u = meUser(); if (!inv || !u || friendsBusy) return;
+  friendsBusy = true;
+  $('evFrBody').querySelectorAll('[data-yes],[data-no]').forEach(b => { b.disabled = true; if (b.dataset.yes === inv.id && yes) b.textContent = 'Saying yes…'; });
+  await frFreshToken();
   try {
     await fdb().collection('invites').doc(inv.id).update({status: yes ? 'accepted' : 'declined', toUid: u.uid, answeredAt: Date.now()});
     if (yes) await linkFriend(inv, u, true);
-    toast(yes ? `You're friends with ${inv.fromEmail}! Your kids can hide in each other's towns.` : 'Invite declined.', 'good');
-  } catch (e) { console.warn(e); toast('That did not work. Try again in a moment.', 'warn'); }
+    toast(yes ? `You're friends with ${inv.fromEmail}! You can visit each other's towns and play together.` : 'Invite declined.', 'good');
+  } catch (e) { console.warn(e); toast('That did not work' + frWhy(e) + '. Try again in a moment.', 'warn'); }
+  friendsBusy = false; ptTownsAt = 0;
   renderFriends(); hsInviteCheck();
 }
 /* Both families' friend lists get a line. The invite that was accepted is the proof, so nobody can add themselves. */
@@ -15414,9 +15425,13 @@ async function linkFriend(inv, u){
   const otherEmail = inv.fromUid === u.uid ? inv.toEmail : inv.fromEmail;
   const myEmail = (u.email || '').toLowerCase();
   const at = Date.now();
-  await Promise.all([
-    fdb().collection('friends/' + u.uid + '/with').doc(other).set({invite: inv.id, email: otherEmail, at}),
-    fdb().collection('friends/' + other + '/with').doc(u.uid).set({invite: inv.id, email: myEmail, at})]);
+  const line = async (a, b, email) => {   // friend lines can be made but not changed, so one that's already there is fine
+    const ref = fdb().collection('friends/' + a + '/with').doc(b);
+    try { await ref.set({invite: inv.id, email, at}); }
+    catch (e) { if (a === u.uid) { try { if ((await ref.get()).exists) return; } catch (e2) {} } throw e; }
+  };
+  await line(u.uid, other, otherEmail);
+  await line(other, u.uid, myEmail).catch(e => { if (!(e && e.code === 'permission-denied')) throw e; });   // their side may already exist from an earlier invite
 }
 /* When the game opens: tell the parent if an invite is waiting, and the child if someone is hiding */
 async function hsInviteCheck(){
