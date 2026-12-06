@@ -377,7 +377,7 @@ body:not(.evvisit) .evhsbar{top:64px}
 .hroom.moving .htoy{touch-action:none;cursor:grab}.hroom.moving .htoy .he{animation:hwig .5s ease-in-out infinite alternate}@keyframes hwig{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
 .hbar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
 .hbar button{border:0;border-radius:999px;padding:9px 16px;font:700 14px Fredoka,sans-serif;cursor:pointer;background:#1f3550;color:#fff}
-.hbar .hseg{display:inline-flex;background:#eef1f5;border-radius:999px;padding:3px;gap:3px}.hbar .hseg button{background:transparent;color:#4a5a6a}.hbar .hseg button.on{background:#2f6fd0;color:#fff;box-shadow:0 2px 0 #0002}.hbar button.alt{background:#fde7c8;color:#7a5233}
+.hbar .hseg{display:inline-flex;background:#eef1f5;border-radius:999px;padding:3px;gap:3px}.hbar .hseg button{background:transparent;color:#4a5a6a}.hbar .hseg button.on{background:#2f6fd0;color:#fff;box-shadow:0 2px 0 #0002}.hbar button.alt{background:#fde7c8;color:#7a5233}.hbar button.hgame{background:#1f9a5a;color:#fff}
 @media (max-width:699px){.hwrap{min-width:0;width:900px}.hroom .hsign{font-size:12px}}
 .evinbox[data-in=shop] .evinbody{background:#fff7fb}
 .evbal div{border-left:5px solid #dbe4ec}.evbal div:nth-child(1){border-color:#e5487f}.evbal div:nth-child(2){border-color:#2f6fd0}.evbal div:nth-child(3){border-color:#1f9a5a}
@@ -550,6 +550,18 @@ body:not(.evvisit) .evhsbar{top:64px}
 .agopts button{background:#fff;border:2px solid #d6e2ee;border-radius:14px;padding:10px 12px;font:inherit;cursor:pointer;text-align:center}
 .agopts button b{display:block;font-size:17px;color:#1f3550}.agopts button small{color:#5b6b7c;font-weight:600}
 .agopts button:first-child{border-color:#1f9a5a;background:#effaf4}
+
+.botpick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.botc{border:3px solid #e3eaf1;border-radius:16px;padding:10px 6px;background:#fff;font:inherit;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.botc.sel{border-color:#1f9a5a;background:#effaf4}.botc.lock{opacity:.55;cursor:default}
+.botf{font-size:38px;line-height:1.1}.botc b{font-size:15px}.botc small{color:#5b6b7c;font-weight:700;font-size:12px}
+.botst{color:#f4b400;letter-spacing:2px}.botpz{font-size:12px;font-weight:800;color:#1f7a48;background:#e9f7ef;border-radius:999px;padding:2px 8px}
+.botside{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;margin:4px 0 10px}.botside span{font-weight:700;color:#5b6b7c}
+.botside button{border:2px solid #d6e2ee;border-radius:999px;padding:7px 12px;background:#fff;font:inherit;font-weight:800;cursor:pointer}.botside button.on{background:#1f3550;color:#fff;border-color:#1f3550}
+.botwon{font-size:40px;font-weight:800;color:#1f9a5a}.botnew{background:#fff8e0;border-radius:12px;padding:8px}
+.botpick.mini{grid-template-columns:repeat(3,auto);justify-content:center}.botpick.mini .botc{cursor:default;padding:6px 12px;flex-direction:row;gap:6px}.botpick.mini .botc.got{border-color:#f4b400;background:#fff8e0}
+.ptbot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;background:#eef4ff;border-radius:14px;padding:10px 12px;margin:6px 0 10px}.ptbot b{color:#1f3550}.ptbot span{color:#5b6b7c;font-weight:700;flex:1}
+.ptbot button{border:0;border-radius:12px;padding:8px 12px;background:#1f9a5a;color:#fff;font:inherit;font-weight:800;cursor:pointer}
 </style></head><body>
 <title>Play EarnVille</title><meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13577,7 +13589,7 @@ function renderInside(){
   } else if (n === 'shop') {
     h = shopAppHTML();
   } else if (n === 'myhouse') {
-    h = `<div class="hbar">${(S.owned || []).length ? `<div class="hseg"><button type="button" id="hPlay" class="${hMoving ? '' : 'on'}">👆 Tap to play</button><button type="button" id="hMove" class="${hMoving ? 'on' : ''}">✋ Move things</button></div>` : ''}<button type="button" id="hShop" class="alt">🛍️ Go shopping</button></div>`;
+    h = `<div class="hbar">${(S.owned || []).length ? `<div class="hseg"><button type="button" id="hPlay" class="${hMoving ? '' : 'on'}">👆 Tap to play</button><button type="button" id="hMove" class="${hMoving ? 'on' : ''}">✋ Move things</button></div>` : ''}<button type="button" id="hChess" class="hgame">♟️ Chess vs computer</button><button type="button" id="hCk" class="hgame">🔴 Checkers vs computer</button><button type="button" id="hShop" class="alt">🛍️ Go shopping</button></div>`;   // the game table: play the robots any time
   } else {
     const mine = (S.owned || []).map(id => [...SHOP, ...BIG].find(x => x.id === id)).filter(Boolean);
     const next = (S.goalDefs || []).filter(g => !g.done).slice(0, 3);
@@ -13596,6 +13608,8 @@ function renderInside(){
     { const sc = $('evInScene'); if (sc.scrollWidth > sc.clientWidth && !sc.dataset.cx) { sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2; } }
     if ($('hMove')) $('hMove').onclick = () => { if (!hMoving) { hMoving = true; renderInside(); } };
     if ($('hPlay')) $('hPlay').onclick = () => { if (hMoving) { hMoving = false; renderInside(); } };
+    if ($('hChess')) $('hChess').onclick = () => openBotPicker('chess');
+    if ($('hCk')) $('hCk').onclick = () => openBotPicker('checkers');
     if ($('hShop')) $('hShop').onclick = () => { closeInside(); typeof walkInto === 'function' ? walkInto('shop') : goInside('shop'); };
   }
   $('evInBody').querySelectorAll('[data-jobgo]').forEach(b => b.onclick = () => {
@@ -13623,6 +13637,8 @@ function renderInside(){
     else if (f === 'scope') funStart('scope', 'Star Gazing', '🔭', scopeStart);
     else if (f === 'guitar') { if (S.stringsBroken) buyStrings(); else funStart('guitar', 'Park Concert', '🎸', guitarStart); }
     else if (f === 'kart') { funStart('kart', 'Go-Kart Race', '🏎️', kartStart); }
+    else if (f === 'botchess') openBotPicker('chess');
+    else if (f === 'botck') openBotPicker('checkers');
   });
   if ($('evThMove')) $('evThMove').onclick = () => openThBuilder(true);
   if (n === 'bank') {   // tap an account to pick it, tap + / − or a chip for how much
@@ -14350,13 +14366,14 @@ async function livePick(){
   const hideNote = hiding.length ? `<div class="ptinv pthide"><b>🔎 ${hiding.length === 1 ? `${esc(hiding[0].fromName || 'Someone')} is hiding in ${esc(S.name || 'your town')}!` : `${hiding.length} people are hiding in ${esc(S.name || 'your town')}!`}</b>
     <span>That's what the red ${hiding.length} is. Walk around your town to find ${hiding.length === 1 ? 'them' : 'everyone'}.</span>
     ${hiding.map(h => `<button type="button" data-ptseek="${esc(h.id)}">🔎 Find ${esc(h.fromName || 'them')}</button>`).join('')}</div>` : '';
-  const draw = (fr, loading) => { frNow = fr; loadingNow = loading; hsPop(`<div class="hsbig">👫</div><h2>Play Together</h2>${hideNote}${invNote}<p>Pick a town to go to. When you're there, tap <b>🎮 Games</b> at the top to hide for your friend.</p>
+  const draw = (fr, loading) => { frNow = fr; loadingNow = loading; hsPop(`<div class="hsbig">👫</div><h2>Play Together</h2>${hideNote}${invNote}<div class="ptbot"><b>🤖 Nobody to play with?</b><span>Play the computer</span><button type="button" data-ptbot="chess">♟️ Chess</button><button type="button" data-ptbot="checkers">🔴 Checkers</button></div><p>Pick a town to go to. When you're there, tap <b>🎮 Games</b> at the top to hide for your friend.</p>
     <div class="challist livelist">${[...own, ...fr].map((t, i) => `<div class="lrow${hid[t.uid] ? ' lhid' : ''}"><span>${t.own ? '🏡' : '🫂'} ${esc(t.name)}${t.who ? `<small>${esc(t.who)}</small>` : ''}${hid[t.uid] ? `<em class="lhidtag">🙈 You're hiding here · ${durText(Math.round((Date.now() - hid[t.uid]) / 1000))}</em>` : ''}</span><button type="button" data-lv="${i}" data-m="play">🧒 Play</button></div>`).join('')}
     ${loading ? '<p class="evnote">Loading friends’ towns…</p>' : !own.length && !fr.length ? '<p class="evnote">No other towns yet. A parent can add a town or invite a friend in Parents.</p>' : ''}</div>
     <div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
     () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose;
             const all = [...own, ...fr];
             $('hsPopBody').querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { b.disabled = true; b.textContent = 'Opening…'; liveJoin(all[+b.dataset.lv], b.dataset.m); });
+            $('hsPopBody').querySelectorAll('[data-ptbot]').forEach(b => b.onclick = () => { hsPopClose(); openBotPicker(b.dataset.ptbot); });
             const io = $('ptInvOpen'); if (io) io.onclick = () => { hsPopClose(); askCode('Friends', 'Type the 4-digit parent code to see the invite.', openFriends); };
             $('hsPopBody').querySelectorAll('[data-ptseek]').forEach(b => b.onclick = () => { hsPopClose(); startSeek(hsInbox.find(x => x.id === b.dataset.ptseek)); }); }); };
   draw([], true);
@@ -14654,6 +14671,7 @@ function liveBtn(k, id){
               $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; });
     return;
   }
+  if ((k === 'chess' || k === 'checkers') && !liveOthersIds().length) { openBotPicker(k); return; }   // nobody else here: play the computer
   if (k === 'chess') { livePickPlayer('♟️ Chess', to => chessInvite(to)); return; }
   if (k === 'checkers' || k === 'race') { livePickPlayer(k === 'checkers' ? '🔴 Checkers' : '🏁 Yo-yo race', to => k === 'checkers' ? ckInvite(to) : liveRaceSend(to)); return; }
 }
@@ -14702,7 +14720,7 @@ function ckApply(b, mv){
   const r = mv[1] >> 3, crowned = pc === 'r' && r === 0 || pc === 'b' && r === 7; if (crowned) pc = pc.toUpperCase();
   a[mv[1]] = pc; return {b: a.join(''), crowned};
 }
-function ckSend(){ liveMine.score = {n: ck.n, b: ck.b, t: ck.turn, l: ck.last || [], w: ck.win || ''}; liveSend(true); }
+function ckSend(){ if (ck && ck.bot) return; liveMine.score = {n: ck.n, b: ck.b, t: ck.turn, l: ck.last || [], w: ck.win || ''}; liveSend(true); }
 function ckInvite(to){
   if (ck) { ckShow(); return; }
   if (typeof chess !== 'undefined' && chess) { toast('Finish your chess game first!', 'warn'); return; }
@@ -14737,22 +14755,22 @@ $('ckSay').innerHTML = CK_SAY.map(t => `<button type="button">${t}</button>`).jo
 $('ckSay').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !ck || !ck.partner) return;
   liveMine.msg = b.textContent; liveMine.msgAt = Date.now(); liveSend(true); ckChat(`You: ${b.textContent}`);
   $('ckSay').querySelectorAll('button').forEach(x => x.disabled = true); setTimeout(() => $('ckSay').querySelectorAll('button').forEach(x => x.disabled = false), 1500); });   // a short pause so nobody spams
-function ckEnd(){ ck = null; liveMine.game = ''; liveMine.score = 0; liveSend(true); $('ckDlg').hidden = true; }
+function ckEnd(){ const bot = ck && ck.bot; ck = null; if (typeof botT !== 'undefined') clearTimeout(botT); if (!bot) { liveMine.game = ''; liveMine.score = 0; liveSend(true); } $('ckDlg').hidden = true; }
 function ckShow(){
   const dlg = $('ckDlg'); if (!ck) { dlg.hidden = true; return; }
   dlg.hidden = false;
-  const pn = ck.partner && livePl[ck.partner] && livePl[ck.partner].d ? livePl[ck.partner].d.name : 'your friend';
+  const pn = ck.bot ? ck.bot.name : ck.partner && livePl[ck.partner] && livePl[ck.partner].d ? livePl[ck.partner].d.name : 'your friend';
   const myTurn = ck.partner && !ck.win && ck.turn === ck.me, moves = myTurn ? ckMoves(ck.b, ck.me, ck.chain) : [];
-  if (myTurn && !moves.length && !ck.chain) { ck.win = ck.me === 'r' ? 'b' : 'r'; ckSend(); }   // no moves left: you lose
+  if (myTurn && !moves.length && !ck.chain) { ck.win = ck.me === 'r' ? 'b' : 'r'; ckSend(); if (ck.bot) botCkEnd(); }   // no moves left: you lose
   const msg = $('ckMsg');
   msg.className = 'ckmsg' + (myTurn ? ' my' : '');
   dlg.querySelector('.ckcard').className = 'ckcard' + (myTurn ? ' myturn' : ck.partner && !ck.win ? ' wait' : '');
   msg.textContent = !ck.partner ? `⏳ Waiting for ${pn} to say yes…` : ck.win ? (ck.win === ck.me ? '🏆 You win! Great game!' : `🎉 ${pn} wins this time. Good game!`)
-    : myTurn ? (ck.chain != null ? '🔥 Your turn: jump again!' : (moves[0] && moves[0][2] != null ? '👉 Your turn: you have to jump!' : '👉 Your turn!')) : `⏳ Waiting for ${pn}…`;
-  $('ckTitle').textContent = `🔴 Checkers · you're ${ck.me === 'r' ? 'red' : 'black'}`;
+    : myTurn ? (ck.chain != null ? '🔥 Your turn: jump again!' : (moves[0] && moves[0][2] != null ? '👉 Your turn: you have to jump!' : '👉 Your turn!')) : ck.bot ? `🤔 ${pn} is thinking…` : `⏳ Waiting for ${pn}…`;
+  $('ckTitle').textContent = ck.bot ? `🔴 Checkers vs ${ck.bot.face} ${ck.bot.name}` : `🔴 Checkers · you're ${ck.me === 'r' ? 'red' : 'black'}`;
   const cnt = s => [...ck.b].filter(c => c.toLowerCase() === s).length;
   $('ckCount').textContent = `🔴 Red: ${cnt('r')} pieces · ⚫ Black: ${cnt('b')} pieces`;
-  $('ckSay').hidden = !ck.partner;
+  $('ckSay').hidden = !ck.partner || !!ck.bot;
   $('ckQuit').textContent = ck.win || !ck.partner ? (ck.win ? 'Done' : 'Cancel') : 'Leave game';
   const fromSet = new Set(moves.map(m => m[0])), toSet = new Set(moves.filter(m => m[0] === ck.sel).map(m => m[1]));
   const mustJump = moves.length && moves[0][2] != null, prey = new Set(mustJump ? moves.filter(m => ck.sel == null || m[0] === ck.sel).map(m => m[2]) : []);   // jump pieces glow orange; the pieces they can jump get a target ring
@@ -14778,6 +14796,7 @@ $('ckBoard').addEventListener('click', e => {
   const opp = ck.me === 'r' ? 'b' : 'r';
   if (![...ck.b].some(c => c.toLowerCase() === opp) || (ck.turn === opp && !ckMoves(ck.b, opp, null).length)) { ck.win = ck.me; burst(); playSound('stars'); }
   ckSend(); ckShow();
+  if (ck.bot) { if (ck.win) botCkEnd(); else if (ck.turn !== ck.me) { if (mv[2] != null && Math.random() < .5) ckChat(`${ck.bot.face} ${pickOf(BOT_LOST)}`); botCkSoon(); } }   // the robot's turn
 });
 $('ckQuit').onclick = () => { if (ck && ck.partner && !ck.win) toast('You left the checkers game.', 'warn'); ckEnd(); };
 /* 💡 tips as you go: if you skipped How to Play, the first time you open each thing you get one short tip */
@@ -14867,7 +14886,7 @@ function chessTaken(b, side){   // pieces of 'side' that were taken, in order of
   const left = {}; for (const pc of b) if (chessSide(pc) === side) left[pc.toLowerCase()] = (left[pc.toLowerCase()] || 0) + 1;
   return ['q', 'r', 'b', 'n', 'p'].map(t => t.repeat(Math.max(0, ({q: 1, r: 2, b: 2, n: 2, p: 8})[t] - (left[t] || 0)))).join('');
 }
-function chessSend(){ const g = chess.g; liveMine.score = {n: chess.n, b: g.b, t: g.t, c: g.c || '', e: g.e, l: chess.last || [], w: chess.win || ''}; liveSend(true); }
+function chessSend(){ if (chess && chess.bot) return; const g = chess.g; liveMine.score = {n: chess.n, b: g.b, t: g.t, c: g.c || '', e: g.e, l: chess.last || [], w: chess.win || ''}; liveSend(true); }
 function chessInvite(to){
   if (chess) { chessShow(); return; }
   if (typeof ck !== 'undefined' && ck) { toast('Finish your checkers game first!', 'warn'); return; }
@@ -14905,15 +14924,15 @@ $('chsSay').innerHTML = CK_SAY.map(t => `<button type="button">${t}</button>`).j
 $('chsSay').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !chess || !chess.partner) return;
   liveMine.msg = b.textContent; liveMine.msgAt = Date.now(); liveSend(true); chessChat(`You: ${b.textContent}`);
   $('chsSay').querySelectorAll('button').forEach(x => x.disabled = true); setTimeout(() => $('chsSay').querySelectorAll('button').forEach(x => x.disabled = false), 1500); });
-function chessEnd(){ chess = null; liveMine.game = ''; liveMine.score = 0; liveSend(true); $('chsDlg').hidden = true; $('chsGuide').hidden = true; $('chsGuideIn').hidden = true; }
+function chessEnd(){ const bot = chess && chess.bot; chess = null; if (typeof botT !== 'undefined') clearTimeout(botT); if (!bot) { liveMine.game = ''; liveMine.score = 0; liveSend(true); } $('chsDlg').hidden = true; $('chsGuide').hidden = true; $('chsGuideIn').hidden = true; }
 const chessHelp = () => store.chessHelp !== 0;   // 🔰 show where I can move (on unless turned off)
 function chessShow(){
   const dlg = $('chsDlg'); if (!chess) { dlg.hidden = true; return; }
   dlg.hidden = false;
   const g = chess.g, me = chess.me, help = chessHelp();
-  const pn = chess.partner && livePl[chess.partner] && livePl[chess.partner].d ? livePl[chess.partner].d.name : 'your friend';
+  const pn = chess.bot ? chess.bot.name : chess.partner && livePl[chess.partner] && livePl[chess.partner].d ? livePl[chess.partner].d.name : 'your friend';
   const myTurn = chess.partner && !chess.win && g.t === me, moves = myTurn ? chessMoves(g, me) : [];
-  if (myTurn && !moves.length) { chess.win = chessInCheck(g.b, me) ? chessOpp(me) : 'd'; chessSend(); return chessShow(); }   // safety net: the move that ended it was checked on the other side too
+  if (myTurn && !moves.length) { chess.win = chessInCheck(g.b, me) ? chessOpp(me) : 'd'; chessSend(); if (chess.bot) botChessEnd(); return chessShow(); }   // safety net: the move that ended it was checked on the other side too
   const inCheck = chess.partner && !chess.win && chessInCheck(g.b, g.t), myCheck = inCheck && g.t === me;
   const selMoves = chess.sel != null ? moves.filter(m => m.f === chess.sel) : [];
   const dots = new Set(help ? selMoves.filter(m => m.x == null).map(m => m.t) : []), caps = new Set(help ? selMoves.filter(m => m.x != null).map(m => m.t) : []);
@@ -14923,10 +14942,10 @@ function chessShow(){
   const mate = chess.win && chess.win !== 'd' && chessInCheck(g.b, chessOpp(chess.win));
   msg.textContent = !chess.partner ? `⏳ Waiting for ${pn} to say yes…`
     : chess.win ? (chess.win === 'd' ? '🤝 It\'s a tie! Nobody can win this one.' : chess.win === me ? (mate ? '🏆 Checkmate! You win!' : '🏆 You win! Great game!') : (mate ? `🎉 Checkmate! ${pn} wins this time.` : `🎉 ${pn} wins this time. Good game!`))
-    : myTurn ? (myCheck ? '⚠️ Check! Keep your king safe.' : '👉 Your turn!') : (inCheck ? `⏳ ${pn}'s king is in check!` : `⏳ Waiting for ${pn}…`);
-  $('chsTitle').textContent = `♟️ Chess · you're ${me === 'w' ? 'white' : 'black'}`;
+    : myTurn ? (myCheck ? '⚠️ Check! Keep your king safe.' : '👉 Your turn!') : (inCheck ? `⏳ ${pn}'s king is in check!` : chess.bot ? `🤔 ${pn} is thinking…` : `⏳ Waiting for ${pn}…`);
+  $('chsTitle').textContent = chess.bot ? `♟️ Chess vs ${chess.bot.face} ${chess.bot.name}` : `♟️ Chess · you're ${me === 'w' ? 'white' : 'black'}`;
   const myFace = S && S.person === 'girl' ? '👧' : '🧒', taken = s => chessTaken(g.b, s).split('').map(t => chessPc(s === 'w' ? t.toUpperCase() : t)).join('');
-  $('chsTop').innerHTML = `<span class="czwho"><span class="czface">🧒</span>${esc(pn)} (${me === 'w' ? 'black' : 'white'})</span><span class="cztook">${chessTaken(g.b, me) ? 'took: ' + taken(me) : ''}</span>`;
+  $('chsTop').innerHTML = `<span class="czwho"><span class="czface">${chess.bot ? chess.bot.face : '🧒'}</span>${esc(pn)} (${me === 'w' ? 'black' : 'white'})</span><span class="cztook">${chessTaken(g.b, me) ? 'took: ' + taken(me) : ''}</span>`;
   $('chsBot').innerHTML = `<span class="czwho"><span class="czface">${myFace}</span>You (${me === 'w' ? 'white' : 'black'})</span><span class="cztook">${chessTaken(g.b, chessOpp(me)) ? 'took: ' + taken(chessOpp(me)) : ''}</span>`;
   const kingSq = inCheck || mate ? g.b.indexOf(g.t === 'w' ? 'K' : 'k') : -1;
   let h = '';
@@ -14946,9 +14965,9 @@ function chessShow(){
   }
   hint.textContent = tip || '.'; hint.classList.toggle('off', !tip);
   $('chsHelp').classList.toggle('on', help); chessGuide();
-  $('chsSay').hidden = !chess.partner;
+  $('chsSay').hidden = !chess.partner || !!chess.bot;
   $('chsQuit').textContent = chess.win || !chess.partner ? (chess.win ? 'Done' : 'Cancel') : 'Leave game';
-  $('chsAgain').hidden = !chess.win || !(chess.partner && livePl[chess.partner] && liveFresh(livePl[chess.partner].d));
+  $('chsAgain').hidden = !chess.win || !(chess.bot || (chess.partner && livePl[chess.partner] && liveFresh(livePl[chess.partner].d)));
   // a pawn made it across: pick what it turns into
   const pr = $('chsPromo'); pr.hidden = !chess.promo;
   if (chess.promo) pr.querySelector('.czpromo').innerHTML = ['q', 'r', 'b', 'n'].map(t => `<button type="button" data-pr="${t}"${t === 'q' ? ' class="best"' : ''}>${chessPc(me === 'w' ? t.toUpperCase() : t)}<small>${CHESS_NAME[t]}</small></button>`).join('');
@@ -14959,6 +14978,7 @@ function chessDo(m, promo){
   if (res) { chess.win = res; if (res === chess.me) { burst(); playSound('stars'); } }
   else playSound(capt ? 'jar' : 'tap');
   chessSend(); chessShow();
+  if (chess && chess.bot) { if (chess.win) botChessEnd(); else { if (capt && Math.random() < .6) chessChat(`${chess.bot.face} ${pickOf(BOT_LOST)}`); botChessSoon(); } }   // the robot's turn
 }
 $('chsBoard').addEventListener('click', e => {
   const btn = e.target.closest('button[data-i]'); if (!btn || !chess || !chess.partner || chess.win || chess.g.t !== chess.me || chess.promo) return;
@@ -14984,9 +15004,169 @@ function chessGuide(){
 const CHESS_SHORT = {p: '1 step forward (2 the first time). Takes on a slant.', n: 'Jumps in an L, even over pieces.', b: 'Slides on slants.', r: 'Slides in straight lines.', q: 'Slides any way: straight or slants.', k: '1 step any way. Keep him safe!'};
 $('chsHow').onclick = () => { store.chessGuide = chessGuideOn() ? 0 : 1; save(); chessGuide(); };
 $('chsQuit').onclick = () => { if (chess && chess.partner && !chess.win) toast('You left the chess game.', 'warn'); chessEnd(); };
-$('chsAgain').onclick = () => { const p = chess && chess.partner; chessEnd(); setTimeout(() => chessInvite(p), 300); };
+$('chsAgain').onclick = () => { if (chess && chess.bot) { chessEnd(); openBotPicker('chess'); return; } const p = chess && chess.partner; chessEnd(); setTimeout(() => chessInvite(p), 300); };
 window.__evChess = {get: () => chess, edit: f => { f(chess); chessSend(); chessShow(); }, moves: (g, s) => chessMoves(g, s), result: g => chessResult(g)};   // test hook
 setInterval(() => { if (chess && !chess.partner && chess.waitT && Date.now() - chess.waitT > 90000) { toast('Nobody said yes to chess this time.', 'warn'); chessEnd(); } }, 3000);
+/* 🤖 Play the computer: chess and checkers against three robots. You play in your own room (🎉 Play) or from Play Together when nobody's around.
+   Beat a robot to unlock the next one. Wins pay a small prize to Investments, up to 3 prizes a day. */
+const BOTS = [
+  {id: 'rookie', name: 'Rookie Robo', face: '🐣', lvl: 0, prize: .10, d: 'Just learning', st: '★☆☆'},
+  {id: 'buddy', name: 'Buddy Bot', face: '🤖', lvl: 1, prize: .25, d: 'Pretty good', st: '★★☆'},
+  {id: 'mega', name: 'Mega Brain', face: '🦾', lvl: 2, prize: .50, d: 'Very tricky', st: '★★★'}];
+const BOT_DAY_MAX = 3;
+const botWon = (game, id) => !!(S.botWon && S.botWon[game] && S.botWon[game][id]);
+const botOpen = (game, i) => i === 0 || botWon(game, BOTS[i - 1].id);
+let botPickSide = {chess: 'w', checkers: 'r'};
+function openBotPicker(game){
+  if ((typeof chess !== 'undefined' && chess && !chess.win) || (typeof ck !== 'undefined' && ck && !ck.win)) { toast('Finish the game you\'re playing first!', 'warn'); return; }
+  if (inside) closeInside();   // the room window sits above pop-ups, so step out to pick
+  const isC = game === 'chess', firstOpen = BOTS.reduce((a, b, i) => botOpen(game, i) ? i : a, 0);
+  let pick = Math.min(firstOpen, BOTS.length - 1);
+  const draw = () => hsPop(`<div class="hsbig">🤖</div><h2>${isC ? '♟️ Chess' : '🔴 Checkers'}: who do you want to play?</h2><p class="hssub">Each robot plays a little smarter. Beat one to unlock the next!</p>
+    <div class="botpick">${BOTS.map((b, i) => { const open = botOpen(game, i);
+      return `<button type="button" class="botc${i === pick ? ' sel' : ''}${open ? '' : ' lock'}" data-bot="${i}"${open ? '' : ' disabled'}><span class="botf">${open ? b.face : '🔒'}</span><b>${b.name}</b><small>${open ? b.d : 'Beat ' + BOTS[i - 1].name + ' first'}</small><span class="botst">${b.st}</span><span class="botpz">Win: +${Math.round(b.prize * 100)}¢${botWon(game, b.id) ? ' · 🏆' : ''}</span></button>`; }).join('')}</div>
+    <div class="botside"><span>You play:</span>${isC ? `<button type="button" data-side="w" class="${botPickSide.chess === 'w' ? 'on' : ''}">⚪ White (go first)</button><button type="button" data-side="b" class="${botPickSide.chess === 'b' ? 'on' : ''}">⚫ Black</button>`
+      : `<button type="button" data-side="r" class="${botPickSide.checkers === 'r' ? 'on' : ''}">🔴 Red (go first)</button><button type="button" data-side="b" class="${botPickSide.checkers === 'b' ? 'on' : ''}">⚫ Black</button>`}</div>
+    <div class="hsbtns"><button type="button" class="hslater">Cancel</button><button type="button" class="hsgo" id="botGo">${isC ? '♞' : '🔴'} Play ${BOTS[pick].name}</button></div>`,
+    () => { const p = $('hsPopBody'); p.querySelector('.hslater').onclick = hsPopClose;
+      p.querySelectorAll('[data-bot]').forEach(x => x.onclick = () => { pick = +x.dataset.bot; draw(); });
+      p.querySelectorAll('[data-side]').forEach(x => x.onclick = () => { botPickSide[game] = x.dataset.side; draw(); });
+      $('botGo').onclick = () => { hsPopClose(); botStart(game, BOTS[pick]); }; });
+  draw();
+}
+function botStart(game, bot){
+  if (inside) closeInside();
+  const b = {...bot};
+  if (game === 'chess') {
+    if (typeof ck !== 'undefined' && ck) ckEnd(); chess = null;
+    const me = botPickSide.chess;
+    chess = {at: Date.now(), me, partner: 'bot', bot: b, n: 0, g: {b: CHESS_START, t: 'w', c: 'KQkq', e: -1}, last: null, win: '', sel: null, promo: null};
+    chessShow(); chessChat(`${b.face} ${b.name}: Good luck! 🍀`);
+    if (me !== 'w') botChessSoon();
+  } else {
+    if (typeof chess !== 'undefined' && chess) chessEnd(); ck = null;
+    const me = botPickSide.checkers;
+    ck = {at: Date.now(), me, partner: 'bot', bot: b, n: 0, b: CK_START, turn: 'r', last: null, win: '', sel: null, chain: null};
+    ckShow(); ckChat(`${b.face} ${b.name}: Good luck! 🍀`);
+    if (me !== 'r') botCkSoon();
+  }
+}
+const BOT_GOT = ['Got one! 😄', 'Yum, I\'ll take that!', 'Ha! Mine now!'], BOT_LOST = ['Oh no! 😮', 'Hey, that was mine!', 'Nice one! 👏'];
+/* ---- chess brain ---- */
+const CH_VAL = {p: 100, n: 320, b: 330, r: 500, q: 900, k: 0};
+function chEval(b, side){
+  let s = 0;
+  for (let i = 0; i < 64; i++) { const pc = b[i]; if (pc === '.') continue;
+    const t = pc.toLowerCase(), r = i >> 3, c = i & 7, w = chessSide(pc) === 'w'; let v = CH_VAL[t];
+    if (t === 'n' || t === 'b') v += 12 - (Math.abs(3.5 - c) + Math.abs(3.5 - r)) * 3;
+    else if (t === 'p') v += (w ? 6 - r : r - 1) * 7 + (c > 1 && c < 6 ? 6 : 0);
+    s += chessSide(pc) === side ? v : -v; }
+  return s;
+}
+function chSearch(g, depth, alpha, beta){   // best score for the side to move
+  if (depth === 0) return chEval(g.b, g.t);
+  const moves = chessMoves(g, g.t);
+  if (!moves.length) return chessInCheck(g.b, g.t) ? -100000 - depth : 0;
+  moves.sort((a, b) => (b.x != null) - (a.x != null));
+  let best = -Infinity;
+  for (const m of moves) { const v = -chSearch(chessApply(g, m, 'q'), depth - 1, -beta, -alpha); if (v > best) best = v; if (v > alpha) alpha = v; if (alpha >= beta) break; }
+  return best;
+}
+function chBotPick(g, lvl){
+  const moves = shuffle(chessMoves(g, g.t)); if (!moves.length) return null;
+  if (lvl === 0 && Math.random() < .55) return moves.find(m => m.x != null && Math.random() < .5) || pickOf(moves);   // the rookie mostly plays any move
+  const depth = lvl === 0 ? 1 : lvl === 1 ? 2 : 3, noise = lvl === 1 ? 40 : 0;
+  let best = null, bv = -Infinity;
+  for (const m of moves) { const v = -chSearch(chessApply(g, m, 'q'), depth - 1, -Infinity, Infinity) + (noise ? (Math.random() - .5) * noise : 0); if (v > bv) { bv = v; best = m; } }
+  return best;
+}
+let botT = 0;
+function botChessSoon(){
+  clearTimeout(botT);
+  botT = setTimeout(() => {
+    if (!chess || !chess.bot || chess.win || chess.g.t === chess.me) return;
+    const m = chBotPick(chess.g, chess.bot.lvl);
+    if (!m) { chess.win = chessInCheck(chess.g.b, chess.g.t) ? chess.me : 'd'; botChessEnd(); chessShow(); return; }
+    const capt = m.x != null;
+    chess.g = chessApply(chess.g, m, 'q'); chess.last = [m.f, m.t]; chess.n++; chess.sel = null;
+    const res = chessResult(chess.g);
+    if (res) { chess.win = res; botChessEnd(); }
+    else { playSound(capt ? 'jar' : 'tap'); if (capt && Math.random() < .6) chessChat(`${chess.bot.face} ${pickOf(BOT_GOT)}`); else if (chessInCheck(chess.g.b, chess.me)) chessChat(`${chess.bot.face} Check! Watch your king 😉`); }
+    chessShow();
+  }, 650 + Math.random() * 500);
+}
+function botChessEnd(){ if (!chess || !chess.bot || chess.prized) return; chess.prized = 1; botResult('chess', chess.win === chess.me ? 'win' : chess.win === 'd' ? 'tie' : 'lose', chess.bot); }
+/* ---- checkers brain ---- */
+function ckTurns(b, side, from){   // whole turns, with every jump of a multi-jump
+  const out = [];
+  for (const mv of ckMoves(b, side, from)) {
+    const res = ckApply(b, mv);
+    if (mv[2] != null && !res.crowned && ckMoves(res.b, side, mv[1]).some(x => x[2] != null)) for (const t of ckTurns(res.b, side, mv[1])) out.push({path: [mv, ...t.path], b: t.b});
+    else out.push({path: [mv], b: res.b});
+  }
+  return out;
+}
+function ckEval(b, side){ let s = 0; for (let i = 0; i < 64; i++) { const pc = b[i]; if (pc === '.' || pc === ' ') continue; const own = pc.toLowerCase() === side, king = pc !== pc.toLowerCase(), r = i >> 3;
+  let v = king ? 165 : 100 + (pc === 'r' ? 7 - r : r) * 4; if (!king && (i & 7) % 7 === 0) v += 4; s += own ? v : -v; } return s; }
+function ckSearch(b, side, depth, alpha, beta){
+  const opp = side === 'r' ? 'b' : 'r', turns = ckTurns(b, side, null);
+  if (!turns.length) return -100000 - depth;
+  if (depth === 0) return ckEval(b, side);
+  let best = -Infinity;
+  for (const t of turns) { const v = -ckSearch(t.b, opp, depth - 1, -beta, -alpha); if (v > best) best = v; if (v > alpha) alpha = v; if (alpha >= beta) break; }
+  return best;
+}
+function ckBotPick(b, side, lvl){
+  const turns = shuffle(ckTurns(b, side, null)); if (!turns.length) return null;
+  if (lvl === 0 && Math.random() < .5) return pickOf(turns);
+  const depth = lvl === 0 ? 1 : lvl === 1 ? 3 : 6, opp = side === 'r' ? 'b' : 'r';
+  let best = null, bv = -Infinity;
+  for (const t of turns) { const v = -ckSearch(t.b, opp, depth - 1, -Infinity, Infinity) + (lvl === 1 ? (Math.random() - .5) * 30 : 0); if (v > bv) { bv = v; best = t; } }
+  return best;
+}
+function botCkSoon(){
+  clearTimeout(botT);
+  botT = setTimeout(() => {
+    if (!ck || !ck.bot || ck.win || ck.turn === ck.me) return;
+    const side = ck.turn, t = ckBotPick(ck.b, side, ck.bot.lvl);
+    if (!t) { ck.win = ck.me; botCkEnd(); ckShow(); return; }
+    let k = 0, took = false;
+    const step = () => {
+      if (!ck || !ck.bot) return;
+      const mv = t.path[k++], res = ckApply(ck.b, mv); ck.b = res.b; ck.last = [mv[0], mv[1]]; ck.n++; if (mv[2] != null) took = true;
+      playSound(mv[2] != null ? 'jar' : 'tap');
+      if (k < t.path.length) { ckShow(); setTimeout(step, 450); return; }
+      ck.turn = ck.me; ck.sel = null; ck.chain = null;
+      if (![...ck.b].some(c => c.toLowerCase() === ck.me) || !ckMoves(ck.b, ck.me, null).length) { ck.win = side; botCkEnd(); }
+      else if (took && Math.random() < .6) ckChat(`${ck.bot.face} ${pickOf(BOT_GOT)}`);
+      ckShow();
+    };
+    step();
+  }, 650 + Math.random() * 500);
+}
+function botCkEnd(){ if (!ck || !ck.bot || ck.prized) return; ck.prized = 1; botResult('checkers', ck.win === ck.me ? 'win' : 'lose', ck.bot); }
+/* ---- after the game: a prize and a trophy, then play again ---- */
+function botResult(game, how, bot){
+  const t = todayISO(); if (!S.botDay || S.botDay.d !== t) S.botDay = {d: t, n: 0};
+  let got = 0, firstBeat = false, unlocked = null;
+  if (how === 'win') {
+    S.botWon = S.botWon || {}; S.botWon[game] = S.botWon[game] || {};
+    firstBeat = !S.botWon[game][bot.id]; S.botWon[game][bot.id] = 1;
+    const i = BOTS.findIndex(b => b.id === bot.id); if (firstBeat && BOTS[i + 1]) unlocked = BOTS[i + 1];
+    if (S.botDay.n < BOT_DAY_MAX) { got = bot.prize; S.botDay.n++; S.cash = r2((S.cash || 0) + got); act('fun', `Beat ${bot.name} at ${game === 'chess' ? 'chess' : 'checkers'}`, got); }
+    try { burst(); playSound('stars'); } catch (e) {}
+  }
+  save(); ui();
+  const say = how === 'win' ? 'You beat me! 🏆' : how === 'tie' ? 'A tie! Good game 🤝' : 'Good game! 🤝';
+  (game === 'chess' ? chessChat : ckChat)(`${bot.face} ${bot.name}: ${say}`);
+  setTimeout(() => hsPop(`<div class="hsbig">${how === 'win' ? '🏆' : how === 'tie' ? '🤝' : bot.face}</div><h2>${how === 'win' ? `You beat ${esc(bot.name)}!` : how === 'tie' ? 'It\'s a tie!' : `${esc(bot.name)} wins this time`}</h2>
+    ${got ? `<div class="botwon">+${Math.round(got * 100)}¢</div><p>Your prize went to Investments.</p>` : how === 'win' ? `<p>No prize this time: you already won ${BOT_DAY_MAX} prizes today. Come back tomorrow!</p>` : `<p>Good try! Every game makes you better.</p>`}
+    ${unlocked ? `<p class="botnew">🔓 New robot unlocked: <b>${unlocked.face} ${unlocked.name}</b></p>` : ''}
+    <div class="botpick mini">${BOTS.map(b => `<span class="botc${botWon(game, b.id) ? ' got' : ''}"><span class="botf">${b.face}</span>${botWon(game, b.id) ? '🏆' : '·'}</span>`).join('')}</div>
+    <div class="hsbtns"><button type="button" class="hslater">Done</button><button type="button" class="hsgo" id="botAgain">🔁 Play again</button></div>`,
+    () => { const p = $('hsPopBody'); p.querySelector('.hslater').onclick = hsPopClose; $('botAgain').onclick = () => { hsPopClose(); (game === 'chess' ? chessEnd : ckEnd)(); openBotPicker(game); }; }), 1200);
+}
+window.__evBot = {pickChess: (g, l) => chBotPick(g, l), pickCk: (b, s, l) => ckBotPick(b, s, l), start: (game, i) => botStart(game, BOTS[i]), picker: g => openBotPicker(g)};   // test hook
 function liveRaceStart(at, partner){
   liveRace = {at, partner, over: false};
   leaveTucked(); if (inside) closeInside();
@@ -16719,7 +16899,8 @@ function drawRide(me, now, w){
 function lgRoundCtx(x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.fill(); }
 
 function funButtons(){
-  const b = [];
+  const b = [`<button type="button" data-fun="botchess"><span>♟️</span><div>Chess vs the computer<small>${BOTS.filter(x => botWon('chess', x.id)).length} of 3 robots beaten</small></div></button>`,
+    `<button type="button" data-fun="botck"><span>🔴</span><div>Checkers vs the computer<small>${BOTS.filter(x => botWon('checkers', x.id)).length} of 3 robots beaten</small></div></button>`];   // the game table: always here
   if (['bike', 'scooter', 'skate'].some(owns)) b.push(`<button type="button" data-fun="ride"><span>${RIDES[curRide()].e}</span><div>Ride around<small>Pick: ${['bike', 'scooter', 'skate'].filter(owns).map(k => RIDES[k].n).join(', ')}${owns('skate') ? ' · do tricks' : ''}</small></div></button>`);
   if (owns('game')) b.push(`<button type="button" data-fun="game"><span>🎮</span><div>Play Coin Catcher<small>${S.arcadeBest ? 'Best: ' + S.arcadeBest + (S.arcadeStreak ? ' · 🔥 ' + S.arcadeStreak + ' in a row' : '') : 'Just for fun'}</small></div></button>`);
   if (owns('scope')) b.push(`<button type="button" data-fun="scope"><span>🔭</span><div>Look at the stars<small>${(S.consts || []).length} of ${CONSTS.length} found</small></div></button>`);
