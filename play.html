@@ -593,6 +593,20 @@ body:not(.evvisit) .evhsbar{top:64px}
 .bkpick button.on{border-color:#1f9a5a;background:#effaf4}
 
 .lwhere{display:block;color:#1f7a48!important;font-weight:800;font-size:13px;margin-top:2px}
+
+.saytabs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0 12px}
+.saytabs button{border:2px solid #d6e2ee;border-radius:999px;padding:7px 12px;background:#fff;font:inherit;font-weight:800;cursor:pointer}
+.saytabs button.on{background:#7c4dce;border-color:#7c4dce;color:#fff}
+.saygrid{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
+.saybar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:72;background:#fff;border:3px solid #7c4dce;border-radius:20px;padding:12px 16px;box-shadow:0 10px 30px #0004;text-align:center;width:min(560px,calc(100vw - 24px));box-sizing:border-box}
+.saybar.in{animation:sayin .3s ease-out}@keyframes sayin{from{opacity:0;transform:translate(-50%,20px)}}
+.saybar p{margin:0 28px 10px;font-weight:800;font-size:16px;color:#1f3550}.saybar p b{color:#7c4dce}.saybar p small{display:block;color:#5b6b7c;font-size:12px}
+.sayqb{display:flex;gap:8px;flex-wrap:wrap}.sayqb button{flex:1;min-width:110px;border:0;border-radius:14px;padding:11px 6px;font:inherit;font-size:16px;font-weight:800;color:#fff;cursor:pointer}
+.sayqb .y{background:#1f9a5a}.sayqb .n{background:#e5484d}.sayqb .w{background:#f59e0b}.sayqb .g{background:#2f6fd0}
+body:has(#evUpdBtn:not([hidden])) .saybar{bottom:86px}
+.sayx{position:absolute;top:8px;right:10px;border:0;background:#eef1f5;color:#5b6b7c;border-radius:10px;padding:4px 8px;font-weight:800;cursor:pointer}
+
+.ptsay{display:block;width:100%;border:2px solid #d9cdf3;background:#f6f1ff;color:#5b34a8;border-radius:14px;padding:10px;font:inherit;font-weight:800;cursor:pointer;margin:-4px 0 10px}
 </style></head><body>
 <title>Play EarnVille</title><meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11592,7 +11606,8 @@ function ptBeatNow(){
     if (!(typeof syncOn !== 'undefined' && syncOn && syncReady) || !cloudDb || document.visibilityState !== 'visible' || DEMO) return;
     const home = hsVisit ? hsVisit.home : S; if (!home || !home.uid) return;
     const where = hsVisit ? ((hsVisit.info && hsVisit.info.townName) || S.name || 'a town') : (home.name || 'their town'), whereUid = hsVisit ? ((hsVisit.info && hsVisit.info.townUid) || S.uid || '') : home.uid;
-    onlineDoc(home.uid).set({at: Date.now(), where: String(where).slice(0, 60), whereUid: String(whereUid || '')}).catch(() => {});
+    const whereFam = hsVisit ? ((hsVisit.info && hsVisit.info.familyUid) || '') : (meUser() ? meUser().uid : '');
+    onlineDoc(home.uid).set({at: Date.now(), where: String(where).slice(0, 60), whereUid: String(whereUid || ''), whereFam: String(whereFam || '')}, {merge: true}).catch(() => {});
   } catch (e) {}
 }
 setInterval(ptBeatNow, 30000);
@@ -14388,6 +14403,62 @@ async function friendTowns(f){
    live/<family>/towns/<town>/players/<your town>: where you are, how you look, your ride, and what you're doing.
    Only the town's own family and approved friends can see or join. Each kid's money stays in their own town. */
 const LIVE_MSGS = ['👋 Hi!', '🏃 Come here!', '👣 Follow me!', '🏁 Race you to the park!', '😂 Ha ha!', '❤️ Thanks!'];
+/* 💬 Say something: preset messages in tabs (no typing, so it stays kid-safe). In the same town they show as bubbles;
+   friends in other towns get them too (through the online mark), with a Go button to come over. Questions get one-tap answers. */
+const SAY_TABS = [
+  {k: 'hi', t: '👋 Hello', m: ['👋 Hi!', '🏃 Come here!', '👣 Follow me!', '🔎 Where are you?', '📍 I\'m over here!', '👀 Look at this!']},
+  {k: 'inv', t: '🎮 Invites', m: ['🏡 Come to my town!', '🚪 Can I come to your town?', '🎮 Want to play a game?', '🙈 Want to play Hide & Seek?', '♟️ Want to play chess?', '🔴 Want to play checkers?', '🏎️ Want to race?', '🏁 Race you to the park!']},
+  {k: 'ans', t: '✅ Answers', m: ['✅ Yes!', '❌ No thanks', '⏳ In a minute', '👍 OK!', '🤔 Maybe', '🙏 Please?']},
+  {k: 'fun', t: '😄 Fun', m: ['😂 Ha ha!', '😄 This is fun!', '🤩 Cool!', '😮 Whoa!', '🥳 Yay!', '😢 Aww', '🤣 You\'re funny!', '❤️ Thanks!']},
+  {k: 'bye', t: '🤝 Bye', m: ['🤝 Good game!', '🏆 You win!', '🔁 Play again?', '🍽️ I have to go eat', '🛏️ Time for bed', '👋 Bye! See you later!']}];
+const SAY_ALL = SAY_TABS.flatMap(t => t.m);
+const SAY_YES = {'♟️ Want to play chess?': '♟️ Yes, let\'s play!', '🔴 Want to play checkers?': '🔴 Yes, let\'s play!', '🏎️ Want to race?': '🏎️ Yes, let\'s race!'};
+const sayIsQ = m => /\?$/.test(m) && m !== '🙏 Please?';
+let sayTab = 'hi';
+function openSay(){
+  const tab = SAY_TABS.find(t => t.k === sayTab) || SAY_TABS[0];
+  const alone = !liveOthersList().length;
+  hsPop(`<div class="hsbig">💬</div><h2>Say something</h2>${alone ? '<p class="hssub">Nobody is in your town right now, so friends who are online will see it with a 🚶 Go button.</p>' : ''}
+    <div class="saytabs">${SAY_TABS.map(t => `<button type="button" data-st="${t.k}" class="${t.k === tab.k ? 'on' : ''}">${t.t}</button>`).join('')}</div>
+    <div class="hsmsgs saygrid">${tab.m.map((m, i) => `<button type="button" data-sm="${i}">${m}</button>`).join('')}</div>
+    <div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
+    () => { const p = $('hsPopBody'); p.querySelector('.hslater').onclick = hsPopClose;
+      p.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { sayTab = b.dataset.st; openSay(); });
+      p.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => { hsPopClose(); saySend(tab.m[+b.dataset.sm]); }); });
+}
+function saySend(msg){
+  liveMine.msg = msg; liveMine.msgAt = Date.now(); liveSend(true);
+  try { const home = hsVisit ? hsVisit.home : S; if (home && home.uid && cloudDb) onlineDoc(home.uid).set({say: msg, sayAt: liveMine.msgAt, at: Date.now()}, {merge: true}).catch(() => {}); } catch (e) {}   // friends in other towns hear it too
+  toast(`💬 You said: ${msg}`, 'good');
+}
+/* a message arrived: questions get one-tap answers; from another town there's also a Go button */
+function sayHeard(from, msg, opts = {}){
+  const q = sayIsQ(msg), away = !!opts.town;
+  if (!q && !away) { toast(`💬 ${from}: ${msg}`, 'good'); return; }
+  try { playSound(away ? 'door' : 'tap'); } catch (e) {}
+  let el = $('sayBar'); if (!el) { el = document.createElement('div'); el.id = 'sayBar'; el.className = 'saybar'; document.body.appendChild(el); }
+  const yes = SAY_YES[msg] || '✅ Yes!';
+  el.innerHTML = `<button type="button" class="sayx" aria-label="Close">✕</button><p><b>${esc(from)}</b>${q ? ' asked' : ' says'}: ${esc(msg)}${away ? `<small>📍 in ${esc(opts.town.name || 'their town')}</small>` : ''}</p>
+    <div class="sayqb">${away ? '<button type="button" class="g" data-sa="go">🚶 Go there</button>' : ''}${q ? `<button type="button" class="y" data-sa="yes">${yes}</button><button type="button" class="n" data-sa="no">❌ No thanks</button><button type="button" class="w" data-sa="wait">⏳ In a minute</button>` : ''}</div>`;
+  el.hidden = false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+  clearTimeout(sayHeard.t); sayHeard.t = setTimeout(() => { el.hidden = true; }, 25000);
+  el.querySelector('.sayx').onclick = () => { el.hidden = true; };
+  el.querySelectorAll('[data-sa]').forEach(b => b.onclick = () => {
+    el.hidden = true; const a = b.dataset.sa;
+    if (a === 'go') { if (hsVisit && hsVisit.info && hsVisit.info.townUid === opts.town.uid) return; if (hsVisit) endVisit(); setTimeout(() => liveJoin(opts.town, 'play'), hsVisit ? 600 : 0); return; }
+    saySend(a === 'yes' ? yes : a === 'no' ? '❌ No thanks' : '⏳ In a minute');
+    if (a === 'yes') {
+      if (away && opts.town) { if (hsVisit) endVisit(); setTimeout(() => liveJoin(opts.town, 'play'), 600); return; }   // "yes" to a friend in another town: go to them
+      const id = opts.id;
+      if (id && livePl[id] && liveFresh(livePl[id].d)) {
+        if (msg === '♟️ Want to play chess?') chessInvite(id);
+        else if (msg === '🔴 Want to play checkers?') ckInvite(id);
+        else if (msg === '🏎️ Want to race?') liveRaceSend(id);
+      }
+    }
+  });
+}
+
 let livePl = {}, liveSub = null, liveAt = null, liveMine = {}, liveLastSend = 0, liveLastStr = '', liveSeen = {}, liveErrTold = false, liveRace = null, liveSeekStart = 0, livePinMode = false, livePinsSeen = new Set();
 const liveCol = (fam, town) => fdb().collection('live/' + fam + '/towns/' + town + '/players');
 const liveMyId = () => hsVisit ? hsVisit.home.uid : S && S.uid;
@@ -14412,7 +14483,7 @@ function liveSubscribe(fam, town){
         const was = p.d; p.d = d; if (liveFresh(d) && (!was || !liveFresh(was))) arrived = true;
         if (!liveFresh(d)) return;
         if (!was || !liveFresh(was)) { if (d.role === 'watch') toast(`👀 ${d.name} is watching!`, 'good'); else if (!hsVisit || hsVisit.live) { toast(`👫 ${d.name} is here!`, 'good'); evNotify(`👫 ${d.name} is here!`, 'Come say hi in EarnVille.', 'evhere'); } try { playSound('stars'); } catch (e) {} }
-        if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${d.msg}`); else if (chess && !$('chsDlg').hidden) chessChat(`💬 ${d.name}: ${d.msg}`); else toast(`💬 ${d.name}: ${d.msg}`, 'good'); } }
+        if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${d.msg}`); else if (chess && !$('chsDlg').hidden) chessChat(`💬 ${d.name}: ${d.msg}`); else sayHeard(d.name, d.msg, {id: doc.id}); } }
         ckSeen(doc.id, d); chessSeen(doc.id, d);
         if (liveGame(d) === 'yoyo' && liveForMe(d) && d.gameAt && d.gameAt !== liveSeen[doc.id + 'g'] && Date.now() - d.gameAt < 60000) { liveSeen[doc.id + 'g'] = d.gameAt; if (!liveRace || liveRace.at !== d.gameAt) liveRaceInvite(doc.id, d); }
         if (d.hide && d.hideAt !== liveSeen[doc.id + 'h'] && !hidesHere().some(h => h.fromUid === d.uid)) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running!</p><div class="hsbtns"><button type="button" class="hslater">Find them later</button><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; }); }
@@ -14481,7 +14552,7 @@ async function livePick(){
   const hideNote = hiding.length ? `<div class="ptinv pthide"><b>🔎 ${hiding.length === 1 ? `${esc(hiding[0].fromName || 'Someone')} is hiding in ${esc(S.name || 'your town')}!` : `${hiding.length} people are hiding in ${esc(S.name || 'your town')}!`}</b>
     <span>That's what the red ${hiding.length} is. Walk around your town to find ${hiding.length === 1 ? 'them' : 'everyone'}.</span>
     ${hiding.map(h => `<button type="button" data-ptseek="${esc(h.id)}">🔎 Find ${esc(h.fromName || 'them')}</button>`).join('')}</div>` : '';
-  const draw = (fr, loading) => { frNow = fr; loadingNow = loading; hsPop(`<div class="hsbig">👫</div><h2>Play Together</h2>${hideNote}${invNote}<div class="ptbot"><span class="ptbi">🤖</span><span class="ptbt"><b>Nobody to play with?</b><small>Play a game against the computer</small></span><span class="ptbb"><button type="button" data-ptbot="chess">♟️ Chess</button><button type="button" data-ptbot="checkers">🔴 Checkers</button></span></div><p>Pick a town to go to. When you're there, tap <b>🎮 Games</b> at the top to hide for your friend.</p>
+  const draw = (fr, loading) => { frNow = fr; loadingNow = loading; hsPop(`<div class="hsbig">👫</div><h2>Play Together</h2>${hideNote}${invNote}<div class="ptbot"><span class="ptbi">🤖</span><span class="ptbt"><b>Nobody to play with?</b><small>Play a game against the computer</small></span><span class="ptbb"><button type="button" data-ptbot="chess">♟️ Chess</button><button type="button" data-ptbot="checkers">🔴 Checkers</button></span></div><button type="button" class="ptsay" id="ptSay">💬 Send a message to friends who are online</button><p>Pick a town to go to. When you're there, tap <b>🎮 Games</b> at the top to hide for your friend.</p>
     <div class="challist livelist">${listNow().map((t, i) => `<div class="lrow${hid[t.uid] ? ' lhid' : ''}${online[t.uid] ? ' lon' : ''}"><span>${t.own ? '🏡' : '🫂'} ${esc(t.name)}${online[t.uid] ? '<em class="lontag"><i></i>Online</em>' : '<em class="lontag off"><i></i>Out of town</em>'}${online[t.uid] && online[t.uid].where ? `<small class="lwhere">📍 ${online[t.uid].whereUid === t.uid ? 'Playing in their own town' : online[t.uid].whereUid === S.uid ? `Visiting you in ${esc(online[t.uid].where)}!` : `Playing in ${esc(online[t.uid].where)}`}</small>` : ''}${t.who ? `<small>${esc(t.who)}</small>` : ''}${hid[t.uid] ? `<em class="lhidtag">🙈 You're hiding here · ${durText(Math.round((Date.now() - hid[t.uid]) / 1000))}</em>` : ''}</span><button type="button" data-lv="${i}" data-m="play">🧒 Play</button></div>`).join('')}
     ${loading ? '<p class="evnote">Loading friends’ towns…</p>' : !own.length && !fr.length ? '<p class="evnote">No other towns yet. A parent can add a town or invite a friend in Parents.</p>' : ''}</div>
     <div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
@@ -14489,6 +14560,7 @@ async function livePick(){
             const all = listNow();
             $('hsPopBody').querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { b.disabled = true; b.textContent = 'Opening…'; liveJoin(all[+b.dataset.lv], b.dataset.m); });
             $('hsPopBody').querySelectorAll('[data-ptbot]').forEach(b => b.onclick = () => { hsPopClose(); openBotPicker(b.dataset.ptbot); });
+            if ($('ptSay')) $('ptSay').onclick = () => { hsPopClose(); openSay(); };
             const io = $('ptInvOpen'); if (io) io.onclick = () => { hsPopClose(); askCode('Friends', 'Type the 4-digit parent code to see the invite.', openFriends); };
             $('hsPopBody').querySelectorAll('[data-ptseek]').forEach(b => b.onclick = () => { hsPopClose(); startSeek(hsInbox.find(x => x.id === b.dataset.ptseek)); }); }); };
   draw([], true);
@@ -14513,7 +14585,7 @@ async function livePick(){
 }
 /* 🟢 Who's online: every 30 seconds, check which of your family's other towns and your friends' towns are being played.
    The Play Together button fades when nobody is on and turns a little green when someone is. When someone starts playing, a note pops out of the button with a door-opening sound. */
-let ptOnline = new Set(), ptWhere = {}, ptTowns = null, ptTownsKey = '', ptTownsAt = 0, ptFirst = true, ptBusy = false;
+let ptOnline = new Set(), ptWhere = {}, ptSaySeen = {}, ptTowns = null, ptTownsKey = '', ptTownsAt = 0, ptFirst = true, ptBusy = false;
 async function ptIsOnline(t){   // the new online mark, or (for your own family's towns) the device mark that older versions of the game already send
   const fresh = d => d && Date.now() - (d.at || 0) < 75000;
   const reads = [fdb().doc(`data/users/${t.fam}/sync/towns/${t.uid}/online/now`).get()];
@@ -14539,6 +14611,12 @@ async function ptPoll(){
     await Promise.all(list.map(async t => { try { const d = await ptIsOnline(t); if (d) { now.add(t.uid); ptWhere[t.uid] = d; } } catch (e) {} }));
     const fresh = [...now].filter(id => !ptOnline.has(id));
     ptOnline = now; ptPaint();
+    for (const t of list) { const d = ptWhere[t.uid]; if (!d || !d.say || !d.sayAt || !now.has(t.uid)) continue;   // 💬 a friend in another town said something
+      if (ptFirst || ptSaySeen[t.uid] === d.sayAt) { ptSaySeen[t.uid] = d.sayAt; continue; }
+      ptSaySeen[t.uid] = d.sayAt;
+      if (Date.now() - d.sayAt > 120000 || (livePl[t.uid] && liveFresh(livePl[t.uid].d))) continue;   // old, or they're right here (they already heard it in town)
+      const town = d.whereUid && d.whereFam ? {fam: d.whereFam, uid: d.whereUid, name: d.where || t.name} : {fam: t.fam, uid: t.uid, name: t.name};
+      sayHeard(t.name, d.say, {town}); break; }
     if (!ptFirst && fresh.length && document.visibilityState === 'visible') ptNotify(list.find(t => t.uid === fresh[0]), fresh.length);
     ptFirst = false;
   } finally { ptBusy = false; }
@@ -14833,8 +14911,7 @@ function liveBtn(k, id){
   if (k === 'hshow') { liveHsHow(); return; }
   if (k === 'giveup') { const p = livePl[id]; if (p && p.d) { liveSeen[id + 'give'] = p.d.hideAt; liveMine.msg = '🙋 Come out! You win this round!'; liveMine.msgAt = Date.now(); liveSend(true); toast(`🙋 You asked ${p.d.name} to come out. Great hiding spot! They win this round.`, 'good'); } renderLiveBar(); return; }
   if (k === 'wave') { liveMine.msg = '👋 Hi!'; liveMine.msgAt = Date.now(); liveSend(true); toast('👋 You waved!', 'good'); return; }
-  if (k === 'msg') { hsPop(`<div class="hsbig">💬</div><h2>Say something</h2><div class="hsmsgs">${LIVE_MSGS.map((m, i) => `<button type="button" data-lm="${i}">${m}</button>`).join('')}</div><div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
-      () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelectorAll('[data-lm]').forEach(b => b.onclick = () => { liveMine.msg = LIVE_MSGS[+b.dataset.lm]; liveMine.msgAt = Date.now(); liveSend(true); hsPopClose(); }); }); return; }
+  if (k === 'msg') { openSay(); return; }
   if (k === 'pin') { livePinMode = !livePinMode; renderLiveBar(); if (livePinMode) toast('📍 Tap a spot where they should build something.', 'good'); return; }
   if (k === 'hidecancel') { liveMine.sneak = false; liveSend(true); renderLiveBar(); toast('OK, no hiding this time.', 'good'); return; }
   if (k === 'hide') {
