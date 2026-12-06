@@ -762,6 +762,12 @@ body.evvisit .hstab{display:none}
 .hsclose2{display:block;margin:8px auto 0;border:0;background:none;color:#5a6b7c;font-weight:800;text-decoration:underline;cursor:pointer;font-family:inherit}
 @media (max-width:560px){.lbtn b{font-size:14px;max-width:130px}.livebar .lbg{padding:7px 9px;font-size:13px}.lbclock{font-size:18px}}
 .pickpl{display:grid;gap:8px;margin:10px 0}.pickpl button{border:2px solid #d8e2ec;background:#f5f8fb;border-radius:14px;padding:12px;font-weight:800;font-size:17px;font-family:inherit;cursor:pointer;color:#17283a}.pickpl button.anyone{background:#fff;border-style:dashed;font-size:14px}
+.shopdone{position:fixed;inset:0;z-index:9500;background:#0b1a2a99;display:grid;place-items:center;padding:16px}
+.sdcard{background:#fff;border-radius:24px;padding:22px 20px 18px;max-width:340px;width:100%;text-align:center;box-shadow:0 16px 40px #0006;color:#17283a}
+.sdbig{font-size:60px;line-height:1;animation:sdpop .5s cubic-bezier(.2,1.6,.4,1)}@keyframes sdpop{from{transform:scale(.3)}}
+.sdcard h2{margin:8px 0 4px;font:700 24px Fredoka,system-ui,sans-serif}.sdcard p{margin:0 0 14px;color:#4b5d6e;font-size:15px}
+.sdhome,.sdmore{display:block;width:100%;border:0;border-radius:16px;padding:14px;font-weight:800;font-size:18px;font-family:inherit;cursor:pointer;margin-top:8px}
+.sdhome{background:#1f9a5a;color:#fff;box-shadow:inset 0 -4px 0 #137a44}.sdmore{background:#eef2f6;color:#1f3550}
 .poall{text-align:center;font-weight:900;font-size:22px;color:#1f9a5a;margin:4px 0 8px}.poall span{display:block;font-size:13px;color:#5a6b7c;font-weight:700}
 .townout{margin-top:8px;border:1.5px solid #c3cfdb;background:#fff;color:#4a5a6a;border-radius:999px;padding:7px 16px;font:800 13px inherit;font-family:inherit;cursor:pointer}.townout:disabled{opacity:.6}
 #townDlg .tsec-first{display:none}#townDlg.first .tsec-first{display:block}#townDlg.first .tsec-new,#townDlg.first .tsec-open,#townDlg.first .tsec-this,#townDlg.first #dlgClose{display:none}
@@ -12926,8 +12932,18 @@ function shopBuy(id){
   logEvent({w: S.week, t: 'spent', amt: it.p, name: it.n});
   act('spent', `Bought a ${it.n}`, it.p);
   playSound('register');
-  toast(`You bought a ${it.n} ${it.e}! Play with it in My House under \"Play with your stuff.\"`, 'good');
   afterChange(); renderInside();
+  shopDonePop(it);
+}
+/* After buying: go home and play with it, or keep shopping */
+function shopDonePop(it){
+  const old = $('shopDone'); if (old) old.remove();
+  const ov = document.createElement('div'); ov.id = 'shopDone'; ov.className = 'shopdone'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+  ov.innerHTML = `<div class="sdcard"><div class="sdbig">${it.e}</div><h2>You bought a ${esc(it.n)}!</h2><p>It's waiting for you at home. Checking now has <b>${fmt(S.spending, true)}</b>.</p>
+    <button type="button" class="sdhome">🏠 Go home to play</button><button type="button" class="sdmore">🛍️ Keep shopping</button></div>`;
+  document.body.appendChild(ov); try { burst(); } catch (e) {}
+  ov.querySelector('.sdmore').onclick = () => ov.remove();
+  ov.querySelector('.sdhome').onclick = () => { ov.remove(); closeInside(); setTimeout(() => walkInto('myhouse', () => { const h = $('evPlayH'); if (h) h.scrollIntoView({block: 'start', behavior: 'smooth'}); }), 150); };
 }
 
 /* ---------- Hide & Seek ---------- */
