@@ -573,6 +573,9 @@ body:not(.evvisit) .evhsbar{top:64px}
 .botsave{display:flex;align-items:center;gap:10px;background:#e9f7ef;border:3px solid #1f9a5a;border-radius:16px;padding:10px 12px;margin:8px 0;text-align:left}
 .botsave .botf{font-size:34px;flex:none}.botsave>span:not(.botf){flex:1;min-width:0}.botsave b{display:block;color:#1f5a3a}.botsave small{color:#3d6b52;font-weight:700}
 .botsave button{border:0;border-radius:12px;padding:10px 14px;background:#1f9a5a;color:#fff;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}
+
+.lontag{display:inline-flex;align-items:center;gap:5px;margin-left:8px;font-style:normal;font-size:12px;font-weight:800;color:#1f9a5a;background:#e9f7ef;border-radius:999px;padding:2px 9px;vertical-align:middle}
+.lontag i{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px #22c55e33;animation:lonp 1.6s ease-in-out infinite}@keyframes lonp{50%{box-shadow:0 0 0 5px #22c55e11}}
 </style></head><body>
 <title>Play EarnVille</title><meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11525,10 +11528,12 @@ const openLock = {uid: null, paused: false, unsub: null, beat: 0, checking: fals
 const olDev = (() => { try { let d = localStorage.getItem('ev-device'); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem('ev-device', d); } return d; } catch (e) { return 'd' + Date.now(); } })();
 const olLabel = (() => { const u = navigator.userAgent || ''; return /iPad|Macintosh/.test(u) && navigator.maxTouchPoints > 1 ? 'iPad' : /iPhone/.test(u) ? 'iPhone' : /Android/.test(u) ? (/Mobile/.test(u) ? 'phone' : 'tablet') : 'computer'; })();
 const olDoc = uid => cloudDb.doc('data/users/' + cloudUid + '/open/' + uid);
+const onlineDoc = uid => cloudDb.doc('data/users/' + cloudUid + '/sync/towns/' + uid + '/online/now');   // 🟢 "this town is being played right now": friends can read it (it sits under the town)
 const olFresh = d => d && d.dev && d.dev !== olDev && Date.now() - (d.at || 0) < OL_FRESH;
 function olClaim(){
   if (!openLock.uid || openLock.paused || document.visibilityState === 'hidden') return;
   olDoc(openLock.uid).set({dev: olDev, label: olLabel, at: Date.now()}).catch(() => {});
+  onlineDoc(openLock.uid).set({at: Date.now()}).catch(() => {});
 }
 const olSeen = new Set();   // devices we already told you about this time
 function olPause(d){   // a heads-up only: both devices keep playing and update each other
@@ -11547,7 +11552,7 @@ function olWatch(){   // follow the town that's on screen
   const uid = typeof syncOn !== 'undefined' && syncOn && syncReady && S && !hsVisit && !DEMO ? S.uid : null;
   if (uid === openLock.uid) return;
   if (openLock.unsub) { try { openLock.unsub(); } catch (e) {} openLock.unsub = null; }
-  if (openLock.uid && !openLock.paused) olDoc(openLock.uid).set({dev: olDev, label: olLabel, at: 0}).catch(() => {});   // let go of the town we left
+  if (openLock.uid && !openLock.paused) { olDoc(openLock.uid).set({dev: olDev, label: olLabel, at: 0}).catch(() => {}); onlineDoc(openLock.uid).set({at: 0}).catch(() => {}); }   // let go of the town we left
   openLock.uid = uid; openLock.paused = false; $('openLockDlg').hidden = true;
   if (!uid) return;
   let firstLook = true;
@@ -11565,7 +11570,7 @@ setInterval(() => { try { olWatch(); if (openLock.uid && !openLock.paused) olCla
 setInterval(() => { try { olWatch(); } catch (e) {} }, 3000);
 document.addEventListener('visibilitychange', () => {
   try {
-    if (document.visibilityState === 'hidden') { if (openLock.uid && !openLock.paused) olDoc(openLock.uid).set({dev: olDev, label: olLabel, at: 0}).catch(() => {}); }   // put away: let the other device have it
+    if (document.visibilityState === 'hidden') { if (openLock.uid && !openLock.paused) { olDoc(openLock.uid).set({dev: olDev, label: olLabel, at: 0}).catch(() => {}); onlineDoc(openLock.uid).set({at: 0}).catch(() => {}); } }   // put away: let the other device have it
     else if (openLock.uid) olDoc(openLock.uid).get().then(g => { const d = g.exists ? g.data() : null; if (olFresh(d)) olPause(d); olClaim(); }).catch(() => {});
   } catch (e) {}
 });
@@ -14368,7 +14373,7 @@ setInterval(() => { try { liveSend(false); } catch (e) {} }, 150);
 async function livePick(){
   const u = meUser(); if (!u) return;
   const own = Object.keys(store.list).filter(k => k !== store.cur && !store.list[k].archived).map(k => ({fam: u.uid, uid: store.list[k].uid, name: store.list[k].name || 'Town', own: k}));
-  let hid = {}, frNow = [], loadingNow = true;   // hid: towns you're hiding in right now (nobody has found you yet)
+  let hid = {}, frNow = [], loadingNow = true; const online = {};   // online: towns someone is playing right now   // hid: towns you're hiding in right now (nobody has found you yet)
   const invN = window.__evInvN || 0, invFrom = window.__evInvFrom || [];
   const invNote = invN ? `<div class="ptinv"><b>📨 ${invN === 1 ? 'You have a friend invite!' : `You have ${invN} friend invites!`}</b><span>${invFrom.slice(0, 3).map(e => esc(e)).join(', ')}${invN > 3 ? '…' : ''} ${invN === 1 ? 'wants' : 'want'} to play together. A parent says yes, then you can visit each other's towns.</span><button type="button" id="ptInvOpen">👪 See the invite</button></div>` : '';
   const hiding = (typeof hidesHere === 'function' ? hidesHere() : []);   // the red number on Play Together counts these: people hiding in this town
@@ -14376,7 +14381,7 @@ async function livePick(){
     <span>That's what the red ${hiding.length} is. Walk around your town to find ${hiding.length === 1 ? 'them' : 'everyone'}.</span>
     ${hiding.map(h => `<button type="button" data-ptseek="${esc(h.id)}">🔎 Find ${esc(h.fromName || 'them')}</button>`).join('')}</div>` : '';
   const draw = (fr, loading) => { frNow = fr; loadingNow = loading; hsPop(`<div class="hsbig">👫</div><h2>Play Together</h2>${hideNote}${invNote}<div class="ptbot"><span class="ptbi">🤖</span><span class="ptbt"><b>Nobody to play with?</b><small>Play a game against the computer</small></span><span class="ptbb"><button type="button" data-ptbot="chess">♟️ Chess</button><button type="button" data-ptbot="checkers">🔴 Checkers</button></span></div><p>Pick a town to go to. When you're there, tap <b>🎮 Games</b> at the top to hide for your friend.</p>
-    <div class="challist livelist">${[...own, ...fr].map((t, i) => `<div class="lrow${hid[t.uid] ? ' lhid' : ''}"><span>${t.own ? '🏡' : '🫂'} ${esc(t.name)}${t.who ? `<small>${esc(t.who)}</small>` : ''}${hid[t.uid] ? `<em class="lhidtag">🙈 You're hiding here · ${durText(Math.round((Date.now() - hid[t.uid]) / 1000))}</em>` : ''}</span><button type="button" data-lv="${i}" data-m="play">🧒 Play</button></div>`).join('')}
+    <div class="challist livelist">${[...own, ...fr].map((t, i) => `<div class="lrow${hid[t.uid] ? ' lhid' : ''}${online[t.uid] ? ' lon' : ''}"><span>${t.own ? '🏡' : '🫂'} ${esc(t.name)}${online[t.uid] ? '<em class="lontag"><i></i>Online</em>' : ''}${t.who ? `<small>${esc(t.who)}</small>` : ''}${hid[t.uid] ? `<em class="lhidtag">🙈 You're hiding here · ${durText(Math.round((Date.now() - hid[t.uid]) / 1000))}</em>` : ''}</span><button type="button" data-lv="${i}" data-m="play">🧒 Play</button></div>`).join('')}
     ${loading ? '<p class="evnote">Loading friends’ towns…</p>' : !own.length && !fr.length ? '<p class="evnote">No other towns yet. A parent can add a town or invite a friend in Parents.</p>' : ''}</div>
     <div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
     () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose;
@@ -14386,6 +14391,11 @@ async function livePick(){
             const io = $('ptInvOpen'); if (io) io.onclick = () => { hsPopClose(); askCode('Friends', 'Type the 4-digit parent code to see the invite.', openFriends); };
             $('hsPopBody').querySelectorAll('[data-ptseek]').forEach(b => b.onclick = () => { hsPopClose(); startSeek(hsInbox.find(x => x.id === b.dataset.ptseek)); }); }); };
   draw([], true);
+  const checkOnline = async list => {
+    await Promise.all(list.map(async t => { try { const g = await fdb().doc(`data/users/${t.fam}/sync/towns/${t.uid}/online/now`).get(); const d = g.exists ? g.data() : null; if (d && Date.now() - (d.at || 0) < 75000) online[t.uid] = 1; } catch (e) {} }));
+    if (list.some(t => online[t.uid]) && !$('hsPopDlg').hidden && $('hsPopBody').querySelector('.livelist')) draw(frNow, loadingNow);
+  };
+  checkOnline(own);
   (async () => {   // which towns am I hiding in? (hides from this town that nobody has found yet)
     await hidesOutPull();
     const mine = (store.hidesOut || []).filter(h => h.path && h.townUid && h.fromTown === (S && S.uid));
@@ -14398,6 +14408,7 @@ async function livePick(){
     try { const snap = await fdb().collection('data/users/' + f.uid + '/sync/towns').get(); snap.docs.forEach(d => { const t = d.data(); if (!t.deleted && !t.archived && t.parts > 0) fr.push({fam: f.uid, uid: d.id, name: t.name || 'Town', who: f.email || 'Friend', meta: t}); }); } catch (e) { console.warn(e); }
   }
   if (!$('hsPopDlg').hidden) draw(fr, false);
+  checkOnline(fr);
 }
 async function liveLoadTown(t){
   if (t.own) return {town: townCopy(store.list[t.own]), ver: store.list[t.own].savedAt || 0};
