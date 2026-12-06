@@ -262,7 +262,7 @@ body.evvisit .playbar,body.evvisit .zoom #zoomFull,body.evvisit #buildBtn{displa
 .evhsbar{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:4;display:flex;gap:10px;align-items:center;background:#1f3550;color:#fff;border-radius:14px;padding:10px 12px 10px 16px;font-weight:700;max-width:calc(100% - 24px);box-shadow:0 6px 18px #0004}
 .evhsbar button{border:0;border-radius:10px;padding:8px 12px;font-weight:800;background:#fff;color:#1f3550;cursor:pointer;white-space:nowrap}
 body:not(.evvisit) .evhsbar{top:64px}
-[data-menu=live].hasinv,#hsBtn.hasinv{position:relative}[data-menu=live].hasinv::after,#hsBtn.hasinv::after{content:'1';position:absolute;top:6px;right:8px;min-width:20px;height:20px;border-radius:10px;background:#e5323f;color:#fff;font:800 12px/20px system-ui;text-align:center;box-shadow:0 0 0 2px #fff}
+[data-menu=live].hasinv,#hsBtn.hasinv{position:relative}[data-menu=live].hasinv::after,#hsBtn.hasinv::after{content:attr(data-n);position:absolute;top:6px;right:8px;min-width:20px;height:20px;border-radius:10px;background:#e5323f;color:#fff;font:800 12px/20px system-ui;text-align:center;box-shadow:0 0 0 2px #fff}
 .evinvtip{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fff4d6;border:2px solid #f4b400;font-weight:700;color:#5a4300}
 .evinvtip button{margin-left:6px;border:0;border-radius:9px;padding:6px 10px;font-weight:800;background:#f4b400;color:#3a2a00;cursor:pointer}
 .evjobs2{background:#f4b400!important;color:#3a2a00!important;margin-bottom:8px}
@@ -779,6 +779,8 @@ body.evvisit .hstab{display:none}
 .lwt b{display:block}.lwt small{color:#5a6b7c;font-weight:700;font-size:12px}
 .lwown{margin-left:auto;font-size:11px;font-weight:800;background:#efe5fb;color:#6a3fb0;border-radius:999px;padding:3px 8px}
 .livelist .lrow.lhid{background:#fde8f1;box-shadow:inset 0 0 0 2px #e5487f}.lhidtag{display:block;font-style:normal;font-size:12px;font-weight:800;color:#c2185b;margin-top:2px}
+.ptinv{background:#fff1f2;border:2px solid #e5323f;border-radius:16px;padding:10px 12px;margin:6px 0 10px;text-align:left;display:flex;flex-direction:column;gap:6px}
+.ptinv b{color:#c2182b;font-size:15px}.ptinv span{font-size:13px;font-weight:700;color:#5a3a40}.ptinv button{align-self:flex-start;border:0;border-radius:12px;padding:8px 12px;background:#e5323f;color:#fff;font:inherit;font-weight:800;cursor:pointer}
 .lwgh{margin:4px 0 8px;font-family:var(--display);font-size:18px;color:#1f3550}
 .lwgames{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .lwgames button{border:0;border-radius:16px;padding:6px 6px 8px;background:var(--gc);color:#fff;font-weight:800;font-size:15px;font-family:inherit;cursor:pointer;box-shadow:inset 0 -4px 0 #0003;display:flex;flex-direction:column;align-items:center;gap:3px}
@@ -6845,7 +6847,7 @@ function drawFrame(now){
   const cb = M.bld.church, ib = M.bld.irs;
   if (!inSetup('church')) mapLabel(P(cb[0] + 1.5, cb[1] + 1, tops.church || 96), 'Church', 'rgba(106,54,133,.92)');
   if (!inSetup('irs')) mapLabel(P(ib[0] + 1, ib[1] + 1, tops.irs || 69), 'City Hall & IRS', 'rgba(75,91,110,.94)');
-  for (const [name, text, bg] of [['myhouse', 'My House', 'rgba(164,85,44,.92)'], ['bank', 'Bank', 'rgba(47,99,184,.92)'], ['shop', 'Shopping Center', 'rgba(178,63,120,.92)'], ['school', 'School', 'rgba(181,72,58,.94)']]) {
+  for (const [name, text, bg] of [['myhouse', 'My House', 'rgba(164,85,44,.92)'], ['bank', 'Bank', 'rgba(47,99,184,.92)'], ['shop', 'Shopping Center', 'rgba(178,63,120,.92)']]) {   // the School has its sign on the building, so no floating label
     if (inSetup(name)) continue;
     const b = M.bld[name]; mapLabel(P(b[0] + 1, b[1] + 1, (tops[name] || 60) + 4), text, bg);
   }
@@ -13874,13 +13876,16 @@ async function livePick(){
   const u = meUser(); if (!u) return;
   const own = Object.keys(store.list).filter(k => k !== store.cur && !store.list[k].archived).map(k => ({fam: u.uid, uid: store.list[k].uid, name: store.list[k].name || 'Town', own: k}));
   let hid = {}, frNow = [], loadingNow = true;   // hid: towns you're hiding in right now (nobody has found you yet)
-  const draw = (fr, loading) => { frNow = fr; loadingNow = loading; hsPop(`<div class="hsbig">👫</div><h2>Play Together</h2><p>Pick a town to go to. When you're there, tap <b>🎮 Games</b> at the top to hide for your friend.</p>
+  const invN = window.__evInvN || 0, invFrom = window.__evInvFrom || [];
+  const invNote = invN ? `<div class="ptinv"><b>📨 ${invN === 1 ? 'You have a friend invite!' : `You have ${invN} friend invites!`}</b><span>${invFrom.slice(0, 3).map(e => esc(e)).join(', ')}${invN > 3 ? '…' : ''} ${invN === 1 ? 'wants' : 'want'} to play together. A parent says yes, then you can visit each other's towns.</span><button type="button" id="ptInvOpen">👪 See the invite</button></div>` : '';
+  const draw = (fr, loading) => { frNow = fr; loadingNow = loading; hsPop(`<div class="hsbig">👫</div><h2>Play Together</h2>${invNote}<p>Pick a town to go to. When you're there, tap <b>🎮 Games</b> at the top to hide for your friend.</p>
     <div class="challist livelist">${[...own, ...fr].map((t, i) => `<div class="lrow${hid[t.uid] ? ' lhid' : ''}"><span>${t.own ? '🏡' : '🫂'} ${esc(t.name)}${t.who ? `<small>${esc(t.who)}</small>` : ''}${hid[t.uid] ? `<em class="lhidtag">🙈 You're hiding here · ${durText(Math.round((Date.now() - hid[t.uid]) / 1000))}</em>` : ''}</span><button type="button" data-lv="${i}" data-m="play">🧒 Play</button></div>`).join('')}
     ${loading ? '<p class="evnote">Loading friends’ towns…</p>' : !own.length && !fr.length ? '<p class="evnote">No other towns yet. A parent can add a town or invite a friend in Parents.</p>' : ''}</div>
     <div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
     () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose;
             const all = [...own, ...fr];
-            $('hsPopBody').querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { b.disabled = true; b.textContent = 'Opening…'; liveJoin(all[+b.dataset.lv], b.dataset.m); }); }); };
+            $('hsPopBody').querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { b.disabled = true; b.textContent = 'Opening…'; liveJoin(all[+b.dataset.lv], b.dataset.m); });
+            const io = $('ptInvOpen'); if (io) io.onclick = () => { hsPopClose(); askCode('Friends', 'Type the 4-digit parent code to see the invite.', openFriends); }; }); };
   draw([], true);
   (async () => {   // which towns am I hiding in? (hides from this town that nobody has found yet)
     const mine = (store.hidesOut || []).filter(h => h.path && h.townUid && h.fromTown === (S && S.uid));
@@ -14584,8 +14589,9 @@ async function hsInviteCheck(){
   try {
     const snap = await fdb().collection('invites').where('toEmail', '==', (u.email || '').toLowerCase()).where('status', '==', 'pending').get();
     const n = snap.docs.length, b = $('evInvTip');
-    window.__evInvN = n; const mi = document.querySelector('[data-menu=live]'); if (mi) mi.classList.toggle('hasinv', n > 0);
-    const pt = $('hsBtn'); if (pt) pt.classList.toggle('hasinv', n > 0);
+    window.__evInvN = n; window.__evInvFrom = snap.docs.map(d => d.data().fromEmail || 'A family');
+    const mi = document.querySelector('[data-menu=live]'); if (mi) { mi.classList.toggle('hasinv', n > 0); mi.dataset.n = n; }
+    const pt = $('hsBtn'); if (pt) { pt.classList.toggle('hasinv', n > 0); pt.dataset.n = n; }
     b.hidden = !n;
     if (n) b.innerHTML = `📨 ${n === 1 ? 'A family invited you' : n + ' families invited you'} to play Hide & Seek. <button type="button" id="evInvOpen">Parents: see invite</button>`;
     if (n) $('evInvOpen').onclick = () => askCode('Friends', 'Type the 4-digit parent code to see the invite.', openFriends);
