@@ -862,7 +862,10 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 .czcard.myturn .czboard{border-color:#1f9a5a;box-shadow:0 0 0 4px #4cd28a,0 0 26px #4cd28acc}.czcard.wait .czboard{filter:saturate(.75) brightness(.92)}
 .czcard.wait .ckmsg{background:#eef3f8;border-radius:16px;padding:10px;color:#5a6670}.czcard.myturn .ckmsg{background:#e3f6ea;border-radius:16px;padding:10px;color:#1f7a45}
 .ckcard.czcard .ckmsg.czwarn{background:#ffe3e3;color:#a32020}
-.czhint{margin:8px 0 0;background:#fff6dc;border-radius:12px;padding:8px 10px;font-weight:800;font-size:13.5px;color:#4a3a10;text-align:left}.czhint[hidden]{display:none}
+.czhint{margin:8px 0 0;background:#fff6dc;border-radius:12px;padding:8px 10px;font-weight:800;font-size:13.5px;line-height:1.35;color:#4a3a10;text-align:left;box-sizing:content-box;height:2.7em;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.czhint.off{visibility:hidden}   /* the tip line always keeps its space, so the board never jumps up and down between turns */
+@media (max-width:480px){.czhint{font-size:12.5px}}
+.cztray{flex-wrap:nowrap;overflow:hidden;height:30px}.cztook{flex-wrap:nowrap;overflow:hidden}
 .cztools{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}.cztools button{border:0;border-radius:12px;padding:8px 11px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;background:#eef3f8;color:#1f3550;display:flex;align-items:center;gap:8px}
 .czhelp i{width:34px;height:19px;border-radius:999px;background:#c9d2db;position:relative;flex:none}.czhelp i::after{content:'';position:absolute;left:3px;top:3px;width:13px;height:13px;border-radius:50%;background:#fff;transition:left .15s}
 .czhelp.on{background:#fff6dc}.czhelp.on i{background:#1f9a5a}.czhelp.on i::after{left:18px}
@@ -874,6 +877,18 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 .czguide{display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left;margin:8px 0}.czguide>div{background:#f4f7fb;border-radius:12px;padding:7px 8px;display:flex;gap:8px;align-items:center}.czguide .czp{font-size:32px!important;width:34px;text-align:center;flex:none}.czguide b{display:block;font-size:14px}.czguide small{display:block;font-size:12px;color:#4b5d6e;font-weight:700;line-height:1.25}
 @media (max-width:420px){.czguide{grid-template-columns:1fr}}
 .livebar .lbg.chs{background:#3d4a5c}
+#chsDlg.czguideon{display:flex;align-items:center;justify-content:center;gap:12px}
+.czside{background:#fff;border-radius:18px;box-shadow:0 18px 50px #0006;padding:12px;width:210px;flex:none;box-sizing:border-box;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:6px}.czside[hidden]{display:none}
+.czsh{font-family:Fredoka,sans-serif;font-size:17px;color:#1f3550;text-align:center}
+.czsrow{background:#f4f7fb;border-radius:12px;padding:6px 8px;display:flex;gap:8px;align-items:center;transition:background .2s}.czsrow .czp{font-size:30px!important;width:32px;text-align:center;flex:none}
+.czsrow b{display:block;font-size:13.5px;color:#1f3550}.czsrow small{display:block;font-size:11.5px;color:#4b5d6e;font-weight:700;line-height:1.25}
+.czsrow.on{background:#e3f6ea;box-shadow:0 0 0 3px #1f9a5a}   /* the piece you picked lights up */
+.czswin{margin:2px 0 0;font-size:12px;font-weight:800;color:#5a6670;text-align:center}
+#chsDlg.czguideon .czcard{width:min(560px,calc(100% - 222px))}
+@media (max-width:640px){   /* phones: the guide is a slim strip on the left, just the pictures and names */
+  .czside{width:76px;padding:8px 5px;gap:4px}.czsh,.czswin,.czsrow small{display:none}.czsrow{flex-direction:column;gap:0;padding:4px 2px;text-align:center}.czsrow b{font-size:10.5px}.czsrow .czp{font-size:24px!important;width:auto}
+  #chsDlg.czguideon{gap:6px;padding:6px}#chsDlg.czguideon .czcard{width:calc(100% - 82px);padding:10px}
+}
 #hsPopDlg{z-index:45}   /* pop-ups (like How pieces move, or an invite) show over a checkers or chess board */
 
 /* 👉 your turn: a big green banner and a glowing board; while you wait, the board dims a little */
@@ -1271,6 +1286,7 @@ body.lbon .toasts{top:var(--lbb,150px)}
 .lnmine{background:var(--green-soft);border-radius:14px;padding:10px 14px}
 .lnmine h3{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--green-deep);font-weight:800}
 .ntsheet{width:min(460px,100%);display:flex;flex-direction:column;gap:10px}
+.rentown{align-items:start;padding-top:max(16px,6vh)}   /* rename sits near the top, so the keyboard never covers it */
 .ntl{font-weight:800;font-size:14px;color:var(--ink);margin-top:4px}
 .ntpick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ntpick button{border:2px solid var(--line);background:var(--paper);border-radius:14px;padding:10px;font-weight:800;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink)}
@@ -1892,7 +1908,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <div id="toasts" class="toasts" aria-live="polite"></div>
       <div id="evTip" class="evtip" hidden role="status"><span id="evTipText"></span><button type="button" id="evTipOk">Got it</button></div>
       <div id="ckDlg" class="ckdlg" hidden role="dialog" aria-label="Checkers"><div class="ckcard"><div class="ckhead"><b id="ckTitle">🔴 Checkers</b><button id="ckQuit" type="button">Leave game</button></div><p id="ckMsg" class="ckmsg"></p><div id="ckBoard" class="ckboard"></div><p id="ckCount" class="ckcount"></p><p id="ckChat" class="ckchat" aria-live="polite"></p><div id="ckSay" class="cksay"></div></div></div>
-      <div id="chsDlg" class="ckdlg" hidden role="dialog" aria-label="Chess"><div class="ckcard czcard"><div class="ckhead"><b id="chsTitle">♟️ Chess</b><button id="chsQuit" type="button">Leave game</button></div><p id="chsMsg" class="ckmsg"></p><div id="chsTop" class="cztray"></div><div class="czwrap"><div id="chsBoard" class="czboard"></div><div id="chsPromo" class="czpromobox" hidden><b>🎉 Your pawn made it across!</b><small>Pick what it turns into:</small><div class="czpromo"></div><button type="button" data-pr="" class="czpcancel">✖ Pick a different move</button></div></div><div id="chsBot" class="cztray"></div><p id="chsHint" class="czhint" hidden></p><div class="cztools"><button type="button" id="chsHelp" class="czhelp"><span>🔰 Show where I can move</span><i></i></button><button type="button" id="chsHow" class="czhow">📖 How pieces move</button><button type="button" id="chsAgain" class="czagain" hidden>🔁 Play again</button></div><p id="chsChat" class="ckchat" aria-live="polite"></p><div id="chsSay" class="cksay"></div></div></div>
+      <div id="chsDlg" class="ckdlg" hidden role="dialog" aria-label="Chess"><aside id="chsGuide" class="czside" hidden aria-label="How pieces move"></aside><div class="ckcard czcard"><div class="ckhead"><b id="chsTitle">♟️ Chess</b><button id="chsQuit" type="button">Leave game</button></div><p id="chsMsg" class="ckmsg"></p><div id="chsTop" class="cztray"></div><div class="czwrap"><div id="chsBoard" class="czboard"></div><div id="chsPromo" class="czpromobox" hidden><b>🎉 Your pawn made it across!</b><small>Pick what it turns into:</small><div class="czpromo"></div><button type="button" data-pr="" class="czpcancel">✖ Pick a different move</button></div></div><div id="chsBot" class="cztray"></div><p id="chsHint" class="czhint off"></p><div class="cztools"><button type="button" id="chsHelp" class="czhelp"><span>🔰 Show where I can move</span><i></i></button><button type="button" id="chsHow" class="czhelp czhow"><span>📖 How pieces move</span><i></i></button><button type="button" id="chsAgain" class="czagain" hidden>🔁 Play again</button></div><p id="chsChat" class="ckchat" aria-live="polite"></p><div id="chsSay" class="cksay"></div></div></div>
     </section>
 
     <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-label="Drag to make the side panel wider or narrower" title="Drag to make the side panel wider or narrower. Double-click to reset." tabindex="0"></div>
@@ -2188,6 +2204,15 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   </div>
 </div>
 
+<div id="renTownDlg" class="overlay rentown" hidden role="dialog" aria-modal="true" aria-labelledby="rnTitle">
+  <form class="sheet ntsheet" id="renameForm">
+    <div class="sheet-head"><h2 id="rnTitle">✏️ Rename your town</h2><button id="rnClose" class="x evdonebtn" type="button" aria-label="Cancel">Cancel</button></div>
+    <label class="ntl" for="renameInput">New name</label>
+    <input id="renameInput" class="txt" maxlength="24" autocomplete="off" enterkeyhint="done" placeholder="Like Sunny Town">
+    <button class="solid ntgo" type="submit">💾 Save name</button>
+  </form>
+</div>
+
 <div id="newTownDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="ntTitle">
   <form class="sheet ntsheet" id="newTownForm">
     <div class="sheet-head"><h2 id="ntTitle">✨ Start a new town</h2><button id="ntClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
@@ -2241,10 +2266,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     </section>
     <section class="tsec tsec-this">
       <h3>✏️ Rename This Town</h3>
-      <form id="renameForm" class="tsub">
-        <label class="sm" for="renameInput">New name for this town</label>
-        <div class="row"><input id="renameInput" class="txt" maxlength="24" autocomplete="off"><button class="solid" type="submit" style="flex:none">Save</button></div>
-      </form>
+      <button id="renameOpen" class="solid" type="button">✏️ Rename this town</button>
       <div class="tsub" hidden>
         <label class="sm" for="personSel">Your person in this town</label>
         <div class="row"><select id="personSel"><option value="boy">Boy</option><option value="girl">Girl</option></select></div>
@@ -6724,7 +6746,8 @@ function drawFrame(now){
   // depth-sorted objects
   const objs = [];
   (S.flips || []).forEach(h => objs.push([h.x + h.y + 1, () => { drawFlipLot(h, now); }]));
-  S.homes.forEach((h, i) => objs.push([h.x + h.y + 1, () => { drawHouse(h, now, selected && selected.type === 'home' && selected.i === i, held && held.type === 'home' && held.i === i, i); if (h.forRent && !hsVisit) drawYardSign(h.x, h.y, false, true); }]));
+  S.homes.forEach((h, i) => objs.push([h.x + h.y + 1, () => { if (homeBuilding(h)) { drawFlipLot(h, now, true); return; }   // a new rental home is built just like a house to sell: dirt, then a frame with builders
+    drawHouse(h, now, selected && selected.type === 'home' && selected.i === i, held && held.type === 'home' && held.i === i, i); if (h.forRent && !hsVisit) drawYardSign(h.x, h.y, false, true); }]));
   (S.biz || []).forEach((b, i) => { if (b.x !== null) objs.push([b.x + b.y + 1, () => drawBiz(b, now, selected && selected.type === 'biz' && selected.i === i, held && held.type === 'biz' && held.i === i)]); });
   for (const [k, arr] of Object.entries(M.trees)) {
     if (occ[k] || M.road[k] || (M.lake && M.lake[k])) continue;
@@ -7353,7 +7376,7 @@ function buyAt(x, y){
   checkpoint('buying a home');
   const look = varyColors(buyLook && buyLook.p === price ? buyLook : newHomeLook(T));
   buyLook = null;
-  const h = {x, y, s: look.s, r: look.r, w: look.w, ...(look.dz ? {dz: look.dz} : {}), tier: T.tier, price, bought: S.week, rent: 0, bills: 0, repairs: 0, repairCost: 0, value: price, forRent: Date.now()};
+  const h = {x, y, s: look.s, r: look.r, w: look.w, ...(look.dz ? {dz: look.dz} : {}), tier: T.tier, price, bought: S.week, rent: 0, bills: 0, repairs: 0, repairCost: 0, value: price, built: Date.now(), forRent: Date.now() + FLIP_STEP * 2};   // built like a house to sell (10 minutes), then FOR RENT
   S.homes.push(h);
   delete S.map.trees[K(x, y)];
   bornAt.set(K(x, y), performance.now());
@@ -7362,8 +7385,8 @@ function buyAt(x, y){
   flash('totInvVal');
   setPlacing(false);
   act('home', `Bought a ${T.name} on ${address(h)}`, price);
-  toast(`You bought a ${T.name} on ${address(h)}! It earns ${fmt(homeRent(h), true)} rent every month.`, 'good');
-  playSound('home'); makeRain('home'); burst();
+  toast(`🚧 Construction started on your ${T.name} on ${address(h)}! It gets framed in 5 minutes and is finished in 10. Then a renter moves in and pays you ${fmt(homeRent(h), true)} every month.`, 'good');
+  playSound('home'); burst();
   afterChange();
 }
 
@@ -7479,7 +7502,8 @@ function drawBuilder(px, py, dir, arm, tool){
   if (tool === 'climb') { ctx.strokeStyle = C('#f2c7a0'); ctx.lineWidth = .9; ctx.beginPath(); ctx.moveTo(-1.2, -6.8); ctx.lineTo(-2.4, -8.6); ctx.stroke(); }
   ctx.restore();
 }
-function drawFlipLot(h, now){
+const homeBuilding = h => !!(h && h.built && !hsVisit && Date.now() - h.built < FLIP_STEP * 2);   // a rental home still going up
+function drawFlipLot(h, now, rent){
   const st = flipStage(h);
   if (st === 'listed' || st === 'ready') { drawHouse(h, now, false, false); if (!h.sold || (h.needSign && !h.signGone)) drawYardSign(h.x, h.y, !!h.sold); return; }   // the same sign stays up the whole time, FOR SALE then SOLD!, until you pick it up
   const x = h.x, y = h.y;
@@ -7509,7 +7533,7 @@ function drawFlipLot(h, now){
   } else { const k = (Math.sin(now / 1400) + 1) / 2, g = P(x + .25 + k * .5, y + .35 + k * .3);   // the digger drives slowly back and forth
     ctx.save(); ctx.translate(g[0], g[1] - 2); if (Math.cos(now / 1400) < 0) ctx.scale(-1, 1); ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🚜', 0, 0); ctx.restore();
     const d = P(x + .72, y + .85); drawBuilder(d[0], d[1], -1, reduce ? .3 : .3 + Math.sin(now / 350) * .5, 'shovel'); }
-  drawYardSign(x, y);
+  drawYardSign(x, y, false, !!rent);
   const g = P(x + .5, y + .5); const label = `${st === 'dirt' ? '🚧 Digging' : '🔨 Framing'} · ${Math.ceil(left / 60e3)} min`;
   ctx.font = 'bold 6px Fredoka, sans-serif'; ctx.textAlign = 'center'; const w = ctx.measureText(label).width + 8;
   ctx.fillStyle = 'rgba(31,53,80,.85)'; ctx.beginPath(); ctx.roundRect(g[0] - w / 2, g[1] - homeTop(h) - 12, w, 10, 5); ctx.fill();
@@ -7559,10 +7583,16 @@ function flipReadyCheck(){
   }
 }
 setInterval(() => { try { flipReadyCheck(); } catch (e) {} }, 5000);
-/* A new rental home has a FOR RENT sign until a renter moves in, about a minute later */
+/* A new rental home is built first (10 minutes), then has a FOR RENT sign until a renter moves in, about a minute later */
 const RENT_WAIT = 60e3;
 setInterval(() => { try {
   if (typeof S === 'undefined' || !S || !S.homes || hsVisit) return;
+  for (const h of S.homes) if (h.built && !h.builtNoted && Date.now() - h.built >= FLIP_STEP * 2) {   // construction just finished
+    h.builtNoted = 1; save();
+    popText(h.x + .5, h.y + .5, 46, '🏡 Finished!', '#1f9a5a');
+    toast(`🏡 Your rental home on ${address(h)} is finished! The FOR RENT sign is up, so a renter will move in soon.`, 'good');
+    try { burst(); playSound('home'); } catch (e) {}
+  }
   for (const h of S.homes) if (h.forRent && Date.now() - h.forRent > RENT_WAIT) {
     delete h.forRent; save();
     popText(h.x + .5, h.y + .5, 46, '🔑 Rented!', '#2f6fd0');
@@ -11143,7 +11173,7 @@ async function initBackup(){
 function openDlg(){
   if (KIDS) return;
   townDlgOnly('towns');
-  $('renameInput').value = S.name; townWho();
+  $('renameOpen').textContent = `✏️ Rename "${S.name || 'My Town'}"`; townWho();
   $('personSel').value = S.person || 'boy';
   const t = today();
   $('startDate').value = todayISO();
@@ -11400,10 +11430,14 @@ $('howTop').onclick = () => startTour();
 $('hudUndo').onclick = () => { const u = $('undoBtn'); if (u && !u.disabled) u.click(); else toast('Nothing to undo right now.', 'warn'); };
 $('pctClose').onclick = () => { $('pctDlg').hidden = true; };
 $('hudHow').onclick = () => { closeDrawer(); if (!$('evJobDlg').hidden) return; startTour(); };
+$('renameOpen').onclick = () => { $('renameInput').value = S.name || ''; $('townDlg').hidden = true; $('renTownDlg').hidden = false; setTimeout(() => { const i = $('renameInput'); i.focus(); try { i.select(); } catch (e) {} }, 60); };
+const renClose = () => { $('renameInput').blur(); $('renTownDlg').hidden = true; openDlg(); };
+$('rnClose').onclick = renClose;
+$('renTownDlg').addEventListener('click', e => { if (e.target === $('renTownDlg')) renClose(); });
 $('renameForm').addEventListener('submit', e => {
   e.preventDefault();
-  const name = $('renameInput').value.trim(); if (!name) return;
-  S.name = name; save(); ui(); openDlg();
+  const name = $('renameInput').value.trim().slice(0, 24); if (!name) { $('renameInput').focus(); return; }
+  S.name = name; S.savedAt = Date.now(); save(); ui(); renClose(); toast(`✏️ Your town is now called ${name}!`, 'good');
 });
 let armT = null;
 function disarm(){ clearTimeout(armT); $('resetBtn').classList.remove('armed'); $('resetBtn').textContent = 'Start this town over'; }
@@ -12618,6 +12652,7 @@ window.__evMowNext = () => { if (!mowT || !mowT.tiles.size) return null; const k
 window.__evStore = () => store;
 window.kartPath = () => kartPath();
 window.__evSetHider = (x, y) => { if (hsVisit) { hsVisit.pos = {x, y}; hsVisit.target = null; } };
+window.__evBuyAt = (x, y, price) => { buyPrice = price; buyFlip = false; buyAt(x, y); };   // test hook
 window.__evFree = () => { buildOcc(); const M = S.map, out = []; for (const k of Object.keys(M.land)) if (!occ[k] && !M.road[k] && !(M.lake && M.lake[k]) && !(M.fence && M.fence[k]) && !(M.trees && M.trees[k]) && !(M.play && M.play[k])) out.push(k); return out; };
 window.__evTileXY = k => { const [x, y] = unK(k), r = cv.getBoundingClientRect(), s = toScreen(P(x + .5, y + .5, 4)); return [r.left + s[0], r.top + s[1]]; };
 window.__evPeek = () => { const r = cv.getBoundingClientRect(); return hidesHere().map(h => { const [x, y] = h.bld === 'drag' ? toScreen(P(h.x, h.y, 8)) : toScreen(peekPos(h)); return [r.left + x, r.top + y]; }); };   // lets automated tests read the game
@@ -14284,7 +14319,7 @@ $('chsSay').innerHTML = CK_SAY.map(t => `<button type="button">${t}</button>`).j
 $('chsSay').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !chess || !chess.partner) return;
   liveMine.msg = b.textContent; liveMine.msgAt = Date.now(); liveSend(true); chessChat(`You: ${b.textContent}`);
   $('chsSay').querySelectorAll('button').forEach(x => x.disabled = true); setTimeout(() => $('chsSay').querySelectorAll('button').forEach(x => x.disabled = false), 1500); });
-function chessEnd(){ chess = null; liveMine.game = ''; liveMine.score = 0; liveSend(true); $('chsDlg').hidden = true; }
+function chessEnd(){ chess = null; liveMine.game = ''; liveMine.score = 0; liveSend(true); $('chsDlg').hidden = true; $('chsGuide').hidden = true; }
 const chessHelp = () => store.chessHelp !== 0;   // 🔰 show where I can move (on unless turned off)
 function chessShow(){
   const dlg = $('chsDlg'); if (!chess) { dlg.hidden = true; return; }
@@ -14323,8 +14358,8 @@ function chessShow(){
     else if (myCheck) tip = '💡 Glowing pieces can save your king. Tap one!';
     else tip = moves.some(m => m.x != null) ? '💡 You can take a piece! Tap your pieces to find the red ring.' : '💡 Tap one of your pieces to see where it can go.';
   }
-  hint.textContent = tip; hint.hidden = !tip;
-  $('chsHelp').classList.toggle('on', help);
+  hint.textContent = tip || '.'; hint.classList.toggle('off', !tip);
+  $('chsHelp').classList.toggle('on', help); chessGuide();
   $('chsSay').hidden = !chess.partner;
   $('chsQuit').textContent = chess.win || !chess.partner ? (chess.win ? 'Done' : 'Cancel') : 'Leave game';
   $('chsAgain').hidden = !chess.win || !(chess.partner && livePl[chess.partner] && liveFresh(livePl[chess.partner].d));
@@ -14352,12 +14387,15 @@ $('chsBoard').addEventListener('click', e => {
 });
 $('chsPromo').addEventListener('click', e => { const b = e.target.closest('[data-pr]'); if (!b || !chess || !chess.promo) return; if (!b.dataset.pr) { chess.promo = null; chess.sel = null; chessShow(); return; } chessDo(chess.promo, b.dataset.pr); });
 $('chsHelp').onclick = () => { store.chessHelp = chessHelp() ? 0 : 1; save(); chessShow(); };
+const chessGuideOn = () => store.chessGuide === 1;   // 📖 How pieces move: a panel beside the board that stays until you turn it off
 function chessGuide(){
-  hsPop(`<h2>📖 How pieces move</h2><div class="czguide">${['p', 'n', 'b', 'r', 'q', 'k'].map(t => `<div>${chessPc(t.toUpperCase())}<span><b>${CHESS_NAME[t]}</b><small>${CHESS_HOW[t]}</small></span></div>`).join('')}</div>
-    <p class="hssub">🏆 Win by trapping the other king so it can't get away (checkmate). When a pawn reaches the other side, it turns into any piece you pick!</p><div class="hsbtns"><button type="button" class="hsgo">Got it!</button></div>`,
-    () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; });
+  const on = chessGuideOn(), side = $('chsGuide'); $('chsHow').classList.toggle('on', on); side.hidden = !on; $('chsDlg').classList.toggle('czguideon', on);
+  if (!on || !chess) return;
+  const me = chess.me, selT = chess.sel != null ? chess.g.b[chess.sel].toLowerCase() : '';
+  side.innerHTML = `<b class="czsh">📖 How pieces move</b>${['p', 'n', 'b', 'r', 'q', 'k'].map(t => `<div class="czsrow${t === selT ? ' on' : ''}">${chessPc(me === 'w' ? t.toUpperCase() : t)}<span><b>${CHESS_NAME[t]}</b><small>${CHESS_SHORT[t]}</small></span></div>`).join('')}<p class="czswin">🏆 Trap the other king so it can't get away to win!</p>`;
 }
-$('chsHow').onclick = chessGuide;
+const CHESS_SHORT = {p: '1 step forward (2 the first time). Takes on a slant.', n: 'Jumps in an L, even over pieces.', b: 'Slides on slants.', r: 'Slides in straight lines.', q: 'Slides any way: straight or slants.', k: '1 step any way. Keep him safe!'};
+$('chsHow').onclick = () => { store.chessGuide = chessGuideOn() ? 0 : 1; save(); chessGuide(); };
 $('chsQuit').onclick = () => { if (chess && chess.partner && !chess.win) toast('You left the chess game.', 'warn'); chessEnd(); };
 $('chsAgain').onclick = () => { const p = chess && chess.partner; chessEnd(); setTimeout(() => chessInvite(p), 300); };
 window.__evChess = {get: () => chess, edit: f => { f(chess); chessSend(); chessShow(); }, moves: (g, s) => chessMoves(g, s), result: g => chessResult(g)};   // test hook
@@ -14763,6 +14801,8 @@ function evTap(x, y){
   if (o && o.type === 'play' && isFarm(S.map.play[o.key])) { const f = FARM_OBJ[farmKind(S.map.play[o.key])], [fx, fy] = unK(o.key); popText(fx + .5, fy + .5, 30, f.say, '#2f8f3a'); playSound('tap'); return true; }
   if (o && o.type === 'play' && S.map.play[o.key] != null) { actGo(o.key); return true; }
   if (o && o.type === 'bld' && o.name === 'park' && S.map.bld.park) { actGoPark(); return true; }
+  if (o && o.type === 'home' && homeBuilding(S.homes[o.i])) { const h = S.homes[o.i], st = flipStage(h), left = Math.max(1, Math.ceil(((st === 'dirt' ? FLIP_STEP : FLIP_STEP * 2) - (Date.now() - h.built)) / 60e3));
+    toast(st === 'dirt' ? `🚧 The workers are digging the ground for your rental home. It gets framed in ${left} min.` : `🔨 The builders are putting up your rental home. It's finished in ${left} min, then a renter moves in!`, 'good'); return true; }
   if (o && o.type === 'flip' && S.flips[o.i] && flipStage(S.flips[o.i]) === 'ready') { flipCheck(); ui(); return true; }
   if (o && o.type === 'flip' && S.flips[o.i] && S.flips[o.i].needSign && !S.flips[o.i].signGone) { flipTakeSign(S.flips[o.i]); return true; }
   if (o && o.type === 'flip' && S.flips[o.i] && ['dirt', 'frame'].includes(flipStage(S.flips[o.i]))) { const h = S.flips[o.i], st = flipStage(h), left = Math.ceil(((st === 'dirt' ? FLIP_STEP : FLIP_STEP * 2) - (Date.now() - h.built)) / 60e3); toast(st === 'dirt' ? `🚧 The workers are digging the ground. It gets framed in ${left} min.` : `🔨 The house is framed! It's finished in ${left} min.`, 'good'); return true; }
@@ -15098,8 +15138,12 @@ function actPose(now){
     if (n < 3) {
       a.makes = a.makes || [Math.random() < .65, Math.random() < .65, Math.random() < .65];
       z = q < .25 ? Math.sin(q / .25 * Math.PI) * 6 : 0; arms = q < .3 ? 'up' : '';
-      const s0 = P(x + .5, y + .95, 14), hp = P(x + .5, y + .2, 30), make = a.makes[n];
-      if (q > .2) { const r = Math.min(1, (q - .2) / .5), tx = hp[0] + (make ? 0 : 9), ty = hp[1] + (make ? 0 : -2); ball = [aLerp(s0[0], tx, r), aLerp(s0[1], ty, r) - Math.sin(r * Math.PI) * 26]; if (r >= 1 && make) ball[1] += (q - .7) * 40; }
+      const s0 = P(x + .5, y + .95, 14), bt = P(x + .22, y + .22, 30), rim = [bt[0] + 1, bt[1] + 4.5], make = a.makes[n];   // the rim, exactly where the hoop draws it
+      if (q > .2) {
+        const r = Math.min(1, (q - .2) / .45), tx = rim[0] + (make ? 0 : 5), ty = rim[1] - (make ? 3 : 2);   // a make arcs to just above the rim; a miss clips the front of it
+        ball = [aLerp(s0[0], tx, r), aLerp(s0[1], ty, r) - Math.sin(r * Math.PI) * 30];
+        if (q > .65) { const d = Math.min(1, (q - .65) / .3); ball = make ? [rim[0], ty + d * 14] : [tx + d * 12, ty - Math.sin(d * Math.PI) * 6 + d * 16]; }   // down through the net, or bounce off and away
+      }
       if (q > .72) actSay(a, 's' + n, make ? (a.makes.slice(0, n + 1).every(Boolean) && n === 2 ? '🔥 3 in a row!' : '🏀 Swish!') : '😬 Missed!', make ? '#ef6c2f' : '#5a6b7c', .5, .2, 40);
     } else { arms = 'up'; z = Math.abs(Math.sin(t * 7)) * 4; }
   } else if (k === 'd2') {   // climb in the balloon and float up over town
