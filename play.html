@@ -719,6 +719,7 @@ body.evvisit .hstab{display:none}
 .po-spend{background:#fcecf3;border-color:#f3cfe0}.po-spend .poamt2{color:#b23f78}.po-spend .pobtn{background:#b23f78}
 .porow.done{opacity:.65}.porow .pobtn.ok{background:#fff!important;color:#1f9a5a;border:2px solid #1f9a5a;padding:5px 8px}
 @keyframes poshake{0%,100%{transform:none}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}.poshake{animation:poshake .4s}
+.lgstep.hint{background:#fff6d6!important;color:#3d2a00!important;border:2px solid #f4b400}
 .poallbtn{display:block;width:100%;border:0;border-radius:15px;padding:12px;margin-top:8px;background:#f4b400;color:#3d2a00;font-weight:900;font-size:17px;font-family:inherit;box-shadow:inset 0 -4px 0 #c98f00;cursor:pointer}
 .poall{text-align:center;font-weight:900;font-size:22px;color:#1f9a5a;margin:4px 0 8px}.poall span{display:block;font-size:13px;color:#5a6b7c;font-weight:700}
 .townout{margin-top:8px;border:1.5px solid #c3cfdb;background:#fff;color:#4a5a6a;border-radius:999px;padding:7px 16px;font:800 13px inherit;font-family:inherit;cursor:pointer}.townout:disabled{opacity:.6}
@@ -11754,8 +11755,18 @@ function lemonOpen(){
   lgRaf = requestAnimationFrame(lgFrame);
 }
 /* 🍋 the very first lemonade game: one guide at the start, then it goes away for good */
+/* Hints for a wrong move, in the first few lemonade games */
+function lgHint(text){
+  if (!lg || (S.lemonGames || 0) >= 3) return;
+  lg.hints = (lg.hints || 0) + 1; if (lg.hints > 8) return;
+  lg.hintText = '💡 ' + text; lg.hintUntil = performance.now() + 4500; lg.coachGone = true;
+}
 function lgCoach(){
   const el = $('lgStep'); if (!el) return;
+  if (lg.hintUntil) {
+    if (performance.now() < lg.hintUntil) { if (el.textContent !== lg.hintText) el.textContent = lg.hintText; el.hidden = false; el.classList.add('hint'); return; }
+    lg.hintUntil = 0; el.hidden = true; el.classList.remove('hint');
+  }
   if (lg.coachGone || (S.lemonGames || 0) >= 1) { if (!el.hidden) el.hidden = true; return; }
   if (el.hidden) { el.textContent = '🥤 Tap a cup → 🍋 a lemonade → 🧊 ice if they want it → 🙂 tap the customer'; el.hidden = false; }
   if (lg.t > 9 || lg.me.cup) { lg.coachGone = true; el.hidden = true; }   // gone after 9 seconds, or as soon as you grab a cup
@@ -11799,13 +11810,13 @@ function lgStep(dt){
     if (c.state === 'in' && !moving) {
       let walk = 0; const st = S.stand;
       if (st.S >= 75) walk += .15; if (st.L >= 125) walk += .15; if (st.S <= 25 && st.L <= 75) walk -= .1;
-      if (Math.random() < walk) { lgSay(c, `${cents(c.total)}? Too pricey!`, 2.5); lg.lost++; lgLeave(c, 'sad'); }
+      if (Math.random() < walk) { lgSay(c, `${cents(c.total)}? Too pricey!`, 2.5); lg.lost++; lgLeave(c, 'sad'); lgHint('That customer thought your price was too high. Lower prices bring more customers.'); }
       else c.state = 'wait';
     }
     if (!lg.paused && (c.state === 'wait' || c.state === 'pay')) {
       c.pat -= c.patRate * dt * (c.state === 'pay' ? .5 : 1);
       c.mood = c.pat > .5 ? 'ok' : c.pat > .25 ? 'meh' : 'mad';
-      if (c.pat <= 0) { lgSay(c, 'Too slow! Bye!', 2.5); lg.lost++; lgLeave(c, 'mad'); }
+      if (c.pat <= 0) { lgSay(c, 'Too slow! Bye!', 2.5); lg.lost++; lgLeave(c, 'mad'); lgHint('Customers leave if they wait too long. Watch their bar, and make the oldest order first.'); }
     }
   }
   lg.custs = lg.custs.filter(c => !(c.state === 'leave' && (c.x < -70 || c.x > LG.W + 70)));
@@ -11829,27 +11840,29 @@ function lgDo(a){
   if (a.type === 'st') {
     const id = a.id;
     if (id === 'cupS' || id === 'cupL') {
-      if (me.cup) lgSay(me, 'My hands are full!'); else { me.cup = {size: id === 'cupS' ? 'S' : 'L', flavor: null, ice: false, fill: 0}; }
+      if (me.cup) { lgSay(me, 'My hands are full!'); lgHint(me.cup.flavor ? 'Your drink is ready! Tap the customer to hand it over. Made a mistake? Tap the 🗑️ trash.' : 'You already have a cup. Now tap a lemonade color to fill it.'); } else { me.cup = {size: id === 'cupS' ? 'S' : 'L', flavor: null, ice: false, fill: 0}; }
       lg.queue.shift(); return;
     }
     if (id === 'trash') { if (me.cup) { me.cup = null; lgSay(me, 'Tossed it!', 1.2); } lg.queue.shift(); return; }
     if (id === 'ice') {
       if (!me.cup) lgSay(me, 'I need a cup first!');
-      else if (me.cup.ice) lgSay(me, 'It already has ice!');
+      else if (me.cup.ice) { lgSay(me, 'It already has ice!'); lgHint(me.cup.flavor ? 'This drink is done. Tap the customer to give it to them.' : 'It has ice. Now tap a lemonade color to fill it.'); }
       else { me.busy = .35; me.busyKind = 'ice'; return; }
       lg.queue.shift(); return;
     }
     if (!me.cup) lgSay(me, 'I need a cup first!');
-    else if (me.cup.flavor) lgSay(me, 'It\'s already full!');
+    else if (me.cup.flavor) { lgSay(me, 'It\'s already full!'); lgHint(`It's full of ${LEM_FLAVORS[me.cup.flavor].n} lemonade. Add 🧊 ice if they want it, then tap the customer.`); }
     else { me.cup.flavor = id; me.cup.fill = 0; me.busy = .9; me.busyKind = 'pour'; playSound('jar'); return; }
     lg.queue.shift(); return;
   }
   const c = a.c; lg.queue.shift();
   if (c.state === 'pay') { lg.payC = c; return lgPaid(); }   // grab the money: no counting change back
   if (c.state !== 'wait') return;
-  if (!me.cup || !me.cup.flavor) { lgSay(me, 'I need to make a drink first!'); return; }
+  if (!me.cup || !me.cup.flavor) { lgSay(me, 'I need to make a drink first!'); lgHint(me.cup ? 'Fill your cup first: tap the lemonade color they asked for.' : 'First make their drink: tap a 🥤 cup, then the lemonade color they want.'); return; }
   const it = c.items.find(x => !x.done && x.size === me.cup.size && x.flavor === me.cup.flavor && x.ice === me.cup.ice);
-  if (!it) { c.pat = Math.max(.05, c.pat - .15); lgSay(c, 'That\'s not my order!'); return; }
+  if (!it) { c.pat = Math.max(.05, c.pat - .15); lgSay(c, 'That\'s not my order!');
+    const want = c.items.find(x => !x.done); if (want) lgHint(`They want a ${lemName(want)}. Yours is a ${lemName(me.cup)}. Toss it in the 🗑️ trash and make a new one.`);
+    return; }
   it.done = true; me.cup = null; lg.sold++; playSound('register');
   if (c.items.some(x => !x.done)) { lgSay(c, 'Yum! And my other one?'); return; }
   lgSay(c, 'Yum! Here\'s my money.', 1.8);
@@ -11867,7 +11880,7 @@ function lgDone(){
 function lgTap(ev){
   if (!lg || lg.paused) return;
   const r = $('lgCanvas').getBoundingClientRect(), x = (ev.clientX - r.left) * LG.W / r.width, y = (ev.clientY - r.top) * LG.H / r.height;
-  if (lg.queue.length >= 5) { lgSay(lg.me, 'One thing at a time!', 1.2); return; }
+  if (lg.queue.length >= 5) { lgSay(lg.me, 'One thing at a time!', 1.2); lgHint('Slow down a little: wait for your helper to finish each step.'); return; }
   for (const c of lg.custs) {
     if (c.state !== 'wait' && c.state !== 'pay') continue;
     const sx = LG.SPOTS[c.spot], h = (c.look.kid ? 100 : 122) * 1.3;
@@ -11879,7 +11892,7 @@ function lgTap(ev){
     const st = LG_ST.find(s => Math.abs(x - s.x) < 48);
     if (st && st.id !== 'trash' && st.id !== 'cupS' && st.id !== 'cupL') {   // lemonade or ice with no cup coming: point at the cups instead of walking over
       let cup = !!lg.me.cup; for (const q of lg.queue) if (q.type === 'st') { if (q.id === 'cupS' || q.id === 'cupL') cup = true; else if (q.id === 'trash') cup = false; }
-      if (!cup) { lg.cupHint = 2.6; lgSay(lg.me, 'I need a cup first!', 1.6); try { playSound('tap'); } catch (e) {} return; }
+      if (!cup) { lg.cupHint = 2.6; lgSay(lg.me, 'I need a cup first!', 1.6); lgHint('Start with a 🥤 cup: small or large, whatever they ordered.'); try { playSound('tap'); } catch (e) {} return; }
     }
     if (st) { lg.queue.push({type: 'st', id: st.id}); lg.flash[st.id] = .3; }
   }
@@ -12039,6 +12052,10 @@ function lgDraw(){
   c.fillStyle = '#b07a45'; c.fillRect(0, 486, W, H - 486);
   c.fillStyle = '#c98b4f'; c.fillRect(0, 476, W, 14);
   for (const st of LG_ST) lgStation(c, st);
+  { // the cups are where every drink starts: a line between them and the rest, and a START HERE tag
+    c.save(); c.strokeStyle = '#ffffffb0'; c.lineWidth = 3; c.setLineDash([9, 7]); c.beginPath(); c.moveTo(265, 392); c.lineTo(265, 588); c.stroke(); c.restore();
+    if (!(lg.cupHint > 0)) { c.fillStyle = '#1f9a5a'; lgRound(c, 85, 346, 120, 26, 13); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 14px Fredoka, Trebuchet MS, sans-serif'; c.textAlign = 'center'; c.fillText('▶ START HERE', 145, 364); }
+  }
   // queued taps
   lg.queue.forEach((a, i) => { const [tx] = lgTarget(a), ty = a.type === 'st' ? 412 : 322; c.fillStyle = '#1f3550'; c.beginPath(); c.arc(tx + (a.type === 'st' ? 34 : 0), ty - (a.type === 'st' ? 8 : 0), 10, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 12px sans-serif'; c.fillText(i + 1, tx + (a.type === 'st' ? 34 : 0), ty - (a.type === 'st' ? 4 : -4)); });
   // worker
