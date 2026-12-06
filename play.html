@@ -14416,7 +14416,7 @@ async function livePick(){
             $('hsPopBody').querySelectorAll('[data-ptseek]').forEach(b => b.onclick = () => { hsPopClose(); startSeek(hsInbox.find(x => x.id === b.dataset.ptseek)); }); }); };
   draw([], true);
   const checkOnline = async list => {
-    await Promise.all(list.map(async t => { try { const g = await fdb().doc(`data/users/${t.fam}/sync/towns/${t.uid}/online/now`).get(); const d = g.exists ? g.data() : null; if (d && Date.now() - (d.at || 0) < 75000) online[t.uid] = 1; } catch (e) {} }));
+    await Promise.all(list.map(async t => { try { if (await ptIsOnline(t)) online[t.uid] = 1; } catch (e) {} }));
     if (list.some(t => online[t.uid]) && !$('hsPopDlg').hidden && $('hsPopBody').querySelector('.livelist')) draw(frNow, loadingNow);
   };
   checkOnline(own);
@@ -14437,6 +14437,13 @@ async function livePick(){
 /* 🟢 Who's online: every 30 seconds, check which of your family's other towns and your friends' towns are being played.
    The Play Together button fades when nobody is on and turns a little green when someone is. When someone starts playing, a note pops out of the button with a door-opening sound. */
 let ptOnline = new Set(), ptTowns = null, ptTownsKey = '', ptTownsAt = 0, ptFirst = true, ptBusy = false;
+async function ptIsOnline(t){   // the new online mark, or (for your own family's towns) the device mark that older versions of the game already send
+  const fresh = d => d && Date.now() - (d.at || 0) < 75000;
+  const reads = [fdb().doc(`data/users/${t.fam}/sync/towns/${t.uid}/online/now`).get()];
+  const u = meUser(); if (u && t.fam === u.uid) reads.push(fdb().doc(`data/users/${t.fam}/open/${t.uid}`).get());
+  const got = await Promise.all(reads.map(r => r.then(g => g.exists ? g.data() : null).catch(() => null)));
+  return got.some(fresh);
+}
 async function ptTownList(){
   const u = meUser(); if (!u || !store || !store.list) return [];
   if (ptTowns && ptTownsKey === store.cur && Date.now() - ptTownsAt < 300000) return ptTowns;
@@ -14452,7 +14459,7 @@ async function ptPoll(){
   ptBusy = true;
   try {
     const list = await ptTownList(), now = new Set();
-    await Promise.all(list.map(async t => { try { const g = await fdb().doc(`data/users/${t.fam}/sync/towns/${t.uid}/online/now`).get(); const d = g.exists ? g.data() : null; if (d && Date.now() - (d.at || 0) < 75000) now.add(t.uid); } catch (e) {} }));
+    await Promise.all(list.map(async t => { try { if (await ptIsOnline(t)) now.add(t.uid); } catch (e) {} }));
     const fresh = [...now].filter(id => !ptOnline.has(id));
     ptOnline = now; ptPaint();
     if (!ptFirst && fresh.length && document.visibilityState === 'visible') ptNotify(list.find(t => t.uid === fresh[0]), fresh.length);
