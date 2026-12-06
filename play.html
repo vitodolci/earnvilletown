@@ -466,6 +466,8 @@ body:not(.evvisit) .evhsbar{top:64px}
 .obnew .obcard.hot{box-shadow:0 0 0 3px #ffd84d,0 6px 16px #f4b40044}
 .obpic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:24px;margin:8px 0 3px;box-shadow:inset 0 -4px 0 #0000000f;background:#fff}
 .obnew .lock .obpic{background:#e9edf2;filter:grayscale(.85);opacity:.7}
+.obpic.obimg{width:62px;height:46px;background:none;box-shadow:none;border-radius:0}.obpic.obimg img{width:100%;height:100%;object-fit:contain;display:block}
+.obnew .lock .obpic.obimg{background:none;filter:grayscale(.2);opacity:.95}
 .obnew .obcard b{font-size:13px;font-weight:800;min-height:0;line-height:1.15;display:flex;align-items:center;justify-content:center}
 .obnew .obcard .pay{font-size:11px;font-weight:800;color:#1f7a3a;margin:1px 0 5px}.obnew .lock .pay{color:#7a8794}
 .obnew .oblvl{position:absolute;top:5px;left:5px;background:#fff;border-radius:999px;font-size:9.5px;font-weight:800;padding:1px 5px;color:#8a6a00;box-shadow:0 1px 3px #0002}
@@ -8781,7 +8783,7 @@ function openBigBuy(kind){
       });
     } else {
       const list = kind === 'biz' ? bizChoicesFor(z.p) : civItemsFor(kind, i).map(v => [v.name, v.icon, v.t]);
-      const civ = kind === 'church' || kind === 'tax', pic = (n, ic, t) => { if (!civ) return ic; const u = civThumb(kind, n, t, CIV_PRICES[i].size); return u ? `<img class="bpimg" src="${u}" alt="">` : ic; };   // church and town: the real picture of what you'll build
+      const civ = kind === 'church' || kind === 'tax', pic = (n, ic, t) => { const u = civThumb(civ ? kind : null, n, t, civ ? CIV_PRICES[i].size : (BIZ_SIZES[bizTier(z.p)].size || 1)); return u ? `<img class="bpimg" src="${u}" alt="">` : ic; };   // the real picture of what you'll build
       const built = n => (kind === 'church' || kind === 'tax') ? (S.biz || []).filter(v => v.civ === kind && v.name === n).length : 0;   // a little number in the corner: how many of this one you've built
       grid.innerHTML = list.map(([n, ic], j) => { const c = built(n); return `<button type="button" class="bpopt${c ? ' hasn' : ''}" data-bt="${i}" data-bi="${j}"${off ? ' disabled' : ''}>${c ? `<span class="bpn" title="You built ${c}">${c}</span>` : ''}<span aria-hidden="true">${pic(n, ic, list[j][2])}</span>${esc(n)}</button>`; }).join('');
     }
@@ -10451,7 +10453,7 @@ function bpThumb(n, t){
 }
 function civThumb(civ, n, t, size){   // the same drawing as in town, for the Build window
   if (typeof S === 'undefined' || !S || !S.map) return '';
-  return evThumb(`bp:${civ}:${n}:${size}`, 900, 900, () => drawBiz({id: 'thumb', name: n, civ, t, size, x: 900, y: 900, k: n.length, put: 0, value: 0}, 0, false, false));
+  return evThumb(`bp:${civ || 'biz'}:${n}:${size}`, 900, 900, () => drawBiz({id: 'thumb', name: n, civ, t, size, x: 900, y: 900, k: n.length, put: 0, value: 0}, 0, false, false));
 }
 const fillBizPick = list => { bizPickList = list; $('bpGrid').innerHTML = list.map(([n, ic, t], i) => { const u = bpThumb(n, t); return `<button type="button" class="bpopt" data-bp="${i}"><span aria-hidden="true">${u ? `<img class="bpimg" src="${u}" alt="">` : ic}</span>${esc(n)}</button>`; }).join(''); };
 fillBizPick(BIZ_CHOICES);
@@ -11768,6 +11770,13 @@ function halfPayHtml(pay){
   if (any) return out;
   return /your sales/i.test(out) ? out.replace(/your sales/i, '½ your sales') : `${out} · ½ pay`;
 }
+/* the real picture of each business building (the same drawing as in town) */
+function obThumb(id){
+  if (typeof S === 'undefined' || !S || !S.map || !JOB_PLACES[id]) return '';
+  const keys = Object.keys(S.jobPlaces || {}), at = keys.indexOf(id), k = 3 + (at >= 0 ? at : keys.length);   // same colours it gets in town
+  return evThumb(`ob:${id}:${k}`, 900, 900, () => id === 'mowtown' ? drawShed(900, 900, 0) : drawBiz({id: 'thumb', x: 900, y: 900, name: JOB_PLACES[id], k, size: 1, jobPlace: id, put: 0, value: 0}, 0, false, false));
+}
+const obPic = (u, e) => u ? `<span class="obpic obimg"><img src="${u}" alt=""></span>` : `<span class="obpic">${e}</span>`;
 function renderJobList(){
   $('evJobTitle').textContent = '💼 My Businesses'; $('evJobClose').classList.remove('pohold');
   const sh = $('evJobDlg').querySelector('.sheet'); sh.classList.remove('jobboard'); sh.classList.add('obnew');
@@ -11780,7 +11789,7 @@ function renderJobList(){
     const start = !played && id === 'lemon';
     const foot = mowed ? `<span class="obbtn cut">🌱 Lawn is cut</span>` : open ? (placed ? `<span class="obbtn go">▶ Work</span>` : `<span class="obbtn go">📍 Put it in town</span>`)
       : price === 0 ? `<span class="obbtn opn">Open free</span>` : `<span class="obbtn cost${inv >= price ? '' : ' short'}">Open · ${fmt(price)}</span>`;
-    return `<button class="obcard ${open ? 'own' : 'lock'}${mowed ? ' dim' : ''}${start ? ' hot' : ''}" type="button" data-ob="${id}" title="${esc(o.text)}">${start ? '<span class="obhot">⭐ Start here</span>' : ''}${open ? `<span class="oblvl">Lv ${L}</span>` : '<span class="oblk">🔒</span>'}${open && best ? `<span class="obbest">🏆 ${fmt(best, true)}</span>` : ''}<span class="obpic">${o.e}</span><b>${esc(n)}</b><span class="pay">${tired && open ? halfPayHtml(pay) : esc(pay)}</span>${foot}</button>`;
+    return `<button class="obcard ${open ? 'own' : 'lock'}${mowed ? ' dim' : ''}${start ? ' hot' : ''}" type="button" data-ob="${id}" title="${esc(o.text)}">${start ? '<span class="obhot">⭐ Start here</span>' : ''}${open ? `<span class="oblvl">Lv ${L}</span>` : '<span class="oblk">🔒</span>'}${open && best ? `<span class="obbest">🏆 ${fmt(best, true)}</span>` : ''}${obPic(obThumb(id), o.e)}<b>${esc(n)}</b><span class="pay">${tired && open ? halfPayHtml(pay) : esc(pay)}</span>${foot}</button>`;
   };
   const SEC = {0: ['🎁 Free to open', '', 'free'], 10: ['🏪 Shops', `${fmt(10)} each from Investments`, 'ten'], 25: ['🏬 Big businesses', `${fmt(25)} each`, 'tw'], 50: ['🌆 City businesses', `${fmt(50)} each`, 'fif']};
   const rows = OPEN_BIZ.map(r => { const [h, tag, c] = SEC[r.p] || [`💰 ${fmt(r.p)} each`, '', 'ten'];
@@ -11790,7 +11799,7 @@ function renderJobList(){
       <div class="obst"><small>📈 Investments</small><b>${fmt(inv, true)}</b><div class="obsub">Use it to open more</div></div></div>
     ${jobLeft() <= 0 ? '<p class="evnote warn">You reached today\'s job limit. You can still play for fun!</p>' : ''}
     <div class="obintro"><span>💡</span>Every business you open is a job. Tap ▶ Work to play it and earn money.</div>${rows}
-    ${old.length ? `<div class="obrow ten"><div class="obsec"><h3>🏪 Businesses you invested in</h3><hr></div><div class="obgrid">${old.map(o => `<button class="obcard own" type="button" data-job="${o.id}"><span class="obpic">${o.e}</span><b>${esc(o.name)}</b><span class="pay">${esc(o.pay)}</span><span class="obbtn go">▶ Work</span></button>`).join('')}</div></div>` : ''}`;
+    ${old.length ? `<div class="obrow ten"><div class="obsec"><h3>🏪 Businesses you invested in</h3><hr></div><div class="obgrid">${old.map(o => `<button class="obcard own" type="button" data-job="${o.id}">${obPic(civThumb(null, o.biz.name, o.biz.t, o.biz.size || 1), o.e)}<b>${esc(o.name)}</b><span class="pay">${esc(o.pay)}</span><span class="obbtn go">▶ Work</span></button>`).join('')}</div></div>` : ''}`;
   $('evJobBody').querySelectorAll('[data-job]').forEach(b => b.onclick = () => startJob(b.dataset.job));
   $('evJobBody').querySelectorAll('[data-ob]').forEach(b => b.onclick = () => obTap(b.dataset.ob));
 }
