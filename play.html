@@ -721,6 +721,7 @@ body.evvisit .hstab{display:none}
 @keyframes poshake{0%,100%{transform:none}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}.poshake{animation:poshake .4s}
 .lgstep.hint{background:#fff6d6!important;color:#3d2a00!important;border:2px solid #f4b400}
 .poallbtn{display:block;width:100%;border:0;border-radius:15px;padding:12px;margin-top:8px;background:#f4b400;color:#3d2a00;font-weight:900;font-size:17px;font-family:inherit;box-shadow:inset 0 -4px 0 #c98f00;cursor:pointer}
+.pounlock{text-align:center;font-size:12px;font-weight:700;color:#7a8794;margin:8px 0 0}
 .poall{text-align:center;font-weight:900;font-size:22px;color:#1f9a5a;margin:4px 0 8px}.poall span{display:block;font-size:13px;color:#5a6b7c;font-weight:700}
 .townout{margin-top:8px;border:1.5px solid #c3cfdb;background:#fff;color:#4a5a6a;border-radius:999px;padding:7px 16px;font:800 13px inherit;font-family:inherit;cursor:pointer}.townout:disabled{opacity:.6}
 #townDlg .tsec-first{display:none}#townDlg.first .tsec-first{display:block}#townDlg.first .tsec-new,#townDlg.first .tsec-open,#townDlg.first .tsec-this,#townDlg.first #dlgClose{display:none}
@@ -11608,11 +11609,14 @@ function renderPayPanel(box, jobId){
   if (!w || !w.paid) { box.innerHTML = ''; return; }
   const rows = PO_ROWS.filter(([k]) => (w[k] || 0) > 0);
   const left = r2(rows.reduce((a, [k]) => a + (w.paid[k] ? 0 : oweOf(w, k)), 0)), done = allPaid(w);
-  box.innerHTML = (done ? '<div class="poall">✓ All paid! <span>Every dollar has a job</span></div>' : `<p class="poq">Give every dollar a job! Tap each one, or pay out all at once.</p>`)
+  if (done && !w.poCounted) { w.poCounted = 1; S.payouts = (S.payouts || 0) + 1; save(); }   // finished pay-outs: the first 5 are one at a time
+  const canAll = (S.payouts || 0) >= 5, toGo = 5 - (S.payouts || 0);
+  box.innerHTML = (done ? '<div class="poall">✓ All paid! <span>Every dollar has a job</span></div>' : `<p class="poq">${canAll ? 'Give every dollar a job! Tap each one, or pay out all at once.' : 'Give every dollar a job! Tap each one to send the money where it goes.'}</p>`)
     + rows.map(([k, e, n, b, d]) => { const paid = w.paid[k], amt = paid ? r2(w[k]) : oweOf(w, k);
       return `<div class="porow po-${k}${paid ? ' done' : ''}"><span class="poic">${e}</span><span class="pot"><b>${n}</b><small>${paid ? d : (P[k] != null ? P[k] + '%' : '')}</small></span><span class="poamt2">${fmt(amt, true)}</span>${paid ? `<span class="pobtn ok">✓ ${d}</span>` : `<button type="button" class="pobtn" data-po="${k}">${b}</button>`}</div>`; }).join('')
     + (done ? `<div class="evbtns"><button class="evsec" type="button" id="poTown">🏡 Back to town</button><button class="evgo" type="button" id="poMore">▶ Work again</button></div>`
-      : `<button type="button" class="poallbtn" id="poAll">💰 Pay out ${rows.some(([k]) => w.paid[k]) ? 'the rest' : 'all'} ${fmt(left, true)}</button>`);
+      : canAll ? `<button type="button" class="poallbtn" id="poAll">💰 Pay out ${rows.some(([k]) => w.paid[k]) ? 'the rest' : 'all'} ${fmt(left, true)}</button>`
+      : `<p class="pounlock">🔒 After ${toGo} more pay-out${toGo === 1 ? '' : 's'}, you'll get a Pay out all button.</p>`);
   $('evJobClose').classList.toggle('pohold', !done);
   box.querySelectorAll('[data-po]').forEach(bt => bt.onclick = () => { pay(bt.dataset.po); renderPayPanel(box, jobId); });
   if ($('poAll')) $('poAll').onclick = () => { for (const [k] of PO_ROWS) if (S.wk.paid && !S.wk.paid[k] && (S.wk[k] || 0) > 0) pay(k); renderPayPanel(box, jobId); };
