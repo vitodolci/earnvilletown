@@ -7359,6 +7359,29 @@ function drawYardSign(x, y, sold, rent){
   if (DOLCI_IMG.complete && DOLCI_IMG.naturalWidth) { const iw = W - 3, ih = iw * DOLCI_IMG.naturalHeight / DOLCI_IMG.naturalWidth; ctx.drawImage(DOLCI_IMG, base[0] - iw / 2, ry + (rh - ih) / 2, iw, ih); }
   else { ctx.fillStyle = '#fff'; ctx.font = 'bold 3px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('DOLCI GROUP', base[0], ry + 4.3); }
 }
+/* Little construction workers: hard hat, orange vest, and a hammer or shovel (dir 1 faces right, -1 left) */
+function drawLadder(b, t){
+  ctx.strokeStyle = C('#c98f2e'); ctx.lineWidth = .9; ctx.lineCap = 'round';
+  const nx = 2.2; ctx.beginPath(); ctx.moveTo(b[0] - nx, b[1]); ctx.lineTo(t[0] - nx, t[1]); ctx.moveTo(b[0] + nx, b[1]); ctx.lineTo(t[0] + nx, t[1]); ctx.stroke();
+  ctx.lineWidth = .6; ctx.beginPath(); for (let i = 1; i < 7; i++) { const q = lerp(b, t, i / 7); ctx.moveTo(q[0] - nx, q[1]); ctx.lineTo(q[0] + nx, q[1]); } ctx.stroke();
+}
+function drawBuilder(px, py, dir, arm, tool){
+  ctx.save(); ctx.translate(px, py); ctx.scale(dir, 1);
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(0, 0, 2.6, 1, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = C('#2d3e5c'); ctx.lineWidth = 1.2; ctx.lineCap = 'round';   // legs
+  ctx.beginPath(); ctx.moveTo(-.6, -3.4); ctx.lineTo(-1, 0); ctx.moveTo(.6, -3.4); ctx.lineTo(1, 0); ctx.stroke();
+  ctx.fillStyle = C('#ef6c2f'); ctx.beginPath(); ctx.roundRect(-1.7, -7.6, 3.4, 4.6, 1); ctx.fill();   // orange vest
+  ctx.fillStyle = C('#ffe36b'); ctx.fillRect(-1.7, -5.6, 3.4, .55);   // the shiny stripe
+  ctx.fillStyle = C('#f2c7a0'); ctx.beginPath(); ctx.arc(0, -9.2, 1.5, 0, 7); ctx.fill();   // head
+  ctx.fillStyle = C('#f4c21b'); ctx.beginPath(); ctx.arc(0, -9.6, 1.7, Math.PI, 0); ctx.fill(); ctx.fillRect(-2.1, -9.7, 4.2, .6);   // hard hat
+  ctx.save(); ctx.translate(1.2, -6.8); ctx.rotate(arm);   // the working arm
+  ctx.strokeStyle = C('#f2c7a0'); ctx.lineWidth = .9; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(2.6, 0); ctx.stroke();
+  if (tool === 'hammer') { ctx.strokeStyle = C('#8a5a33'); ctx.lineWidth = .7; ctx.beginPath(); ctx.moveTo(2.6, 0); ctx.lineTo(2.6, -2.6); ctx.stroke(); ctx.fillStyle = C('#5f6b76'); ctx.fillRect(1.7, -3.4, 2, 1.1); }
+  else if (tool === 'shovel') { ctx.strokeStyle = C('#8a5a33'); ctx.lineWidth = .7; ctx.beginPath(); ctx.moveTo(2.6, 0); ctx.lineTo(4.2, 3.5); ctx.stroke(); ctx.fillStyle = C('#8d98a4'); ctx.beginPath(); ctx.ellipse(4.5, 4.4, 1.1, .8, .5, 0, 7); ctx.fill(); }
+  ctx.restore();
+  if (tool === 'climb') { ctx.strokeStyle = C('#f2c7a0'); ctx.lineWidth = .9; ctx.beginPath(); ctx.moveTo(-1.2, -6.8); ctx.lineTo(-2.4, -8.6); ctx.stroke(); }
+  ctx.restore();
+}
 function drawFlipLot(h, now){
   const st = flipStage(h);
   if (st === 'listed' || st === 'ready') { drawHouse(h, now, false, false); if (!h.sold || (h.needSign && !h.signGone)) drawYardSign(h.x, h.y, !!h.sold); return; }   // the same sign stays up the whole time, FOR SALE then SOLD!, until you pick it up
@@ -7377,10 +7400,18 @@ function drawFlipLot(h, now){
     const top = P(x + .5, y + .5); ctx.moveTo(c[0][0], c[0][1] - H); ctx.lineTo(top[0], top[1] - H - 13); ctx.lineTo(c[2][0], c[2][1] - H);
     ctx.moveTo(c[1][0], c[1][1] - H); ctx.lineTo(top[0], top[1] - H - 13); ctx.lineTo(c[3][0], c[3][1] - H);
     ctx.stroke();
-    { const k = (Math.sin(now / 900) + 1) / 2, side = lerp(c[0], c[1], .2 + k * .6);   // the hammer slides along the frame, tapping gently
-      ctx.save(); ctx.translate(side[0] + 4, side[1] - H * .55 + Math.sin(now / 260) * 1.2); ctx.rotate(Math.sin(now / 260) * .25); ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🔨', 0, 0); ctx.restore(); }
+    { // two little builders: one climbs a ladder to the roof, one hammers the wall
+      const lb = P(x + .36, y + 1.0), lt = lerp(c[3], c[2], .3); lt[1] -= H * .95;
+      drawLadder(lb, lt);
+      const t = reduce ? .5 : .15 + .6 * (Math.sin(now / 1700) + 1) / 2, cl = lerp(lb, lt, t);
+      drawBuilder(cl[0] + 1.5, cl[1] + 1, 1, reduce ? 0 : Math.sin(now / 300) * .6, 'climb');
+      const gx = P(x + .98, y + .5), sw = reduce ? 0 : Math.max(0, Math.sin(now / 160)) * 1.1;
+      drawBuilder(gx[0], gx[1], -1, -.4 - sw, 'hammer');
+      if (!reduce && Math.sin(now / 160) > .97) { ctx.fillStyle = '#ffe36b'; ctx.font = 'bold 5px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('✦', gx[0] - 9, gx[1] - 11); }
+    }
   } else { const k = (Math.sin(now / 1400) + 1) / 2, g = P(x + .25 + k * .5, y + .35 + k * .3);   // the digger drives slowly back and forth
-    ctx.save(); ctx.translate(g[0], g[1] - 2); if (Math.cos(now / 1400) < 0) ctx.scale(-1, 1); ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🚜', 0, 0); ctx.restore(); }
+    ctx.save(); ctx.translate(g[0], g[1] - 2); if (Math.cos(now / 1400) < 0) ctx.scale(-1, 1); ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🚜', 0, 0); ctx.restore();
+    const d = P(x + .72, y + .85); drawBuilder(d[0], d[1], -1, reduce ? .3 : .3 + Math.sin(now / 350) * .5, 'shovel'); }
   drawYardSign(x, y);
   const g = P(x + .5, y + .5); const label = `${st === 'dirt' ? '🚧 Digging' : '🔨 Framing'} · ${Math.ceil(left / 60e3)} min`;
   ctx.font = 'bold 6px Fredoka, sans-serif'; ctx.textAlign = 'center'; const w = ctx.measureText(label).width + 8;
