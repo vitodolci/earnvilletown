@@ -567,6 +567,10 @@ body:not(.evvisit) .evhsbar{top:64px}
 .gbox{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 14px}
 .gbox button{border:3px solid #e3eaf1;border-radius:16px;background:#fff;padding:12px 8px;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
 .gbox button span{font-size:40px}.gbox button b{font-size:18px;color:#1f3550}.gbox button small{color:#5b6b7c;font-weight:700}
+
+.botsave{display:flex;align-items:center;gap:10px;background:#e9f7ef;border:3px solid #1f9a5a;border-radius:16px;padding:10px 12px;margin:8px 0;text-align:left}
+.botsave .botf{font-size:34px;flex:none}.botsave>span:not(.botf){flex:1;min-width:0}.botsave b{display:block;color:#1f5a3a}.botsave small{color:#3d6b52;font-weight:700}
+.botsave button{border:0;border-radius:12px;padding:10px 14px;background:#1f9a5a;color:#fff;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}
 </style></head><body>
 <title>Play EarnVille</title><meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14761,6 +14765,7 @@ $('ckSay').addEventListener('click', e => { const b = e.target.closest('button')
 function ckEnd(){ const bot = ck && ck.bot; ck = null; if (typeof botT !== 'undefined') clearTimeout(botT); if (!bot) { liveMine.game = ''; liveMine.score = 0; liveSend(true); } $('ckDlg').hidden = true; }
 function ckShow(){
   const dlg = $('ckDlg'); if (!ck) { dlg.hidden = true; return; }
+  if (ck.bot) botSync('checkers');
   dlg.hidden = false;
   const pn = ck.bot ? ck.bot.name : ck.partner && livePl[ck.partner] && livePl[ck.partner].d ? livePl[ck.partner].d.name : 'your friend';
   const myTurn = ck.partner && !ck.win && ck.turn === ck.me, moves = myTurn ? ckMoves(ck.b, ck.me, ck.chain) : [];
@@ -14774,7 +14779,7 @@ function ckShow(){
   const cnt = s => [...ck.b].filter(c => c.toLowerCase() === s).length;
   $('ckCount').textContent = `🔴 Red: ${cnt('r')} pieces · ⚫ Black: ${cnt('b')} pieces`;
   $('ckSay').hidden = !ck.partner || !!ck.bot;
-  $('ckQuit').textContent = ck.win || !ck.partner ? (ck.win ? 'Done' : 'Cancel') : 'Leave game';
+  $('ckQuit').textContent = ck.win || !ck.partner ? (ck.win ? 'Done' : 'Cancel') : ck.bot ? '💾 Save & finish later' : 'Leave game';
   const fromSet = new Set(moves.map(m => m[0])), toSet = new Set(moves.filter(m => m[0] === ck.sel).map(m => m[1]));
   const mustJump = moves.length && moves[0][2] != null, prey = new Set(mustJump ? moves.filter(m => ck.sel == null || m[0] === ck.sel).map(m => m[2]) : []);   // jump pieces glow orange; the pieces they can jump get a target ring
   let h = '';
@@ -14801,7 +14806,7 @@ $('ckBoard').addEventListener('click', e => {
   ckSend(); ckShow();
   if (ck.bot) { if (ck.win) botCkEnd(); else if (ck.turn !== ck.me) { if (mv[2] != null && Math.random() < .5) ckChat(`${ck.bot.face} ${pickOf(BOT_LOST)}`); botCkSoon(); } }   // the robot's turn
 });
-$('ckQuit').onclick = () => { if (ck && ck.partner && !ck.win) toast('You left the checkers game.', 'warn'); ckEnd(); };
+$('ckQuit').onclick = () => { if (ck && ck.bot && !ck.win) { botSync('checkers'); toast('💾 Saved! Tap the Checkers box in your room to finish later.', 'good'); ckEnd(); return; } if (ck && ck.partner && !ck.win) toast('You left the checkers game.', 'warn'); ckEnd(); };
 /* 💡 tips as you go: if you skipped How to Play, the first time you open each thing you get one short tip */
 const EV_TIPS = {jobsBtn: '💼 Pick a job to earn money. The Lemonade Stand is a great first one!', payBtn: '✉️ Tap Donate, Pay or Deposit on each envelope until every dollar has a job.',
   buildBtn: '🛠️ Pick something to build, then tap a grass spot on the map to put it there.', shopBtn: '🛍️ You walk to the mall. Small things use Checking, big things use Savings.',
@@ -14931,6 +14936,7 @@ function chessEnd(){ const bot = chess && chess.bot; chess = null; if (typeof bo
 const chessHelp = () => store.chessHelp !== 0;   // 🔰 show where I can move (on unless turned off)
 function chessShow(){
   const dlg = $('chsDlg'); if (!chess) { dlg.hidden = true; return; }
+  if (chess.bot) botSync('chess');
   dlg.hidden = false;
   const g = chess.g, me = chess.me, help = chessHelp();
   const pn = chess.bot ? chess.bot.name : chess.partner && livePl[chess.partner] && livePl[chess.partner].d ? livePl[chess.partner].d.name : 'your friend';
@@ -14969,7 +14975,7 @@ function chessShow(){
   hint.textContent = tip || '.'; hint.classList.toggle('off', !tip);
   $('chsHelp').classList.toggle('on', help); chessGuide();
   $('chsSay').hidden = !chess.partner || !!chess.bot;
-  $('chsQuit').textContent = chess.win || !chess.partner ? (chess.win ? 'Done' : 'Cancel') : 'Leave game';
+  $('chsQuit').textContent = chess.win || !chess.partner ? (chess.win ? 'Done' : 'Cancel') : chess.bot ? '💾 Save & finish later' : 'Leave game';
   $('chsAgain').hidden = !chess.win || !(chess.bot || (chess.partner && livePl[chess.partner] && liveFresh(livePl[chess.partner].d)));
   // a pawn made it across: pick what it turns into
   const pr = $('chsPromo'); pr.hidden = !chess.promo;
@@ -15006,7 +15012,7 @@ function chessGuide(){
 }
 const CHESS_SHORT = {p: '1 step forward (2 the first time). Takes on a slant.', n: 'Jumps in an L, even over pieces.', b: 'Slides on slants.', r: 'Slides in straight lines.', q: 'Slides any way: straight or slants.', k: '1 step any way. Keep him safe!'};
 $('chsHow').onclick = () => { store.chessGuide = chessGuideOn() ? 0 : 1; save(); chessGuide(); };
-$('chsQuit').onclick = () => { if (chess && chess.partner && !chess.win) toast('You left the chess game.', 'warn'); chessEnd(); };
+$('chsQuit').onclick = () => { if (chess && chess.bot && !chess.win) { botSync('chess'); toast('💾 Saved! Tap the Chess box in your room to finish later.', 'good'); chessEnd(); return; } if (chess && chess.partner && !chess.win) toast('You left the chess game.', 'warn'); chessEnd(); };
 $('chsAgain').onclick = () => { if (chess && chess.bot) { chessEnd(); openBotPicker('chess'); return; } const p = chess && chess.partner; chessEnd(); setTimeout(() => chessInvite(p), 300); };
 window.__evChess = {get: () => chess, edit: f => { f(chess); chessSend(); chessShow(); }, moves: (g, s) => chessMoves(g, s), result: g => chessResult(g)};   // test hook
 setInterval(() => { if (chess && !chess.partner && chess.waitT && Date.now() - chess.waitT > 90000) { toast('Nobody said yes to chess this time.', 'warn'); chessEnd(); } }, 3000);
@@ -15020,12 +15026,35 @@ const BOT_DAY_MAX = 3;
 const botWon = (game, id) => !!(S.botWon && S.botWon[game] && S.botWon[game][id]);
 const botOpen = (game, i) => i === 0 || botWon(game, BOTS[i - 1].id);
 let botPickSide = {chess: 'w', checkers: 'r'};
+/* 💾 games against the computer save as you play (in your town, so they follow you to other devices). Leave any time and finish later. */
+function botSync(game){
+  if (typeof S === 'undefined' || !S) return;
+  const G = game === 'chess' ? chess : ck; if (!G || !G.bot) return;
+  S.botSave = S.botSave || {};
+  if (G.win) { if (S.botSave[game]) { delete S.botSave[game]; save(); } return; }
+  const d = game === 'chess' ? {bot: G.bot.id, me: G.me, g: G.g, n: G.n, last: G.last || null} : {bot: G.bot.id, me: G.me, b: G.b, turn: G.turn, n: G.n, last: G.last || null};
+  const k = JSON.stringify(d), old = S.botSave[game]; if (old && old.k === k) return;
+  S.botSave[game] = {...d, k, at: Date.now()}; save();
+}
+function botResume(game){
+  const sv = S.botSave && S.botSave[game]; if (!sv) return;
+  const bot = {...(BOTS.find(b => b.id === sv.bot) || BOTS[0])};
+  if (inside) closeInside();
+  if (game === 'chess') { if (typeof ck !== 'undefined' && ck) ckEnd();
+    chess = {at: Date.now(), me: sv.me, partner: 'bot', bot, n: sv.n, g: sv.g, last: sv.last, win: '', sel: null, promo: null};
+    chessShow(); chessChat(`${bot.face} ${bot.name}: Welcome back! Let's finish 😊`); if (chess.g.t !== chess.me) botChessSoon();
+  } else { if (typeof chess !== 'undefined' && chess) chessEnd();
+    ck = {at: Date.now(), me: sv.me, partner: 'bot', bot, n: sv.n, b: sv.b, turn: sv.turn, last: sv.last, win: '', sel: null, chain: null};
+    ckShow(); ckChat(`${bot.face} ${bot.name}: Welcome back! Let's finish 😊`); if (ck.turn !== ck.me) botCkSoon(); }
+}
 function openBotPicker(game){
-  if ((typeof chess !== 'undefined' && chess && !chess.win) || (typeof ck !== 'undefined' && ck && !ck.win)) { toast('Finish the game you\'re playing first!', 'warn'); return; }
+  if ((typeof chess !== 'undefined' && chess && !chess.win && !chess.bot) || (typeof ck !== 'undefined' && ck && !ck.win && !ck.bot)) { toast('Finish the game you\'re playing first!', 'warn'); return; }
   if (inside) closeInside();   // the room window sits above pop-ups, so step out to pick
   const isC = game === 'chess', firstOpen = BOTS.reduce((a, b, i) => botOpen(game, i) ? i : a, 0);
   let pick = Math.min(firstOpen, BOTS.length - 1);
-  const draw = () => hsPop(`<div class="hsbig">🤖</div><h2>${isC ? '♟️ Chess' : '🔴 Checkers'}: who do you want to play?</h2><p class="hssub">Each robot plays a little smarter. Beat one to unlock the next!</p>
+  const sv = S.botSave && S.botSave[game], svBot = sv && BOTS.find(b => b.id === sv.bot);
+  const saved = sv && svBot ? `<div class="botsave"><span class="botf">${svBot.face}</span><span><b>💾 Your saved game</b><small>vs ${svBot.name} · move ${Math.ceil((sv.n || 0) / 2) || 1} · saved ${new Date(sv.at).toLocaleDateString([], {month: 'short', day: 'numeric'})}</small></span><button type="button" id="botLoad">▶ Keep playing</button></div><p class="hssub">Or start a new game (it replaces your saved one):</p>` : '';
+  const draw = () => hsPop(`<div class="hsbig">🤖</div><h2>${isC ? '♟️ Chess' : '🔴 Checkers'}: ${saved ? 'pick up where you left off?' : 'who do you want to play?'}</h2>${saved || '<p class="hssub">Each robot plays a little smarter. Beat one to unlock the next!</p>'}
     <div class="botpick">${BOTS.map((b, i) => { const open = botOpen(game, i);
       return `<button type="button" class="botc${i === pick ? ' sel' : ''}${open ? '' : ' lock'}" data-bot="${i}"${open ? '' : ' disabled'}><span class="botf">${open ? b.face : '🔒'}</span><b>${b.name}</b><small>${open ? b.d : 'Beat ' + BOTS[i - 1].name + ' first'}</small><span class="botst">${b.st}</span><span class="botpz">Win: +${Math.round(b.prize * 100)}¢${botWon(game, b.id) ? ' · 🏆' : ''}</span></button>`; }).join('')}</div>
     <div class="botside"><span>You play:</span>${isC ? `<button type="button" data-side="w" class="${botPickSide.chess === 'w' ? 'on' : ''}">⚪ White (go first)</button><button type="button" data-side="b" class="${botPickSide.chess === 'b' ? 'on' : ''}">⚫ Black</button>`
@@ -15034,7 +15063,8 @@ function openBotPicker(game){
     () => { const p = $('hsPopBody'); p.querySelector('.hslater').onclick = hsPopClose;
       p.querySelectorAll('[data-bot]').forEach(x => x.onclick = () => { pick = +x.dataset.bot; draw(); });
       p.querySelectorAll('[data-side]').forEach(x => x.onclick = () => { botPickSide[game] = x.dataset.side; draw(); });
-      $('botGo').onclick = () => { hsPopClose(); botStart(game, BOTS[pick]); }; });
+      $('botGo').onclick = () => { hsPopClose(); botStart(game, BOTS[pick]); };
+      if ($('botLoad')) $('botLoad').onclick = () => { hsPopClose(); botResume(game); }; });
   draw();
 }
 function botStart(game, bot){
@@ -15150,6 +15180,7 @@ function botCkSoon(){
 function botCkEnd(){ if (!ck || !ck.bot || ck.prized) return; ck.prized = 1; botResult('checkers', ck.win === ck.me ? 'win' : 'lose', ck.bot); }
 /* ---- after the game: a prize and a trophy, then play again ---- */
 function botResult(game, how, bot){
+  if (S.botSave && S.botSave[game]) delete S.botSave[game];   // the game is over: nothing to finish later
   const t = todayISO(); if (!S.botDay || S.botDay.d !== t) S.botDay = {d: t, n: 0};
   let got = 0, firstBeat = false, unlocked = null;
   if (how === 'win') {
