@@ -14483,6 +14483,23 @@ function ptNotify(t, n){
   $('ptJoin').onclick = () => { el.hidden = true; if (hsVisit) return; stopJob && stopJob(); $('evJobDlg').hidden = true; liveJoin(t, 'play'); };
 }
 setTimeout(() => { ptPoll(); setInterval(ptPoll, 30000); }, 6000);
+/* 🔧 add ?ptdebug=1 to the address to see what the online check sees for every town */
+async function ptDebug(){
+  const u = meUser(), out = [`You: ${u ? u.email + ' · ' + u.uid.slice(0, 6) : 'not signed in'}`, `This town: ${S && S.name} · ${S && S.uid}`, `Sync on: ${typeof syncOn !== 'undefined' && syncOn} · ready: ${typeof syncReady !== 'undefined' && syncReady}`];
+  try { onlineDoc(S.uid).set({at: Date.now()}).then(() => out.push('✅ wrote my online mark')).catch(e => out.push('❌ could not write my online mark: ' + (e.code || e))); } catch (e) { out.push('❌ write failed: ' + e); }
+  let list = []; try { ptTownsAt = 0; list = await ptTownList(); } catch (e) { out.push('❌ town list: ' + (e.code || e)); }
+  out.push(`Towns checked: ${list.length}`);
+  for (const t of list) {
+    const row = [`${t.own ? '🏡' : '🫂'} ${t.name} (${t.uid.slice(0, 6)}, family ${t.fam.slice(0, 6)})`];
+    for (const path of [`data/users/${t.fam}/sync/towns/${t.uid}/online/now`, `data/users/${t.fam}/open/${t.uid}`]) {
+      try { const g = await fdb().doc(path).get(); const d = g.exists ? g.data() : null; row.push(`  ${path.includes('/open/') ? 'device mark' : 'online mark'}: ${d ? Math.round((Date.now() - (d.at || 0)) / 1000) + 's ago' : 'none'}`); }
+      catch (e) { row.push(`  ${path.includes('/open/') ? 'device mark' : 'online mark'}: ❌ ${e.code || e}`); }
+    }
+    out.push(row.join('\n'));
+  }
+  hsPop(`<h2>🔧 Online check</h2><pre style="text-align:left;white-space:pre-wrap;font-size:12px;max-height:60vh;overflow:auto">${esc(out.join('\n'))}</pre><div class="hsbtns"><button type="button" class="hslater">Close</button></div>`, () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; });
+}
+if (/[?&]ptdebug=1/.test(location.search)) setTimeout(() => { try { ptDebug(); } catch (e) { alert(e); } }, 9000);
 window.__evPt = {poll: () => { ptTownsAt = 0; return ptPoll(); }, set: s => { ptOnline = new Set(s); ptPaint(); }, notify: (t, n) => ptNotify(t, n || 1), first: v => { ptFirst = v; }};   // test hook
 async function liveLoadTown(t){
   if (t.own) return {town: townCopy(store.list[t.own]), ver: store.list[t.own].savedAt || 0};
