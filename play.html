@@ -16631,7 +16631,13 @@ function firstRun(n = 0){
   if (store.tourDone) return;
   if (typeof syncOn !== 'undefined' && syncOn && !syncReady && n < 50) { setTimeout(() => firstRun(n + 1), 250); return; }   // signed in: wait for the account's towns first
   if (Object.values(cloudInfo || {}).some(c => !c.deleted && c.updatedAt < EV_T0 - 2000)) {   // this account already has towns: a new iPad or computer, not a new family. Skip the setup and show your towns
-    store.tourDone = 1; store.meDone = 1; store.named = 1; save();
+    store.tourDone = 1; store.meDone = 1; store.named = 1;
+    for (const k of Object.keys(store.list)) { const t = store.list[k];   // the empty starter town this device made: not one of yours, so it goes away
+      const madeHere = !cloudInfo[t.uid] || cloudInfo[t.uid].updatedAt >= EV_T0 - 2000;
+      if (madeHere && t.week === t.startWeek && !(t.past || []).length && !(t.homes || []).length && !(t.biz || []).length && paidSoFar(t.wk) === 0 && Object.keys(store.list).length > 1) {
+        if (cloudInfo[t.uid]) deleteCloudTown(t.uid, t.name);
+        delete store.list[k]; if (store.cur === k) { store.cur = Object.keys(store.list).sort((a, b) => (store.list[b].savedAt || 0) - (store.list[a].savedAt || 0))[0]; try { switchTown(store.cur); } catch (e) {} } } }
+    save();
     if ($('townDlg').classList.contains('first')) { $('townDlg').classList.remove('first'); closeDlg(); }
     openTownPick(); return;
   }
