@@ -8780,9 +8780,10 @@ function openBigBuy(kind){
         grid.appendChild(btn);
       });
     } else {
-      const list = kind === 'biz' ? bizChoicesFor(z.p) : civItemsFor(kind, i).map(v => [v.name, v.icon]);
+      const list = kind === 'biz' ? bizChoicesFor(z.p) : civItemsFor(kind, i).map(v => [v.name, v.icon, v.t]);
+      const civ = kind === 'church' || kind === 'tax', pic = (n, ic, t) => { if (!civ) return ic; const u = civThumb(kind, n, t, CIV_PRICES[i].size); return u ? `<img class="bpimg" src="${u}" alt="">` : ic; };   // church and town: the real picture of what you'll build
       const built = n => (kind === 'church' || kind === 'tax') ? (S.biz || []).filter(v => v.civ === kind && v.name === n).length : 0;   // a little number in the corner: how many of this one you've built
-      grid.innerHTML = list.map(([n, ic], j) => { const c = built(n); return `<button type="button" class="bpopt${c ? ' hasn' : ''}" data-bt="${i}" data-bi="${j}"${off ? ' disabled' : ''}>${c ? `<span class="bpn" title="You built ${c}">${c}</span>` : ''}<span aria-hidden="true">${ic}</span>${esc(n)}</button>`; }).join('');
+      grid.innerHTML = list.map(([n, ic], j) => { const c = built(n); return `<button type="button" class="bpopt${c ? ' hasn' : ''}" data-bt="${i}" data-bi="${j}"${off ? ' disabled' : ''}>${c ? `<span class="bpn" title="You built ${c}">${c}</span>` : ''}<span aria-hidden="true">${pic(n, ic, list[j][2])}</span>${esc(n)}</button>`; }).join('');
     }
     sec.appendChild(grid); body.appendChild(sec);
   });
@@ -10447,6 +10448,10 @@ function bpThumb(n, t){
   const civ = pickMode === 'church' || pickMode === 'tax' ? pickMode : null;
   const size = civ ? (civPick ? CIV_PRICES[civPick.i].size : 1) : (typeof bizPickPrice !== 'undefined' && bizPickPrice ? BIZ_SIZES[bizTier(bizPickPrice)].size || 1 : 1);
   return evThumb(`bp:${civ || 'biz'}:${n}:${size}`, 900, 900, () => drawBiz({id: 'thumb', name: n, civ, t, size, x: 900, y: 900, k: n.length, put: 0, value: 0}, 0, false, false));
+}
+function civThumb(civ, n, t, size){   // the same drawing as in town, for the Build window
+  if (typeof S === 'undefined' || !S || !S.map) return '';
+  return evThumb(`bp:${civ}:${n}:${size}`, 900, 900, () => drawBiz({id: 'thumb', name: n, civ, t, size, x: 900, y: 900, k: n.length, put: 0, value: 0}, 0, false, false));
 }
 const fillBizPick = list => { bizPickList = list; $('bpGrid').innerHTML = list.map(([n, ic, t], i) => { const u = bpThumb(n, t); return `<button type="button" class="bpopt" data-bp="${i}"><span aria-hidden="true">${u ? `<img class="bpimg" src="${u}" alt="">` : ic}</span>${esc(n)}</button>`; }).join(''); };
 fillBizPick(BIZ_CHOICES);
