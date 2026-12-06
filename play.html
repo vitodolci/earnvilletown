@@ -7421,7 +7421,7 @@ function newHomeLook(T){
   return {s, r, w};
 }
 let buyFlip = false;
-const FLIP_PROFIT = .1;   // a house you build to sell brings back 10% more
+const FLIP_PROFIT = .2;   // a house you build to sell brings back 20% more
 const flipSell = p => r2(p * (1 + FLIP_PROFIT));
 /* Placing a new home or business: a see-through copy of it rides along under your cursor (or finger) so you know to put it down */
 let ghostAt = null;
@@ -7466,7 +7466,7 @@ function buyAt(x, y){
 }
 
 /* 🪧 Houses to sell: build one with Investment Cash, put a For Sale sign out front, and a family buys it
-   (45 minutes to 3 hours later) for 10% more. The money goes back to Investment Cash, and the family stays in town. */
+   (45 minutes to 3 hours later) for 20% more. The money goes back to Investment Cash, and the family stays in town. */
 function flipBuild(x, y, price, T){
   checkpoint('building a house to sell');
   const look = varyColors(buyLook && buyLook.p === price ? buyLook : newHomeLook(T)); buyLook = null;
@@ -7484,6 +7484,9 @@ function flipBuild(x, y, price, T){
 function flipCheck(){
   if (!S || hsVisit || !Array.isArray(S.flips)) return;
   const now = Date.now(); let n = 0, got = 0, listed = 0;
+  // houses not sold yet get the new 20% price too (they were saved at the old 10%)
+  let up = 0; for (const h of S.flips) if (!h.sold && h.price && h.sell < flipSell(h.price)) { h.sell = flipSell(h.price); up++; }
+  if (up) save();
   // a finished house goes up for sale by itself, and sells 3 hours later
   for (const h of S.flips) if (!h.sold && !h.listed && h.built && now - h.built >= FLIP_STEP * 2) {
     h.listed = h.built + FLIP_STEP * 2; h.sellAt = h.listed + FLIP_SELL_MS; listed++;
