@@ -591,6 +591,8 @@ body:not(.evvisit) .evhsbar{top:64px}
 .bkpick button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;border:3px solid #e3eaf1;border-radius:14px;background:#fff;padding:9px 12px;font:inherit;cursor:pointer;text-align:left}
 .bkpick button span{grid-row:1/3;font-size:26px}.bkpick button b{color:#1f3550}.bkpick button small{color:#5b6b7c;font-weight:700}
 .bkpick button.on{border-color:#1f9a5a;background:#effaf4}
+
+.lwhere{display:block;color:#1f7a48!important;font-weight:800;font-size:13px;margin-top:2px}
 </style></head><body>
 <title>Play EarnVille</title><meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11584,10 +11586,20 @@ const olDev = (() => { try { let d = localStorage.getItem('ev-device'); if (!d) 
 const olLabel = (() => { const u = navigator.userAgent || ''; return /iPad|Macintosh/.test(u) && navigator.maxTouchPoints > 1 ? 'iPad' : /iPhone/.test(u) ? 'iPhone' : /Android/.test(u) ? (/Mobile/.test(u) ? 'phone' : 'tablet') : 'computer'; })();
 const olDoc = uid => cloudDb.doc('data/users/' + cloudUid + '/open/towns/' + uid);   // a document needs an even number of path parts (the old /open/<town> address was refused, which also stopped the online mark)
 const onlineDoc = uid => cloudDb.doc('data/users/' + cloudUid + '/sync/towns/' + uid + '/online/now');   // 🟢 "this town is being played right now": friends can read it (it sits under the town)
+/* every 30 seconds: "my town's kid is playing, and here's the town they're in" (their own, or one they're visiting) */
+function ptBeatNow(){
+  try {
+    if (!(typeof syncOn !== 'undefined' && syncOn && syncReady) || !cloudDb || document.visibilityState !== 'visible' || DEMO) return;
+    const home = hsVisit ? hsVisit.home : S; if (!home || !home.uid) return;
+    const where = hsVisit ? ((hsVisit.info && hsVisit.info.townName) || S.name || 'a town') : (home.name || 'their town'), whereUid = hsVisit ? ((hsVisit.info && hsVisit.info.townUid) || S.uid || '') : home.uid;
+    onlineDoc(home.uid).set({at: Date.now(), where: String(where).slice(0, 60), whereUid: String(whereUid || '')}).catch(() => {});
+  } catch (e) {}
+}
+setInterval(ptBeatNow, 30000);
 const olFresh = d => d && d.dev && d.dev !== olDev && Date.now() - (d.at || 0) < OL_FRESH;
 function olClaim(){
   if (!openLock.uid || openLock.paused || document.visibilityState === 'hidden') return;
-  try { onlineDoc(openLock.uid).set({at: Date.now()}).catch(() => {}); } catch (e) {}
+  ptBeatNow();
   try { olDoc(openLock.uid).set({dev: olDev, label: olLabel, at: Date.now()}).catch(() => {}); } catch (e) {}
 }
 const olSeen = new Set();   // devices we already told you about this time
@@ -11607,7 +11619,7 @@ function olWatch(){   // follow the town that's on screen
   const uid = typeof syncOn !== 'undefined' && syncOn && syncReady && S && !hsVisit && !DEMO ? S.uid : null;
   if (uid === openLock.uid) return;
   if (openLock.unsub) { try { openLock.unsub(); } catch (e) {} openLock.unsub = null; }
-  if (openLock.uid && !openLock.paused) { try { onlineDoc(openLock.uid).set({at: 0}).catch(() => {}); olDoc(openLock.uid).set({dev: olDev, label: olLabel, at: 0}).catch(() => {}); } catch (e) {} }   // let go of the town we left
+  if (openLock.uid && !openLock.paused) { try { if (!hsVisit) onlineDoc(openLock.uid).set({at: 0}).catch(() => {}); olDoc(openLock.uid).set({dev: olDev, label: olLabel, at: 0}).catch(() => {}); } catch (e) {} }   // let go of the town we left
   openLock.uid = uid; openLock.paused = false; $('openLockDlg').hidden = true;
   if (!uid) return;
   let firstLook = true;
@@ -11625,7 +11637,7 @@ setInterval(() => { try { olWatch(); if (openLock.uid && !openLock.paused) olCla
 setInterval(() => { try { olWatch(); } catch (e) {} }, 3000);
 document.addEventListener('visibilitychange', () => {
   try {
-    if (document.visibilityState === 'hidden') { if (openLock.uid && !openLock.paused) { try { onlineDoc(openLock.uid).set({at: 0}).catch(() => {}); olDoc(openLock.uid).set({dev: olDev, label: olLabel, at: 0}).catch(() => {}); } catch (e) {} } }   // put away: let the other device have it
+    if (document.visibilityState === 'hidden') { if (openLock.uid && !openLock.paused) { try { if (!hsVisit) onlineDoc(openLock.uid).set({at: 0}).catch(() => {}); olDoc(openLock.uid).set({dev: olDev, label: olLabel, at: 0}).catch(() => {}); } catch (e) {} } }   // put away: let the other device have it
     else if (openLock.uid) olDoc(openLock.uid).get().then(g => { const d = g.exists ? g.data() : null; if (olFresh(d)) olPause(d); olClaim(); }).catch(() => {});
   } catch (e) {}
 });
@@ -14026,6 +14038,7 @@ function startVisit(town, info){
   cam.zoom = 1; cam.px = 0; cam.py = 0;
   try { recalcBounds(); } catch (e) {}
   document.body.classList.add('evvisit');
+  setTimeout(ptBeatNow, 500);
   if (!isFull()) setFull(true, false);
   const mh = (S.map.bld && S.map.bld.myhouse) || [6, 6];
   hsVisit.pos = {x: mh[0] + 2.4, y: mh[1] + .5, look: hsVisit.look};
@@ -14429,7 +14442,7 @@ async function livePick(){
   const u = meUser(); if (!u) return;
   const own = Object.keys(store.list).filter(k => k !== store.cur && !store.list[k].archived).map(k => ({fam: u.uid, uid: store.list[k].uid, name: store.list[k].name || 'Town', own: k}));
   let hid = {}, frNow = [], loadingNow = true; const online = {};   // online: towns someone is playing right now
-  for (const id of ptOnline) online[id] = 1;   // what the button already knows
+  for (const id of ptOnline) online[id] = ptWhere[id] || {};   // what the button already knows
   const listNow = () => [...own, ...frNow].sort((a, b) => (online[b.uid] ? 1 : 0) - (online[a.uid] ? 1 : 0));   // whoever's playing goes to the top   // hid: towns you're hiding in right now (nobody has found you yet)
   const invN = window.__evInvN || 0, invFrom = window.__evInvFrom || [];
   const invNote = invN ? `<div class="ptinv"><b>📨 ${invN === 1 ? 'You have a friend invite!' : `You have ${invN} friend invites!`}</b><span>${invFrom.slice(0, 3).map(e => esc(e)).join(', ')}${invN > 3 ? '…' : ''} ${invN === 1 ? 'wants' : 'want'} to play together. A parent says yes, then you can visit each other's towns.</span><button type="button" id="ptInvOpen">👪 See the invite</button></div>` : '';
@@ -14438,7 +14451,7 @@ async function livePick(){
     <span>That's what the red ${hiding.length} is. Walk around your town to find ${hiding.length === 1 ? 'them' : 'everyone'}.</span>
     ${hiding.map(h => `<button type="button" data-ptseek="${esc(h.id)}">🔎 Find ${esc(h.fromName || 'them')}</button>`).join('')}</div>` : '';
   const draw = (fr, loading) => { frNow = fr; loadingNow = loading; hsPop(`<div class="hsbig">👫</div><h2>Play Together</h2>${hideNote}${invNote}<div class="ptbot"><span class="ptbi">🤖</span><span class="ptbt"><b>Nobody to play with?</b><small>Play a game against the computer</small></span><span class="ptbb"><button type="button" data-ptbot="chess">♟️ Chess</button><button type="button" data-ptbot="checkers">🔴 Checkers</button></span></div><p>Pick a town to go to. When you're there, tap <b>🎮 Games</b> at the top to hide for your friend.</p>
-    <div class="challist livelist">${listNow().map((t, i) => `<div class="lrow${hid[t.uid] ? ' lhid' : ''}${online[t.uid] ? ' lon' : ''}"><span>${t.own ? '🏡' : '🫂'} ${esc(t.name)}${online[t.uid] ? '<em class="lontag"><i></i>Online</em>' : '<em class="lontag off"><i></i>Out of town</em>'}${t.who ? `<small>${esc(t.who)}</small>` : ''}${hid[t.uid] ? `<em class="lhidtag">🙈 You're hiding here · ${durText(Math.round((Date.now() - hid[t.uid]) / 1000))}</em>` : ''}</span><button type="button" data-lv="${i}" data-m="play">🧒 Play</button></div>`).join('')}
+    <div class="challist livelist">${listNow().map((t, i) => `<div class="lrow${hid[t.uid] ? ' lhid' : ''}${online[t.uid] ? ' lon' : ''}"><span>${t.own ? '🏡' : '🫂'} ${esc(t.name)}${online[t.uid] ? '<em class="lontag"><i></i>Online</em>' : '<em class="lontag off"><i></i>Out of town</em>'}${online[t.uid] && online[t.uid].where ? `<small class="lwhere">📍 ${online[t.uid].whereUid === t.uid ? 'Playing in their own town' : online[t.uid].whereUid === S.uid ? `Visiting you in ${esc(online[t.uid].where)}!` : `Playing in ${esc(online[t.uid].where)}`}</small>` : ''}${t.who ? `<small>${esc(t.who)}</small>` : ''}${hid[t.uid] ? `<em class="lhidtag">🙈 You're hiding here · ${durText(Math.round((Date.now() - hid[t.uid]) / 1000))}</em>` : ''}</span><button type="button" data-lv="${i}" data-m="play">🧒 Play</button></div>`).join('')}
     ${loading ? '<p class="evnote">Loading friends’ towns…</p>' : !own.length && !fr.length ? '<p class="evnote">No other towns yet. A parent can add a town or invite a friend in Parents.</p>' : ''}</div>
     <div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
     () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose;
@@ -14449,7 +14462,7 @@ async function livePick(){
             $('hsPopBody').querySelectorAll('[data-ptseek]').forEach(b => b.onclick = () => { hsPopClose(); startSeek(hsInbox.find(x => x.id === b.dataset.ptseek)); }); }); };
   draw([], true);
   const checkOnline = async list => {
-    await Promise.all(list.map(async t => { try { if (await ptIsOnline(t)) online[t.uid] = 1; } catch (e) {} }));
+    await Promise.all(list.map(async t => { try { const d = await ptIsOnline(t); if (d) online[t.uid] = d; } catch (e) {} }));
     if (list.some(t => online[t.uid]) && !$('hsPopDlg').hidden && $('hsPopBody').querySelector('.livelist')) draw(frNow, loadingNow);
   };
   checkOnline(own);
@@ -14469,13 +14482,13 @@ async function livePick(){
 }
 /* 🟢 Who's online: every 30 seconds, check which of your family's other towns and your friends' towns are being played.
    The Play Together button fades when nobody is on and turns a little green when someone is. When someone starts playing, a note pops out of the button with a door-opening sound. */
-let ptOnline = new Set(), ptTowns = null, ptTownsKey = '', ptTownsAt = 0, ptFirst = true, ptBusy = false;
+let ptOnline = new Set(), ptWhere = {}, ptTowns = null, ptTownsKey = '', ptTownsAt = 0, ptFirst = true, ptBusy = false;
 async function ptIsOnline(t){   // the new online mark, or (for your own family's towns) the device mark that older versions of the game already send
   const fresh = d => d && Date.now() - (d.at || 0) < 75000;
   const reads = [fdb().doc(`data/users/${t.fam}/sync/towns/${t.uid}/online/now`).get()];
   const u = meUser(); if (u && t.fam === u.uid) reads.push(fdb().doc(`data/users/${t.fam}/open/towns/${t.uid}`).get());
   const got = await Promise.all(reads.map(r => r.then(g => g.exists ? g.data() : null).catch(() => null)));
-  return got.some(fresh);
+  const d = got.find(fresh); return d ? (got[0] && fresh(got[0]) ? got[0] : {at: d.at}) : null;   // the online mark also says where they are
 }
 async function ptTownList(){
   const u = meUser(); if (!u || !store || !store.list) return [];
@@ -14492,7 +14505,7 @@ async function ptPoll(){
   ptBusy = true;
   try {
     const list = await ptTownList(), now = new Set();
-    await Promise.all(list.map(async t => { try { if (await ptIsOnline(t)) now.add(t.uid); } catch (e) {} }));
+    await Promise.all(list.map(async t => { try { const d = await ptIsOnline(t); if (d) { now.add(t.uid); ptWhere[t.uid] = d; } } catch (e) {} }));
     const fresh = [...now].filter(id => !ptOnline.has(id));
     ptOnline = now; ptPaint();
     if (!ptFirst && fresh.length && document.visibilityState === 'visible') ptNotify(list.find(t => t.uid === fresh[0]), fresh.length);
@@ -14505,7 +14518,7 @@ function ptNotify(t, n){
   try { playSound('door'); } catch (e) {}
   const b = $('hsBtn'); let el = $('ptPing');
   if (!el) { el = document.createElement('div'); el.id = 'ptPing'; el.className = 'ptping'; document.body.appendChild(el); }
-  el.innerHTML = `<span class="ptpd"></span><span class="ptpt"><b>${esc(t.name)}</b> just started playing!${n > 1 ? `<small>+${n - 1} more online</small>` : ''}</span><button type="button" id="ptJoin">🧒 Play</button><button type="button" class="ptx" id="ptX" aria-label="Close">✕</button>`;
+  el.innerHTML = `<span class="ptpd"></span><span class="ptpt"><b>${esc(t.name)}</b> just started playing${ptWhere[t.uid] && ptWhere[t.uid].where && ptWhere[t.uid].whereUid !== t.uid ? ` in ${esc(ptWhere[t.uid].where)}` : ''}!${n > 1 ? `<small>+${n - 1} more online</small>` : ''}</span><button type="button" id="ptJoin">🧒 Play</button><button type="button" class="ptx" id="ptX" aria-label="Close">✕</button>`;
   const r = b ? b.getBoundingClientRect() : null, side = r && r.left < innerWidth / 3 && r.height > 0 && r.top < innerHeight - 120;
   el.classList.toggle('below', !side);
   if (r && r.width) { if (side) { el.style.left = (r.right + 12) + 'px'; el.style.top = (r.top + r.height / 2) + 'px'; el.style.bottom = ''; } else { el.style.left = Math.max(10, Math.min(innerWidth - 330, r.left + r.width / 2 - 160)) + 'px'; el.style.top = ''; el.style.bottom = (innerHeight - r.top + 12) + 'px'; } }
