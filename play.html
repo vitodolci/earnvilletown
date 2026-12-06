@@ -14552,7 +14552,7 @@ function liveWho(){
   hsPop(`<h2>👫 Who's in ${esc(owner || 'this town')}</h2><div class="lwlist">${rows}${me}</div>
     ${!v || v.live === 'play' ? `<h3 class="lwgh">🎮 Pick a game</h3><div class="lwgames">${LIVE_GAMES.map(g => `<button type="button" data-g="${g.k}" style="--gc:${g.c}"><span class="lwart">${g.art}</span><b>${g.n}</b><small>${g.sub}</small></button>`).join('')}</div><button type="button" class="hsclose2" data-g="hshow">❓ How to play Hide &amp; Seek</button>` : ''}
     <div class="hsbtns"><button type="button" class="hslater">Close</button></div>`,
-    () => { const b = $('hsPopBody'); b.querySelector('.hslater').onclick = hsPopClose; b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { hsPopClose(); x.dataset.g === 'hide' || x.dataset.g === 'hshow' ? liveHsHow() : liveBtn(x.dataset.g); }); });
+    () => { const b = $('hsPopBody'); b.querySelector('.hslater').onclick = hsPopClose; b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { hsPopClose(); x.dataset.g === 'hide' ? hsGameTap() : x.dataset.g === 'hshow' ? liveHsHow() : liveBtn(x.dataset.g); }); });
 }
 /* little pictures of each game for the Games screen (drawn here, nothing copied) */
 const LIVE_GAMES = [
@@ -14571,8 +14571,18 @@ const LIVE_GAMES = [
     return `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#e3e8ef"/><rect x="3" y="7" width="114" height="60" rx="4" fill="#7a4a24"/>${r}${pc}</svg>`; })()}
 ];
 /* How to play Hide & Seek */
+/* Tapping Hide & Seek: the directions show the first 2 times. After that a pop-up says you're hiding; OK starts it
+   (unless a friend is already hiding, then it's your turn to look). */
+function hsGameTap(){
+  if ((store.hsHowN || 0) < 2) { liveHsHow(); return; }
+  if (liveMine.sneak || liveMine.hide) { renderLiveBar(); return; }
+  const hiding = liveOthersList().filter(p => p.d.hide || p.d.act === '__sneak');
+  if (hiding.length) { toast(`🔎 ${hiding[0].d.name} is hiding! Look around and tap them when you spot them.`, 'good'); return; }
+  hsPop(`<div class="hsbig">🙈</div><h2>You're the one hiding!</h2><p>Walk to a good spot, then tap <b>✅ I'm Ready, Find Me!</b></p><div class="hsbtns"><button type="button" class="hsgo" id="hsTurnOk">OK</button></div>`,
+    () => { $('hsTurnOk').onclick = () => { hsPopClose(); liveBtn('hide'); }; });
+}
 function liveHsHow(){
-  store.hsHowSeen = 1; save();
+  store.hsHowSeen = 1; store.hsHowN = (store.hsHowN || 0) + 1; save();
   const hiding = liveOthersList().filter(p => p.d.hide || p.d.act === '__sneak');
   hsPop(`<h2>🙈 Hide &amp; Seek</h2><p class="hssub">Play in a friend's town, or when friends visit yours</p>
     <div class="hsstep"><span class="hsn">1</span><span class="hsi">🙈</span><span><b>Hider: sneak off</b><small>Tap <b>🙈 Hide &amp; Seek</b>. Now nobody can see you. Walk to a good spot (at least a little of you has to show), then tap <b>✅ I'm Ready, Find Me!</b> and stay still.</small></span></div>
