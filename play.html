@@ -751,9 +751,17 @@ body.evvisit .hstab{display:none}
 .lwav{width:36px;height:36px;border-radius:50%;background:#eef4ff;display:grid;place-items:center;font-size:21px;box-shadow:0 1px 3px #0002}
 .lwt b{display:block}.lwt small{color:#5a6b7c;font-weight:700;font-size:12px}
 .lwown{margin-left:auto;font-size:11px;font-weight:800;background:#efe5fb;color:#6a3fb0;border-radius:999px;padding:3px 8px}
-.lwgames{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.lwgames button{border:0;border-radius:16px;padding:10px 4px;color:#fff;font-weight:800;font-size:14px;font-family:inherit;cursor:pointer}
-.lwgames button span{display:block;font-size:28px}.lwgames button small{display:block;font-weight:700;font-size:11px;opacity:.9}
+.lwgh{margin:4px 0 8px;font-family:var(--display);font-size:18px;color:#1f3550}
+.lwgames{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.lwgames button{border:0;border-radius:16px;padding:6px 6px 8px;background:var(--gc);color:#fff;font-weight:800;font-size:15px;font-family:inherit;cursor:pointer;box-shadow:inset 0 -4px 0 #0003;display:flex;flex-direction:column;align-items:center;gap:3px}
+.lwgames button b{font-size:15px}.lwgames button small{display:block;font-weight:700;font-size:11.5px;opacity:.9}
+.lwart{display:block;width:100%;border-radius:11px;overflow:hidden;line-height:0}.lwart svg{width:100%;height:auto;display:block}
+.livebar .lbg.lbgm{background:linear-gradient(135deg,#7b4bd0,#e5487f)}
+#liveBar:not([hidden]){width:max-content}   /* the bar sizes to its buttons (it used to squeeze them into half the screen) */
+.livebar .lbhead button,.lbppl span:last-child{white-space:nowrap}
+.lbhead{flex-wrap:wrap;row-gap:6px}
+.lbacts{display:flex;gap:6px;align-items:center}
+@media (max-width:600px){.lbhead{gap:6px}.lbacts{flex:1 0 100%;justify-content:center}.livebar .lbhead .lbg,.livebar .lbhead .home{padding:7px 9px;font-size:13px}}
 .hssub{color:#5a6b7c;font-weight:700;font-size:13px;margin:-4px 0 10px}
 .hsstep{display:flex;align-items:center;gap:10px;text-align:left;background:#f5f8fb;border-radius:14px;padding:9px;margin-bottom:6px}
 .hsn{flex:none;width:28px;height:28px;border-radius:50%;background:#e5487f;color:#fff;display:grid;place-items:center;font-weight:900;font-size:14px}
@@ -13998,12 +14006,12 @@ function renderLiveBar(){
     const ppl = [...others.map(p => ({name: p.d.name, face: p.d.act === '__sneak' ? '🤫' : liveFace(p.d)})), me];
     const faces = ppl.slice(0, 5).map(x => `<span class="lbav" title="${esc(x.name)}">${x.face}<i></i></span>`).join('');
     const head = `<div class="lbhead"><div class="lbtn"><small>${v ? (v.live === 'watch' ? 'You\'re watching' : 'You\'re visiting') : 'In your town'}</small><b>🏡 ${esc(v ? v.info.townName : (S && S.name) || 'My Town')}</b></div>
-      <button type="button" class="lbppl" data-lb="who">${faces}<span>${ppl.length} here</span></button>${v ? '<button type="button" data-lb="home" class="home">🏠 Go home</button>' : ''}</div>`;
+      <button type="button" class="lbppl" data-lb="who">${faces}<span>${ppl.length} here</span></button><span class="lbacts">${!v || v.live === 'play' ? '<button type="button" data-lb="wave" class="lbg w">👋 Wave</button><button type="button" data-lb="msg" class="lbg w">💬 Say</button><button type="button" data-lb="who" class="lbg lbgm">🎮 Games</button>' : ''}${v ? '<button type="button" data-lb="home" class="home">🏠 Go home</button>' : ''}</span></div>`;
     let g = '';
     if (!v || v.live === 'play') {
       if (liveMine.sneak) g = `<button type="button" data-lb="hide" class="lbg hs go">✅ Find me!</button><button type="button" data-lb="hidecancel" class="lbg">✖ Cancel</button><span id="livePct" class="livepct">👀 25% must show</span>`;
       else if (liveMine.hide) g = `<button type="button" data-lb="hide" class="lbg hs">🙈 Hiding… (stop)</button>`;
-      else g = `<button type="button" data-lb="hide" class="lbg hs">🙈 Hide &amp; Seek</button><button type="button" data-lb="hshow" class="lbg q" aria-label="How to play Hide and Seek">❓</button><button type="button" data-lb="race" class="lbg yo">🏁 Yo-yo race</button><button type="button" data-lb="checkers" class="lbg ckb">🔴 Checkers</button><button type="button" data-lb="chess" class="lbg chs">♟️ Chess</button><button type="button" data-lb="wave" class="lbg w">👋 Wave</button><button type="button" data-lb="msg" class="lbg w">💬 Say</button>`;
+      // the games live on the Games screen now (tap 🎮 Games or the faces); this row only shows while you're hiding
     }
     h = head + (g ? `<div class="lbgames">${g}</div>` : '');
   }
@@ -14019,10 +14027,26 @@ function liveWho(){
     return `<div class="lwrow"><span class="lwav">${liveFace(d)}</span><span class="lwt"><b>${esc(d.name)}</b><small>${doing}</small></span>${own ? '<span class="lwown">🏡 Owner</span>' : ''}</div>`; }).join('');
   const me = `<div class="lwrow"><span class="lwav">${S && S.person === 'girl' ? '👧' : '🧒'}</span><span class="lwt"><b>You</b><small>🟢 ${v ? 'Visiting' : 'In your town'}</small></span>${v ? '' : '<span class="lwown">🏡 Owner</span>'}</div>`;
   hsPop(`<h2>👫 Who's in ${esc(owner || 'this town')}</h2><div class="lwlist">${rows}${me}</div>
-    ${!v || v.live === 'play' ? `<div class="lwgames"><button type="button" data-g="hide" style="background:#e5487f"><span>🙈</span>Hide &amp; Seek<small>2+ players</small></button><button type="button" data-g="race" style="background:#ef6c2f"><span>🪀</span>Yo-yo race<small>Side by side</small></button><button type="button" data-g="checkers" style="background:#c63f32"><span>🔴</span>Checkers<small>Take turns</small></button><button type="button" data-g="chess" style="background:#3d4a5c"><span>♟️</span>Chess<small>Take turns</small></button></div>` : ''}
+    ${!v || v.live === 'play' ? `<h3 class="lwgh">🎮 Pick a game</h3><div class="lwgames">${LIVE_GAMES.map(g => `<button type="button" data-g="${g.k}" style="--gc:${g.c}"><span class="lwart">${g.art}</span><b>${g.n}</b><small>${g.sub}</small></button>`).join('')}</div><button type="button" class="hsclose2" data-g="hshow">❓ How to play Hide &amp; Seek</button>` : ''}
     <div class="hsbtns"><button type="button" class="hslater">Close</button></div>`,
-    () => { const b = $('hsPopBody'); b.querySelector('.hslater').onclick = hsPopClose; b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { hsPopClose(); x.dataset.g === 'hide' ? liveHsHow() : liveBtn(x.dataset.g); }); });
+    () => { const b = $('hsPopBody'); b.querySelector('.hslater').onclick = hsPopClose; b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { hsPopClose(); x.dataset.g === 'hide' || x.dataset.g === 'hshow' ? liveHsHow() : liveBtn(x.dataset.g); }); });
 }
+/* little pictures of each game for the Games screen (drawn here, nothing copied) */
+const LIVE_GAMES = [
+  {k: 'hide', n: 'Hide &amp; Seek', sub: '2+ players', c: '#e5487f', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#bfe6ff"/><rect y="56" width="120" height="20" fill="#7cc66a"/><circle cx="98" cy="16" r="9" fill="#ffd34d"/>
+    <circle cx="66" cy="44" r="10" fill="#f2c9a0"/><path d="M56 40q10-12 20 0" fill="#6b3f22"/><circle cx="62.5" cy="45" r="1.8" fill="#1f3550"/><circle cx="69.5" cy="45" r="1.8" fill="#1f3550"/><path d="M63 50q3 2 6 0" stroke="#1f3550" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <g fill="#2f9a4a"><circle cx="40" cy="54" r="15"/><circle cx="58" cy="58" r="13"/><circle cx="80" cy="56" r="15"/><circle cx="98" cy="60" r="11"/><circle cx="24" cy="60" r="10"/></g><circle cx="83" cy="46" r="4" fill="#f2c9a0"/>
+    <g fill="#3fb35a"><circle cx="35" cy="50" r="4"/><circle cx="74" cy="52" r="4"/><circle cx="93" cy="56" r="3.5"/></g></svg>`},
+  {k: 'race', n: 'Yo-yo race', sub: 'Side by side', c: '#ef6c2f', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#ffe6d2"/><path d="M28 12v30M92 12v38" stroke="#5a4636" stroke-width="1.6"/><circle cx="28" cy="10" r="4" fill="#f2c9a0"/><circle cx="92" cy="10" r="4" fill="#f2c9a0"/>
+    <circle cx="28" cy="50" r="11" fill="#d9381e"/><circle cx="28" cy="50" r="4" fill="#ffd34d"/><circle cx="92" cy="58" r="11" fill="#2f6fd0"/><circle cx="92" cy="58" r="4" fill="#ffd34d"/>
+    <g stroke="#ef6c2f" stroke-width="2" stroke-linecap="round"><path d="M10 46h6M8 52h7M106 54h6M107 60h7"/></g><path d="M50 30l6 8-6 8M64 30l6 8-6 8" stroke="#ef6c2f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`},
+  {k: 'checkers', n: 'Checkers', sub: 'Take turns', c: '#c63f32', art: (() => { let r = ''; for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) r += `<rect x="${6 + x * 18}" y="${10 + y * 18}" width="18" height="18" fill="${(x + y) % 2 ? '#8f5a33' : '#f1dcb4'}"/>`;
+    const pc = [[1, 0, '#2b2f36'], [3, 0, '#2b2f36'], [5, 0, '#2b2f36'], [0, 1, '#2b2f36'], [2, 1, '#d9381e'], [1, 2, '#d9381e'], [3, 2, '#d9381e'], [5, 2, '#d9381e']].map(([x, y, c]) => `<circle cx="${15 + x * 18}" cy="${19 + y * 18}" r="6.5" fill="${c}"/><circle cx="${15 + x * 18}" cy="${18 + y * 18}" r="4" fill="none" stroke="#ffffff55" stroke-width="1.2"/>`).join('');
+    return `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#ffe1dc"/><rect x="3" y="7" width="114" height="60" rx="4" fill="#7a4a24"/>${r}${pc}</svg>`; })()},
+  {k: 'chess', n: 'Chess', sub: 'Take turns', c: '#3d4a5c', art: (() => { let r = ''; for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) r += `<rect x="${6 + x * 18}" y="${10 + y * 18}" width="18" height="18" fill="${(x + y) % 2 ? '#8f5a33' : '#f1dcb4'}"/>`;
+    const pc = [[0, 0, '♜', 'b'], [2, 0, '♛', 'b'], [4, 0, '♚', 'b'], [3, 1, '♟', 'b'], [1, 2, '♞', 'w'], [3, 2, '♔', 'w'], [5, 2, '♙', 'w']].map(([x, y, g, c]) => `<text x="${15 + x * 18}" y="${25 + y * 18}" font-size="15" text-anchor="middle" fill="${c === 'b' ? '#20242b' : '#fff'}" stroke="${c === 'b' ? '#000' : '#2a2f36'}" stroke-width="${c === 'b' ? .4 : .9}" font-family="Segoe UI Symbol,Apple Symbols,DejaVu Sans,sans-serif">${g === '♔' ? '♚' : g === '♙' ? '♟' : g}\uFE0E</text>`).join('');
+    return `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#e3e8ef"/><rect x="3" y="7" width="114" height="60" rx="4" fill="#7a4a24"/>${r}${pc}</svg>`; })()}
+];
 /* How to play Hide & Seek */
 function liveHsHow(){
   store.hsHowSeen = 1; save();
