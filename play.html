@@ -770,6 +770,7 @@ body.evvisit .hstab{display:none}
 .sdhome{background:#1f9a5a;color:#fff;box-shadow:inset 0 -4px 0 #137a44}.sdmore{background:#eef2f6;color:#1f3550}
 .poall{text-align:center;font-weight:900;font-size:22px;color:#1f9a5a;margin:4px 0 8px}.poall span{display:block;font-size:13px;color:#5a6b7c;font-weight:700}
 .townout{margin-top:8px;border:1.5px solid #c3cfdb;background:#fff;color:#4a5a6a;border-radius:999px;padding:7px 16px;font:800 13px inherit;font-family:inherit;cursor:pointer}.townout:disabled{opacity:.6}
+#townDlg .tsec-trash{border-color:#e3c9c9;background:#fff7f7}#townDlg.first .tsec-trash{display:none}
 #townDlg .tsec-first{display:none}#townDlg.first .tsec-first{display:block}#townDlg.first .tsec-new,#townDlg.first .tsec-open,#townDlg.first .tsec-this,#townDlg.first #dlgClose{display:none}
 .townwho{margin:14px 0 2px;text-align:center;font-size:14px;color:#5a6670}.townwho b{color:#1f3550}#townDlg[data-only="backup"] .townwho{display:none}
 #townDlg[data-only="towns"] .tsec-bk{display:none}#townDlg[data-only="backup"] .tsec-this,#townDlg[data-only="backup"] .tsec-open,#townDlg[data-only="backup"] .tsec-new{display:none}#townDlg[data-only="backup"] .tsec-bk>h3{display:none}
@@ -2182,6 +2183,11 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <p class="hint" style="margin:0" id="townsHint">Each child can have their own town. Towns are saved in this browser on this device.</p>
       <ul id="townList" class="townlist"></ul>
     </section>
+    <section class="tsec tsec-trash" id="townTrash" hidden>
+      <h3>🗑️ Recently deleted</h3>
+      <p class="hint" style="margin:0">Deleted towns stay here for 30 days. Tap Restore to bring one back.</p>
+      <ul id="trashList" class="townlist"></ul>
+    </section>
     <section class="tsec tsec-this">
       <h3>✏️ Rename This Town</h3>
       <form id="renameForm" class="tsub">
@@ -3287,6 +3293,44 @@ function save(){
   if (DEMO) return;   // the website's demo town: look, walk, nothing is saved
   noteChange(S);   // a changed town gets saved to the parent's claude.ai account a moment later
   try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
+}
+/* ---------- Recently deleted: a deleted town is kept on this device for 30 days so it can be restored ---------- */
+const TRASH_DAYS = 30, TRASH_MAX = 6;
+function trashTown(t, why){
+  try {
+    if (!t || !t.map || !t.uid || isPristine(t)) return;
+    store.trash = (store.trash || []).filter(x => x.t && x.t.uid !== t.uid);
+    store.trash.unshift({t: JSON.parse(JSON.stringify(t)), at: Date.now(), why: why || 'deleted'});
+    store.trash = store.trash.filter(x => Date.now() - x.at < TRASH_DAYS * 864e5).slice(0, TRASH_MAX);
+  } catch (e) {}
+}
+/* Copies of towns this device kept from before (another sign-in on this device, a restore, an update): any town
+   that isn't in your list any more shows up in Recently deleted, so a town deleted by mistake can come back */
+function findLostTowns(){
+  try {
+    if (!syncReady && typeof syncOn !== 'undefined' && syncOn) return;   // wait until the account's towns are known
+    const owner = localStorage.getItem('ev-owner'), keys = [KEY + '-before-restore', KEY + '-before-v6'];
+    if (owner) keys.unshift(KEY + '-u-' + owner);
+    const have = new Set(Object.values(store.list).map(t => t.uid)), inTrash = new Set((store.trash || []).map(x => x.t && x.t.uid));
+    for (const k of keys) {
+      const raw = localStorage.getItem(k); if (!raw) continue;
+      let st = null; try { st = JSON.parse(raw); } catch (e) { continue; }
+      for (const t of Object.values((st && st.list) || {})) {
+        if (!t || !t.map || !t.uid || have.has(t.uid) || inTrash.has(t.uid) || isPristine(t) || (store.trashGone || []).includes(t.uid)) continue;
+        if (cloudInfo[t.uid] && !cloudInfo[t.uid].deleted) continue;   // still in the account: it will come back by itself
+        (store.trash = store.trash || []).push({t, at: t.savedAt || Date.now(), why: 'found'}); inTrash.add(t.uid);
+      }
+    }
+    store.trash = (store.trash || []).slice(0, TRASH_MAX + 4);
+  } catch (e) {}
+}
+function restoreTown(i){
+  const x = (store.trash || [])[i]; if (!x || !x.t) return;
+  const t = x.t; t.savedAt = Date.now(); t.future = t.future || [];
+  let key = keyOfUid(t.uid) || t.uid; store.list[key] = t;
+  store.trash.splice(i, 1);
+  save(); try { if (syncReady) queuePush(t.uid); } catch (e) {}
+  switchTown(key); closeDlg(); toast(`🎉 ${t.name} is back!`, 'good');
 }
 /* ---------- Every town also lives in the parent's claude.ai account, so it's the same on every computer ---------- */
 const newUid = () => 'tw' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -10957,7 +11001,7 @@ async function applyCloud(docs, first){
   if (!changed.length && !removed.length) return;
   const visiting = hsVisit ? S : null;   // in a friend's town, S is THEIR town: keep it on screen and only refresh your own towns in the background
   const curUid = visiting ? (hsVisit.home && hsVisit.home.uid) : S && S.uid, wasCur = changed.includes(store.cur);
-  for (const key of removed) delete store.list[key];
+  for (const key of removed) { trashTown(store.list[key], 'other'); delete store.list[key]; }
   if (!Object.keys(store.list).length) { const id = 't' + Date.now().toString(36); store.list[id] = newState('My Town'); }
   if (!store.list[store.cur]) {   // the town that was open is gone: open the one played most recently
     store.cur = Object.keys(store.list).sort((a, b) => (store.list[b].savedAt || 0) - (store.list[a].savedAt || 0))[0];
@@ -11055,6 +11099,12 @@ function openDlg(){
     `<li class="${id === store.cur ? 'cur' : ''}"><div><div class="tn">${esc(s.name)}</div><div class="ts">${weekRange(s, s.week)} · ${s.homes.length} ${s.homes.length === 1 ? 'home' : 'homes'}</div></div><div class="tact">${id === store.cur && !$('townDlg').classList.contains('pick') ? '<span class="pill">Playing</span>' : `<button class="solid" type="button" data-id="${id}">▶ Play</button>`}<button class="danger tdel" type="button" data-del="${id}">Delete</button></div></li>`).join('');
   $('townList').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { switchTown(b.dataset.id); closeDlg(); });
   $('townList').querySelectorAll('[data-del]').forEach(b => b.onclick = () => askDelete(b.dataset.del));
+  findLostTowns();
+  const tr = (store.trash || []).filter(x => x.t && !keyOfUid(x.t.uid));
+  $('townTrash').hidden = !tr.length;
+  $('trashList').innerHTML = (store.trash || []).map((x, i) => x.t && !keyOfUid(x.t.uid) ? `<li><div><div class="tn">${esc(x.t.name || 'Town')}</div><div class="ts">${x.why === 'found' ? 'Found on this device' : 'Deleted ' + new Date(x.at).toLocaleDateString()} · ${(x.t.homes || []).length} homes</div></div><button class="solid" type="button" data-rs="${i}">↩️ Restore</button><button class="ghost" type="button" data-rx="${i}" aria-label="Remove for good">✕</button></li>` : '').join('');
+  $('trashList').querySelectorAll('[data-rx]').forEach(b => b.onclick = () => { const x = store.trash[+b.dataset.rx]; if (!x) return; (store.trashGone = store.trashGone || []).push(x.t.uid); store.trash.splice(+b.dataset.rx, 1); save(); openDlg(); });
+  $('trashList').querySelectorAll('[data-rs]').forEach(b => b.onclick = () => restoreTown(+b.dataset.rs));
   disarm();
   refreshCloudNote();
   $('townApp').hidden = !window.evShowA2hs || document.documentElement.classList.contains('evapp');
@@ -11090,7 +11140,7 @@ function askDelete(id){
   const s = store.list[id]; if (!s) return;
   delId = id;
   $('delTitle').textContent = `Delete ${s.name}?`;
-  $('delText').textContent = `This deletes ${s.name} and everything in it: money, homes, businesses and reports. It can't be undone.`;
+  $('delText').textContent = `This deletes ${s.name} and everything in it: money, homes, businesses and reports. You can restore it from Recently deleted for 30 days.`;
   $('delInput').value = ''; $('delErr').hidden = true; $('delInput').hidden = true;
   closeDlg(); $('delDlg').hidden = false;
 }
@@ -11106,7 +11156,7 @@ $('delForm').addEventListener('submit', e => {
   }
   const id = delId, name = store.list[id] ? store.list[id].name : 'Town';
   $('delDlg').hidden = true; delId = null;
-  if (store.list[id]) deleteCloudTown(store.list[id].uid, name);   // so it's gone on every computer
+  if (store.list[id]) { trashTown(store.list[id], 'deleted'); deleteCloudTown(store.list[id].uid, name); }   // gone on every computer, but kept in Recently deleted here
   delete store.list[id];
   let next = store.cur !== id ? store.cur : Object.keys(store.list)[0];
   if (!next) { next = 't' + Date.now().toString(36); store.list[next] = newState('My Town'); }
