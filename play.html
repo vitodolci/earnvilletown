@@ -809,7 +809,7 @@ body.evvisit .hstab{display:none}
 body.evvisit #hud .hudgrp,body.evvisit #hcHol,body.evvisit #hudUndo{visibility:hidden}
 body.evvisit .livebar{top:calc(var(--hudh,84px) + 6px)}
 .hspop{max-width:420px;text-align:center;padding:22px 22px 18px}.hspop h2{margin:4px 0 8px;font-family:var(--display);font-size:24px}.hspop p{margin:0 0 14px;color:#4a5a6a;font-weight:600}
-.hsbig{font-size:54px;line-height:1}.hsclock{margin:10px auto 6px;padding:10px 18px 12px;background:#fff6dc;border:2px solid #f5c84b;border-radius:16px;display:inline-flex;flex-direction:column;align-items:center;min-width:170px}.hsclock span{font-size:13px;font-weight:800;color:#8a5a00}.hsclock b{font-size:40px;line-height:1.1;font-variant-numeric:tabular-nums;color:#17283a}.hsclock small{font-size:13px;color:#53677b;font-weight:700}.livebar .livepct{display:inline-block;min-width:128px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:800;font-size:13px;color:#1f9a5a;background:#e8f7ee;border-radius:10px;padding:6px 10px}.livebar .livepct.low{color:#c63f32;background:#fde8e6}
+.hsbig{font-size:54px;line-height:1}.hsclock{margin:10px auto 6px;padding:10px 18px 12px;background:#fff6dc;border:2px solid #f5c84b;border-radius:16px;display:inline-flex;flex-direction:column;align-items:center;min-width:170px}.hsclock span{font-size:13px;font-weight:800;color:#8a5a00}.hsclock b{font-size:40px;line-height:1.1;font-variant-numeric:tabular-nums;color:#17283a}.hsclock small{font-size:13px;color:#53677b;font-weight:700}.livebar .livepct{display:inline-block;width:150px;box-sizing:border-box;overflow:hidden;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:800;font-size:13px;color:#1f9a5a;background:#e8f7ee;border-radius:10px;padding:6px 10px}.livebar .livepct.low{color:#c63f32;background:#fde8e6}
 .livebar .hsfirst{background:#e5487f!important;color:#fff!important;font-weight:800}.livebar .hsfirst.go{background:#1f9a5a!important}
 body.evdemo #hudMenu,body.evdemo #hudHow,body.evdemo #hudUndo,body.evdemo #stmtBtn,body.evdemo #evHint,body.evdemo .bldpop,body.evdemo #hsTab,body.evdemo #liveBar,body.evdemo #setupBar{display:none!important}body.evdemo .hudgrp{pointer-events:none}body.evdemo #evMeDlg{display:none!important}body.evadminview #playbar,body.evadminview .playbar{display:none!important}
 .demobar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;background:#17283a;color:#fff;border-radius:18px;padding:10px 12px 10px 18px;font:700 15px Nunito,system-ui,sans-serif;box-shadow:0 8px 24px #0004;max-width:calc(100% - 24px)}
@@ -14009,7 +14009,7 @@ function renderLiveBar(){
       <button type="button" class="lbppl" data-lb="who">${faces}<span>${ppl.length} here</span></button><span class="lbacts">${!v || v.live === 'play' ? '<button type="button" data-lb="wave" class="lbg w">👋 Wave</button><button type="button" data-lb="msg" class="lbg w">💬 Say</button><button type="button" data-lb="who" class="lbg lbgm">🎮 Games</button>' : ''}${v ? '<button type="button" data-lb="home" class="home">🏠 Go home</button>' : ''}</span></div>`;
     let g = '';
     if (!v || v.live === 'play') {
-      if (liveMine.sneak) g = `<button type="button" data-lb="hide" class="lbg hs go">✅ Find me!</button><button type="button" data-lb="hidecancel" class="lbg">✖ Cancel</button><span id="livePct" class="livepct">👀 25% must show</span>`;
+      if (liveMine.sneak) g = `<button type="button" data-lb="hide" class="lbg hs go">✅ I'm Ready, Find Me!</button><button type="button" data-lb="hidecancel" class="lbg w">✖ Cancel</button><span id="livePct" class="livepct">👀 25% must show</span>`;
       else if (liveMine.hide) g = `<button type="button" data-lb="hide" class="lbg hs">🙈 Hiding… (stop)</button>`;
       // the games live on the Games screen now (tap 🎮 Games or the faces); this row only shows while you're hiding
     }
@@ -14052,7 +14052,7 @@ function liveHsHow(){
   store.hsHowSeen = 1; save();
   const hiding = liveOthersList().filter(p => p.d.hide || p.d.act === '__sneak');
   hsPop(`<h2>🙈 Hide &amp; Seek</h2><p class="hssub">Play in a friend's town, or when friends visit yours</p>
-    <div class="hsstep"><span class="hsn">1</span><span class="hsi">🙈</span><span><b>Hider: sneak off</b><small>Tap <b>🙈 Hide &amp; Seek</b>. Now nobody can see you. Walk to a good spot (at least a little of you has to show), then tap <b>✅ Find me!</b> and stay still.</small></span></div>
+    <div class="hsstep"><span class="hsn">1</span><span class="hsi">🙈</span><span><b>Hider: sneak off</b><small>Tap <b>🙈 Hide &amp; Seek</b>. Now nobody can see you. Walk to a good spot (at least a little of you has to show), then tap <b>✅ I'm Ready, Find Me!</b> and stay still.</small></span></div>
     <div class="hsstep"><span class="hsn">2</span><span class="hsi">🔎</span><span><b>Seeker: start looking</b><small>When your friend hides, the clock starts. Walk around the town and look carefully.</small></span></div>
     <div class="hsstep"><span class="hsn">3</span><span class="hsi">🎉</span><span><b>Tap them to find them</b><small>Spot a bit of your friend peeking out? Tap them! Then switch roles and play again.</small></span></div>
     <div class="hsstep"><span class="hsn">⏱</span><span class="hsi">🏆</span><span><b>Fastest find wins</b><small>Can't find them? Tap <b>🙋 Come out</b> and the hider wins the round.</small></span></div>
@@ -14079,7 +14079,7 @@ function liveBtn(k, id){
     if (!liveMine.sneak && !store.hsHowSeen) { liveHsHow(); return; }   // the first time: how to play
     if (!liveMine.sneak) {   // step 1: sneak off. Your friend can't see you any more
       liveMine.sneak = true; liveSend(true); renderLiveBar();
-      toast('🤫 Your friend can\'t see you now! Walk to a good hiding spot. At least 25% of you has to show. Then tap ✅ Find me!', 'good'); return;
+      toast('🤫 Your friend can\'t see you now! Walk to a good hiding spot. At least 25% of you has to show. Then tap ✅ I\'m Ready, Find Me!', 'good'); return;
     }
     // step 2: Find me! If they're here, they get told right now. If not, they're told the next time they play
     evMeInit();
