@@ -13905,6 +13905,35 @@ function hsSendMsg(h){
               hsPopClose(); toast(`💬 Sent "${HS_MSGS[i]}" to ${h.fromName}!`, 'good'); });
             $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; });
 }
+/* The hider's side: "they're looking for you!" each time someone taps Go find them (now or later) */
+async function hsCheckSeek(){
+  const out = (store.hidesOut || []).slice(0, 6), u = meUser(); if (!u || !out.length || document.visibilityState !== 'visible') return;
+  if (!store.seekSeen || typeof store.seekSeen !== 'object') store.seekSeen = {};
+  for (const o of out) {
+    if ((store.hidesSeen || []).includes(o.path)) continue;
+    try {
+      const d = await fdb().doc(o.path).get(); if (!d.exists) continue;
+      const v = d.data(); if (v.found || !(v.tries >= SEEK_T0)) continue;
+      if (store.seekSeen[o.path] === v.tries) continue;
+      const first = store.seekSeen[o.path] == null; store.seekSeen[o.path] = v.tries; save();
+      hsSeekNote(o, first); return;   // one note at a time
+    } catch (e) {}
+  }
+}
+function hsSeekNote(o, first){
+  try { playSound('door'); } catch (e) {}
+  const b = $('hsBtn'); let el = $('ptPing');
+  if (!el) { el = document.createElement('div'); el.id = 'ptPing'; el.className = 'ptping'; document.body.appendChild(el); }
+  el.innerHTML = `<span class="ptpd" style="background:#f59e0b;box-shadow:0 0 0 4px #f59e0b33"></span><span class="ptpt"><b>🔎 Someone in ${esc(o.townName || 'their town')}</b> ${first ? 'is looking for you!' : 'is looking for you again!'}<small>Stay hidden 🤫${o.fromName ? ` · ${esc(o.fromName)}` : ''}</small></span><button type="button" class="ptx" id="ptX" aria-label="Close">✕</button>`;
+  const r = b ? b.getBoundingClientRect() : null, side = r && r.left < innerWidth / 3 && r.height > 0 && r.top < innerHeight - 120;
+  el.classList.toggle('below', !side);
+  if (r && r.width) { if (side) { el.style.left = (r.right + 12) + 'px'; el.style.top = (r.top + r.height / 2) + 'px'; el.style.bottom = ''; } else { el.style.left = Math.max(10, Math.min(innerWidth - 330, r.left + r.width / 2 - 160)) + 'px'; el.style.top = ''; el.style.bottom = (innerHeight - r.top + 12) + 'px'; } }
+  el.style.borderColor = '#f59e0b'; el.hidden = false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+  if (b) { b.classList.remove('ptbump'); void b.offsetWidth; b.classList.add('ptbump'); }
+  clearTimeout(ptNotify.t); ptNotify.t = setTimeout(() => { el.hidden = true; el.style.borderColor = ''; }, 10000);
+  $('ptX').onclick = () => { el.hidden = true; el.style.borderColor = ''; };
+}
+setInterval(hsCheckSeek, 20000); setTimeout(hsCheckSeek, 8000);
 /* The hider's side: check the spots you hid in, and tell you when someone found you */
 async function hsCheckFound(){
   const out = store.hidesOut || [], u = meUser(); if (!u || !out.length || hsVisit) return;
@@ -14161,9 +14190,11 @@ function hsTap(x, y){
   }
   return false;
 }
+const SEEK_T0 = 3e6;   // tries = SEEK_T0 + a stamp, while not found yet: "someone just started looking for you"
 function startSeek(h){
   closeHS(); if (!h) return;
   seekStarted(h); hsBadge();
+  try { const u = meUser(); if (u && h.id && !h.found) fdb().collection('hides/' + u.uid + '/items').doc(h.id).update({tries: SEEK_T0 + (Math.floor(Date.now() / 1000) % 999999)}).catch(e => console.warn(e)); } catch (e) {}
   if (buildOpen) setBuild(false);
   showPhone('town');
   toast(`👀 ${h.fromName} is hiding somewhere in your town. Look closely for a tiny person (zoom in with + if you need to), then tap them!`, 'good');
@@ -14329,7 +14360,7 @@ function renderHS(){
   $('evFriendsBtn').onclick = () => askCode('Friends', 'Type the 4-digit parent code to invite or manage friends.', openFriends);
   if ($('evInvOpen2')) $('evInvOpen2').onclick = () => askCode('Friends', 'Type the 4-digit parent code to see the invite.', openFriends);
   out.forEach(async (o, i) => {
-    try { const d = await fdb().doc(o.path).get(); const el = $('evOut' + i); if (!el) return; el.textContent = !d.exists ? 'gone' : d.data().found ? (() => { const t = d.data().tries || 0; if (t >= HS_T0 && t < CHAL_T0) { const secs = Math.floor((t - HS_T0) / 10); return (t - HS_T0) % 10 === HS_COMEOUT ? `they couldn't find you (${durText(secs)}) 🏆` : `found in ${durText(secs)}`; } return 'found ✓'; })() : 'still hidden 🤫'; }
+    try { const d = await fdb().doc(o.path).get(); const el = $('evOut' + i); if (!el) return; el.textContent = !d.exists ? 'gone' : d.data().found ? (() => { const t = d.data().tries || 0; if (t >= HS_T0 && t < CHAL_T0) { const secs = Math.floor((t - HS_T0) / 10); return (t - HS_T0) % 10 === HS_COMEOUT ? `they couldn't find you (${durText(secs)}) 🏆` : `found in ${durText(secs)}`; } return 'found ✓'; })() : d.data().tries >= SEEK_T0 ? 'they\'re looking for you! 🔎' : 'still hidden 🤫'; }
     catch (e) { const el = $('evOut' + i); if (el) el.textContent = ''; }
   });
 }
@@ -14518,6 +14549,7 @@ function ptNotify(t, n){
   try { playSound('door'); } catch (e) {}
   const b = $('hsBtn'); let el = $('ptPing');
   if (!el) { el = document.createElement('div'); el.id = 'ptPing'; el.className = 'ptping'; document.body.appendChild(el); }
+  el.style.borderColor = '';
   el.innerHTML = `<span class="ptpd"></span><span class="ptpt"><b>${esc(t.name)}</b> just started playing${ptWhere[t.uid] && ptWhere[t.uid].where && ptWhere[t.uid].whereUid !== t.uid ? ` in ${esc(ptWhere[t.uid].where)}` : ''}!${n > 1 ? `<small>+${n - 1} more online</small>` : ''}</span><button type="button" id="ptJoin">🧒 Play</button><button type="button" class="ptx" id="ptX" aria-label="Close">✕</button>`;
   const r = b ? b.getBoundingClientRect() : null, side = r && r.left < innerWidth / 3 && r.height > 0 && r.top < innerHeight - 120;
   el.classList.toggle('below', !side);
