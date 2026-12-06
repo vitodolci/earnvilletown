@@ -560,8 +560,10 @@ body:not(.evvisit) .evhsbar{top:64px}
 .botside button{border:2px solid #d6e2ee;border-radius:999px;padding:7px 12px;background:#fff;font:inherit;font-weight:800;cursor:pointer}.botside button.on{background:#1f3550;color:#fff;border-color:#1f3550}
 .botwon{font-size:40px;font-weight:800;color:#1f9a5a}.botnew{background:#fff8e0;border-radius:12px;padding:8px}
 .botpick.mini{grid-template-columns:repeat(3,auto);justify-content:center}.botpick.mini .botc{cursor:default;padding:6px 12px;flex-direction:row;gap:6px}.botpick.mini .botc.got{border-color:#f4b400;background:#fff8e0}
-.ptbot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;background:#eef4ff;border-radius:14px;padding:10px 12px;margin:6px 0 10px}.ptbot b{color:#1f3550}.ptbot span{color:#5b6b7c;font-weight:700;flex:1}
-.ptbot button{border:0;border-radius:12px;padding:8px 12px;background:#1f9a5a;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.ptbot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;background:#eef4ff;border:2px solid #d6e4fa;border-radius:16px;padding:12px 14px;margin:6px 0 12px;text-align:left}
+.ptbi{font-size:34px;line-height:1;flex:none}.ptbt{flex:1;min-width:0}.ptbt b{display:block;color:#1f3550;font-size:16px}.ptbt small{display:block;color:#5b6b7c;font-weight:700;font-size:13px}
+.ptbb{display:flex;gap:8px;width:100%}.ptbb button{border:0;border-radius:12px;padding:10px 14px;background:#1f9a5a;color:#fff;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}
+.ptbb button{flex:1}
 
 .htoy .hbox{line-height:0}.htoy .hbox svg{display:block;width:1em;height:.84em}
 .gbox{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 14px}
@@ -14373,7 +14375,7 @@ async function livePick(){
   const hideNote = hiding.length ? `<div class="ptinv pthide"><b>🔎 ${hiding.length === 1 ? `${esc(hiding[0].fromName || 'Someone')} is hiding in ${esc(S.name || 'your town')}!` : `${hiding.length} people are hiding in ${esc(S.name || 'your town')}!`}</b>
     <span>That's what the red ${hiding.length} is. Walk around your town to find ${hiding.length === 1 ? 'them' : 'everyone'}.</span>
     ${hiding.map(h => `<button type="button" data-ptseek="${esc(h.id)}">🔎 Find ${esc(h.fromName || 'them')}</button>`).join('')}</div>` : '';
-  const draw = (fr, loading) => { frNow = fr; loadingNow = loading; hsPop(`<div class="hsbig">👫</div><h2>Play Together</h2>${hideNote}${invNote}<div class="ptbot"><b>🤖 Nobody to play with?</b><span>Play the computer</span><button type="button" data-ptbot="chess">♟️ Chess</button><button type="button" data-ptbot="checkers">🔴 Checkers</button></div><p>Pick a town to go to. When you're there, tap <b>🎮 Games</b> at the top to hide for your friend.</p>
+  const draw = (fr, loading) => { frNow = fr; loadingNow = loading; hsPop(`<div class="hsbig">👫</div><h2>Play Together</h2>${hideNote}${invNote}<div class="ptbot"><span class="ptbi">🤖</span><span class="ptbt"><b>Nobody to play with?</b><small>Play a game against the computer</small></span><span class="ptbb"><button type="button" data-ptbot="chess">♟️ Chess</button><button type="button" data-ptbot="checkers">🔴 Checkers</button></span></div><p>Pick a town to go to. When you're there, tap <b>🎮 Games</b> at the top to hide for your friend.</p>
     <div class="challist livelist">${[...own, ...fr].map((t, i) => `<div class="lrow${hid[t.uid] ? ' lhid' : ''}"><span>${t.own ? '🏡' : '🫂'} ${esc(t.name)}${t.who ? `<small>${esc(t.who)}</small>` : ''}${hid[t.uid] ? `<em class="lhidtag">🙈 You're hiding here · ${durText(Math.round((Date.now() - hid[t.uid]) / 1000))}</em>` : ''}</span><button type="button" data-lv="${i}" data-m="play">🧒 Play</button></div>`).join('')}
     ${loading ? '<p class="evnote">Loading friends’ towns…</p>' : !own.length && !fr.length ? '<p class="evnote">No other towns yet. A parent can add a town or invite a friend in Parents.</p>' : ''}</div>
     <div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
