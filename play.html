@@ -11543,20 +11543,20 @@ function openDlg(){
 function closeDlg(){ if ($('townDlg').classList.contains('first')) return; $('townDlg').hidden = true; $('townDlg').classList.remove('pick'); }
 /* After signing in: just My Towns, on its own, until you pick a town */
 /* ---------- One town, one device at a time ----------
-   Each device marks the town it's playing in the account (data/users/<uid>/open/<town>), every 30 seconds while the game is on screen.
+   Each device marks the town it's playing in the account (data/users/<uid>/open/towns/<town>), every 30 seconds while the game is on screen.
    If the same town is open on another device too, a small note says so. Both keep playing and update each other.
    A mark older than 75 seconds is left over from a device that closed or went to sleep, so it doesn't count. */
 const OL_BEAT = 30000, OL_FRESH = 75000;
 const openLock = {uid: null, paused: false, unsub: null, beat: 0, checking: false};
 const olDev = (() => { try { let d = localStorage.getItem('ev-device'); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem('ev-device', d); } return d; } catch (e) { return 'd' + Date.now(); } })();
 const olLabel = (() => { const u = navigator.userAgent || ''; return /iPad|Macintosh/.test(u) && navigator.maxTouchPoints > 1 ? 'iPad' : /iPhone/.test(u) ? 'iPhone' : /Android/.test(u) ? (/Mobile/.test(u) ? 'phone' : 'tablet') : 'computer'; })();
-const olDoc = uid => cloudDb.doc('data/users/' + cloudUid + '/open/' + uid);
+const olDoc = uid => cloudDb.doc('data/users/' + cloudUid + '/open/towns/' + uid);   // a document needs an even number of path parts (the old /open/<town> address was refused, which also stopped the online mark)
 const onlineDoc = uid => cloudDb.doc('data/users/' + cloudUid + '/sync/towns/' + uid + '/online/now');   // 🟢 "this town is being played right now": friends can read it (it sits under the town)
 const olFresh = d => d && d.dev && d.dev !== olDev && Date.now() - (d.at || 0) < OL_FRESH;
 function olClaim(){
   if (!openLock.uid || openLock.paused || document.visibilityState === 'hidden') return;
-  olDoc(openLock.uid).set({dev: olDev, label: olLabel, at: Date.now()}).catch(() => {});
-  onlineDoc(openLock.uid).set({at: Date.now()}).catch(() => {});
+  try { onlineDoc(openLock.uid).set({at: Date.now()}).catch(() => {}); } catch (e) {}
+  try { olDoc(openLock.uid).set({dev: olDev, label: olLabel, at: Date.now()}).catch(() => {}); } catch (e) {}
 }
 const olSeen = new Set();   // devices we already told you about this time
 function olPause(d){   // a heads-up only: both devices keep playing and update each other
@@ -11575,7 +11575,7 @@ function olWatch(){   // follow the town that's on screen
   const uid = typeof syncOn !== 'undefined' && syncOn && syncReady && S && !hsVisit && !DEMO ? S.uid : null;
   if (uid === openLock.uid) return;
   if (openLock.unsub) { try { openLock.unsub(); } catch (e) {} openLock.unsub = null; }
-  if (openLock.uid && !openLock.paused) { olDoc(openLock.uid).set({dev: olDev, label: olLabel, at: 0}).catch(() => {}); onlineDoc(openLock.uid).set({at: 0}).catch(() => {}); }   // let go of the town we left
+  if (openLock.uid && !openLock.paused) { try { onlineDoc(openLock.uid).set({at: 0}).catch(() => {}); olDoc(openLock.uid).set({dev: olDev, label: olLabel, at: 0}).catch(() => {}); } catch (e) {} }   // let go of the town we left
   openLock.uid = uid; openLock.paused = false; $('openLockDlg').hidden = true;
   if (!uid) return;
   let firstLook = true;
@@ -11593,7 +11593,7 @@ setInterval(() => { try { olWatch(); if (openLock.uid && !openLock.paused) olCla
 setInterval(() => { try { olWatch(); } catch (e) {} }, 3000);
 document.addEventListener('visibilitychange', () => {
   try {
-    if (document.visibilityState === 'hidden') { if (openLock.uid && !openLock.paused) { olDoc(openLock.uid).set({dev: olDev, label: olLabel, at: 0}).catch(() => {}); onlineDoc(openLock.uid).set({at: 0}).catch(() => {}); } }   // put away: let the other device have it
+    if (document.visibilityState === 'hidden') { if (openLock.uid && !openLock.paused) { try { onlineDoc(openLock.uid).set({at: 0}).catch(() => {}); olDoc(openLock.uid).set({dev: olDev, label: olLabel, at: 0}).catch(() => {}); } catch (e) {} } }   // put away: let the other device have it
     else if (openLock.uid) olDoc(openLock.uid).get().then(g => { const d = g.exists ? g.data() : null; if (olFresh(d)) olPause(d); olClaim(); }).catch(() => {});
   } catch (e) {}
 });
@@ -14441,7 +14441,7 @@ let ptOnline = new Set(), ptTowns = null, ptTownsKey = '', ptTownsAt = 0, ptFirs
 async function ptIsOnline(t){   // the new online mark, or (for your own family's towns) the device mark that older versions of the game already send
   const fresh = d => d && Date.now() - (d.at || 0) < 75000;
   const reads = [fdb().doc(`data/users/${t.fam}/sync/towns/${t.uid}/online/now`).get()];
-  const u = meUser(); if (u && t.fam === u.uid) reads.push(fdb().doc(`data/users/${t.fam}/open/${t.uid}`).get());
+  const u = meUser(); if (u && t.fam === u.uid) reads.push(fdb().doc(`data/users/${t.fam}/open/towns/${t.uid}`).get());
   const got = await Promise.all(reads.map(r => r.then(g => g.exists ? g.data() : null).catch(() => null)));
   return got.some(fresh);
 }
@@ -14492,7 +14492,7 @@ async function ptDebug(){
   out.push(`Towns checked: ${list.length}`);
   for (const t of list) {
     const row = [`${t.own ? '🏡' : '🫂'} ${t.name} (${t.uid.slice(0, 6)}, family ${t.fam.slice(0, 6)})`];
-    for (const path of [`data/users/${t.fam}/sync/towns/${t.uid}/online/now`, `data/users/${t.fam}/open/${t.uid}`]) {
+    for (const path of [`data/users/${t.fam}/sync/towns/${t.uid}/online/now`, `data/users/${t.fam}/open/towns/${t.uid}`]) {
       try { const g = await fdb().doc(path).get(); const d = g.exists ? g.data() : null; row.push(`  ${path.includes('/open/') ? 'device mark' : 'online mark'}: ${d ? Math.round((Date.now() - (d.at || 0)) / 1000) + 's ago' : 'none'}`); }
       catch (e) { row.push(`  ${path.includes('/open/') ? 'device mark' : 'online mark'}: ❌ ${e.code || e}`); }
     }
