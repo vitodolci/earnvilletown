@@ -575,7 +575,18 @@ body:not(.evvisit) .evhsbar{top:64px}
 .botsave button{border:0;border-radius:12px;padding:10px 14px;background:#1f9a5a;color:#fff;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}
 
 .lontag{display:inline-flex;align-items:center;gap:5px;margin-left:8px;font-style:normal;font-size:12px;font-weight:800;color:#1f9a5a;background:#e9f7ef;border-radius:999px;padding:2px 9px;vertical-align:middle}
-.lontag i{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px #22c55e33;animation:lonp 1.6s ease-in-out infinite}@keyframes lonp{50%{box-shadow:0 0 0 5px #22c55e11}}
+.lontag i{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px #22c55e33;animation:lonp 1.6s ease-in-out infinite}
+.lontag.off{color:#b83a2e;background:#fdecea}.lontag.off i{background:#e5484d;box-shadow:0 0 0 3px #e5484d22;animation:none}@keyframes lonp{50%{box-shadow:0 0 0 5px #22c55e11}}
+
+#hsBtn.ptoff{opacity:.55;filter:grayscale(.5)}
+#hsBtn.pton{opacity:1;filter:none;background:linear-gradient(#eafbf0,#d3f5df)!important;box-shadow:0 0 0 2px #4cd28a,0 4px 14px #1f9a5a44}
+#hsBtn.ptbump{animation:ptbump .6s ease-in-out 3}@keyframes ptbump{50%{transform:scale(1.12)}}
+.ptping{position:fixed;z-index:70;display:flex;align-items:center;gap:10px;background:#fff;border:3px solid #4cd28a;border-radius:18px;padding:10px 12px;box-shadow:0 10px 30px #0004;max-width:320px;transform:translateY(-50%);font-weight:700;color:#1f3550}
+.ptping.below{transform:none}.ptping.in{animation:ptin .35s ease-out}@keyframes ptin{from{opacity:0;margin-left:-14px}}
+.ptpd{width:12px;height:12px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px #22c55e33;flex:none}
+.ptpt{flex:1;line-height:1.25}.ptpt small{display:block;color:#5b6b7c;font-size:12px}
+.ptping button{border:0;border-radius:12px;padding:8px 12px;background:#1f9a5a;color:#fff;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}
+.ptping .ptx{background:#eef1f5;color:#5b6b7c;padding:6px 9px}
 </style></head><body>
 <title>Play EarnVille</title><meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -7113,6 +7124,18 @@ const SOUNDS = {
   church: alleluia,
   celebrate: partyTune,
   dance: danceTune,
+  door: t => {   // a creaky door swinging open, then the latch (like the old buddy-list sound, made from scratch)
+    const o = AC.createOscillator(), bp = AC.createBiquadFilter(), g = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(70, t); o.frequency.linearRampToValueAtTime(130, t + .28); o.frequency.linearRampToValueAtTime(95, t + .55); o.frequency.linearRampToValueAtTime(150, t + .75);
+    bp.type = 'bandpass'; bp.frequency.setValueAtTime(900, t); bp.frequency.linearRampToValueAtTime(1500, t + .75); bp.Q.value = 5;
+    lfo.frequency.setValueAtTime(22, t); lfo.frequency.linearRampToValueAtTime(34, t + .75); lg.gain.value = .5;   // the stick-slip wobble of a creak
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.32, t + .06); g.gain.setValueAtTime(.32, t + .62); g.gain.exponentialRampToValueAtTime(.0001, t + .82);
+    lfo.connect(lg); lg.connect(g.gain); o.connect(bp); bp.connect(g); sendOut(g, .3);
+    o.start(t); lfo.start(t); o.stop(t + .9); lfo.stop(t + .9);
+    noise(t + .8, .05, {type: 'bandpass', f: 2400, q: 2, vol: .22, wet: .25});   // click of the latch
+    tone(95, t + .8, {vol: .16, rel: .18, wet: .3, glide: 60});   // and a soft bump
+    tone(880, t + .95, {vol: .05, rel: .5, wet: .5}); tone(1320, t + 1.05, {vol: .04, rel: .6, wet: .5});   // a little "someone's here" twinkle
+  },
   boom: t => { noise(t, .35, {type:'lowpass', f:700, vol:.3, wet:.35}); for (let i = 0; i < 6; i++) noise(t + .15 + Math.random() * .4, .03, {f:6000, vol:.05, wet:.2}); },
   tax: t => {   // a proud red-white-and-blue bugle fanfare with a marching snare drum
     const brass = (m, at, dur, vol = .09) => {
@@ -14373,7 +14396,9 @@ setInterval(() => { try { liveSend(false); } catch (e) {} }, 150);
 async function livePick(){
   const u = meUser(); if (!u) return;
   const own = Object.keys(store.list).filter(k => k !== store.cur && !store.list[k].archived).map(k => ({fam: u.uid, uid: store.list[k].uid, name: store.list[k].name || 'Town', own: k}));
-  let hid = {}, frNow = [], loadingNow = true; const online = {};   // online: towns someone is playing right now   // hid: towns you're hiding in right now (nobody has found you yet)
+  let hid = {}, frNow = [], loadingNow = true; const online = {};   // online: towns someone is playing right now
+  for (const id of ptOnline) online[id] = 1;   // what the button already knows
+  const listNow = () => [...own, ...frNow].sort((a, b) => (online[b.uid] ? 1 : 0) - (online[a.uid] ? 1 : 0));   // whoever's playing goes to the top   // hid: towns you're hiding in right now (nobody has found you yet)
   const invN = window.__evInvN || 0, invFrom = window.__evInvFrom || [];
   const invNote = invN ? `<div class="ptinv"><b>📨 ${invN === 1 ? 'You have a friend invite!' : `You have ${invN} friend invites!`}</b><span>${invFrom.slice(0, 3).map(e => esc(e)).join(', ')}${invN > 3 ? '…' : ''} ${invN === 1 ? 'wants' : 'want'} to play together. A parent says yes, then you can visit each other's towns.</span><button type="button" id="ptInvOpen">👪 See the invite</button></div>` : '';
   const hiding = (typeof hidesHere === 'function' ? hidesHere() : []);   // the red number on Play Together counts these: people hiding in this town
@@ -14381,11 +14406,11 @@ async function livePick(){
     <span>That's what the red ${hiding.length} is. Walk around your town to find ${hiding.length === 1 ? 'them' : 'everyone'}.</span>
     ${hiding.map(h => `<button type="button" data-ptseek="${esc(h.id)}">🔎 Find ${esc(h.fromName || 'them')}</button>`).join('')}</div>` : '';
   const draw = (fr, loading) => { frNow = fr; loadingNow = loading; hsPop(`<div class="hsbig">👫</div><h2>Play Together</h2>${hideNote}${invNote}<div class="ptbot"><span class="ptbi">🤖</span><span class="ptbt"><b>Nobody to play with?</b><small>Play a game against the computer</small></span><span class="ptbb"><button type="button" data-ptbot="chess">♟️ Chess</button><button type="button" data-ptbot="checkers">🔴 Checkers</button></span></div><p>Pick a town to go to. When you're there, tap <b>🎮 Games</b> at the top to hide for your friend.</p>
-    <div class="challist livelist">${[...own, ...fr].map((t, i) => `<div class="lrow${hid[t.uid] ? ' lhid' : ''}${online[t.uid] ? ' lon' : ''}"><span>${t.own ? '🏡' : '🫂'} ${esc(t.name)}${online[t.uid] ? '<em class="lontag"><i></i>Online</em>' : ''}${t.who ? `<small>${esc(t.who)}</small>` : ''}${hid[t.uid] ? `<em class="lhidtag">🙈 You're hiding here · ${durText(Math.round((Date.now() - hid[t.uid]) / 1000))}</em>` : ''}</span><button type="button" data-lv="${i}" data-m="play">🧒 Play</button></div>`).join('')}
+    <div class="challist livelist">${listNow().map((t, i) => `<div class="lrow${hid[t.uid] ? ' lhid' : ''}${online[t.uid] ? ' lon' : ''}"><span>${t.own ? '🏡' : '🫂'} ${esc(t.name)}${online[t.uid] ? '<em class="lontag"><i></i>Online</em>' : '<em class="lontag off"><i></i>Out of town</em>'}${t.who ? `<small>${esc(t.who)}</small>` : ''}${hid[t.uid] ? `<em class="lhidtag">🙈 You're hiding here · ${durText(Math.round((Date.now() - hid[t.uid]) / 1000))}</em>` : ''}</span><button type="button" data-lv="${i}" data-m="play">🧒 Play</button></div>`).join('')}
     ${loading ? '<p class="evnote">Loading friends’ towns…</p>' : !own.length && !fr.length ? '<p class="evnote">No other towns yet. A parent can add a town or invite a friend in Parents.</p>' : ''}</div>
     <div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
     () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose;
-            const all = [...own, ...fr];
+            const all = listNow();
             $('hsPopBody').querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { b.disabled = true; b.textContent = 'Opening…'; liveJoin(all[+b.dataset.lv], b.dataset.m); });
             $('hsPopBody').querySelectorAll('[data-ptbot]').forEach(b => b.onclick = () => { hsPopClose(); openBotPicker(b.dataset.ptbot); });
             const io = $('ptInvOpen'); if (io) io.onclick = () => { hsPopClose(); askCode('Friends', 'Type the 4-digit parent code to see the invite.', openFriends); };
@@ -14410,6 +14435,49 @@ async function livePick(){
   if (!$('hsPopDlg').hidden) draw(fr, false);
   checkOnline(fr);
 }
+/* 🟢 Who's online: every 30 seconds, check which of your family's other towns and your friends' towns are being played.
+   The Play Together button fades when nobody is on and turns a little green when someone is. When someone starts playing, a note pops out of the button with a door-opening sound. */
+let ptOnline = new Set(), ptTowns = null, ptTownsKey = '', ptTownsAt = 0, ptFirst = true, ptBusy = false;
+async function ptTownList(){
+  const u = meUser(); if (!u || !store || !store.list) return [];
+  if (ptTowns && ptTownsKey === store.cur && Date.now() - ptTownsAt < 300000) return ptTowns;
+  const own = Object.keys(store.list).filter(k => k !== store.cur && !store.list[k].archived).map(k => ({fam: u.uid, uid: store.list[k].uid, name: store.list[k].name || 'Town', own: k}));
+  const fr = [];
+  try { await loadFriends();
+    for (const f of hsFriends) { try { const snap = await fdb().collection('data/users/' + f.uid + '/sync/towns').get(); snap.docs.forEach(d => { const t = d.data(); if (!t.deleted && !t.archived && t.parts > 0) fr.push({fam: f.uid, uid: d.id, name: t.name || 'Town', who: f.email || 'Friend'}); }); } catch (e) {} }
+  } catch (e) {}
+  ptTowns = [...own, ...fr].filter(t => t.uid); ptTownsKey = store.cur; ptTownsAt = Date.now(); return ptTowns;
+}
+async function ptPoll(){
+  if (ptBusy || typeof S === 'undefined' || !S || hsVisit || DEMO || !(typeof syncOn !== 'undefined' && syncOn)) return;
+  ptBusy = true;
+  try {
+    const list = await ptTownList(), now = new Set();
+    await Promise.all(list.map(async t => { try { const g = await fdb().doc(`data/users/${t.fam}/sync/towns/${t.uid}/online/now`).get(); const d = g.exists ? g.data() : null; if (d && Date.now() - (d.at || 0) < 75000) now.add(t.uid); } catch (e) {} }));
+    const fresh = [...now].filter(id => !ptOnline.has(id));
+    ptOnline = now; ptPaint();
+    if (!ptFirst && fresh.length && document.visibilityState === 'visible') ptNotify(list.find(t => t.uid === fresh[0]), fresh.length);
+    ptFirst = false;
+  } finally { ptBusy = false; }
+}
+function ptPaint(){ const b = $('hsBtn'); if (!b) return; const on = ptOnline.size > 0; b.classList.toggle('pton', on); b.classList.toggle('ptoff', !on); b.title = on ? `${ptOnline.size} playing now` : 'Nobody is playing right now'; }
+function ptNotify(t, n){
+  if (!t) return;
+  try { playSound('door'); } catch (e) {}
+  const b = $('hsBtn'); let el = $('ptPing');
+  if (!el) { el = document.createElement('div'); el.id = 'ptPing'; el.className = 'ptping'; document.body.appendChild(el); }
+  el.innerHTML = `<span class="ptpd"></span><span class="ptpt"><b>${esc(t.name)}</b> just started playing!${n > 1 ? `<small>+${n - 1} more online</small>` : ''}</span><button type="button" id="ptJoin">🧒 Play</button><button type="button" class="ptx" id="ptX" aria-label="Close">✕</button>`;
+  const r = b ? b.getBoundingClientRect() : null, side = r && r.left < innerWidth / 3 && r.height > 0 && r.top < innerHeight - 120;
+  el.classList.toggle('below', !side);
+  if (r && r.width) { if (side) { el.style.left = (r.right + 12) + 'px'; el.style.top = (r.top + r.height / 2) + 'px'; el.style.bottom = ''; } else { el.style.left = Math.max(10, Math.min(innerWidth - 330, r.left + r.width / 2 - 160)) + 'px'; el.style.top = ''; el.style.bottom = (innerHeight - r.top + 12) + 'px'; } }
+  el.hidden = false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+  if (b) { b.classList.remove('ptbump'); void b.offsetWidth; b.classList.add('ptbump'); }
+  clearTimeout(ptNotify.t); ptNotify.t = setTimeout(() => { el.hidden = true; }, 12000);
+  $('ptX').onclick = () => { el.hidden = true; };
+  $('ptJoin').onclick = () => { el.hidden = true; if (hsVisit) return; stopJob && stopJob(); $('evJobDlg').hidden = true; liveJoin(t, 'play'); };
+}
+setTimeout(() => { ptPoll(); setInterval(ptPoll, 30000); }, 6000);
+window.__evPt = {poll: () => { ptTownsAt = 0; return ptPoll(); }, set: s => { ptOnline = new Set(s); ptPaint(); }, notify: (t, n) => ptNotify(t, n || 1), first: v => { ptFirst = v; }};   // test hook
 async function liveLoadTown(t){
   if (t.own) return {town: townCopy(store.list[t.own]), ver: store.list[t.own].savedAt || 0};
   const meta = (await fdb().collection('data/users/' + t.fam + '/sync/towns').doc(t.uid).get()).data();
