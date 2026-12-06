@@ -1566,6 +1566,7 @@ button.kchip{cursor:pointer;font:inherit;font-weight:800;font-size:13px;color:in
 .restartbtn:hover{background:#fbe2dc}
 .setupbar{background:#1f7a4d;color:#fff;top:calc(var(--hudh,84px) + 8px);font-size:17px;box-shadow:0 0 0 4px #ffd34d,0 8px 24px #0005}
 .setupbar button{background:#fff;color:#1f7a4d}
+#setupText b{display:block;font-size:20px}#setupText small{display:block;font-size:13px;font-weight:700;opacity:.85;margin-top:2px}
 .vpbar{display:flex;flex-direction:column;gap:6px;margin-top:10px;background:#fff6d6;border:2px solid #f3d77a;border-radius:14px;padding:10px 12px;color:#5c4300}
 .vpbar b{font-family:var(--display);font-weight:600;font-size:16px}
 .vpbar span{font-weight:700;font-size:13px}
@@ -6398,6 +6399,7 @@ function evArrowTarget(){
   const dlg = id => { const e = $(id); return e && !e.hidden; };
   if (typeof S === 'undefined' || !S || !S.map || tourI >= 0 || firstMe || dlg('hsPopDlg') || dlg('townDlg') || dlg('evMeDlg') || dlg('evJobDlg')) return null;
   const sn = setupName();
+  if (sn) return null;   // setup shows every spot it can go instead (drawSetupGhost)
   if (sn) { const sp = setupSpot(); if (!sp) return null; const fp = footprint({type: 'bld', name: sn}, sp[0], sp[1]); let ax = 0, ay = 0; for (const [a, b] of fp) { ax += a; ay += b; }
     return {mode: 'setup', x: ax / fp.length, y: ay / fp.length, z: 58, label: `Tap anywhere to build your ${sn === 'myhouse' ? 'house' : BLD[sn].name}`}; }
   let mode = '', label = '';
@@ -8309,7 +8311,7 @@ function showSetup(){
   $('setupBar').hidden = !n || tourI >= 0 || !$('codeDlg').hidden || firstMe;
   if (!n) return;
   const done = SETUP_ORDER.length - S.map.setup.length;
-  $('setupText').textContent = `Place your ${BLD[n].name} (${done + 1} of ${SETUP_ORDER.length}). ${n === 'park' && parkHomeSpot() ? 'Its spot is ready (the green area). Tap anywhere to put it there.' : `Tap where it goes. ${n === 'park' ? 'It takes 2 empty blocks side by side.' : 'It needs 4 empty grass squares.'}`}`;
+  $('setupText').innerHTML = `<b>👆 Tap anywhere to place your ${n === 'myhouse' ? 'house' : esc(BLD[n].name)}</b><small>${done + 1} of ${SETUP_ORDER.length} · it goes on one of the glowing spots</small>`;
 }
 /* Setting up a town: the park has its own spot waiting for it (the 2 blocks with no road between them) */
 function parkHomeSpot(){
@@ -8327,9 +8329,24 @@ function setupSpot(){
   for (const k of Object.keys(S.map.land)) { const [x, y] = unK(k); if (!canPlaceAt({type: 'bld', name: n}, x, y)) continue; const d = Math.hypot(x - cxm, y - cym); if (d < bd) { bd = d; best = [x, y]; } }
   return best;
 }
+let setupSpots = {key: '', tiles: []};
+function drawSetupSpots(n, now){   // every square the building could sit on glows softly
+  buildOcc();
+  const key = n + '|' + Object.keys(S.map.land).length + '|' + Object.keys(occ).length + '|' + Object.keys(S.map.road).length;
+  if (setupSpots.key !== key) {
+    const set = new Set(), it = {type: 'bld', name: n};
+    const ph = n === 'park' ? parkHomeSpot() : null;
+    if (ph) for (const [a, b] of footprint(it, ph[0], ph[1])) set.add(K(a, b));
+    else for (const k of Object.keys(S.map.land)) { const [x, y] = unK(k); if (canPlaceAt(it, x, y)) for (const [a, b] of footprint(it, x, y)) set.add(K(a, b)); }
+    setupSpots = {key, tiles: [...set].map(unK)};
+  }
+  const a = reduce ? .55 : .42 + .22 * (Math.sin(now / 350) + 1) / 2;
+  for (const [x, y] of setupSpots.tiles) poly(tileDiamond(x, y, .07), `rgba(255,214,40,${a})`, '#ffffff', 1.6);
+}
 function drawSetupGhost(now){
   if (tourI >= 0) return;
   const n = setupName(), ph = n === 'park' ? parkHomeSpot() : null, spot = ph || hover || setupSpot(); if (!spot) return;
+  drawSetupSpots(n, now);
   const ok = canPlaceAt({type: 'bld', name: n}, spot[0], spot[1]);
   for (const [a, b] of footprint({type: 'bld', name: n}, spot[0], spot[1])) poly(tileDiamond(a, b, .04), ok ? 'rgba(80,220,120,.45)' : 'rgba(230,70,60,.45)', '#ffffff', 1.2);
   const o = BLD[n].orig, d = P(spot[0] - o[0], spot[1] - o[1]);
