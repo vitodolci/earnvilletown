@@ -14458,6 +14458,7 @@ function sayHeard(from, msg, opts = {}){
     if (a === 'go') { if (hsVisit && hsVisit.info && hsVisit.info.townUid === opts.town.uid) return; if (hsVisit) endVisit(); setTimeout(() => liveJoin(opts.town, 'play'), hsVisit ? 600 : 0); return; }
     saySend(a === 'yes' ? yes : a === 'no' ? '❌ No thanks' : '⏳ In a minute');
     if (a === 'yes') {
+      if (msg === '🚪 Can I come to your town?') return;   // they come to you: your "Yes!" reaches them with a Go button to your town
       if (away && opts.town) { if (hsVisit) endVisit(); setTimeout(() => liveJoin(opts.town, 'play'), 600); return; }   // "yes" to a friend in another town: go to them
       const id = opts.id;
       if (id && livePl[id] && liveFresh(livePl[id].d)) {
