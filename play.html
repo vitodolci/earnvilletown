@@ -12592,7 +12592,7 @@ function lgDo(a){
     const want = c.items.find(x => !x.done); if (want) lgHint(`They want a ${lemName(want)}. Yours is a ${lemName(me.cup)}. Toss it in the 🗑️ trash and make a new one.`);
     return; }
   it.done = true; me.cup = null; lg.sold++; playSound('register');
-  if (c.items.some(x => !x.done)) { lgSay(c, 'Yum! And my other one?'); return; }
+  if (c.items.some(x => !x.done)) { c.pat = Math.min(1, c.pat + .25); lgSay(c, 'Yum! And my other one?'); return; }   // part of the order came: they wait a bit longer
   lgSay(c, 'Yum! Here\'s my money.', 1.8);
   const T = c.total, opts = [Math.ceil(T / 100) * 100];
   if (T > 100 || Math.random() < .25) opts.push(500);
@@ -17966,6 +17966,7 @@ function dinerStart(){
           for (const w of cu.want.slice()) { const i = me.hands.indexOf(w); if (i >= 0) { me.hands.splice(i, 1); cu.want.splice(cu.want.indexOf(w), 1); (cu.got = cu.got || []).push(w); gave++; this.served++; } }
           if (!gave) { gmPop(t.x, t.y - 150, 'That\'s not my order!', '#d9381e'); return; }
           playSound('jar');
+          if (cu.want.length) { cu.pat = Math.min(1, cu.pat + .25 * gave); gmPop(t.x, t.y - 150, '😊 Yum! More time!', '#1f7a55'); }   // part of the order came: they're happier and wait a bit longer
           if (!cu.want.length) { const tip = cu.pat > .5; if (tip) this.tips++; gmPop(t.x, t.y - 150, tip ? '😋 Thanks! +25¢ tip' : '😋 Thanks!', '#1f7a55'); setTimeout(() => { if (t.cu === cu) { cu.leaving = 1; cu.got = null; } }, 900); }
         } }; return; }
       if (y > 260) me.target = {x, y: Math.max(300, Math.min(560, y)), done: () => {}};
