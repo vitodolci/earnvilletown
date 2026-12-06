@@ -1251,6 +1251,8 @@ body.lbon .toasts{top:var(--lbb,150px)}
 
 /* Dialogs */
 .overlay{position:fixed;inset:0;background:rgba(15,30,45,.45);display:grid;place-items:center;padding:16px;z-index:20}
+.olnote{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 96px);transform:translateX(-50%);z-index:45;display:flex;align-items:center;gap:10px;background:#1f3550;color:#fff;border-radius:999px;padding:9px 10px 9px 16px;font-weight:800;font-size:14px;box-shadow:0 8px 24px #0004;max-width:calc(100vw - 24px)}.olnote[hidden]{display:none}
+.olnote button{border:0;background:#ffffff26;color:#fff;border-radius:50%;width:26px;height:26px;font-weight:900;cursor:pointer;flex:none}
 .oplock{z-index:60;background:rgba(15,30,45,.72)}.olsheet{width:min(420px,100%);text-align:center;display:flex;flex-direction:column;gap:10px}.olsheet h2{margin:0;font-family:var(--display);font-size:22px}.olsheet p{margin:0;color:#4b5d6e;font-weight:700}
 .olbig{font-size:44px}.olsheet .solid{font-size:17px;padding:13px}.olpick{border:0;background:#eef3f8;border-radius:14px;padding:11px;font:inherit;font-weight:800;color:#1f3550;cursor:pointer}
 .sheet{background:var(--paper);border-radius:18px;padding:18px;width:min(460px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px}
@@ -1912,6 +1914,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <button type="button" id="chalTab" class="hstab chaltab" hidden></button>
       <div id="wnDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="wnTitle"><div class="sheet wnsheet"><div class="sheet-head"><h2 id="wnTitle">✨ What's New</h2><button id="wnClose" class="x evdonebtn" type="button">Got it ✓</button></div><div class="wnlist" id="wnList"></div></div></div>
       <div id="hsPopDlg" class="overlay" hidden role="dialog" aria-modal="true"><div class="sheet hspop" id="hsPopBody"></div></div>
+      <div id="olNote" class="olnote" hidden role="status"><span></span><button type="button" aria-label="Close" onclick="this.parentNode.hidden=true">✕</button></div>
       <div id="openLockDlg" class="overlay oplock" hidden role="dialog" aria-modal="true" aria-labelledby="olTitle"><div class="sheet olsheet"><div class="olbig">📱💻</div><h2 id="olTitle">This town is open on another device</h2><p id="olText"></p><button type="button" id="olHere" class="solid">▶ Play here instead</button><button type="button" id="olPick" class="olpick">🏡 Pick a different town</button></div></div>
       <div id="pctDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="pctTitle"><div class="sheet hspop pctsheet">
         <div class="sheet-head"><h2 id="pctTitle">％ Change the percents</h2><button id="pctClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
@@ -11260,7 +11263,7 @@ function closeDlg(){ if ($('townDlg').classList.contains('first')) return; $('to
 /* After signing in: just My Towns, on its own, until you pick a town */
 /* ---------- One town, one device at a time ----------
    Each device marks the town it's playing in the account (data/users/<uid>/open/<town>), every 30 seconds while the game is on screen.
-   If another device opens the same town, this one pauses and saves nothing until someone taps Play here instead.
+   If the same town is open on another device too, a small note says so. Both keep playing and update each other.
    A mark older than 75 seconds is left over from a device that closed or went to sleep, so it doesn't count. */
 const OL_BEAT = 30000, OL_FRESH = 75000;
 const openLock = {uid: null, paused: false, unsub: null, beat: 0, checking: false};
@@ -11272,11 +11275,12 @@ function olClaim(){
   if (!openLock.uid || openLock.paused || document.visibilityState === 'hidden') return;
   olDoc(openLock.uid).set({dev: olDev, label: olLabel, at: Date.now()}).catch(() => {});
 }
-function olPause(d){
-  openLock.paused = true;
+const olSeen = new Set();   // devices we already told you about this time
+function olPause(d){   // a heads-up only: both devices keep playing and update each other
+  const k = (d && d.dev) + '|' + openLock.uid; if (olSeen.has(k)) return; olSeen.add(k);
   const where = d && d.label ? `your ${d.label}` : 'another device';
-  $('olText').textContent = `Someone is playing ${S && S.name ? S.name : 'this town'} on ${where}. This screen is paused so nothing gets mixed up.`;
-  $('openLockDlg').hidden = false;
+  const el = $('olNote'); el.querySelector('span').textContent = `📱💻 ${S && S.name ? S.name : 'This town'} is also open on ${where}. Changes show up on both.`;
+  el.hidden = false; clearTimeout(olPause.t); olPause.t = setTimeout(() => { el.hidden = true; }, 12000);
 }
 async function olResume(){
   const b = $('olHere'); b.disabled = true; b.textContent = 'Getting the newest town…';
@@ -11295,8 +11299,8 @@ function olWatch(){   // follow the town that's on screen
   openLock.unsub = olDoc(uid).onSnapshot(snap => {
     if (snap.metadata && snap.metadata.fromCache) return;
     const d = snap.exists ? snap.data() : null;
-    if (olFresh(d)) { if (!openLock.paused) olPause(d); }   // opened on another device: pause here
-    else if (firstLook) olClaim();
+    if (olFresh(d)) olPause(d);   // open on another device too: say so (once)
+    if (firstLook) olClaim();
     firstLook = false;
   }, () => {});
 }
@@ -11307,7 +11311,7 @@ setInterval(() => { try { olWatch(); } catch (e) {} }, 3000);
 document.addEventListener('visibilitychange', () => {
   try {
     if (document.visibilityState === 'hidden') { if (openLock.uid && !openLock.paused) olDoc(openLock.uid).set({dev: olDev, label: olLabel, at: 0}).catch(() => {}); }   // put away: let the other device have it
-    else if (openLock.uid && !openLock.paused) olDoc(openLock.uid).get().then(g => { const d = g.exists ? g.data() : null; if (olFresh(d)) olPause(d); else olClaim(); }).catch(() => {});
+    else if (openLock.uid) olDoc(openLock.uid).get().then(g => { const d = g.exists ? g.data() : null; if (olFresh(d)) olPause(d); olClaim(); }).catch(() => {});
   } catch (e) {}
 });
 window.__evLock = {state: () => ({...openLock, unsub: !!openLock.unsub}), dev: olDev};   // test hook
