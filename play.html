@@ -14501,7 +14501,7 @@ async function ptTownList(){
   ptTowns = [...own, ...fr].filter(t => t.uid); ptTownsKey = store.cur; ptTownsAt = Date.now(); return ptTowns;
 }
 async function ptPoll(){
-  if (ptBusy || typeof S === 'undefined' || !S || hsVisit || DEMO || !(typeof syncOn !== 'undefined' && syncOn)) return;
+  if (ptBusy || typeof S === 'undefined' || !S || DEMO || !(typeof syncOn !== 'undefined' && syncOn)) return;   // keeps checking while you visit another town too
   ptBusy = true;
   try {
     const list = await ptTownList(), now = new Set();
@@ -16423,8 +16423,17 @@ function evShowUpdate(){
   if (!b) { b = document.createElement('button'); b.id = 'evUpdBtn'; b.type = 'button'; b.className = 'evupd'; b.textContent = '✨ New version ready · tap to update'; b.onclick = evReloadNow; document.body.appendChild(b); }
   b.hidden = false;
 }
+/* A new version updates by itself once nobody has touched the game for 90 seconds (and nothing is in the middle of happening),
+   so every iPad catches up, even ones that stay open all day. */
+let evLastInput = Date.now();
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { evLastInput = Date.now(); }, {capture: true, passive: true}));
+setInterval(() => {
+  if (document.visibilityState !== 'visible') return;
+  if (evUpd.ready) { if (!evBusy() && Date.now() - evLastInput > 90000) evReloadNow(); return; }
+  if (Date.now() - evUpd.last > 5 * 60000) evCheckUpdate(true);   // look for a new version every 5 minutes
+}, 15000);
 async function evCheckUpdate(force){
-  if (evUpd.ready) { if (!evBusy() && evIsApp()) evReloadNow(); return; }
+  if (evUpd.ready) { if (!evBusy() && (evIsApp() || Date.now() - evLastInput > 90000)) evReloadNow(); return; }
   if (!force && Date.now() - evUpd.last < 60000) return;
   evUpd.last = Date.now();
   try {
