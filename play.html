@@ -11334,7 +11334,8 @@ let syncOn = false, syncReady = false, syncState = 'checking', lastSyncAt = 0, h
    Pieces are named after the save they belong to, so a half-finished save never mixes with the last good one. */
 const townsCol = () => cloudDb.collection('data/users/' + cloudUid + '/sync/towns');
 const townRef = uid => townsCol().doc(uid);
-const cloudInfo = {};   // what the account holds for each town: {updatedAt, parts, deleted}
+const cloudInfo = {}, EV_T0 = Date.now();   // EV_T0: when this page opened (towns saved before it are the account's existing towns)
+   // what the account holds for each town: {updatedAt, parts, deleted}
 const pushTimers = {};
 let syncChain = Promise.resolve();
 let DEV = 'd';
@@ -16626,8 +16627,14 @@ function drawMePreview(){
 $('meBtn').onclick = openMe;
 $('evMeClose').onclick = () => { $('evMeDlg').hidden = true; if (firstMe) firstMeDone(); };
 /* The very first time: 1) make your kid, 2) place your buildings, 3) How to play, 4) Town Jobs */
-function firstRun(){
+function firstRun(n = 0){
   if (store.tourDone) return;
+  if (typeof syncOn !== 'undefined' && syncOn && !syncReady && n < 50) { setTimeout(() => firstRun(n + 1), 250); return; }   // signed in: wait for the account's towns first
+  if (Object.values(cloudInfo || {}).some(c => !c.deleted && c.updatedAt < EV_T0 - 2000)) {   // this account already has towns: a new iPad or computer, not a new family. Skip the setup and show your towns
+    store.tourDone = 1; store.meDone = 1; store.named = 1; save();
+    if ($('townDlg').classList.contains('first')) { $('townDlg').classList.remove('first'); closeDlg(); }
+    openTownPick(); return;
+  }
   if (!store.meDone && !store.named && !KIDS) { openFirstTown(); return; }   // 1. name your town
   if (!store.meDone) { firstMe = true; openMe.tab = 'kid'; openMe(); return; }   // 2. make your person
   if (setupName()) { showSetup(); return; }
