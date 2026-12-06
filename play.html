@@ -18125,11 +18125,11 @@ function mowTownStart(){
   const grown = lawnTiles().filter(k => grassAge(k) >= 1);
   if (!grown.length) { toast('🌱 Your lawn looks great! The grass grows back tomorrow, so come mow again then.', 'good'); job = null; return; }
   for (let i = grown.length - 1; i > 0; i--) { const j = rnd(0, i); [grown[i], grown[j]] = [grown[j], grown[i]]; }
-  const tiles = new Set(grown.slice(0, 40));
+  const tiles = new Set(grown);   // every patch of long grass can be mowed (it used to pick only 40, so big towns had grass you couldn't cut)
   job = {id: 'mowtown', o: {id: 'mowtown', name: 'Mow My Town', e: '🏡'}};
   $('evJobDlg').hidden = true; leaveTucked(); if (inside) closeInside(); closePay(); closeDrawer(); if (buildOpen) setBuild(false);
   evMeInit();
-  mowT = {tiles, total: tiles.size, cut: 0, left: 90, earned: 0};
+  mowT = {tiles, total: tiles.size, cut: 0, left: Math.max(90, Math.round(tiles.size * 2.5)), earned: 0};   // bigger lawns get more time
   let bar = $('evMowBar');
   if (!bar) { bar = document.createElement('div'); bar.id = 'evMowBar'; bar.className = 'evmowbar'; document.body.appendChild(bar); }
   bar.hidden = false;
