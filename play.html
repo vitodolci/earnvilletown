@@ -503,6 +503,8 @@ body:not(.evvisit) .evhsbar{top:64px}
 .obbtn.go{background:#1f9a5a;color:#fff;box-shadow:inset 0 -3px 0 #137a44}
 .obbtn.opn{background:#2f6fd0;color:#fff;box-shadow:inset 0 -3px 0 #1d4fa0}
 .obbtn.cost{background:#fff;color:#4a5a6a;border:2px solid #d3dce5}.obbtn.cost.short{color:#9aa7b4}
+.obbtn.cost.ready{background:#fff3b0;color:#7a5600;border-color:#f0c94a}   /* you have enough in Investments: ready to open */
+.obnew .obcard.lock.can{background:#fff;border-color:#f0c94a}.obnew .lock.can .pay{color:#1f7a3a}.obnew .lock.can .obpic.obimg{filter:none;opacity:1}
 .obbtn.cut{background:#9aa7b4;color:#fff}
 @media (max-width:560px){.obnew .obgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.obhero{grid-template-columns:1fr 1fr}.obst b{font-size:15px}.obsec .obtag{display:none}.obnew .obcard b{font-size:12px}.obnew .obbtn{font-size:11.5px}}
 .obtop{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 8px}.obtoday{flex:1 1 240px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:#1f3550}.obtoday .bar{flex:1;height:10px;border-radius:5px;background:#e3eaf1;overflow:hidden}.obtoday .bar span{display:block;height:100%;background:#1f9a5a}.obinv{font-weight:700;font-size:14px;color:#1f3550;background:#e9f6f3;border-radius:999px;padding:4px 12px}.obinv b{color:#1f7a55}
@@ -11877,8 +11879,8 @@ function renderJobList(){
     const mowed = id === 'mowtown' && open && placed && !lawnTiles().some(k => grassAge(k) >= 1);   // nothing to mow until the grass grows back
     const start = !played && id === 'lemon';
     const foot = mowed ? `<span class="obbtn cut">🌱 Lawn is cut</span>` : open ? (placed ? `<span class="obbtn go">▶ Work</span>` : `<span class="obbtn go">📍 Put it in town</span>`)
-      : price === 0 ? `<span class="obbtn opn">Open free</span>` : `<span class="obbtn cost${inv >= price ? '' : ' short'}">Open · ${fmt(price)}</span>`;
-    return `<button class="obcard ${open ? 'own' : 'lock'}${mowed ? ' dim' : ''}${start ? ' hot' : ''}" type="button" data-ob="${id}" title="${esc(o.text)}">${start ? '<span class="obhot">⭐ Start here</span>' : ''}${open ? `<span class="oblvl">Lv ${L}</span>` : '<span class="oblk">🔒</span>'}${open && best ? `<span class="obbest">🏆 ${fmt(best, true)}</span>` : ''}${obPic(obThumb(id), o.e)}<b>${esc(n)}</b><span class="pay">${tired && open ? halfPayHtml(pay) : esc(pay)}</span>${foot}</button>`;
+      : price === 0 ? `<span class="obbtn opn">Open free</span>` : `<span class="obbtn cost${inv >= price ? ' ready' : ' short'}">Open · ${fmt(price)}</span>`;
+    return `<button class="obcard ${open ? 'own' : 'lock'}${!open && price > 0 && inv >= price ? ' can' : ''}${mowed ? ' dim' : ''}${start ? ' hot' : ''}" type="button" data-ob="${id}" title="${esc(o.text)}">${start ? '<span class="obhot">⭐ Start here</span>' : ''}${open ? `<span class="oblvl">Lv ${L}</span>` : '<span class="oblk">🔒</span>'}${open && best ? `<span class="obbest">🏆 ${fmt(best, true)}</span>` : ''}${obPic(obThumb(id), o.e)}<b>${esc(n)}</b><span class="pay">${tired && open ? halfPayHtml(pay) : esc(pay)}</span>${foot}</button>`;
   };
   const SEC = {0: ['🎁 Free to open', '', 'free'], 10: ['🏪 Shops', `${fmt(10)} each from Investments`, 'ten'], 25: ['🏬 Big businesses', `${fmt(25)} each`, 'tw'], 50: ['🌆 City businesses', `${fmt(50)} each`, 'fif']};
   const rows = OPEN_BIZ.map(r => { const [h, tag, c] = SEC[r.p] || [`💰 ${fmt(r.p)} each`, '', 'ten'];
