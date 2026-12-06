@@ -780,7 +780,7 @@ body.evvisit .hstab{display:none}
 .lwown{margin-left:auto;font-size:11px;font-weight:800;background:#efe5fb;color:#6a3fb0;border-radius:999px;padding:3px 8px}
 .livelist .lrow.lhid{background:#fde8f1;box-shadow:inset 0 0 0 2px #e5487f}.lhidtag{display:block;font-style:normal;font-size:12px;font-weight:800;color:#c2185b;margin-top:2px}
 .ptinv{background:#fff1f2;border:2px solid #e5323f;border-radius:16px;padding:10px 12px;margin:6px 0 10px;text-align:left;display:flex;flex-direction:column;gap:6px}
-.ptinv b{color:#c2182b;font-size:15px}.ptinv span{font-size:13px;font-weight:700;color:#5a3a40}.ptinv button{align-self:flex-start;border:0;border-radius:12px;padding:8px 12px;background:#e5323f;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.ptinv b{color:#c2182b;font-size:15px}.pthide{background:#fff7e0;border-color:#f0a020}.pthide b{color:#a35a00}.ptinv.pthide button{background:#f08a00}.ptinv span{font-size:13px;font-weight:700;color:#5a3a40}.ptinv button{align-self:flex-start;border:0;border-radius:12px;padding:8px 12px;background:#e5323f;color:#fff;font:inherit;font-weight:800;cursor:pointer}
 .lwgh{margin:4px 0 8px;font-family:var(--display);font-size:18px;color:#1f3550}
 .lwgames{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .lwgames button{border:0;border-radius:16px;padding:6px 6px 8px;background:var(--gc);color:#fff;font-weight:800;font-size:15px;font-family:inherit;cursor:pointer;box-shadow:inset 0 -4px 0 #0003;display:flex;flex-direction:column;align-items:center;gap:3px}
@@ -13459,7 +13459,7 @@ async function chalCheck(){
   }
 }
 window.__evChal = {check: chalCheck, pick: chalPick, send: chalSend, tab: () => $('chalTab').click(), here: () => chalHere().length, out: () => [store.chalOut, S.uid]};
-window.__evHs = {found: id => foundHider(hsInbox.find(x => x.id === id)), check: hsCheckFound, out: o => { store.hidesOut = [o]; store.hidesSeen = []; }, uid: () => S.uid, ago: (id, sec) => { store.seekStart[id] = Date.now() - sec * 1000; }};
+window.__evHs = {add: h => { hsInbox.push(h); hsBadge(); }, found: id => foundHider(hsInbox.find(x => x.id === id)), check: hsCheckFound, out: o => { store.hidesOut = [o]; store.hidesSeen = []; }, uid: () => S.uid, ago: (id, sec) => { store.seekStart[id] = Date.now() - sec * 1000; }};
 function townCopy(s){
   const t = JSON.parse(JSON.stringify(s));
   for (const k of ['road', 'trees', 'play', 'lake', 'bld']) if (!t.map[k]) t.map[k] = {};
@@ -13883,14 +13883,19 @@ async function livePick(){
   let hid = {}, frNow = [], loadingNow = true;   // hid: towns you're hiding in right now (nobody has found you yet)
   const invN = window.__evInvN || 0, invFrom = window.__evInvFrom || [];
   const invNote = invN ? `<div class="ptinv"><b>📨 ${invN === 1 ? 'You have a friend invite!' : `You have ${invN} friend invites!`}</b><span>${invFrom.slice(0, 3).map(e => esc(e)).join(', ')}${invN > 3 ? '…' : ''} ${invN === 1 ? 'wants' : 'want'} to play together. A parent says yes, then you can visit each other's towns.</span><button type="button" id="ptInvOpen">👪 See the invite</button></div>` : '';
-  const draw = (fr, loading) => { frNow = fr; loadingNow = loading; hsPop(`<div class="hsbig">👫</div><h2>Play Together</h2>${invNote}<p>Pick a town to go to. When you're there, tap <b>🎮 Games</b> at the top to hide for your friend.</p>
+  const hiding = (typeof hidesHere === 'function' ? hidesHere() : []);   // the red number on Play Together counts these: people hiding in this town
+  const hideNote = hiding.length ? `<div class="ptinv pthide"><b>🔎 ${hiding.length === 1 ? `${esc(hiding[0].fromName || 'Someone')} is hiding in ${esc(S.name || 'your town')}!` : `${hiding.length} people are hiding in ${esc(S.name || 'your town')}!`}</b>
+    <span>That's what the red ${hiding.length} is. Walk around your town to find ${hiding.length === 1 ? 'them' : 'everyone'}.</span>
+    ${hiding.map(h => `<button type="button" data-ptseek="${esc(h.id)}">🔎 Find ${esc(h.fromName || 'them')}</button>`).join('')}</div>` : '';
+  const draw = (fr, loading) => { frNow = fr; loadingNow = loading; hsPop(`<div class="hsbig">👫</div><h2>Play Together</h2>${hideNote}${invNote}<p>Pick a town to go to. When you're there, tap <b>🎮 Games</b> at the top to hide for your friend.</p>
     <div class="challist livelist">${[...own, ...fr].map((t, i) => `<div class="lrow${hid[t.uid] ? ' lhid' : ''}"><span>${t.own ? '🏡' : '🫂'} ${esc(t.name)}${t.who ? `<small>${esc(t.who)}</small>` : ''}${hid[t.uid] ? `<em class="lhidtag">🙈 You're hiding here · ${durText(Math.round((Date.now() - hid[t.uid]) / 1000))}</em>` : ''}</span><button type="button" data-lv="${i}" data-m="play">🧒 Play</button></div>`).join('')}
     ${loading ? '<p class="evnote">Loading friends’ towns…</p>' : !own.length && !fr.length ? '<p class="evnote">No other towns yet. A parent can add a town or invite a friend in Parents.</p>' : ''}</div>
     <div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
     () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose;
             const all = [...own, ...fr];
             $('hsPopBody').querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { b.disabled = true; b.textContent = 'Opening…'; liveJoin(all[+b.dataset.lv], b.dataset.m); });
-            const io = $('ptInvOpen'); if (io) io.onclick = () => { hsPopClose(); askCode('Friends', 'Type the 4-digit parent code to see the invite.', openFriends); }; }); };
+            const io = $('ptInvOpen'); if (io) io.onclick = () => { hsPopClose(); askCode('Friends', 'Type the 4-digit parent code to see the invite.', openFriends); };
+            $('hsPopBody').querySelectorAll('[data-ptseek]').forEach(b => b.onclick = () => { hsPopClose(); startSeek(hsInbox.find(x => x.id === b.dataset.ptseek)); }); }); };
   draw([], true);
   (async () => {   // which towns am I hiding in? (hides from this town that nobody has found yet)
     const mine = (store.hidesOut || []).filter(h => h.path && h.townUid && h.fromTown === (S && S.uid));
