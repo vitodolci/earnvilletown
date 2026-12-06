@@ -732,6 +732,7 @@ body.evvisit .hstab{display:none}
 .prtag.left::after{content:'';position:absolute;right:-9px;top:50%;transform:translateY(-50%);border:9px solid transparent;border-right:0;border-left-color:#ffd84d}
 .prring{position:fixed;border:4px solid #ffd84d;border-radius:18px;box-shadow:0 0 0 4px #ffd84d55,0 0 22px #ffd84d;pointer-events:none;animation:prpulse 1s ease-in-out infinite}
 @keyframes prpulse{50%{transform:scale(1.06)}}
+.pickpl{display:grid;gap:8px;margin:10px 0}.pickpl button{border:2px solid #d8e2ec;background:#f5f8fb;border-radius:14px;padding:12px;font:800 17px inherit;font-family:inherit;cursor:pointer;color:#17283a}.pickpl button.anyone{background:#fff;border-style:dashed;font-size:14px}
 .poall{text-align:center;font-weight:900;font-size:22px;color:#1f9a5a;margin:4px 0 8px}.poall span{display:block;font-size:13px;color:#5a6b7c;font-weight:700}
 .townout{margin-top:8px;border:1.5px solid #c3cfdb;background:#fff;color:#4a5a6a;border-radius:999px;padding:7px 16px;font:800 13px inherit;font-family:inherit;cursor:pointer}.townout:disabled{opacity:.6}
 #townDlg .tsec-first{display:none}#townDlg.first .tsec-first{display:block}#townDlg.first .tsec-new,#townDlg.first .tsec-open,#townDlg.first .tsec-this,#townDlg.first #dlgClose{display:none}
@@ -13493,6 +13494,10 @@ const liveMyId = () => hsVisit ? hsVisit.home.uid : S && S.uid;
 const liveMyName = () => String((hsVisit ? hsVisit.home.name : S && S.name) || 'A town').slice(0, 40);
 const liveFresh = d => d && Date.now() - (d.at || 0) < 45000;
 const liveOthersList = () => Object.values(livePl).filter(p => liveFresh(p.d));
+const liveOthersIds = () => Object.entries(livePl).filter(([, p]) => liveFresh(p.d)).map(([id, p]) => ({id, p}));
+/* An invite can be for one person: the game field is 'checkers' (anyone) or 'checkers>THEIR-ID' */
+const liveGame = d => String((d && d.game) || '').split('>')[0];
+const liveForMe = d => { const to = String((d && d.game) || '').split('>')[1]; return !to || to === String(liveMyId()); };
 function liveSubscribe(fam, town){
   if (liveSub) { try { liveSub(); } catch (e) {} liveSub = null; }
   livePl = {}; liveAt = fam && town ? {fam, town} : null; renderLiveBar();
@@ -13509,7 +13514,7 @@ function liveSubscribe(fam, town){
         if (!was || !liveFresh(was)) { if (d.role === 'watch') toast(`👀 ${d.name} is watching!`, 'good'); else if (!hsVisit || hsVisit.live) { toast(`👫 ${d.name} is here!`, 'good'); evNotify(`👫 ${d.name} is here!`, 'Come say hi in EarnVille.', 'evhere'); } try { playSound('stars'); } catch (e) {} }
         if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${d.msg}`); else toast(`💬 ${d.name}: ${d.msg}`, 'good'); } }
         ckSeen(doc.id, d);
-        if (d.game === 'yoyo' && d.gameAt && d.gameAt !== liveSeen[doc.id + 'g'] && Date.now() - d.gameAt < 60000) { liveSeen[doc.id + 'g'] = d.gameAt; if (!liveRace || liveRace.at !== d.gameAt) liveRaceInvite(doc.id, d); }
+        if (liveGame(d) === 'yoyo' && liveForMe(d) && d.gameAt && d.gameAt !== liveSeen[doc.id + 'g'] && Date.now() - d.gameAt < 60000) { liveSeen[doc.id + 'g'] = d.gameAt; if (!liveRace || liveRace.at !== d.gameAt) liveRaceInvite(doc.id, d); }
         if (d.hide && d.hideAt !== liveSeen[doc.id + 'h'] && !hidesHere().some(h => h.fromUid === d.uid)) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running!</p><div class="hsbtns"><button type="button" class="hslater">Find them later</button><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; }); }
         if (d.found && d.found.id === me && d.found.at !== liveSeen[doc.id + 'f']) { liveSeen[doc.id + 'f'] = d.found.at; if (liveMine.hide) { liveMine.hide = false; liveMine.hidePos = null; liveMine.hideDoc = null; liveSend(true); renderLiveBar(); } hsPop(`<div class="hsbig">👀</div><h2>${esc(d.name)} found you!</h2>${seekClock(d.found.secs || 1)}${(d.found.secs || 0) >= 120 ? '<p>Great hiding spot!</p>' : ''}<div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); playSound('stars'); }
       });
@@ -13787,8 +13792,20 @@ function liveBtn(k){
               $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; });
     return;
   }
-  if (k === 'checkers') { ckInvite(); return; }
-  if (k === 'race') { const at = Date.now(); liveMine.game = 'yoyo'; liveMine.gameAt = at; liveMine.score = 0; liveMine.done = false; liveSend(true); toast('🏁 Race sent! Waiting for a friend to join…', 'good'); liveRaceStart(at, null); }
+  if (k === 'checkers' || k === 'race') { livePickPlayer(k === 'checkers' ? '🔴 Checkers' : '🏁 Yo-yo race', to => k === 'checkers' ? ckInvite(to) : liveRaceSend(to)); return; }
+}
+function liveRaceSend(to){
+  const at = Date.now(), who = to && livePl[to] ? livePl[to].d.name : '';
+  liveMine.game = 'yoyo' + (to ? '>' + to : ''); liveMine.gameAt = at; liveMine.score = 0; liveMine.done = false; liveSend(true);
+  toast(who ? `🏁 Race sent to ${who}! Waiting for them to join…` : '🏁 Race sent! Waiting for a friend to join…', 'good'); liveRaceStart(at, null);
+}
+/* More than one friend here? Pick who to play with (or anyone) */
+function livePickPlayer(title, go){
+  const list = liveOthersIds();
+  if (list.length <= 1) { go(list[0] ? list[0].id : null); return; }
+  hsPop(`<div class="hsbig">${title.split(' ')[0]}</div><h2>Who do you want to play ${esc(title.slice(title.indexOf(' ') + 1))} with?</h2><div class="pickpl">${list.map(({id, p}) => `<button type="button" data-pl="${esc(id)}">${p.d.look ? '🧒' : '🙂'} ${esc(p.d.name || 'Friend')}</button>`).join('')}<button type="button" data-pl="" class="anyone">👫 Anyone who says yes first</button></div><div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
+    () => { const b = $('hsPopBody'); b.querySelector('.hslater').onclick = hsPopClose;
+      b.querySelectorAll('[data-pl]').forEach(x => x.onclick = () => { hsPopClose(); go(x.dataset.pl || null); }); });
 }
 /* 🏁 Yo-yo race: both play at once and see each other's tricks */
 function liveRaceInvite(id, d){
@@ -13823,15 +13840,15 @@ function ckApply(b, mv){
   a[mv[1]] = pc; return {b: a.join(''), crowned};
 }
 function ckSend(){ liveMine.score = {n: ck.n, b: ck.b, t: ck.turn, l: ck.last || [], w: ck.win || ''}; liveSend(true); }
-function ckInvite(){
+function ckInvite(to){
   if (ck) { ckShow(); return; }
-  const at = Date.now();
+  const at = Date.now(), who = to && livePl[to] ? livePl[to].d.name : '';
   ck = {at, me: 'r', partner: null, n: 0, b: CK_START, turn: 'r', last: null, win: '', sel: null, chain: null, waitT: Date.now()};
-  liveMine.game = 'checkers'; liveMine.gameAt = at; liveMine.done = false; ckSend();
-  toast('🔴 Checkers invite sent! Waiting for your friend to say yes…', 'good'); ckShow();
+  liveMine.game = 'checkers' + (to ? '>' + to : ''); liveMine.gameAt = at; liveMine.done = false; ckSend();
+  toast(who ? `🔴 Checkers invite sent to ${who}! Waiting for them to say yes…` : '🔴 Checkers invite sent! Waiting for your friend to say yes…', 'good'); ckShow();
 }
 function ckSeen(id, d){
-  if (d.game === 'checkers' && d.gameAt && d.gameAt !== liveSeen[id + 'ck'] && Date.now() - d.gameAt < 90000 && !ck) {   // a new invite
+  if (liveGame(d) === 'checkers' && liveForMe(d) && d.gameAt && d.gameAt !== liveSeen[id + 'ck'] && Date.now() - d.gameAt < 90000 && !ck) {   // a new invite
     liveSeen[id + 'ck'] = d.gameAt; if (d.score && d.score.n) return;   // that game already started without us
     hsPop(`<div class="hsbig">🔴</div><h2>${esc(d.name)} wants to play Checkers!</h2><p>You take turns. Jump over their pieces to win them!</p><div class="hsbtns"><button type="button" class="hslater">No thanks</button><button type="button" class="hsgo">🔴 Play!</button></div>`,
       () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose();
@@ -13841,7 +13858,7 @@ function ckSeen(id, d){
   }
   if (!ck) return;
   if (ck.partner && id !== ck.partner) return;
-  if (d.game === 'checkers' && d.gameAt === ck.at) {
+  if (liveGame(d) === 'checkers' && d.gameAt === ck.at) {
     if (!ck.partner) { ck.partner = id; toast(`🔴 ${d.name} said yes! You're red, so you go first.`, 'good'); playSound('stars'); ckShow(); }
     const sc = d.score; if (sc && typeof sc === 'object' && sc.n > ck.n) { if (sc.t === ck.me && ck.turn !== ck.me && !sc.w) { evNotify('🔴 Your turn in Checkers!', 'Your friend made their move.', 'evck'); try { playSound('stars'); navigator.vibrate && navigator.vibrate(120); } catch (e) {} }   // it just became your turn
       ck.n = sc.n; ck.b = sc.b; ck.turn = sc.t; ck.last = sc.l && sc.l.length ? sc.l : null; ck.win = sc.w || ''; ck.sel = null; ck.chain = null; try { playSound('tap'); } catch (e) {} ckShow(); }
@@ -13917,7 +13934,7 @@ function liveRaceStart(at, partner){
   yoyoStart();
 }
 window.__evLive = {joinAt: (t, mode) => liveJoin(t, mode), join: (mode) => { const u = meUser(); return liveJoin({own: store.cur, fam: u.uid, uid: S.uid, name: S.name}, mode); }, pl: () => livePl, at: () => liveAt, btn: k => liveBtn(k), me: () => liveMine};
-const liveRivals = () => Object.values(livePl).filter(p => liveFresh(p.d) && p.d.game === 'yoyo' && liveRace && p.d.gameAt === liveRace.at);
+const liveRivals = () => Object.values(livePl).filter(p => liveFresh(p.d) && liveGame(p.d) === 'yoyo' && liveRace && p.d.gameAt === liveRace.at);
 
 /* ---------- Friends: a parent invites another family by email; that family says yes inside EarnVille ---------- */
 /* The game never says whether an email has an account. An invite just waits until that person signs in and says yes. */
