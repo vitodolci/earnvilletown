@@ -512,7 +512,7 @@ body:not(.evvisit) .evhsbar{top:64px}
 .obcard{position:relative;border:2px solid #e3eaf1;border-radius:16px;background:#fff;padding:14px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit;color:#1f3550;cursor:pointer;box-shadow:0 2px 0 #0000000d;transition:transform .12s}.obcard:hover{transform:translateY(-2px);border-color:#f4b400}.obcard .e{font-size:34px;line-height:1.1}.obcard b{font-size:14px;text-align:center;line-height:1.15}.obcard .pay{font-size:11.5px;color:#53677b;text-align:center}.obcard.open{border-color:#bfe6d4;background:#f6fcf9}
 .oblvl{position:absolute;top:5px;left:8px;font-size:10px;font-weight:800;color:#c99400}.obgo,.obbuy{margin-top:6px;font-size:12.5px;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap}.bpopt{position:relative}.funpick button{position:relative}.funpick button[data-n]::after{content:attr(data-n);position:absolute;top:3px;right:4px;min-width:13px;height:13px;padding:0 3px;box-sizing:border-box;border-radius:7px;background:#1f35501a;color:#53677b;font-size:9px;font-weight:700;line-height:13px;text-align:center}
 .funpick .bpn,.bbgrid .bpopt .bpn{position:absolute;top:5px;right:6px;min-width:13px;height:13px;padding:0 3px;margin:0;box-sizing:border-box;border-radius:7px;background:#1f35501a;color:#53677b;font-size:9px!important;font-weight:700;line-height:13px!important;text-align:center;display:block}
-.obgo{background:#1f9a5a;color:#fff}.obgo.cut{background:#9aa7b4}.obcard.dim{opacity:.55;filter:grayscale(.6)}.obbuy{background:#f4b400;color:#3d2a00}.obbuy.free{background:#2f6fd0;color:#fff}.obbuy.short{background:#e3eaf1;color:#6b7c8c}
+.obgo{background:#1f9a5a;color:#fff}.obgo.cut{background:#9aa7b4}.obcard.dim{opacity:.55;filter:grayscale(.6)}.obcard:disabled{cursor:default;pointer-events:none}.obbuy{background:#f4b400;color:#3d2a00}.obbuy.free{background:#2f6fd0;color:#fff}.obbuy.short{background:#e3eaf1;color:#6b7c8c}
 .jbnote{position:relative;border:0;border-radius:3px;padding:18px 8px 12px;background:#fffbe6;box-shadow:0 6px 10px #0003;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:inherit;color:#1f3550;cursor:pointer;transition:transform .15s}
 .jbnote:nth-child(3n+1){transform:rotate(-2.5deg);background:#fff4f8}.jbnote:nth-child(3n+2){transform:rotate(1.5deg);background:#eef7ff}.jbnote:nth-child(3n){transform:rotate(-1deg);background:#effaf0}
 .jbnote:hover,.jbnote:active{transform:rotate(0) scale(1.04)}
@@ -11985,8 +11985,10 @@ function jobDoor(id){
   const name = id === 'park' ? 'park' : id === 'coins' ? 'bank' : null, b = name && S.map.bld && S.map.bld[name];
   if (!b) return null; const dd = DOOR[name] || [1, 2]; return [b[0] + dd[0] + .5, b[1] + dd[1] + .5];
 }
+const lawnIsCut = () => !lawnTiles().some(k => grassAge(k) >= 1);
 function startJob(id){
   if (hsVisit) return;
+  if (id === 'mowtown' && (S.jobPlaces && S.jobPlaces.mowtown) && lawnIsCut()) { toast('🌱 Your lawn is all cut! The grass grows back tomorrow.', 'good'); return; }   // nothing to mow: don't walk to the shed
   if (typeof mowT !== 'undefined' && mowT) { toast('🌱 You\'re still mowing! Tap Done on the mowing bar first.', 'warn'); return; }
   if (JOB_PLACES[id] && !(S.jobPlaces && S.jobPlaces[id])) { beginJobPlacing(id); return; }
   const door = jobDoor(id);
@@ -12252,11 +12254,11 @@ function renderJobList(){
   const card = id => {
     const o = JOBS.find(x => x.id === id), [n, pay] = id === 'agent' && obOpen(id) && agentWaiting().length ? ['Real Estate', `🏡 ${agentWaiting().length} waiting!`] : JOB_SHORT[id] || [o.name, o.pay], price = obPrice(id), open = obOpen(id), placed = !!(S.jobPlaces && S.jobPlaces[id]);
     const L = jobLvl(id), tired = jobRounds(id) >= JOB_TIRED, best = (S.jobBest && S.jobBest[id]) || 0;
-    const mowed = id === 'mowtown' && open && placed && !lawnTiles().some(k => grassAge(k) >= 1);   // nothing to mow until the grass grows back
+    const mowed = id === 'mowtown' && open && placed && lawnIsCut();   // nothing to mow until the grass grows back: the card can't be tapped
     const start = !played && id === 'lemon';
     const foot = mowed ? `<span class="obbtn cut">🌱 Lawn is cut</span>` : open ? (placed ? `<span class="obbtn go">▶ Work</span>` : `<span class="obbtn go">📍 Put it in town</span>`)
       : price === 0 ? `<span class="obbtn opn">Open free</span>` : `<span class="obbtn cost${inv >= price ? ' ready' : ' short'}">Open · ${fmt(price)}</span>`;
-    return `<button class="obcard ${open ? 'own' : 'lock'}${!open && price > 0 && inv >= price ? ' can' : ''}${mowed ? ' dim' : ''}${start ? ' hot' : ''}" type="button" data-ob="${id}" title="${esc(o.text)}">${start ? '<span class="obhot">⭐ Start here</span>' : ''}${open ? `<span class="oblvl">Lv ${L}</span>` : '<span class="oblk">🔒</span>'}${open && best ? `<span class="obbest">🏆 ${fmt(best, true)}</span>` : ''}${obPic(obThumb(id), o.e)}<b>${esc(n)}</b><span class="pay">${tired && open ? halfPayHtml(pay) : esc(pay)}</span>${foot}</button>`;
+    return `<button ${mowed ? 'disabled ' : ''}class="obcard ${open ? 'own' : 'lock'}${!open && price > 0 && inv >= price ? ' can' : ''}${mowed ? ' dim' : ''}${start ? ' hot' : ''}" type="button" data-ob="${id}" title="${esc(o.text)}">${start ? '<span class="obhot">⭐ Start here</span>' : ''}${open ? `<span class="oblvl">Lv ${L}</span>` : '<span class="oblk">🔒</span>'}${open && best ? `<span class="obbest">🏆 ${fmt(best, true)}</span>` : ''}${obPic(obThumb(id), o.e)}<b>${esc(n)}</b><span class="pay">${tired && open ? halfPayHtml(pay) : esc(pay)}</span>${foot}</button>`;
   };
   const SEC = {0: ['🎁 Free to open', '', 'free'], 10: ['🏪 Shops', `${fmt(10)} each from Investments`, 'ten'], 25: ['🏬 Big businesses', `${fmt(25)} each`, 'tw'], 50: ['🌆 City businesses', `${fmt(50)} each`, 'fif']};
   const rows = OPEN_BIZ.map(r => { const [h, tag, c] = SEC[r.p] || [`💰 ${fmt(r.p)} each`, '', 'ten'];
