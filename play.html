@@ -2233,7 +2233,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <button type="button" id="restartWeekBtn">↺<span>Restart this payday<small>Undo everything paid and bought since payday</small></span></button>
         <div class="pmrow" hidden><button id="backBtn" type="button">◀<span>Back a week<small>Moves the calendar only</small></span></button>
           <label class="jumprow"><span>Jump to week</span><select id="jumpSel" aria-label="Jump to a specific week"></select></label></div>
-        <div class="evcap prow">💼<span>Daily job limit<small>Most your child can earn from jobs in one day</small></span><span class="capin">$<input id="evCapIn" type="number" min="1" max="500" step="1" inputmode="numeric" aria-label="Daily job limit in dollars"><button id="evCapSave" type="button">Save</button></span></div>
+        <div class="evcap prow">💼<span>Daily job limit<small>Full pay from jobs each day. After that, $25 more at half pay</small></span><span class="capin">$<input id="evCapIn" type="number" min="1" max="500" step="1" inputmode="numeric" aria-label="Daily job limit in dollars"><button id="evCapSave" type="button">Save</button></span></div>
         <button type="button" id="evFriends2">👪<span>Friends for Play Together<small>Invite a family by email, or answer an invite</small></span></button>
         <button type="button" id="pctBtn">％<span>Change the percents<small id="pcPctNow">Savings, Checking and Investing</small></span></button>
         <button type="button" id="grTowns">🏘️<span>Towns and backups<small>Switch or add towns, or archive one</small></span></button>
@@ -11873,9 +11873,9 @@ const EV_SCENES = {
 /* ================= Town Jobs, Go inside, Hide & Seek and Friends ================= */
 /* Money now comes only from Town Jobs: short games that pay game money. Each day's job money is one budget
    the child splits five ways with the Pay out buttons, just like before. A parent sets the daily limit. */
-const JOB_CAP = 75, JOB_OT_TOP = 100;   // full pay up to $75 a day, then overtime at half pay until $100
+const JOB_CAP = 75, JOB_OT = 25;   // full pay up to the daily limit ($75 unless a parent changes it), then overtime at half pay for $25 more
 const jobCap = () => { if (S && S.jobCap === 50 && !S.cap75) { S.cap75 = 1; S.jobCap = 75; } return S && S.jobCap > 0 ? S.jobCap : JOB_CAP; };   // the old $50 default becomes $75
-const jobMax = () => Math.max(jobCap(), JOB_OT_TOP);
+const jobMax = () => jobCap() + JOB_OT;
 function jobDay(){ const t = todayISO(); if (!S.jobs || S.jobs.day !== t) S.jobs = {day: t, earned: 0}; return S.jobs; }
 const jobLeft = () => r2(Math.max(0, jobCap() - jobDay().earned));   // full pay left today
 const jobOT = () => jobLeft() <= 0 && jobDay().earned < jobMax() - .001;   // past the limit: overtime, half pay
