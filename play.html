@@ -586,6 +586,11 @@ body:not(.evvisit) .evhsbar{top:64px}
 .ptpt{flex:1;line-height:1.25}.ptpt small{display:block;color:#5b6b7c;font-size:12px}
 .ptping button{border:0;border-radius:12px;padding:8px 12px;background:#1f9a5a;color:#fff;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}
 .ptping .ptx{background:#eef1f5;color:#5b6b7c;padding:6px 9px}
+
+.bkpick{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;margin:8px 0 12px;text-align:left}
+.bkpick button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;border:3px solid #e3eaf1;border-radius:14px;background:#fff;padding:9px 12px;font:inherit;cursor:pointer;text-align:left}
+.bkpick button span{grid-row:1/3;font-size:26px}.bkpick button b{color:#1f3550}.bkpick button small{color:#5b6b7c;font-weight:700}
+.bkpick button.on{border-color:#1f9a5a;background:#effaf4}
 </style></head><body>
 <title>Play EarnVille</title><meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11263,8 +11268,9 @@ document.addEventListener('keydown', e => {
 /* ---------- Back up & restore: a file on this device, or the parent's claude.ai account ---------- */
 const BACKUP_APP = 'earnville';
 let cloudDb = null, cloudUid = null, downloadsCap = null;
-function backupData(slim){
+function backupData(slim, only){   // only: one town's key, or nothing for every town
   const st = JSON.parse(JSON.stringify(store));
+  if (only && st.list[only]) { st.list = {[only]: st.list[only]}; st.cur = only; }
   if (slim) for (const t of Object.values(st.list)) { t.past = []; t.future = []; }   // undo history isn't needed in an account backup
   return {app: BACKUP_APP, version: 1, savedAt: new Date().toISOString(), store: st};
 }
@@ -11314,8 +11320,24 @@ function applyBackup(b){
   switchTown(store.cur);
   toast(`Backup restored! ${Object.keys(store.list).length} ${Object.keys(store.list).length === 1 ? 'town is' : 'towns are'} back.`, 'good');
 }
-async function saveBackupFile(){
-  const text = JSON.stringify(backupData(false)), filename = `earnville-backup-${todayISO()}.json`;
+/* 💾 Save backup file: pick every town, or just one */
+function pickBackup(){
+  const keys = Object.keys(store.list).filter(k => !store.list[k].archived).sort((a, b) => (store.list[a].name || '').localeCompare(store.list[b].name || ''));
+  if (keys.length < 2) { saveBackupFile(); return; }
+  let pick = '';
+  const draw = () => hsPop(`<div class="hsbig">💾</div><h2>Save a backup file</h2><p>Which towns should go in the file?</p>
+    <div class="bkpick"><button type="button" data-bk="" class="${pick === '' ? 'on' : ''}"><span>📦</span><b>All towns</b><small>${keys.length} towns in one file</small></button>
+    ${keys.map(k => `<button type="button" data-bk="${k}" class="${pick === k ? 'on' : ''}"><span>🏡</span><b>${esc(store.list[k].name || 'Town')}</b><small>Just this town${k === store.cur ? ' · open now' : ''}</small></button>`).join('')}</div>
+    <div class="hsbtns"><button type="button" class="hslater">Cancel</button><button type="button" class="hsgo" id="bkGo">💾 Save ${pick ? esc(store.list[pick].name || 'Town') : 'all towns'}</button></div>`,
+    () => { const p = $('hsPopBody'); p.querySelector('.hslater').onclick = hsPopClose;
+      p.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => { pick = b.dataset.bk; draw(); });
+      $('bkGo').onclick = () => { hsPopClose(); saveBackupFile(pick); }; });
+  draw();
+}
+async function saveBackupFile(only){
+  only = typeof only === 'string' && store.list[only] ? only : '';
+  const nm = only ? '-' + String(store.list[only].name || 'town').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : '';
+  const text = JSON.stringify(backupData(false, only)), filename = `earnville-backup${nm}-${todayISO()}.json`;
   if (downloadsCap) {
     try { await downloadsCap.save({filename, data: text}); toast('Backup file saved. Keep it somewhere safe, like OneDrive or Google Drive.', 'good'); }
     catch (e) { if (!e || e.code !== 'declined') toast('The backup file could not be saved here.', 'warn'); }
@@ -11329,7 +11351,7 @@ async function saveBackupFile(){
     toast('Backup file saved to your Downloads folder.', 'good');
   } catch (e) { toast('The backup file could not be saved here.', 'warn'); }
 }
-$('bkFile').onclick = saveBackupFile;
+$('bkFile').onclick = pickBackup;
 $('rsFile').onclick = () => $('rsFileInput').click();
 $('rsFileInput').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = '';
