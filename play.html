@@ -1249,6 +1249,8 @@ body.lbon .toasts{top:var(--lbb,150px)}
 
 /* Dialogs */
 .overlay{position:fixed;inset:0;background:rgba(15,30,45,.45);display:grid;place-items:center;padding:16px;z-index:20}
+.oplock{z-index:60;background:rgba(15,30,45,.72)}.olsheet{width:min(420px,100%);text-align:center;display:flex;flex-direction:column;gap:10px}.olsheet h2{margin:0;font-family:var(--display);font-size:22px}.olsheet p{margin:0;color:#4b5d6e;font-weight:700}
+.olbig{font-size:44px}.olsheet .solid{font-size:17px;padding:13px}.olpick{border:0;background:#eef3f8;border-radius:14px;padding:11px;font:inherit;font-weight:800;color:#1f3550;cursor:pointer}
 .sheet{background:var(--paper);border-radius:18px;padding:18px;width:min(460px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px}
 .sheet-head{display:flex;justify-content:space-between;align-items:center}
 .sheet h2{margin:0;font-family:var(--display);font-weight:600;font-size:22px}
@@ -1908,6 +1910,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <button type="button" id="chalTab" class="hstab chaltab" hidden></button>
       <div id="wnDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="wnTitle"><div class="sheet wnsheet"><div class="sheet-head"><h2 id="wnTitle">✨ What's New</h2><button id="wnClose" class="x evdonebtn" type="button">Got it ✓</button></div><div class="wnlist" id="wnList"></div></div></div>
       <div id="hsPopDlg" class="overlay" hidden role="dialog" aria-modal="true"><div class="sheet hspop" id="hsPopBody"></div></div>
+      <div id="openLockDlg" class="overlay oplock" hidden role="dialog" aria-modal="true" aria-labelledby="olTitle"><div class="sheet olsheet"><div class="olbig">📱💻</div><h2 id="olTitle">This town is open on another device</h2><p id="olText"></p><button type="button" id="olHere" class="solid">▶ Play here instead</button><button type="button" id="olPick" class="olpick">🏡 Pick a different town</button></div></div>
       <div id="pctDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="pctTitle"><div class="sheet hspop pctsheet">
         <div class="sheet-head"><h2 id="pctTitle">％ Change the percents</h2><button id="pctClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
         <div id="pctBody"></div></div></div>
@@ -11059,6 +11062,7 @@ function syncFailed(e){
 }
 function queuePush(uid){
   if (!syncReady) return;   // the first check with the account sends anything still waiting
+  if (openLock.paused && uid === openLock.uid) return;   // paused because this town is open on another device: don't overwrite it
   clearTimeout(pushTimers[uid]);
   syncState = 'saving'; showSync();
   pushTimers[uid] = setTimeout(() => { delete pushTimers[uid]; runSync(() => pushTown(uid)); }, 2500);
@@ -11252,6 +11256,59 @@ function openDlg(){
 }
 function closeDlg(){ if ($('townDlg').classList.contains('first')) return; $('townDlg').hidden = true; $('townDlg').classList.remove('pick'); }
 /* After signing in: just My Towns, on its own, until you pick a town */
+/* ---------- One town, one device at a time ----------
+   Each device marks the town it's playing in the account (data/users/<uid>/open/<town>), every 30 seconds while the game is on screen.
+   If another device opens the same town, this one pauses and saves nothing until someone taps Play here instead.
+   A mark older than 75 seconds is left over from a device that closed or went to sleep, so it doesn't count. */
+const OL_BEAT = 30000, OL_FRESH = 75000;
+const openLock = {uid: null, paused: false, unsub: null, beat: 0, checking: false};
+const olDev = (() => { try { let d = localStorage.getItem('ev-device'); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem('ev-device', d); } return d; } catch (e) { return 'd' + Date.now(); } })();
+const olLabel = (() => { const u = navigator.userAgent || ''; return /iPad|Macintosh/.test(u) && navigator.maxTouchPoints > 1 ? 'iPad' : /iPhone/.test(u) ? 'iPhone' : /Android/.test(u) ? (/Mobile/.test(u) ? 'phone' : 'tablet') : 'computer'; })();
+const olDoc = uid => cloudDb.doc('data/users/' + cloudUid + '/open/' + uid);
+const olFresh = d => d && d.dev && d.dev !== olDev && Date.now() - (d.at || 0) < OL_FRESH;
+function olClaim(){
+  if (!openLock.uid || openLock.paused || document.visibilityState === 'hidden') return;
+  olDoc(openLock.uid).set({dev: olDev, label: olLabel, at: Date.now()}).catch(() => {});
+}
+function olPause(d){
+  openLock.paused = true;
+  const where = d && d.label ? `your ${d.label}` : 'another device';
+  $('olText').textContent = `Someone is playing ${S && S.name ? S.name : 'this town'} on ${where}. This screen is paused so nothing gets mixed up.`;
+  $('openLockDlg').hidden = false;
+}
+async function olResume(){
+  const b = $('olHere'); b.disabled = true; b.textContent = 'Getting the newest town…';
+  try { const snap = await townsCol().doc(openLock.uid).get(); if (snap.exists) await new Promise(r => runSync(async () => { await applyCloud([snap], false); r(); })); } catch (e) {}   // bring in what was done on the other device first
+  openLock.paused = false; $('openLockDlg').hidden = true; b.disabled = false; b.textContent = '▶ Play here instead';
+  olClaim(); toast('▶ You\'re playing here now. The other device is paused.', 'good');
+}
+function olWatch(){   // follow the town that's on screen
+  const uid = typeof syncOn !== 'undefined' && syncOn && syncReady && S && !hsVisit && !DEMO ? S.uid : null;
+  if (uid === openLock.uid) return;
+  if (openLock.unsub) { try { openLock.unsub(); } catch (e) {} openLock.unsub = null; }
+  if (openLock.uid && !openLock.paused) olDoc(openLock.uid).set({dev: olDev, label: olLabel, at: 0}).catch(() => {});   // let go of the town we left
+  openLock.uid = uid; openLock.paused = false; $('openLockDlg').hidden = true;
+  if (!uid) return;
+  let firstLook = true;
+  openLock.unsub = olDoc(uid).onSnapshot(snap => {
+    if (snap.metadata && snap.metadata.fromCache) return;
+    const d = snap.exists ? snap.data() : null;
+    if (olFresh(d)) { if (!openLock.paused) olPause(d); }   // opened on another device: pause here
+    else if (firstLook) olClaim();
+    firstLook = false;
+  }, () => {});
+}
+$('olHere').onclick = () => olResume();
+$('olPick').onclick = () => { $('openLockDlg').hidden = true; openTownPick(); };
+setInterval(() => { try { olWatch(); if (openLock.uid && !openLock.paused) olClaim(); } catch (e) {} }, OL_BEAT);
+setInterval(() => { try { olWatch(); } catch (e) {} }, 3000);
+document.addEventListener('visibilitychange', () => {
+  try {
+    if (document.visibilityState === 'hidden') { if (openLock.uid && !openLock.paused) olDoc(openLock.uid).set({dev: olDev, label: olLabel, at: 0}).catch(() => {}); }   // put away: let the other device have it
+    else if (openLock.uid && !openLock.paused) olDoc(openLock.uid).get().then(g => { const d = g.exists ? g.data() : null; if (olFresh(d)) olPause(d); else olClaim(); }).catch(() => {});
+  } catch (e) {}
+});
+window.__evLock = {state: () => ({...openLock, unsub: !!openLock.unsub}), dev: olDev};   // test hook
 function openTownPick(n = 0){
   if (window.__evUpdReload || hsVisit) return;   // coming back from an update, or visiting a friend: stay where you were
   if (typeof syncOn !== 'undefined' && syncOn && !syncReady && n < 25) { setTimeout(() => openTownPick(n + 1), 200); return; }   // wait for the account's towns
