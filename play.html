@@ -6664,6 +6664,7 @@ function evArrowTarget(){
   if (sn) { const sp = setupSpot(); if (!sp) return null; const fp = footprint({type: 'bld', name: sn}, sp[0], sp[1]); let ax = 0, ay = 0; for (const [a, b] of fp) { ax += a; ay += b; }
     return {mode: 'setup', x: ax / fp.length, y: ay / fp.length, z: 58, label: `Tap anywhere to build your ${sn === 'myhouse' ? 'house' : BLD[sn].name}`}; }
   let mode = '', label = '';
+  if (placingBiz || jobPlacing) return null;   // building a business: the yellow squares and the bar say where, no arrow
   if (placingBiz && !store.arrowBiz) { mode = 'biz'; const pb = (S.biz || []).find(v => v.id === placingBiz); label = `Tap here to build your ${pb && pb.civ ? pb.name : 'business'}`; }
   else if (placing && !store.arrowHome) { mode = 'home'; label = 'Tap here to build your home'; }
   else if (jobPlacing && !store.arrowJob) { mode = 'job'; label = `Tap here to build your ${JOB_PLACES[jobPlacing] || 'business'}`; }
@@ -6818,7 +6819,7 @@ function drawFrame(now){
     const pulse = (Math.sin(now / 250) + 1) / 2;
     for (const [x, y] of land) if (isFree(x, y)) {
       const isH = hover && hover[0] === x && hover[1] === y;
-      poly(tileDiamond(x, y, .06), isH ? 'rgba(80,220,120,.75)' : `rgba(255,212,60,${.35 + pulse * .3})`, isH ? '#ffffff' : 'rgba(255,240,170,.9)', isH ? 2 : 1);
+      poly(tileDiamond(x, y, .06), isH ? 'rgba(255,170,0,.95)' : `rgba(255,200,0,${.5 + pulse * .3})`, isH ? '#ffffff' : '#e0a000', isH ? 2 : 1.4);
     }
   }
   if (hover && !placing && !placingBiz && !selling) {
@@ -7931,7 +7932,7 @@ function startBizPlacing(id){
   setPlacing(false);
   placingBiz = id; selected = null; renderInfo();
   const b = S.biz.find(x => x.id === id);
-  $('bizBarText').textContent = `Tap a glowing square to place ${b ? bizLabel(b) : 'your business'}`;
+  $('bizBarText').textContent = `👆 Tap anywhere in the yellow to build ${b ? bizLabel(b) : 'your business'}`;
   $('bizBar').hidden = false;
 }
 function stopBizPlacing(){
@@ -12008,12 +12009,12 @@ function beginJobPlacing(id){
   jobPlacing = id;
   let bar = $('evMowBar'); if (!bar) { bar = document.createElement('div'); bar.id = 'evMowBar'; bar.className = 'evmowbar'; document.body.appendChild(bar); }
   bar.hidden = false;
-  bar.innerHTML = `<span>🏗️ Tap a glowing spot to build your <b>${JOB_PLACES[id]}</b></span><button type="button" id="evPlaceCancel" style="background:#9aa7b4">Cancel</button>`;
+  bar.innerHTML = `<span>👆 Tap anywhere in the yellow to build your <b>${JOB_PLACES[id]}</b></span><button type="button" id="evPlaceCancel" style="background:#9aa7b4">Cancel</button>`;
   $('evPlaceCancel').onclick = () => { jobPlacing = null; bar.hidden = true; };
 }
 function placeJobAt(sx, sy){
   const id = jobPlacing, [x, y] = tileAt(sx, sy), k = K(x, y); buildOcc();
-  if (!isFree(x, y) || (S.map.trees && S.map.trees[k])) { toast('Pick an empty glowing spot to build on.', 'warn'); return; }
+  if (!isFree(x, y) || (S.map.trees && S.map.trees[k])) { toast('Tap anywhere in the yellow to build.', 'warn'); return; }
   store.arrowJob = 1;
   if (!S.jobPlaces) S.jobPlaces = {}; S.jobPlaces[id] = [x, y]; jobPlacing = null; freeCache.t = 0;
   bornAt.set(k, performance.now()); buildOcc(); save(); playSound('stars');
@@ -12182,7 +12183,7 @@ const DOLCI_OFFICE = (x, y, now) => {   // Vito's real estate office: the Real E
 function drawJobPlaces(objs, now){
   const list = Object.entries(S.jobPlaces || {});
   list.forEach(([id, pos], i) => { if (!pos || !JOB_PLACES[id]) return; if (id === 'mowtown') { objs.push([pos[0] + pos[1] + 1, () => drawShed(pos[0], pos[1], now)]); return; } if (id === 'agent') { objs.push([pos[0] + pos[1] + 1, () => DOLCI_OFFICE(pos[0], pos[1], now)]); return; } const b = {x: pos[0], y: pos[1], name: JOB_PLACES[id], k: 3 + i, size: 1, jobPlace: id}; objs.push([pos[0] + pos[1] + 1, () => drawBiz(b, now, false, false)]); });
-  if (jobPlacing) for (const [x, y] of freeTiles()) { if (S.map.trees && S.map.trees[K(x, y)]) continue; objs.push([x + y - .5, () => poly(tileDiamond(x, y, .08), `rgba(80,220,120,${.25 + Math.sin(now / 250) * .12})`, 'rgba(255,255,255,.8)', 1.2)]); }
+  if (jobPlacing) for (const [x, y] of freeTiles()) { if (S.map.trees && S.map.trees[K(x, y)]) continue; objs.push([x + y - .5, () => poly(tileDiamond(x, y, .08), `rgba(255,200,0,${.62 + Math.sin(now / 250) * .18})`, '#e0a000', 1.6)]); }
 }
 
 /* 💼 Businesses create jobs. A new town has 3 starter jobs; every business you open adds its own job.
