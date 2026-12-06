@@ -2150,13 +2150,13 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   <form class="sheet ntsheet" id="newTownForm">
     <div class="sheet-head"><h2 id="ntTitle">✨ Start a new town</h2><button id="ntClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
     <label class="ntl" for="newTownName">1 · Name your town</label>
-    <input id="newTownName" class="txt" maxlength="24" placeholder="Town name, like Maya's Town" aria-label="Town name" autocomplete="off">
+    <input id="newTownName" class="txt" maxlength="24" placeholder="Town name, like Maya's Town" aria-label="Town name" autocomplete="off" enterkeyhint="next">
+    <button class="solid ntgo" type="submit">Next ▸</button>
     <input id="startDate" type="hidden">
     <select id="newPerson" aria-label="Boy or girl" hidden><option value="boy">Boy</option><option value="girl">Girl</option></select>
     <span class="ntl">2 · Then</span>
     <ol class="ntnext"><li>Make your person: boy or girl, hair, clothes and a hat</li><li>Place your buildings on the map</li><li>Start earning with Go to Work</li></ol>
     <p class="note" style="margin:0">Your town starts today and follows the real calendar. Your other towns stay just as they are.</p>
-    <button class="solid ntgo" type="submit">Next ▸</button>
   </form>
 </div>
 
@@ -2171,7 +2171,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     <form class="tsec tsec-first" id="firstForm">
       <h3>👋 Welcome to EarnVille!</h3>
       <p class="hint" style="margin:0 0 10px">First, give your town a name. You can change it later.</p>
-      <div class="row"><input id="firstName" class="txt" maxlength="24" autocomplete="off" placeholder="Like Sunny Town"><button class="solid" type="submit" style="flex:none">Open my town ➜</button></div>
+      <div class="row"><input id="firstName" class="txt" maxlength="24" autocomplete="off" placeholder="Like Sunny Town" enterkeyhint="go"><button class="solid" type="submit" style="flex:none">Open my town ➜</button></div>
       <p class="sm" id="firstErr" style="color:#d9381e;margin:6px 0 0"></p>
     </form>
     <div class="tsec tsec-new">
@@ -15702,13 +15702,15 @@ if (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) {
     if (kbBox && kbBox !== box) unfitKb();
     kbBox = box;
     const covered = window.innerHeight - vv.height - vv.offsetTop > 80;   // the keyboard is up
-    if (covered) { Object.assign(box.style, {top: vv.offsetTop + 'px', height: vv.height + 'px', bottom: 'auto', overflowY: 'auto'}); }
-    else { box.style.top = box.style.height = box.style.bottom = box.style.overflowY = ''; }
+    if (covered) { Object.assign(box.style, {top: vv.offsetTop + 'px', height: vv.height + 'px', bottom: 'auto', overflowY: 'auto', alignItems: 'start'}); }
+    else { box.style.top = box.style.height = box.style.bottom = box.style.overflowY = box.style.alignItems = ''; }
     const sc = a.closest('.sheet, .ev-card, .ev-softcard') || box;
     const r = a.getBoundingClientRect(), top = vv.offsetTop + 12, bot = vv.offsetTop + vv.height - 12;
     if (r.top < top || r.bottom > bot) a.scrollIntoView({block: 'center', behavior: 'smooth'});
+    const go = a.form && a.form.querySelector('[type=submit]');   // and the Save / Next button that goes with it
+    if (go) setTimeout(() => { const g = go.getBoundingClientRect(), vb = vv.offsetTop + vv.height - 10; if (g.bottom > vb) go.scrollIntoView({block: 'end', behavior: 'smooth'}); }, 320);
   };
-  const unfitKb = () => { if (kbBox) { kbBox.style.top = kbBox.style.height = kbBox.style.bottom = kbBox.style.overflowY = ''; kbBox = null; } };
+  const unfitKb = () => { if (kbBox) { kbBox.style.top = kbBox.style.height = kbBox.style.bottom = kbBox.style.overflowY = kbBox.style.alignItems = ''; kbBox = null; } };
   document.addEventListener('focusin', () => { setTimeout(fitKb, 50); setTimeout(fitKb, 400); });
   if (window.visualViewport) { visualViewport.addEventListener('resize', () => setTimeout(fitKb, 30)); visualViewport.addEventListener('scroll', () => setTimeout(fitKb, 30)); }
   document.addEventListener('focusout', () => setTimeout(() => { if (!typing()) { unfitKb(); back(); } }, 120));
