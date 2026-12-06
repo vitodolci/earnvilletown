@@ -2994,7 +2994,7 @@ const STREETS_Y = ['Bay Road','Elm Avenue','Pine Avenue','Birch Avenue','Hill Ro
 const BLD = {
   park:   {name:'Park',               orig:[7, 7],  h:30},
   church: {name:'Church',             orig:[10, 4], h:110},
-  irs:    {name:'City Hall & IRS',    orig:[4, 10], h:70},
+  irs:    {name:'City Hall',    orig:[4, 10], h:70},
   myhouse:{name:'My House',           orig:[7, 4],  h:80},
   bank:   {name:'Bank',               orig:[10, 7], h:75},
   school: {name:'School',             orig:[10, 10], h:85},
@@ -3014,7 +3014,7 @@ function season(absMonth){
 const TIPS = [
   'Rent is money a renter pays you every month. Homes here cost $1, $3 or $5, and the renter pays 1% of the price every month.',
   'Giving 10% to church first, before spending, is called tithing. Here it is the exact 10%, down to the cent.',
-  'Taxes pay for roads, schools, parks and firefighters. Here 15% of every dollar you earn goes to the IRS.',
+  'Taxes pay for roads, schools, parks and firefighters. Here 15% of every dollar you earn goes to City Hall as taxes.',
   'Mutual funds hold lots of companies at once. They grow a little most weeks, and then the growth grows too. That is compound growth.',
   'Homes need repairs. The rent pays for them first, and what is left goes to Investment Cash to buy more homes.',
   'Homes usually go up in value over time. Here they gain 5% a year, so a $5 home is worth about $5.25 after one year.',
@@ -4309,7 +4309,7 @@ function drawIRS(now){
   poly(faceRect(Fy, .4, .6, 0, .5), lit ? '#ffd36b' : C('#5e5546'));
   for (let k = 0; k < 6; k++) { const u = .07 + k * .162; poly(faceRect(Fy, u, u + .07, 0, .84), C('#fbf8f0')); }
   poly(faceRect(Fy, 0, 1, .84, 1), C('#f3efe6'));
-  wallSign(faceRect(Fy, .1, .9, .855, .985), 'CITY HALL & IRS', '#f3efe6', '#2e3b4a', null, .9);   // carved into the band over the columns
+  wallSign(faceRect(Fy, .1, .9, .855, .985), 'CITY HALL', '#f3efe6', '#2e3b4a', null, .9);   // carved into the band over the columns
   const E = Z + H, R = 11, o = .06, xc = 5;
   poly([P(wx0-o,wy0-o,E), P(wx0-o,wy1+o,E), P(xc,wy1+o,E+R), P(xc,wy0-o,E+R)], C('#8d98a4', 1.02));
   poly([P(wx0,wy1,E), P(wx1,wy1,E), P(xc,wy1,E+R)], C('#f3efe6', .92));
@@ -9740,7 +9740,7 @@ function renderInfo(){
         <div class="total"><dt>Given all time</dt><dd style="color:var(--plum)">${fmt(S.churchTotal, true)}</dd></div>
       </dl>`;
   } else if (selected.name === 'irs') {
-    el.innerHTML = `${close}<h3>IRS</h3>
+    el.innerHTML = `${close}<h3>City Hall</h3>
       <p class="sub">15% of what you earn each week goes to taxes. Taxes pay for roads, schools and parks.</p>
       <dl class="ledger" style="margin-bottom:0">
         <div><dt>This week</dt><dd>${fmt(S.wk.tax, true)}</dd></div>
@@ -9749,7 +9749,7 @@ function renderInfo(){
       </dl>`;
   } else if (selected.name === 'myhouse') {
     el.innerHTML = `${close}<h3>My House</h3>
-      <p class="sub" style="margin:0">Where you live. Each time you pay out money, you walk from here to the church, the IRS, the bank or the shopping center.</p><button class="evinbtn" type="button" data-inside="myhouse">🚪 Go inside</button>`;
+      <p class="sub" style="margin:0">Where you live. Each time you pay out money, you walk from here to the church, City Hall, the bank or the shopping center.</p><button class="evinbtn" type="button" data-inside="myhouse">🚪 Go inside</button>`;
   } else if (selected.name === 'bank') {
     el.innerHTML = `${close}<h3>Bank</h3>
       <p class="sub">Savings Account, Checking Account and Investment Cash are kept here.</p>
