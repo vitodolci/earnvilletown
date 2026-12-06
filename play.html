@@ -3152,9 +3152,9 @@ function placeBld(m, name, homes){
 const homeValue = s => r2(s.homes.reduce((a, h) => a + (h.value || HOME_PRICE), 0));
 const wishSaved = s => r2((s.wishes || []).filter(w => !w.bought).reduce((a, w) => a + w.saved, 0));
 /* Net worth adds the top boxes, but not Set Aside Cash, because that money is already spoken for */
-/* Land you add costs $0.01 a square from Investment Cash, up to 100 squares a day. The starting land is free.
+/* Land you add costs $0.01 a square from Investment Cash, up to 125 squares a day. The starting land is free.
    Bulldozing a square you bought, or putting a road on it, gives the $0.01 back. */
-const LAND_PRICE = 0, LAND_DAY = 100, LAND_MONTH = 0.01;   // land appreciates 1% a month, a little every day
+const LAND_PRICE = 0, LAND_DAY = 125, LAND_MONTH = 0.01;   // land appreciates 1% a month, a little every day
 const landOwned = s => Object.keys((s.map && s.map.lp) || {}).length;
 const landValue = s => r2(s.landVal != null ? s.landVal : landOwned(s) * LAND_PRICE);
 const landPut = s => r2(landOwned(s) * LAND_PRICE);
@@ -8760,7 +8760,7 @@ function applyTool(x, y, first){
       if (land && Object.keys(M.land).length > 1) {
         if (M.lp && M.lp[k]) { giveLandBack(k); if (LAND_PRICE > 0) popText(x + .5, y + .5, 30, '+' + fmt(LAND_PRICE, true), '#138552'); }
         delete M.land[k];
-        { const used = landToday(S); if (used > 0) { S.landDay = {d: todayISO(), n: used - 1}; landFreed++; } }   // bulldozed land goes back into today's 100, so you can build it again
+        { const used = landToday(S); if (used > 0) { S.landDay = {d: todayISO(), n: used - 1}; landFreed++; } }   // bulldozed land goes back into today's 125, so you can build it again
         return true;
       }
       return false;
@@ -11873,13 +11873,20 @@ const EV_SCENES = {
 /* ================= Town Jobs, Go inside, Hide & Seek and Friends ================= */
 /* Money now comes only from Town Jobs: short games that pay game money. Each day's job money is one budget
    the child splits five ways with the Pay out buttons, just like before. A parent sets the daily limit. */
-const JOB_CAP = 50;
-const jobCap = () => (S && S.jobCap > 0 ? S.jobCap : JOB_CAP);
+const JOB_CAP = 75, JOB_OT_TOP = 100;   // full pay up to $75 a day, then overtime at half pay until $100
+const jobCap = () => { if (S && S.jobCap === 50 && !S.cap75) { S.cap75 = 1; S.jobCap = 75; } return S && S.jobCap > 0 ? S.jobCap : JOB_CAP; };   // the old $50 default becomes $75
+const jobMax = () => Math.max(jobCap(), JOB_OT_TOP);
 function jobDay(){ const t = todayISO(); if (!S.jobs || S.jobs.day !== t) S.jobs = {day: t, earned: 0}; return S.jobs; }
-const jobLeft = () => r2(Math.max(0, jobCap() - jobDay().earned));
+const jobLeft = () => r2(Math.max(0, jobCap() - jobDay().earned));   // full pay left today
+const jobOT = () => jobLeft() <= 0 && jobDay().earned < jobMax() - .001;   // past the limit: overtime, half pay
+const jobAllDone = () => jobDay().earned >= jobMax() - .001;
+function otPay(amt){   // what a job paying amt really adds today: full pay up to the limit, half pay after, nothing past the top
+  const e = jobDay().earned, full = Math.min(amt, jobLeft()), half = Math.min((amt - full) / 2, Math.max(0, jobMax() - e - full));
+  return r2(full + Math.max(0, half));
+}
 function earnJob(amt, label){
   if (hsVisit) return 0;
-  amt = r2(Math.min(amt, jobLeft()));
+  amt = otPay(amt);
   if (!(amt > 0)) return 0;
   checkpoint('earning money at ' + label);
   catchUp(true);
@@ -11969,9 +11976,9 @@ function openJobs(){
 function closeJobs(){ if (agentWalk && !agentWalk.done && !$('evJobDlg').hidden) { agentWalk = null; clearInterval(agentTimer); clearTimeout(agentTimer); } stopJob(); $('evJobDlg').hidden = true; $('evJobClose').classList.remove('pohold'); if (funReturn) { const n = funReturn; funReturn = null; goInside(n); } ui(); }
 function stopJob(){ { const pi = document.getElementById('prIntro'); if (pi) pi.remove(); } if (jobTimer) { clearInterval(jobTimer); jobTimer = null; } if (typeof lgRaf !== 'undefined') cancelAnimationFrame(lgRaf); const lgw = $('lemGame'); if (lgw) lgw.hidden = true; if (typeof prRaf !== 'undefined') cancelAnimationFrame(prRaf); const prw = $('prGame'); if (prw) prw.hidden = true; if (typeof gmRaf !== 'undefined') cancelAnimationFrame(gmRaf); const gmw = $('gmGame'); if (gmw) gmw.hidden = true; job = null; const sh = $('evJobDlg').querySelector('.sheet'); if (sh) sh.classList.remove('evwide'); }
 function jobTop(){
-  const j = jobDay(), cap = jobCap(), pct = Math.min(100, j.earned / cap * 100);
+  const j = jobDay(), cap = j.earned >= jobCap() - .001 ? jobMax() : jobCap(), pct = Math.min(100, j.earned / cap * 100);
   return `<div class="evtoday"><span>Earned today</span><b>${fmt(j.earned, true)} <small>of ${fmt(cap, true)}</small></b></div><div class="bar green evbar"><span style="width:${pct}%"></span></div>`
-    + (jobLeft() <= 0 ? `<p class="evnote warn">You reached today's job limit. You can still play for fun, and tomorrow you can earn more!</p>` : '');
+    + (jobAllDone() ? `<p class="evnote warn">You earned all you can today. You can still play for fun, and tomorrow you can earn more!</p>` : jobOT() ? `<p class="evnote warn">⏰ Overtime! You reached ${fmt(jobCap())}, so jobs pay half until you reach ${fmt(jobMax())}.</p>` : '');
 }
 const JOB_SHORT = {diner: ['Diner', '$1 a dish'], mowtown: ['Mow My Town', '5–15¢ a patch'], wash: ['Car Wash', '70¢ a job'], pizza: ['Pizza Shop', '$1.50 a pizza'], quiz: ['Money Quiz', 'Up to $2'],
   lemon: ['Lemonade', 'Keep your sales'], coins: ['Coin Bank', '50¢ a customer'], park: ['Clean the Park', '10¢ a piece'], paper: ['Paper Route', '30¢ a paper'],
@@ -12250,7 +12257,7 @@ const obPic = (u, e) => u ? `<span class="obpic obimg"><img src="${u}" alt=""></
 function renderJobList(){
   $('evJobTitle').textContent = '💼 My Businesses'; $('evJobClose').classList.remove('pohold');
   const sh = $('evJobDlg').querySelector('.sheet'); sh.classList.remove('jobboard'); sh.classList.add('obnew');
-  const j = jobDay(), cap = jobCap(), pct = Math.min(100, j.earned / cap * 100), inv = S.cash || 0;
+  const j = jobDay(), cap = j.earned >= jobCap() - .001 ? jobMax() : jobCap(), pct = Math.min(100, j.earned / cap * 100), inv = S.cash || 0;   // in overtime the bar counts up to $100
   const played = Object.keys(S.jobXP || {}).length > 0 || Object.keys(S.jobBest || {}).length > 0;
   const card = id => {
     const o = JOBS.find(x => x.id === id), [n, pay] = id === 'agent' && obOpen(id) && agentWaiting().length ? ['Real Estate', `🏡 ${agentWaiting().length} waiting!`] : JOB_SHORT[id] || [o.name, o.pay], price = obPrice(id), open = obOpen(id), placed = !!(S.jobPlaces && S.jobPlaces[id]);
@@ -12267,7 +12274,7 @@ function renderJobList(){
   const old = bizJobs();
   $('evJobBody').innerHTML = `<div class="obhero"><div class="obst"><small>Earned today</small><b>${fmt(j.earned, true)} <span>of ${fmt(cap)}</span></b><div class="obbar"><i style="width:${pct}%"></i></div></div>
       <div class="obst"><small>📈 Investments</small><b>${fmt(inv, true)}</b><div class="obsub">Use it to open more</div></div></div>
-    ${jobLeft() <= 0 ? '<p class="evnote warn">You reached today\'s job limit. You can still play for fun!</p>' : ''}
+    ${jobAllDone() ? '<p class="evnote warn">You earned all you can today. You can still play for fun!</p>' : jobOT() ? `<p class="evnote warn">⏰ Overtime! Jobs pay half now, up to ${fmt(jobMax())} today.</p>` : ''}
     <div class="obintro"><span>💡</span>Every business you open is a job. Tap ▶ Work to play it and earn money.</div>${rows}
     ${old.length ? `<div class="obrow ten"><div class="obsec"><h3>🏪 Businesses you invested in</h3><hr></div><div class="obgrid">${old.map(o => `<button class="obcard own" type="button" data-job="${o.id}">${obPic(civThumb(null, o.biz.name, o.biz.t, o.biz.size || 1), o.e)}<b>${esc(o.name)}</b><span class="pay">${esc(o.pay)}</span><span class="obbtn go">▶ Work</span></button>`).join('')}</div></div>` : ''}`;
   $('evJobBody').querySelectorAll('[data-job]').forEach(b => b.onclick = () => startJob(b.dataset.job));
@@ -12314,9 +12321,10 @@ function jobDone(pay, line){
     if (L2 > L) { notes.push(`🎉 LEVEL UP! ${o.name} is now Level ${L2}: busier customers and ${(L2 - 1) * 10}% more pay.`); playSound('stars'); }
     else if (L2 < JOB_LVL_MAX) { const left = JOB_LVL_EVERY - jobXP(id) % JOB_LVL_EVERY; notes.push(`⭐ ${left} more round${left === 1 ? '' : 's'} to reach Level ${L2 + 1}.`); }
   }
+  const otBefore = jobLeft() < r2(pay) - .001 && !jobAllDone();
   const got = earnJob(pay, o.name);
   const lvlNote = notes.map(n => `<p class="evnote${n.startsWith('😴') ? ' warn' : ''}">${n}</p>`).join('');
-  const capNote = lvlNote + (got < r2(pay) - 0.001 ? `<p class="evnote warn">${got > 0 ? `You earned ${fmt(pay, true)}, but only ${fmt(got, true)} fit under today's limit.` : 'Today\'s job limit is reached, so this one was just for fun.'}</p>` : '');
+  const capNote = lvlNote + (got < r2(pay) - 0.001 ? `<p class="evnote warn">${got > 0 ? (otBefore ? `⏰ Overtime: after ${fmt(jobCap())} a day, jobs pay half. You got ${fmt(got, true)} of ${fmt(pay, true)}.` : `You earned ${fmt(pay, true)}, but only ${fmt(got, true)} fit under today's ${fmt(jobMax())} limit.`) : 'You earned all you can today, so this one was just for fun.'}</p>` : '');
   if (got > 0) { burst(); }
   const owing = S.wk && !allPaid(S.wk);
   $('evJobBody').innerHTML = `<div class="evdone pohero${got > 0 ? '' : ' none'}"><div class="big">${got > 0 ? o.e || '🎉' : '👍'}</div>${got > 0 ? `<small>You earned</small><b class="poamt">${fmt(got, true)}</b>` : '<h3>Nice work!</h3>'}<p>${esc(line)}</p></div>${capNote}
@@ -12468,7 +12476,7 @@ window.__evLg = () => lg;   // lets automated tests read the stand
 
 function lemonOpen(){
   const look = {...myLook(), apron: S.stand.color};
-  lg = {t: 0, last: 0, paused: false, end: false,
+  lg = {t: 0, last: 0, paused: false, end: false, money: [],
     me: {x: 480, y: LG.PFEET, phase: 0, cup: null, busy: 0, busyKind: '', look, say: '', sayT: 0, walking: false},
     queue: [], custs: [], spawned: 0, done: 0, nextSpawn: 1.2, cash: 0, tips: 0, happy: 0, lost: 0, sold: 0, flash: {}};
   job.lg = lg;
@@ -12510,7 +12518,7 @@ function lgFrame(now){
 
 /* ---------- game logic ---------- */
 function lgSpawn(){
-  const used = new Set(lg.custs.filter(c => c.state !== 'leave').map(c => c.spot));
+  const used = new Set(lg.custs.filter(c => c.state !== 'leave').map(c => c.spot).concat(lg.money.map(m => m.spot)));   // not where money is still sitting
   const free = LG.SPOTS.map((_, i) => i).filter(i => !used.has(i));
   if (!free.length) return false;
   const spot = pickOf(free), n = lg.spawned;
@@ -12548,7 +12556,10 @@ function lgStep(dt){
     }
   }
   lg.custs = lg.custs.filter(c => !(c.state === 'leave' && (c.x < -70 || c.x > LG.W + 70)));
-  if (lg.done >= LG.TOTAL && !lg.custs.length) { lg.end = true; return; }
+  if (lg.done >= LG.TOTAL && !lg.custs.length) {   // everyone's gone: wait a few seconds for you to grab any money left on the counter
+    if (lg.money.length && lg.endWait == null) lg.endWait = lg.t;
+    if (!lg.money.length || lg.t - lg.endWait > 5) { lg.end = true; return; }
+  }
   const me = lg.me;
   if (me.sayT > 0) me.sayT -= dt;
   if (lg.paused) { me.walking = false; return; }
@@ -12559,7 +12570,14 @@ function lgStep(dt){
   if (dist > 2) { const s = Math.min(dist, LG.SPEED * dt); me.x += dx / dist * s; me.y += dy / dist * s; me.phase += dt * 13; me.walking = true; return; }
   me.walking = false; lgDo(a);
 }
+function lgGrab(m){   // pick up money a customer left on the counter
+  if (!lg.money.includes(m)) return;
+  lg.money = lg.money.filter(x => x !== m);
+  lg.cash += m.amt + m.tip; lg.tips += m.tip;
+  playSound('register'); lgSay(lg.me, `+${cents(m.amt + m.tip)}`, 1.2); lgHud();
+}
 function lgTarget(a){
+  if (a.type === 'm') return [LG.SPOTS[a.m.spot], LG.SERVE[1]];
   if (a.type === 'st') return [LG_ST.find(s => s.id === a.id).x, LG.PFEET];
   return [LG.SPOTS[a.c.spot], LG.SERVE[1]];
 }
@@ -12583,6 +12601,7 @@ function lgDo(a){
     else { me.cup.flavor = id; me.cup.fill = 0; me.busy = .9; me.busyKind = 'pour'; playSound('jar'); return; }
     lg.queue.shift(); return;
   }
+  if (a.type === 'm') { lg.queue.shift(); lgGrab(a.m); return; }
   const c = a.c; lg.queue.shift();
   if (c.state === 'pay') { lg.payC = c; return lgPaid(); }   // grab the money: no counting change back
   if (c.state !== 'wait') return;
@@ -12593,11 +12612,11 @@ function lgDo(a){
     return; }
   it.done = true; me.cup = null; lg.sold++; playSound('register');
   if (c.items.some(x => !x.done)) { c.pat = Math.min(1, c.pat + .25); lgSay(c, 'Yum! And my other one?'); return; }   // part of the order came: they wait a bit longer
-  lgSay(c, 'Yum! Here\'s my money.', 1.8);
-  const T = c.total, opts = [Math.ceil(T / 100) * 100];
-  if (T > 100 || Math.random() < .25) opts.push(500);
-  if (T % 25 === 0 && Math.random() < .3) opts.push(T);
-  c.paid = pickOf(opts); c.given = []; c.state = 'pay';
+  // they leave the money on the counter and walk off; it sits there until you tap it
+  const tip = c.pat > .5 ? 10 : 0;
+  lg.money.push({spot: c.spot, amt: c.total, tip});
+  lgSay(c, tip ? `Yum! Money's on the counter, plus a ${tip}¢ tip. Bye!` : 'Yum! Money\'s on the counter. Bye!', 2.2);
+  lg.happy++; lgLeave(c, 'happy'); lgHud();
 }
 function lgDone(){
   const me = lg.me, k = me.busyKind; me.busyKind = '';
@@ -12609,6 +12628,10 @@ function lgTap(ev){
   if (!lg || lg.paused) return;
   const r = $('lgCanvas').getBoundingClientRect(), x = (ev.clientX - r.left) * LG.W / r.width, y = (ev.clientY - r.top) * LG.H / r.height;
   if (lg.queue.length >= 5) { lgSay(lg.me, 'One thing at a time!', 1.2); lgHint('Slow down a little: wait for your helper to finish each step.'); return; }
+  for (const m of lg.money) if (Math.hypot(x - LG.SPOTS[m.spot], y - 256) < 44) {
+    if (!lg.queue.some(q => q.m === m)) { lg.queue.push({type: 'm', m}); lg.flash['c' + m.spot] = .3; }
+    return;
+  }
   for (const c of lg.custs) {
     if (c.state !== 'wait' && c.state !== 'pay') continue;
     const sx = LG.SPOTS[c.spot], h = (c.look.kid ? 100 : 122) * 1.3;
@@ -12661,6 +12684,7 @@ function lgPaid(){
   lgHud();
 }
 function lgFinish(){
+  if (lg && lg.money) { for (const m of lg.money) { lg.cash += m.amt + m.tip; lg.tips += m.tip; } lg.money = []; }   // money still on the counter is yours
   S.lemonGames = (S.lemonGames || 0) + 1;
   cancelAnimationFrame(lgRaf);
   $('lemGame').hidden = true;
@@ -12763,7 +12787,7 @@ function lgDraw(){
   c.fillStyle = col; c.fillRect(0, 278, W, 6);
   c.fillStyle = '#fff8e0'; lgRound(c, W / 2 - 110, 286, 220, 18, 6); c.fill();
   c.fillStyle = '#4a3200'; c.font = 'bold 13px Fredoka, Trebuchet MS, sans-serif'; c.textAlign = 'center'; c.fillText(S.stand.name.slice(0, 28), W / 2, 299);
-  for (const cu of lg.custs) if (cu.state === 'pay') {
+  for (const cu of lg.money) {
     const sx = LG.SPOTS[cu.spot], p = 1 + Math.sin(lg.t * 6) * .08;
     c.save(); c.translate(sx, 256); c.scale(p, p);
     c.fillStyle = '#cfe8c4'; c.strokeStyle = '#4d7d43'; c.lineWidth = 2; lgRound(c, -26, -12, 40, 20, 3); c.fill(); c.stroke();
