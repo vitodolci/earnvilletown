@@ -536,6 +536,20 @@ body:not(.evvisit) .evhsbar{top:64px}
 .evcap input{width:70px;font:inherit;padding:6px;border:2px solid #dbe4ec;border-radius:8px}
 .evcap button{border:0;border-radius:9px;padding:7px 12px;font-weight:800;background:#1f7a55;color:#fff;cursor:pointer}
 @media (max-width:620px){.evmove{grid-template-columns:1fr 1fr}.evchoices{grid-template-columns:1fr}.evstreet{grid-template-columns:repeat(3,1fr)}.playbar{gap:5px;padding:5px;bottom:10px}.playbar button{font-size:12px;padding:8px 9px}.playbar .buildfab{font-size:14px;padding:8px 12px}body:not(.evvisit) .evhsbar{top:104px}.evinscene{height:30vh}}
+
+.agtop{display:flex;gap:12px;align-items:center;background:#e9f7ef;border-radius:16px;padding:12px 14px;margin:4px 0 10px}
+.agtop>span{font-size:30px}.agtop b{display:block;font-size:17px;color:#1f5a3a}.agtop small{color:#3d6b52;font-weight:600}
+.agrow{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #e3eaf1;border-radius:16px;padding:10px 12px;margin:8px 0}
+.agrow.sg{border-color:#cfe9da}.agic{font-size:26px}.agtx{flex:1;min-width:0}.agtx b{display:block}.agtx small{display:block;color:#5b6b7c;font-weight:600}
+.agbtn{background:#1f9a5a;color:#fff;border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:800;white-space:nowrap;cursor:pointer}
+.aghelp{background:none;border:0;padding:4px 0 0;color:#2f6fd0;font:inherit;font-size:12px;font-weight:700;text-decoration:underline;cursor:pointer;text-align:left}
+.agtip{color:#5b6b7c;font-weight:600;font-size:13px;text-align:center;margin:10px 0 0}
+.agdeal{text-align:center;padding:6px 0}.aghearts{font-size:34px;letter-spacing:4px;margin:8px 0}
+.agsay{font-size:19px;font-weight:700;color:#1f3550;margin:6px 0;min-height:28px}.agbuilt{color:#5b6b7c;font-weight:600;margin:0 0 10px}
+.agopts{display:grid;gap:8px;max-width:420px;margin:0 auto}
+.agopts button{background:#fff;border:2px solid #d6e2ee;border-radius:14px;padding:10px 12px;font:inherit;cursor:pointer;text-align:center}
+.agopts button b{display:block;font-size:17px;color:#1f3550}.agopts button small{color:#5b6b7c;font-weight:600}
+.agopts button:first-child{border-color:#1f9a5a;background:#effaf4}
 </style></head><body>
 <title>Play EarnVille</title><meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -7490,12 +7504,15 @@ function flipCheck(){
   // a finished house goes up for sale by itself, and sells 3 hours later
   for (const h of S.flips) if (!h.sold && !h.listed && h.built && now - h.built >= FLIP_STEP * 2) {
     h.listed = h.built + FLIP_STEP * 2; h.sellAt = h.listed + FLIP_SELL_MS; listed++;
+    if (agentOn()) { h.buyer = 1; h.sellAt = h.listed + AGENT_WAIT; }
     act('home', `Finished the house on ${address(h)}. It's for sale!`, 0);
   }
-  if (listed) { save(); setTimeout(() => { toast(`🏡 Your home has been built and is now officially for sale! A family will buy it in 3 hours.`, 'good'); try { burst(); playSound('home'); } catch (e) {} }, 400); }
+  if (agentOn()) for (const h of S.flips) if (h.listed && !h.sold && !h.buyer && !h.helper) { h.buyer = 1; listed = listed || -1; }   // you own the office: every house for sale gets a buyer for you to show
+  if (listed > 0) { save(); setTimeout(() => { toast(agentOn() ? `🏡 Your home is built and for sale! A family is waiting at your Real Estate Office. Go show them the house!` : `🏡 Your home has been built and is now officially for sale! A family will buy it in 3 hours.`, 'good'); try { burst(); playSound('home'); } catch (e) {} }, 400); }
+  else if (listed < 0) save();
   const sold = [];
   for (const h of S.flips) if (!h.sold && h.listed && h.sellAt && now >= h.sellAt) {
-    h.sold = now; h.needSign = 1; n++; got = r2(got + h.sell); sold.push(h);
+    h.sold = now; h.needSign = 1; delete h.buyer; n++; got = r2(got + h.sell); sold.push(h);
     S.cash = r2(S.cash + h.sell);
     act('home', `Sold the house on ${address(h)} for ${fmt(h.sell, true)} (+${fmt(r2(h.sell - h.price), true)} profit)`, h.sell);
   }
@@ -7630,7 +7647,7 @@ function flipTakeSign(h){
   const tx = h.x + .9, ty = h.y + 1.15;
   const done = () => { if (h.signGone) return; h.signGone = 1; save(); playSound('stars'); burst();
     popText(h.x + .5, h.y + .5, 46, '👋 Hi, new neighbors!', '#1f9a5a');
-    toast('🪧 You took down your sign and said hello to the new owners. Great sale!', 'good'); };
+    toast('🪧 You took down your sign and said hello to the new owners. Great sale!', 'good'); if (agentOn()) agentCarry(); };
   if (Math.hypot(evMe.x - tx, evMe.y - ty) < .3) { done(); return; }
   evMe.tx = tx; evMe.ty = ty; evMe.arrive = done;
   toast('🚶 Walking over to take down your sign…', 'good');
@@ -7641,14 +7658,202 @@ function flipGoSign(h){
   const tx = h.x + .9, ty = h.y + 1.15;
   const place = () => {
     if (h.listed || h.sold) return;
-    h.listed = Date.now(); h.sellAt = h.listed + (.75 + Math.random() * 2.25) * 3600e3; save();
+    h.listed = Date.now(); h.sellAt = h.listed + (.75 + Math.random() * 2.25) * 3600e3;
+    if (agentOn()) { h.buyer = 1; h.sellAt = h.listed + AGENT_WAIT; }
+    save();
     popText(h.x + .5, h.y + .5, 50, '🪧 FOR SALE', '#d9381e'); playSound('home'); burst();
-    toast(`🪧 Your sign is up! A family will buy the house for ${fmt(h.sell, true)} sometime in the next 45 minutes to 3 hours.`, 'good');
+    toast(h.buyer ? `🪧 Your sign is up! A family is waiting at your Real Estate Office. Go show them the house!` : `🪧 Your sign is up! A family will buy the house for ${fmt(h.sell, true)} sometime in the next 45 minutes to 3 hours.`, 'good');
     ui();
   };
   if (Math.hypot(evMe.x - tx, evMe.y - ty) < .3) { place(); return; }
   evMe.tx = tx; evMe.ty = ty; evMe.arrive = place;
   toast('🚶 Walking over with the For Sale sign…', 'good');
+}
+/* 🏠 Real Estate Agent (a $25 business). When you own the office, a finished house waits for YOU: a buyer family
+   stands outside your office, you walk them to the house, make a deal (20% to 25% profit), and carry the sign back for 10¢.
+   If you don't show it within a day, a helper agent sells it for the normal 20%. Without the office, houses sell by themselves like before. */
+const AGENT_WAIT = 24 * 3600e3;
+const agentOn = () => !!(typeof S !== 'undefined' && S && S.jobPlaces && S.jobPlaces.agent && !hsVisit);
+const agentDoor = () => jobDoor('agent');
+const agentAsk = p => r2(p * 1.25), agentMeet = p => r2(p * 1.225);
+function agentWaiting(){
+  if (!agentOn()) return [];
+  return [...(S.flips || []).filter(h => h.buyer && !h.sold).map(h => ({h, kind: 'sale'})),
+          ...(S.homes || []).filter(h => h.renter && h.forRent).map(h => ({h, kind: 'rent'}))];
+}
+let agentWalk = null, agentTrail = [], agentCarryFn = null, agentTimer = null;
+function agentFamily(h){
+  const n = Math.abs((h.x || 0) * 7 + (h.y || 0) * 13 + (h.price || 1) * 5), skin = SKINS[n % SKINS.length];
+  return [0, 1, 2].map(i => ({shirt: SHIRTS[(n + i * 3) % SHIRTS.length], skin, hair: HAIRS[(n + i * 2) % HAIRS.length], s: i === 2 ? .82 : 1.12}));
+}
+function drawBuyer(x, y, f, now, moving){
+  const g = P(x, y); ctx.save(); ctx.translate(g[0], g[1]); ctx.scale(f.s, f.s); ctx.translate(-g[0], -g[1]);
+  drawTiny({x, y, look: f, moving, ph: now / 110 + f.s * 3}, now, 'buyer'); ctx.restore();
+}
+function agentTrailBack(d){   // a point d tiles behind you along the way you walked
+  let left = d;
+  for (let i = agentTrail.length - 1; i > 0; i--) {
+    const a = agentTrail[i], b = agentTrail[i - 1], s = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (s >= left) { const t = left / s; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
+    left -= s;
+  }
+  return agentTrail[0] || [evMe.x, evMe.y];
+}
+function agentBubbleAt(){ const d = agentDoor(); return d ? P(d[0] + .55, d[1] + .1, 30) : null; }
+function drawAgentBubble(n, now){
+  const g = agentBubbleAt(); if (!g) return; const y0 = g[1] + Math.sin(now / 250) * 2;
+  const t = `🏡 ${n} buyer${n === 1 ? '' : 's'} waiting!`;
+  ctx.font = 'bold 6px Fredoka, sans-serif'; const w = ctx.measureText(t).width + 10;
+  ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#1f9a5a'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.roundRect(g[0] - w / 2, y0 - 9, w, 13, 6); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(g[0] - 3, y0 + 4); ctx.lineTo(g[0] + 3, y0 + 4); ctx.lineTo(g[0], y0 + 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#1f7a48'; ctx.textAlign = 'center'; ctx.fillText(t, g[0], y0 - .5);
+}
+function drawCarrySign(x, y){
+  const g = P(x, y), sx = g[0] + 5.5, sy = g[1] - 15;
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(sx - .5, sy, 1, 9);
+  ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#1f9a5a'; ctx.lineWidth = .8; ctx.fillRect(sx - 6, sy - 5, 12, 6.5); ctx.strokeRect(sx - 6, sy - 5, 12, 6.5);
+  yardText('SOLD', sx, sy - 1.7, 4.2, '#1f9a5a', 10);
+}
+function agentObjs(objs, now){
+  if (!agentOn() || !evMe) return;
+  const door = agentDoor(); if (!door) return;
+  if (agentWalk && !agentWalk.done && evMe.arrive !== agentDeal && $('evJobDlg').hidden) agentWalk = null;   // you walked off somewhere else: the family goes back to wait at the office
+  if (agentWalk) {
+    const last = agentTrail[agentTrail.length - 1];
+    if (!last || Math.hypot(evMe.x - last[0], evMe.y - last[1]) > .04) { agentTrail.push([evMe.x, evMe.y]); if (agentTrail.length > 600) agentTrail.shift(); }
+    agentWalk.fam.forEach((f, i) => { const p = agentTrailBack(.5 + i * .38); objs.push([p[0] + p[1] + .01, () => drawBuyer(p[0], p[1], f, now, evMe.moving)]); });
+  } else {
+    const list = agentWaiting();
+    if (list.length) {
+      agentFamily(list[0].h).forEach((f, i) => { const x = door[0] + .38 + i * .26, y = door[1] + .12 - i * .04; objs.push([x + y, () => drawBuyer(x, y, f, now, false)]); });
+      objs.push([door[0] + door[1] + 3, () => drawAgentBubble(list.length, now)]);
+    }
+  }
+  if (evMe.carry === 'sign') { if (evMe.arrive !== agentCarryFn) evMe.carry = null; else objs.push([evMe.x + evMe.y + .03, () => drawCarrySign(evMe.x, evMe.y)]); }
+}
+function agentTapBubble(x, y){
+  if (!agentOn() || agentWalk || !agentWaiting().length) return false;
+  const g = agentBubbleAt(); if (!g) return false; const [bx, by] = toScreen(g);
+  if (Math.abs(bx - x) < 34 * SC && Math.abs(by - y) < 10 * SC + 6) { startJob('agent'); return true; }
+  return false;
+}
+/* the office: who is waiting, and signs to bring back */
+function agentStart(){
+  $('evJobTitle').textContent = '🏠 Real Estate Office';
+  const list = agentWaiting(), signs = (S.flips || []).filter(h => h.sold && h.needSign && !h.signGone);
+  const row = (it, i) => { const h = it.h, sale = it.kind === 'sale';
+    return `<div class="agrow"><span class="agic">${sale ? '🏡' : '🔑'}</span><span class="agtx"><b>${esc(address(h))}</b><small>${sale ? `Built for ${fmt(h.price, true)} · sell for ${fmt(flipSell(h.price), true)} to ${fmt(agentAsk(h.price), true)}` : `Rental · they pay the first month's rent (${fmt(homeRent(h), true)}) when they move in`}</small>
+      <button type="button" class="aghelp" data-agh="${i}">${sale ? `Let a helper sell it (${fmt(flipSell(h.price), true)}, 3 hours)` : 'Let a helper rent it'}</button></span>
+      <button type="button" class="agbtn" data-ag="${i}">🚶 Show it</button></div>`; };
+  $('evJobBody').innerHTML = `<div class="agtop"><span>🏠</span><div><b>${list.length ? `${list.length} ${list.length === 1 ? 'family is' : 'families are'} waiting!` : 'No buyers right now'}</b><small>Walk them to the home, make a deal, then bring the sign back for 10¢.</small></div></div>
+    ${list.map(row).join('')}
+    ${signs.map((h, i) => `<div class="agrow sg"><span class="agic">🪧</span><span class="agtx"><b>SOLD sign at ${esc(address(h))}</b><small>Bring it back to your office</small></span><button type="button" class="agbtn" data-sg="${i}">Get it · +10¢</button></div>`).join('')}
+    ${!list.length && !signs.length ? `<p class="evnote">Build a 🪧 House to Sell (or a 🏠 Rental Home). When it's finished, a family comes here to see it.</p>` : ''}
+    <p class="agtip">💡 Show a house yourself to earn up to <b>25%</b>. A helper agent only gets you 20%.</p>`;
+  $('evJobBody').querySelectorAll('[data-ag]').forEach(b => b.onclick = () => { const it = list[+b.dataset.ag]; agentShow(it.h, it.kind); });
+  $('evJobBody').querySelectorAll('[data-agh]').forEach(b => b.onclick = () => { const it = list[+b.dataset.agh], h = it.h;
+    h.helper = 1; delete h.buyer; delete h.renter; if (it.kind === 'sale') h.sellAt = Date.now() + FLIP_SELL_MS;
+    save(); toast(it.kind === 'sale' ? `🤝 A helper agent will sell ${address(h)} for ${fmt(h.sell, true)} in about 3 hours.` : `🤝 A helper agent will find a renter for ${address(h)}.`, 'good'); agentStart(); });
+  $('evJobBody').querySelectorAll('[data-sg]').forEach(b => b.onclick = () => { closeJobs(); flipTakeSign(signs[+b.dataset.sg]); });
+}
+function agentShow(h, kind){
+  stopJob(); $('evJobDlg').hidden = true; leaveTucked(); if (inside) closeInside(); closePay(); closeDrawer(); if (buildOpen) setBuild(false);
+  evMeInit(); const door = agentDoor(); if (!door) return;
+  const go = () => {
+    agentWalk = {h, kind, fam: agentFamily(h)}; agentTrail = [[evMe.x, evMe.y]];
+    const tx = h.x + .9, ty = h.y + 1.15;
+    toast(`🚶 "Follow me!" Walking the family to ${address(h)}…`, 'good');
+    if (Math.hypot(evMe.x - tx, evMe.y - ty) < .3) { agentDeal(); return; }
+    evMe.tx = tx; evMe.ty = ty; evMe.arrive = agentDeal;
+  };
+  if (Math.hypot(evMe.x - door[0], evMe.y - door[1]) < .6) go();
+  else { evMe.tx = door[0]; evMe.ty = door[1]; evMe.arrive = go; toast('🚶 Walking to your Real Estate Office to meet the family…', 'good'); }
+}
+const AG_LIKES = ['They love the big yard!', 'The kitchen is so shiny!', 'The kids picked their bedrooms!', 'What a nice street!', 'Look at all the windows!', 'Room for a puppy!', 'The closets are huge!', 'They can walk to the park!'];
+function agentDeal(){
+  const w = agentWalk; if (!w) return;
+  const h = w.h, sale = w.kind === 'sale';
+  if (sale ? h.sold : !h.forRent) { agentWalk = null; toast('This home already has a family!', 'warn'); return; }
+  evMe.arrive = null; w.done = false;
+  const hearts = (r => r < .25 ? 3 : r < .65 ? 4 : 5)(Math.random()), likes = shuffle(AG_LIKES).slice(0, hearts);
+  $('evJobDlg').hidden = false; $('evJobTitle').textContent = `🏠 Showing ${address(h)}`;
+  const hrt = n => `<div class="aghearts">${[0, 1, 2, 3, 4].map(i => `<span class="${i < n ? 'on' : ''}">${i < n ? '❤️' : '🤍'}</span>`).join('')}</div>`;
+  $('evJobBody').innerHTML = `<div class="agdeal">${hrt(0)}<p class="agsay" id="agSay">👀 Looking around…</p></div>`;
+  let k = 0; clearInterval(agentTimer);
+  agentTimer = setInterval(() => {
+    if (!agentWalk) { clearInterval(agentTimer); return; }
+    k++; $('evJobBody').querySelector('.aghearts').outerHTML = hrt(k); $('agSay').textContent = '“' + likes[k - 1] + '”'; try { playSound('stars'); } catch (e) {}
+    if (k >= hearts) { clearInterval(agentTimer); agentTimer = setTimeout(() => sale ? agentOffer(h, hearts, hrt) : agentRentOffer(h, hearts, hrt), 900); }
+  }, 750);
+}
+function agentOffer(h, hearts, hrt){
+  if (!agentWalk) return;
+  const p = h.price, base = flipSell(p), meet = agentMeet(p), ask = agentAsk(p);
+  $('evJobBody').innerHTML = `<div class="agdeal">${hrt(hearts)}<p class="agsay">“We'd like to buy it for <b>${fmt(base, true)}</b>.”</p><p class="agbuilt">You built it for ${fmt(p, true)}</p>
+    <div class="agopts"><button type="button" data-o="take"><b>✅ Take ${fmt(base, true)}</b><small>A sure deal · ${fmt(r2(base - p), true)} profit</small></button>
+    <button type="button" data-o="meet"><b>🤝 Meet at ${fmt(meet, true)}</b><small>They might say yes</small></button>
+    <button type="button" data-o="ask"><b>💪 Ask ${fmt(ask, true)}</b><small>Only if they really love it</small></button></div>
+    <p class="agtip">💡 The more hearts, the more they're happy to pay.</p></div>`;
+  $('evJobBody').querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
+    const c = b.dataset.o, want = c === 'take' ? base : c === 'meet' ? meet : ask;
+    const ok = c === 'take' || (c === 'meet' && (hearts >= 4 || Math.random() < .5)) || (c === 'ask' && (hearts === 5 || (hearts === 4 && Math.random() < .5)));
+    if (ok) { agentSold(h, want, c !== 'take'); return; }
+    const back = c === 'ask' && hearts >= 4 ? meet : base;
+    $('evJobBody').innerHTML = `<div class="agdeal">${hrt(hearts)}<p class="agsay">“Hmm, ${fmt(want, true)} is a little too much for us. We can pay <b>${fmt(back, true)}</b>.”</p>
+      <div class="agopts"><button type="button" id="agOk"><b>🤝 Deal at ${fmt(back, true)}</b><small>${fmt(r2(back - p), true)} profit</small></button></div></div>`;
+    $('agOk').onclick = () => agentSold(h, back, false);
+  });
+}
+function agentSold(h, price, haggled){
+  if (h.sold) return;
+  const now = Date.now();
+  h.sold = now; h.needSign = 1; h.agentSold = 1; delete h.buyer; h.sell = price;
+  S.cash = r2((S.cash || 0) + price);
+  act('home', `Sold the house on ${address(h)} for ${fmt(price, true)} as your own agent (+${fmt(r2(price - h.price), true)} profit)`, price);
+  save(); try { burst(); playSound('register'); } catch (e) {}
+  popText(h.x + .5, h.y + .5, 50, '🎉 SOLD!', '#1f9a5a');
+  const pct = Math.round((price / h.price - 1) * 100);
+  $('evJobTitle').textContent = '🎉 SOLD!';
+  $('evJobBody').innerHTML = `<div class="evdone pohero"><div class="big">🏡</div><small>${haggled ? 'Great deal! Sold for' : 'Sold for'}</small><b class="poamt">${fmt(price, true)}</b>
+    <p>Built for ${fmt(h.price, true)} · profit <b>${fmt(r2(price - h.price), true)}</b> (${pct}%). The money went to Investments.</p></div>
+    <div class="evbtns"><button class="evsec" type="button" id="agTown">🏡 Back to town</button><button class="evgo" type="button" id="agSign">🪧 Bring the sign back · +10¢</button></div>`;
+  agentWalk.done = true;
+  $('agTown').onclick = () => { agentWalk = null; closeJobs(); };
+  $('agSign').onclick = () => { agentWalk = null; closeJobs(); flipTakeSign(h); };
+  ui();
+}
+function agentRentOffer(h, hearts, hrt){
+  if (!agentWalk) return;
+  const rent = homeRent(h);
+  $('evJobBody').innerHTML = `<div class="agdeal">${hrt(hearts)}<p class="agsay">“We'd love to live here!”</p><p class="agbuilt">Rent is ${fmt(rent, true)} a month. They pay the first month right now.</p>
+    <div class="agopts"><button type="button" id="agKeys"><b>🔑 Hand them the keys</b><small>+${fmt(rent, true)} today</small></button></div></div>`;
+  $('agKeys').onclick = () => {
+    delete h.forRent; delete h.renter; h.agentRented = 1;
+    S.cash = r2((S.cash || 0) + rent);
+    act('home', `Rented the home on ${address(h)} as your own agent (+${fmt(rent, true)} first month)`, rent);
+    save(); try { burst(); playSound('stars'); } catch (e) {}
+    popText(h.x + .5, h.y + .5, 46, '🔑 Rented!', '#2f6fd0');
+    $('evJobTitle').textContent = '🔑 RENTED!';
+    $('evJobBody').innerHTML = `<div class="evdone pohero"><div class="big">🔑</div><small>First month's rent</small><b class="poamt">${fmt(rent, true)}</b><p>They'll pay ${fmt(rent, true)} every month. The money went to Investments.</p></div>
+      <div class="evbtns"><button class="evsec" type="button" id="agTown">🏡 Back to town</button><button class="evgo" type="button" id="agSign">🪧 Bring the sign back · +10¢</button></div>`;
+    agentWalk.done = true;
+    $('agTown').onclick = () => { agentWalk = null; closeJobs(); };
+    $('agSign').onclick = () => { agentWalk = null; closeJobs(); toast('🪧 You pulled up the FOR RENT sign.', 'good'); agentCarry(); };
+    ui();
+  };
+}
+function agentCarry(){
+  const door = agentDoor(); if (!door) return;
+  evMeInit(); evMe.carry = 'sign';
+  agentCarryFn = () => { evMe.carry = null; agentCarryFn = null;
+    S.cash = r2((S.cash || 0) + .1); S.signsBack = (S.signsBack || 0) + 1;
+    act('home', 'Brought a sign back to the Real Estate Office', .1); save();
+    try { playSound('register'); burst(); } catch (e) {}
+    popText(door[0], door[1] - .3, 40, '🪧 +10¢', '#1f9a5a'); toast('🪧 Sign returned to your office! +10¢ to Investments.', 'good'); ui(); };
+  if (Math.hypot(evMe.x - door[0], evMe.y - door[1]) < .3) { const f = agentCarryFn; f(); return; }
+  evMe.tx = door[0]; evMe.ty = door[1]; evMe.arrive = agentCarryFn;
+  setTimeout(() => toast('🚶 Carrying the sign back to your office…', 'good'), 1200);
 }
 let flipNoted = {};
 function flipReadyCheck(){
@@ -7672,7 +7877,11 @@ setInterval(() => { try {
     try { burst(); playSound('home'); } catch (e) {}
   }
   for (const h of S.homes) if (h.forRent && Date.now() - h.forRent > RENT_WAIT) {
-    delete h.forRent; save();
+    if (agentOn() && !h.helper && Date.now() - h.forRent < AGENT_WAIT) {   // you own the office: the renters wait there for you
+      if (!h.renter) { h.renter = 1; save(); toast(`🔑 A family wants to rent your home on ${address(h)}! They're waiting at your Real Estate Office.`, 'good'); }
+      continue;
+    }
+    delete h.forRent; delete h.renter; save();
     popText(h.x + .5, h.y + .5, 46, '🔑 Rented!', '#2f6fd0');
     toast(`🔑 A renter moved into your home on ${address(h)}! They'll pay you ${fmt(homeRent(h), true)} rent every month.`, 'good');
     try { playSound('stars'); } catch (e) {}
@@ -11712,14 +11921,15 @@ const JOBS = [
   {id: 'icecream', game: 'diner', theme: 'icecream', e: '🍦', name: 'Ice Cream Shop', pay: '$1 a scoop + tips', text: 'Scoop it up and carry it to hungry customers.'},
   {id: 'petwash', game: 'wash', theme: 'pet', e: '🐩', name: 'Pet Groomer', pay: '70¢ a pet + tips', text: 'Every pet wants something different: bath, dry, brush and more.'},
   {id: 'taco', game: 'diner', theme: 'world', e: '🌮', name: 'Taco Truck', pay: '$1 a dish + tips', text: 'Serve tacos and more from your food truck.'},
-  {id: 'coffee', game: 'diner', theme: 'coffee', e: '☕', name: 'Coffee Shop', pay: '$1 a drink + tips', text: 'Carry coffee, cocoa and snacks to your customers.'}
+  {id: 'coffee', game: 'diner', theme: 'coffee', e: '☕', name: 'Coffee Shop', pay: '$1 a drink + tips', text: 'Carry coffee, cocoa and snacks to your customers.'},
+  {id: 'agent', game: 'agent', e: '🏠', name: 'Real Estate Agent', pay: 'Sell homes for up to 25%', text: 'Walk buyers to your homes, make a deal, and bring the sign back.'}
 ];
 /* 🏪 Open Business: every business is a job you can work at. The first row is free, the rest cost money from Investments. */
 const OPEN_BIZ = [
   {p: 0, ids: ['lemon', 'paper', 'mowtown']},
   {p: 10, ids: ['diner', 'wash', 'bakery']},
-  {p: 25, ids: ['pizza', 'icecream', 'petwash']},
-  {p: 50, ids: ['taco', 'coffee', 'quiz']}
+  {p: 25, ids: ['pizza', 'icecream', 'agent']},
+  {p: 50, ids: ['petwash', 'taco', 'coffee', 'quiz']}
 ];
 const obPrice = id => { const r = OPEN_BIZ.find(r => r.ids.includes(id)); return r ? r.p : null; };
 const obOpen = id => !!((S.jobPlaces && S.jobPlaces[id]) || (S.opened && S.opened[id]));
@@ -11755,7 +11965,7 @@ function openJobs(){
   if (hsSeek) stopSeek();
   $('evJobDlg').hidden = false; renderJobList();
 }
-function closeJobs(){ stopJob(); $('evJobDlg').hidden = true; $('evJobClose').classList.remove('pohold'); if (funReturn) { const n = funReturn; funReturn = null; goInside(n); } ui(); }
+function closeJobs(){ if (agentWalk && !agentWalk.done && !$('evJobDlg').hidden) { agentWalk = null; clearInterval(agentTimer); clearTimeout(agentTimer); } stopJob(); $('evJobDlg').hidden = true; $('evJobClose').classList.remove('pohold'); if (funReturn) { const n = funReturn; funReturn = null; goInside(n); } ui(); }
 function stopJob(){ { const pi = document.getElementById('prIntro'); if (pi) pi.remove(); } if (jobTimer) { clearInterval(jobTimer); jobTimer = null; } if (typeof lgRaf !== 'undefined') cancelAnimationFrame(lgRaf); const lgw = $('lemGame'); if (lgw) lgw.hidden = true; if (typeof prRaf !== 'undefined') cancelAnimationFrame(prRaf); const prw = $('prGame'); if (prw) prw.hidden = true; if (typeof gmRaf !== 'undefined') cancelAnimationFrame(gmRaf); const gmw = $('gmGame'); if (gmw) gmw.hidden = true; job = null; const sh = $('evJobDlg').querySelector('.sheet'); if (sh) sh.classList.remove('evwide'); }
 function jobTop(){
   const j = jobDay(), cap = jobCap(), pct = Math.min(100, j.earned / cap * 100);
@@ -11764,10 +11974,10 @@ function jobTop(){
 }
 const JOB_SHORT = {diner: ['Diner', '$1 a dish'], mowtown: ['Mow My Town', '5–15¢ a patch'], wash: ['Car Wash', '70¢ a job'], pizza: ['Pizza Shop', '$1.50 a pizza'], quiz: ['Money Quiz', 'Up to $2'],
   lemon: ['Lemonade', 'Keep your sales'], coins: ['Coin Bank', '50¢ a customer'], park: ['Clean the Park', '10¢ a piece'], paper: ['Paper Route', '30¢ a paper'],
-  bakery: ['Cupcake Bakery', '$1 a treat'], coffee: ['Coffee Shop', '$1 a drink'], icecream: ['Ice Cream Shop', '$1 a scoop'], petwash: ['Pet Groomer', '70¢ a pet'], taco: ['Taco Truck', '$1 a dish']};
+  bakery: ['Cupcake Bakery', '$1 a treat'], coffee: ['Coffee Shop', '$1 a drink'], icecream: ['Ice Cream Shop', '$1 a scoop'], petwash: ['Pet Groomer', '70¢ a pet'], taco: ['Taco Truck', '$1 a dish'], agent: ['Real Estate', 'Sell homes for more']};
 new MutationObserver(() => { if ($('evJobTitle').textContent !== '💼 My Businesses') $('evJobDlg').querySelector('.sheet').classList.remove('obnew'); if (!$('evJobTitle').textContent.startsWith('📌')) $('evJobDlg').querySelector('.sheet').classList.remove('jobboard'); }).observe($('evJobTitle'), {childList: true, characterData: true, subtree: true});
 /* Every job has a place in town. The first time, you build it; then your kid walks there to work. */
-const JOB_PLACES = {diner: 'Diner', pizza: 'Pizza Shop', wash: 'Car Wash', lemon: 'Lemonade Stand', paper: 'Daily News', quiz: 'Quiz Show Studio', mowtown: 'Lawn Care Shed', bakery: 'Cupcake Bakery', icecream: 'Ice Cream Shop', petwash: 'Pet Groomer', taco: 'Taco Truck', coffee: 'Coffee Shop'};
+const JOB_PLACES = {diner: 'Diner', pizza: 'Pizza Shop', wash: 'Car Wash', lemon: 'Lemonade Stand', paper: 'Daily News', quiz: 'Quiz Show Studio', mowtown: 'Lawn Care Shed', bakery: 'Cupcake Bakery', icecream: 'Ice Cream Shop', petwash: 'Pet Groomer', taco: 'Taco Truck', coffee: 'Coffee Shop', agent: 'Real Estate Office'};
 let jobPlacing = null;
 function jobDoor(id){
   if (String(id).startsWith('b:')) { const b = (S.biz || []).find(x => 'b:' + x.id === id); return b && b.x != null ? [b.x + .5, b.y + 1.12] : null; }
@@ -11900,7 +12110,7 @@ function renderJobList(){
   const j = jobDay(), cap = jobCap(), pct = Math.min(100, j.earned / cap * 100), inv = S.cash || 0;
   const played = Object.keys(S.jobXP || {}).length > 0 || Object.keys(S.jobBest || {}).length > 0;
   const card = id => {
-    const o = JOBS.find(x => x.id === id), [n, pay] = JOB_SHORT[id] || [o.name, o.pay], price = obPrice(id), open = obOpen(id), placed = !!(S.jobPlaces && S.jobPlaces[id]);
+    const o = JOBS.find(x => x.id === id), [n, pay] = id === 'agent' && obOpen(id) && agentWaiting().length ? ['Real Estate', `🏡 ${agentWaiting().length} waiting!`] : JOB_SHORT[id] || [o.name, o.pay], price = obPrice(id), open = obOpen(id), placed = !!(S.jobPlaces && S.jobPlaces[id]);
     const L = jobLvl(id), tired = jobRounds(id) >= JOB_TIRED, best = (S.jobBest && S.jobBest[id]) || 0;
     const mowed = id === 'mowtown' && open && placed && !lawnTiles().some(k => grassAge(k) >= 1);   // nothing to mow until the grass grows back
     const start = !played && id === 'lemon';
@@ -11940,7 +12150,7 @@ function runJob(id){
   DN_FOOD = DN_MENUS[(game === 'diner' && o.theme) || 'burger'] || DN_MENUS.burger;
   washPet = game === 'wash' && o.theme === 'pet'; WASH_TOOLS = washPet ? WASH_PET : WASH_CAR;
   $('evJobTitle').textContent = o.e + ' ' + o.name;
-  ({mowtown: mowTownStart, diner: dinerStart, mow: mowStart, wash: washStart, pizza: pizzaStart, quiz: quizStart, lemon: lemonStart, coins: coinsStart, park: parkStart, paper: paperStart})[game]();
+  ({mowtown: mowTownStart, diner: dinerStart, mow: mowStart, wash: washStart, pizza: pizzaStart, quiz: quizStart, lemon: lemonStart, coins: coinsStart, park: parkStart, paper: paperStart, agent: agentStart})[game]();
 }
 const JOB_TIRED = 3, JOB_LVL_EVERY = 5, JOB_LVL_MAX = 5;
 const jobXP = id => (S.jobXP && S.jobXP[id]) || 0;
@@ -14971,6 +15181,7 @@ function evTap(x, y){
   if (hsVisit) return false;
   if (drive && drive.phase === 'drive') { const [tsx, tsy] = toScreen(P(drive.x, drive.y, 10)); if (Math.hypot(tsx - x, tsy - y) < Math.max(24, 14 * SC)) { driveExit(false); return true; } const w = screenToWorldTile(x, y + 6 * SC); if (onLand(w)) { drive.tx = w.x; drive.ty = w.y; } else toast('🚜 Tractors stay on land!', 'warn'); return true; }
   if (jobPlacing) { placeJobAt(x, y); return true; }
+  if (agentTapBubble(x, y)) return true;
   for (const h of (S.flips || [])) if (h.needSign && !h.signGone) {   // tapping the SOLD bubble works too
     const g = P(h.x + .5, h.y + .5), [bx, by] = toScreen([g[0], g[1] - homeTop(h) - 18]);
     if (Math.abs(bx - x) < 30 * SC && Math.abs(by - y) < 10 * SC + 6) { flipTakeSign(h); return true; } }
@@ -15007,7 +15218,7 @@ function evTap(x, y){
   if (o && o.type === 'flip' && S.flips[o.i] && flipStage(S.flips[o.i]) === 'ready') { flipCheck(); ui(); return true; }
   if (o && o.type === 'flip' && S.flips[o.i] && S.flips[o.i].needSign && !S.flips[o.i].signGone) { flipTakeSign(S.flips[o.i]); return true; }
   if (o && o.type === 'flip' && S.flips[o.i] && ['dirt', 'frame'].includes(flipStage(S.flips[o.i]))) { const h = S.flips[o.i], st = flipStage(h), left = Math.ceil(((st === 'dirt' ? FLIP_STEP : FLIP_STEP * 2) - (Date.now() - h.built)) / 60e3); toast(st === 'dirt' ? `🚧 The workers are digging the ground. It gets framed in ${left} min.` : `🔨 The house is framed! It's finished in ${left} min.`, 'good'); return true; }
-  if (o && o.type === 'flip') { const h = S.flips[o.i]; toast(h.sold ? `🏡 A family lives here now. You sold it for ${fmt(h.sell, true)}.` : `🪧 For sale! A family will buy it for ${fmt(h.sell, true)} in about ${(m => m >= 60 ? `${Math.floor(m / 60)} hr ${m % 60} min` : `${Math.max(1, m)} min`)(Math.ceil(Math.max(0, h.sellAt - Date.now()) / 60e3))}.`, 'good'); return true; }
+  if (o && o.type === 'flip') { const h = S.flips[o.i]; if (h.buyer && !h.sold && agentOn()) { agentShow(h, 'sale'); return true; } toast(h.sold ? `🏡 A family lives here now. You sold it for ${fmt(h.sell, true)}.` : `🪧 For sale! A family will buy it for ${fmt(h.sell, true)} in about ${(m => m >= 60 ? `${Math.floor(m / 60)} hr ${m % 60} min` : `${Math.max(1, m)} min`)(Math.ceil(Math.max(0, h.sellAt - Date.now()) / 60e3))}.`, 'good'); return true; }
   if (evAct) actEnd();
   if (!o) townPoke(x, y);
   let tx, ty;
@@ -15403,6 +15614,7 @@ function evMapObjs(objs, dt, now){
   evMeInit(); evStep(dt);
   if (S.treehouse && !(thb && thb.mode === 'spot')) { const [x, y] = S.treehouse; objs.push([x + y + 1, () => drawTreehouse(x, y, now, thStage())]); }
   if (thb && thb.mode === 'spot' && thb.spot) { const [x, y] = thb.spot; objs.push([x + y + .5, () => drawThGhost(x, y, now)]); }
+  agentObjs(objs, now);
   if (walkers.length) return;   // while paying out, the usual walker is your person
   const me = evMe;
   if (evAct && evAct.t0) { const r = actPose(now); if (r) { if (!r.hide) objs.push([r.d, () => drawKidPose(r, now)]); if (r.ball) objs.push([r.d + .01, () => { circ(r.ball[0], r.ball[1], 2.4, C('#ef6c2f')); }]); } }
