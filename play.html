@@ -877,17 +877,22 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 .czguide{display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left;margin:8px 0}.czguide>div{background:#f4f7fb;border-radius:12px;padding:7px 8px;display:flex;gap:8px;align-items:center}.czguide .czp{font-size:32px!important;width:34px;text-align:center;flex:none}.czguide b{display:block;font-size:14px}.czguide small{display:block;font-size:12px;color:#4b5d6e;font-weight:700;line-height:1.25}
 @media (max-width:420px){.czguide{grid-template-columns:1fr}}
 .livebar .lbg.chs{background:#3d4a5c}
-#chsDlg.czguideon{display:flex;align-items:center;justify-content:center;gap:12px}
-.czside{background:#fff;border-radius:18px;box-shadow:0 18px 50px #0006;padding:12px;width:210px;flex:none;box-sizing:border-box;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:6px}.czside[hidden]{display:none}
+/* 📖 the guide sits to the LEFT of the card; the card and board never move when you turn it on or off */
+.czside{position:absolute;top:50%;transform:translateY(-50%);right:calc(50% + 292px);width:210px;background:#fff;border-radius:18px;box-shadow:0 18px 50px #0006;padding:12px;box-sizing:border-box;max-height:calc(100% - 20px);overflow:auto;display:flex;flex-direction:column;gap:6px;z-index:2}.czside[hidden]{display:none}
 .czsh{font-family:Fredoka,sans-serif;font-size:17px;color:#1f3550;text-align:center}
 .czsrow{background:#f4f7fb;border-radius:12px;padding:6px 8px;display:flex;gap:8px;align-items:center;transition:background .2s}.czsrow .czp{font-size:30px!important;width:32px;text-align:center;flex:none}
 .czsrow b{display:block;font-size:13.5px;color:#1f3550}.czsrow small{display:block;font-size:11.5px;color:#4b5d6e;font-weight:700;line-height:1.25}
 .czsrow.on{background:#e3f6ea;box-shadow:0 0 0 3px #1f9a5a}   /* the piece you picked lights up */
 .czswin{margin:2px 0 0;font-size:12px;font-weight:800;color:#5a6670;text-align:center}
-#chsDlg.czguideon .czcard{width:min(560px,calc(100% - 222px))}
-@media (max-width:640px){   /* phones: the guide is a slim strip on the left, just the pictures and names */
-  .czside{width:76px;padding:8px 5px;gap:4px}.czsh,.czswin,.czsrow small{display:none}.czsrow{flex-direction:column;gap:0;padding:4px 2px;text-align:center}.czsrow b{font-size:10.5px}.czsrow .czp{font-size:24px!important;width:auto}
-  #chsDlg.czguideon{gap:6px;padding:6px}#chsDlg.czguideon .czcard{width:calc(100% - 82px);padding:10px}
+.czin[hidden]{display:none}.czin{display:none}
+@media (max-width:1019px){   /* less room on the left: a slimmer guide with just pictures and names */
+  .czside{width:max(66px,calc((100% - 560px) / 2 - 18px));right:auto;left:8px;padding:8px 5px;gap:4px}.czside small,.czswin{display:none}.czsh{font-size:13px}
+  .czsrow{flex-direction:column;gap:0;padding:4px 2px;text-align:center}.czsrow b{font-size:11px}.czsrow .czp{width:auto}
+}
+@media (max-width:719px){   /* phones: no room beside the board, so the guide goes under it; the card starts at the top so the board still stays put */
+  .czside{display:none!important}
+  #chsDlg{place-items:start center}
+  .czin{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-top:8px}.czin .czsrow{flex-direction:row;padding:5px 6px;gap:5px;text-align:left}.czin .czsrow .czp{font-size:24px!important;width:24px}.czin .czsrow b{font-size:11.5px}.czin .czsrow small{font-size:10.5px}
 }
 #hsPopDlg{z-index:45}   /* pop-ups (like How pieces move, or an invite) show over a checkers or chess board */
 
@@ -1908,7 +1913,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <div id="toasts" class="toasts" aria-live="polite"></div>
       <div id="evTip" class="evtip" hidden role="status"><span id="evTipText"></span><button type="button" id="evTipOk">Got it</button></div>
       <div id="ckDlg" class="ckdlg" hidden role="dialog" aria-label="Checkers"><div class="ckcard"><div class="ckhead"><b id="ckTitle">🔴 Checkers</b><button id="ckQuit" type="button">Leave game</button></div><p id="ckMsg" class="ckmsg"></p><div id="ckBoard" class="ckboard"></div><p id="ckCount" class="ckcount"></p><p id="ckChat" class="ckchat" aria-live="polite"></p><div id="ckSay" class="cksay"></div></div></div>
-      <div id="chsDlg" class="ckdlg" hidden role="dialog" aria-label="Chess"><aside id="chsGuide" class="czside" hidden aria-label="How pieces move"></aside><div class="ckcard czcard"><div class="ckhead"><b id="chsTitle">♟️ Chess</b><button id="chsQuit" type="button">Leave game</button></div><p id="chsMsg" class="ckmsg"></p><div id="chsTop" class="cztray"></div><div class="czwrap"><div id="chsBoard" class="czboard"></div><div id="chsPromo" class="czpromobox" hidden><b>🎉 Your pawn made it across!</b><small>Pick what it turns into:</small><div class="czpromo"></div><button type="button" data-pr="" class="czpcancel">✖ Pick a different move</button></div></div><div id="chsBot" class="cztray"></div><p id="chsHint" class="czhint off"></p><div class="cztools"><button type="button" id="chsHelp" class="czhelp"><span>🔰 Show where I can move</span><i></i></button><button type="button" id="chsHow" class="czhelp czhow"><span>📖 How pieces move</span><i></i></button><button type="button" id="chsAgain" class="czagain" hidden>🔁 Play again</button></div><p id="chsChat" class="ckchat" aria-live="polite"></p><div id="chsSay" class="cksay"></div></div></div>
+      <div id="chsDlg" class="ckdlg" hidden role="dialog" aria-label="Chess"><aside id="chsGuide" class="czside" hidden aria-label="How pieces move"></aside><div class="ckcard czcard"><div class="ckhead"><b id="chsTitle">♟️ Chess</b><button id="chsQuit" type="button">Leave game</button></div><p id="chsMsg" class="ckmsg"></p><div id="chsTop" class="cztray"></div><div class="czwrap"><div id="chsBoard" class="czboard"></div><div id="chsPromo" class="czpromobox" hidden><b>🎉 Your pawn made it across!</b><small>Pick what it turns into:</small><div class="czpromo"></div><button type="button" data-pr="" class="czpcancel">✖ Pick a different move</button></div></div><div id="chsBot" class="cztray"></div><p id="chsHint" class="czhint off"></p><div class="cztools"><button type="button" id="chsHelp" class="czhelp"><span>🔰 Show where I can move</span><i></i></button><button type="button" id="chsHow" class="czhelp czhow"><span>📖 How pieces move</span><i></i></button><button type="button" id="chsAgain" class="czagain" hidden>🔁 Play again</button></div><div id="chsGuideIn" class="czin" hidden></div><p id="chsChat" class="ckchat" aria-live="polite"></p><div id="chsSay" class="cksay"></div></div></div>
     </section>
 
     <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-label="Drag to make the side panel wider or narrower" title="Drag to make the side panel wider or narrower. Double-click to reset." tabindex="0"></div>
@@ -14319,7 +14324,7 @@ $('chsSay').innerHTML = CK_SAY.map(t => `<button type="button">${t}</button>`).j
 $('chsSay').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !chess || !chess.partner) return;
   liveMine.msg = b.textContent; liveMine.msgAt = Date.now(); liveSend(true); chessChat(`You: ${b.textContent}`);
   $('chsSay').querySelectorAll('button').forEach(x => x.disabled = true); setTimeout(() => $('chsSay').querySelectorAll('button').forEach(x => x.disabled = false), 1500); });
-function chessEnd(){ chess = null; liveMine.game = ''; liveMine.score = 0; liveSend(true); $('chsDlg').hidden = true; $('chsGuide').hidden = true; }
+function chessEnd(){ chess = null; liveMine.game = ''; liveMine.score = 0; liveSend(true); $('chsDlg').hidden = true; $('chsGuide').hidden = true; $('chsGuideIn').hidden = true; }
 const chessHelp = () => store.chessHelp !== 0;   // 🔰 show where I can move (on unless turned off)
 function chessShow(){
   const dlg = $('chsDlg'); if (!chess) { dlg.hidden = true; return; }
@@ -14389,10 +14394,11 @@ $('chsPromo').addEventListener('click', e => { const b = e.target.closest('[data
 $('chsHelp').onclick = () => { store.chessHelp = chessHelp() ? 0 : 1; save(); chessShow(); };
 const chessGuideOn = () => store.chessGuide === 1;   // 📖 How pieces move: a panel beside the board that stays until you turn it off
 function chessGuide(){
-  const on = chessGuideOn(), side = $('chsGuide'); $('chsHow').classList.toggle('on', on); side.hidden = !on; $('chsDlg').classList.toggle('czguideon', on);
+  const on = chessGuideOn(), side = $('chsGuide'), inn = $('chsGuideIn'); $('chsHow').classList.toggle('on', on); side.hidden = !on; inn.hidden = !on;
   if (!on || !chess) return;
   const me = chess.me, selT = chess.sel != null ? chess.g.b[chess.sel].toLowerCase() : '';
   side.innerHTML = `<b class="czsh">📖 How pieces move</b>${['p', 'n', 'b', 'r', 'q', 'k'].map(t => `<div class="czsrow${t === selT ? ' on' : ''}">${chessPc(me === 'w' ? t.toUpperCase() : t)}<span><b>${CHESS_NAME[t]}</b><small>${CHESS_SHORT[t]}</small></span></div>`).join('')}<p class="czswin">🏆 Trap the other king so it can't get away to win!</p>`;
+  inn.innerHTML = ['p', 'n', 'b', 'r', 'q', 'k'].map(t => `<div class="czsrow${t === selT ? ' on' : ''}">${chessPc(me === 'w' ? t.toUpperCase() : t)}<span><b>${CHESS_NAME[t]}</b><small>${CHESS_SHORT[t]}</small></span></div>`).join('');
 }
 const CHESS_SHORT = {p: '1 step forward (2 the first time). Takes on a slant.', n: 'Jumps in an L, even over pieces.', b: 'Slides on slants.', r: 'Slides in straight lines.', q: 'Slides any way: straight or slants.', k: '1 step any way. Keep him safe!'};
 $('chsHow').onclick = () => { store.chessGuide = chessGuideOn() ? 0 : 1; save(); chessGuide(); };
