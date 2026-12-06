@@ -834,6 +834,12 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 .ckboard>button{border:0;padding:0;margin:0;display:grid;place-items:center;cursor:default;background:#f1dcb4;position:relative}.ckboard>button.dk{background:#8f5a33;cursor:pointer}
 .ckboard>button.last{box-shadow:inset 0 0 0 3px #ffd34d88}.ckboard>button.can::after{content:'';width:30%;height:30%;border-radius:50%;background:#ffffffaa}
 .ckp{width:78%;height:78%;border-radius:50%;display:grid;place-items:center;font-size:clamp(12px,3.4vw,22px);box-shadow:inset 0 -4px 0 #0004,0 2px 3px #0005}.ckp.r{background:#d9381e}.ckp.b{background:#2b2f36}.ckp.sel{outline:4px solid #ffd34d;outline-offset:1px}.ckp.mov{animation:ckpulse 1s infinite}
+.ckp.jump{outline:4px solid #ff8a00;outline-offset:2px;animation:ckjump .8s ease-in-out infinite;position:relative;z-index:1}.ckp.jump.sel{outline-color:#ffd34d;outline-width:5px}
+.ckp.jump::after{content:'JUMP';position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:#ff8a00;color:#fff;font:900 clamp(7px,1.8vw,11px)/1 system-ui,sans-serif;padding:2px 4px;border-radius:6px;letter-spacing:.5px;box-shadow:0 1px 2px #0006}
+.ckp.prey{box-shadow:inset 0 -4px 0 #0004,0 0 0 3px #fff,0 0 0 6px #e5303080;animation:ckprey 1s ease-in-out infinite}
+.ckboard>button.jmp::after{background:#ff8a00;width:38%;height:38%;box-shadow:0 0 10px #ffb347}
+@keyframes ckjump{0%,100%{box-shadow:inset 0 -4px 0 #0004,0 0 6px 2px #ff8a00aa}50%{box-shadow:inset 0 -4px 0 #0004,0 0 18px 8px #ffb347}}
+@keyframes ckprey{50%{box-shadow:inset 0 -4px 0 #0004,0 0 0 3px #fff,0 0 0 6px #e53030}}
 @keyframes ckpulse{50%{transform:scale(1.07)}}
 /* 👉 your turn: a big green banner and a glowing board; while you wait, the board dims a little */
 .ckmsg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ckcard.myturn .ckmsg{background:#e3f6ea;border-radius:16px;padding:10px;color:#1f7a45}   /* same size as the waiting line, so the board never moves */
@@ -14087,11 +14093,12 @@ function ckShow(){
   $('ckSay').hidden = !ck.partner;
   $('ckQuit').textContent = ck.win || !ck.partner ? (ck.win ? 'Done' : 'Cancel') : 'Leave game';
   const fromSet = new Set(moves.map(m => m[0])), toSet = new Set(moves.filter(m => m[0] === ck.sel).map(m => m[1]));
+  const mustJump = moves.length && moves[0][2] != null, prey = new Set(mustJump ? moves.filter(m => ck.sel == null || m[0] === ck.sel).map(m => m[2]) : []);   // jump pieces glow orange; the pieces they can jump get a target ring
   let h = '';
   for (let k = 0; k < 64; k++) {
     const i = ck.me === 'r' ? k : 63 - k, pc = ck.b[i], dk = pc !== ' ';
-    const cls = [dk ? 'dk' : '', ck.last && (ck.last[0] === i || ck.last[1] === i) ? 'last' : '', toSet.has(i) ? 'can' : ''].filter(Boolean).join(' ');
-    const piece = pc !== '.' && pc !== ' ' ? `<span class="ckp ${pc.toLowerCase()}${ck.sel === i ? ' sel' : ''}${fromSet.has(i) && ck.sel == null ? ' mov' : ''}">${pc === pc.toUpperCase() ? '👑' : ''}</span>` : '';
+    const cls = [dk ? 'dk' : '', ck.last && (ck.last[0] === i || ck.last[1] === i) ? 'last' : '', toSet.has(i) ? 'can' : '', toSet.has(i) && mustJump ? 'jmp' : ''].filter(Boolean).join(' ');
+    const piece = pc !== '.' && pc !== ' ' ? `<span class="ckp ${pc.toLowerCase()}${ck.sel === i ? ' sel' : ''}${fromSet.has(i) && ck.sel == null && !mustJump ? ' mov' : ''}${fromSet.has(i) && mustJump ? ' jump' : ''}${prey.has(i) ? ' prey' : ''}">${pc === pc.toUpperCase() ? '👑' : ''}</span>` : '';
     h += `<button type="button" class="${cls}" data-i="${i}" aria-label="square">${piece}</button>`;
   }
   $('ckBoard').innerHTML = h;
