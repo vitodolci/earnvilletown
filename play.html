@@ -732,6 +732,35 @@ body.evvisit .hstab{display:none}
 .prtag.left::after{content:'';position:absolute;right:-9px;top:50%;transform:translateY(-50%);border:9px solid transparent;border-right:0;border-left-color:#ffd84d}
 .prring{position:fixed;border:4px solid #ffd84d;border-radius:18px;box-shadow:0 0 0 4px #ffd84d55,0 0 22px #ffd84d;pointer-events:none;animation:prpulse 1s ease-in-out infinite}
 @keyframes prpulse{50%{transform:scale(1.06)}}
+#liveBar{flex-direction:column;align-items:stretch;gap:6px;padding:8px 10px;border:0;border-radius:20px}
+.lbhead{display:flex;align-items:center;gap:10px;justify-content:center}
+.lbtn{display:flex;flex-direction:column;line-height:1.1}.lbtn small{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#7a4fb0}.lbtn b{font-size:16px;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.livebar .lbppl{display:flex;align-items:center;background:none!important;padding:2px 4px!important;gap:6px}
+.lbppl span:last-child{font-size:12px;font-weight:800;color:#5a6b7c;margin-left:4px}
+.lbav{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:17px;background:#eef4ff;border:2px solid #fff;margin-left:-8px;position:relative;box-shadow:0 1px 3px #0003}
+.lbav:first-child{margin-left:0}.lbav i{position:absolute;right:-2px;bottom:-2px;width:9px;height:9px;border-radius:50%;background:#3fd05a;border:2px solid #fff}
+.lbgames{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.livebar .lbg{color:#fff;box-shadow:inset 0 -3px 0 #0003}
+.livebar .lbg.hs{background:#e5487f}.livebar .lbg.hs.go{background:#1f9a5a}.livebar .lbg.yo{background:#ef6c2f}.livebar .lbg.ckb{background:#c63f32}
+.livebar .lbg.w,.livebar .lbg.q{background:#f3f6fa;color:#1f3550;box-shadow:inset 0 0 0 2px #dbe3ea}.livebar .lbg.q{padding:8px 9px}
+#liveBar.seeking{flex-direction:row;align-items:center;background:#1f3550;color:#fff;gap:12px;padding:8px 14px}
+.lbseek{font-size:15px}.lbclock{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
+.livebar .lbgive{background:#ffffff22;color:#fff}
+.lwlist{display:grid;gap:6px;margin:8px 0 10px;text-align:left}
+.lwrow{display:flex;align-items:center;gap:10px;background:#f5f8fb;border-radius:14px;padding:8px}
+.lwav{width:36px;height:36px;border-radius:50%;background:#eef4ff;display:grid;place-items:center;font-size:21px;box-shadow:0 1px 3px #0002}
+.lwt b{display:block}.lwt small{color:#5a6b7c;font-weight:700;font-size:12px}
+.lwown{margin-left:auto;font-size:11px;font-weight:800;background:#efe5fb;color:#6a3fb0;border-radius:999px;padding:3px 8px}
+.lwgames{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lwgames button{border:0;border-radius:16px;padding:10px 4px;color:#fff;font:800 14px inherit;font-family:inherit;cursor:pointer}
+.lwgames button span{display:block;font-size:28px}.lwgames button small{display:block;font-weight:700;font-size:11px;opacity:.9}
+.hssub{color:#5a6b7c;font-weight:700;font-size:13px;margin:-4px 0 10px}
+.hsstep{display:flex;align-items:center;gap:10px;text-align:left;background:#f5f8fb;border-radius:14px;padding:9px;margin-bottom:6px}
+.hsn{flex:none;width:28px;height:28px;border-radius:50%;background:#e5487f;color:#fff;display:grid;place-items:center;font-weight:900;font-size:14px}
+.hsi{font-size:26px;flex:none}.hsstep b{display:block;font-size:14px}.hsstep small{color:#4b5d6e;font-weight:600;font-size:12.5px}
+.hsroles .hsrhide{background:#6a3fb0!important;color:#fff!important}
+.hsclose2{display:block;margin:8px auto 0;border:0;background:none;color:#5a6b7c;font-weight:800;text-decoration:underline;cursor:pointer;font-family:inherit}
+@media (max-width:560px){.lbtn b{font-size:14px;max-width:130px}.livebar .lbg{padding:7px 9px;font-size:13px}.lbclock{font-size:18px}}
 .pickpl{display:grid;gap:8px;margin:10px 0}.pickpl button{border:2px solid #d8e2ec;background:#f5f8fb;border-radius:14px;padding:12px;font:800 17px inherit;font-family:inherit;cursor:pointer;color:#17283a}.pickpl button.anyone{background:#fff;border-style:dashed;font-size:14px}
 .poall{text-align:center;font-weight:900;font-size:22px;color:#1f9a5a;margin:4px 0 8px}.poall span{display:block;font-size:13px;color:#5a6b7c;font-weight:700}
 .townout{margin-top:8px;border:1.5px solid #c3cfdb;background:#fff;color:#4a5a6a;border-radius:999px;padding:7px 16px;font:800 13px inherit;font-family:inherit;cursor:pointer}.townout:disabled{opacity:.6}
@@ -13748,23 +13777,71 @@ function mySpeech(objs, me){   // what you just said, over your own head
   objs.push([me.x + me.y + .05, () => { const g = P(me.x, me.y, 0); speechBubble(g[0], g[1] - 15, liveMine.msg, liveMine.msgAt, '#2f6fd0'); }]);
 }
 /* The bar along the top while someone is together */
+const liveFace = d => d && d.look && (d.look.person === 'girl' || d.look.girl) ? '👧' : '🧒';
+const liveSeeking = () => Object.entries(livePl).filter(([id, p]) => liveFresh(p.d) && p.d.hide && liveSeekStart && liveSeen[id + 'give'] !== p.d.hideAt);
 function renderLiveBar(){
   const bar = $('liveBar'); if (!bar) return;
   const others = liveOthersList(), v = hsVisit && hsVisit.live ? hsVisit : null;
   if (!v && !others.length) { bar.hidden = true; document.body.classList.remove('lbon'); return; }
-  const names = others.map(p => p.d.act === '__sneak' ? `🤫 ${esc(p.d.name)} (hiding… no peeking!)` : `🧒 ${esc(p.d.name)}`).join(', ');
-  const watching = others.filter(p => p.d.role === 'watch');
-  let h = v ? `<span class="lbtxt">${v.live === 'watch' ? '👀 Watching' : '👫 In'} <b>${esc(v.info.townName)}</b>${others.length ? ` · with ${names}` : ' · nobody is playing there right now'}</span>`
-            : `<span class="lbtxt">👫 ${names} ${others.length === 1 ? 'is' : 'are'} here!${watching.length ? ` <i>${watching.map(p => esc(p.d.name)).join(', ')} ${watching.length === 1 ? 'is' : 'are'} watching</i>` : ''}</span>`;
-  if (!v || v.live === 'play') h = `<button type="button" data-lb="hide" class="hsfirst${liveMine.sneak ? ' go' : ''}">${liveMine.sneak ? '✅ Find me!' : liveMine.hide ? '🙈 Hiding… (stop)' : '🙈 Hide &amp; Seek'}</button>` + (liveMine.sneak ? '<button type="button" data-lb="hidecancel">✖ Cancel</button><span id="livePct" class="livepct">👀 25% must show</span>' : '') + h + (liveMine.sneak || liveMine.hide ? '' : `<button type="button" data-lb="wave">👋 Wave</button><button type="button" data-lb="msg">💬 Say</button><button type="button" data-lb="race">🏁 Yo-yo race</button><button type="button" data-lb="checkers">🔴 Checkers</button>`);   // hiding: just the hiding buttons
-  if (v) h += `<button type="button" data-lb="home" class="home">🏠 Go home</button>`;
+  const seek = !liveMine.sneak && !liveMine.hide ? liveSeeking() : [];
+  let h;
+  if (seek.length) {   // looking for someone: the bar becomes a timer
+    const [id, p] = seek[0], secs = Math.max(0, Math.round((Date.now() - liveSeekStart) / 1000));
+    h = `<span class="lbseek">🔎 Finding <b>${esc(p.d.name)}</b></span><span class="lbclock">⏱ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</span><button type="button" data-lb="giveup" data-id="${esc(id)}" class="lbgive">🙋 Come out</button>${v ? '<button type="button" data-lb="home" class="home">🏠</button>' : ''}`;
+    bar.classList.add('seeking');
+  } else {
+    bar.classList.remove('seeking');
+    const me = {name: 'You', face: S && S.person === 'girl' ? '👧' : '🧒'};
+    const ppl = [...others.map(p => ({name: p.d.name, face: p.d.act === '__sneak' ? '🤫' : liveFace(p.d)})), me];
+    const faces = ppl.slice(0, 5).map(x => `<span class="lbav" title="${esc(x.name)}">${x.face}<i></i></span>`).join('');
+    const head = `<div class="lbhead"><div class="lbtn"><small>${v ? (v.live === 'watch' ? 'You\'re watching' : 'You\'re visiting') : 'In your town'}</small><b>🏡 ${esc(v ? v.info.townName : (S && S.name) || 'My Town')}</b></div>
+      <button type="button" class="lbppl" data-lb="who">${faces}<span>${ppl.length} here</span></button>${v ? '<button type="button" data-lb="home" class="home">🏠 Go home</button>' : ''}</div>`;
+    let g = '';
+    if (!v || v.live === 'play') {
+      if (liveMine.sneak) g = `<button type="button" data-lb="hide" class="lbg hs go">✅ Find me!</button><button type="button" data-lb="hidecancel" class="lbg">✖ Cancel</button><span id="livePct" class="livepct">👀 25% must show</span>`;
+      else if (liveMine.hide) g = `<button type="button" data-lb="hide" class="lbg hs">🙈 Hiding… (stop)</button>`;
+      else g = `<button type="button" data-lb="hide" class="lbg hs">🙈 Hide &amp; Seek</button><button type="button" data-lb="hshow" class="lbg q" aria-label="How to play Hide and Seek">❓</button><button type="button" data-lb="race" class="lbg yo">🏁 Yo-yo race</button><button type="button" data-lb="checkers" class="lbg ckb">🔴 Checkers</button><button type="button" data-lb="wave" class="lbg w">👋 Wave</button><button type="button" data-lb="msg" class="lbg w">💬 Say</button>`;
+    }
+    h = head + (g ? `<div class="lbgames">${g}</div>` : '');
+  }
   bar.innerHTML = h; bar.hidden = false;
-  document.body.classList.add('lbon'); requestAnimationFrame(() => { const r = bar.getBoundingClientRect(), st = $('stage').getBoundingClientRect(); document.body.style.setProperty('--lbb', Math.round(r.bottom - st.top + 8) + 'px'); });   // pop-up messages go below the Play Together bar, not on top of its buttons
-  bar.querySelectorAll('[data-lb]').forEach(b => b.onclick = () => liveBtn(b.dataset.lb));
+  document.body.classList.add('lbon'); requestAnimationFrame(() => { const r = bar.getBoundingClientRect(), st = $('stage').getBoundingClientRect(); document.body.style.setProperty('--lbb', Math.round(r.bottom - st.top + 8) + 'px'); });   // pop-up messages go below the Play Together bar, not on top
+  bar.querySelectorAll('[data-lb]').forEach(b => b.onclick = () => liveBtn(b.dataset.lb, b.dataset.id));
+}
+/* Who's here, and what you can play together */
+function liveWho(){
+  const v = hsVisit && hsVisit.live ? hsVisit : null, owner = v ? v.info.townName : (S && S.name);
+  const rows = Object.entries(livePl).filter(([, p]) => liveFresh(p.d)).map(([id, p]) => { const d = p.d, own = v && d.role === 'host';
+    const doing = d.act === '__sneak' || d.hide ? '🙈 Hiding somewhere…' : d.role === 'watch' ? '👀 Watching' : d.act && d.act !== '__sneak' ? `🟢 Here now · ${esc(d.act)}` : '🟢 Here now';
+    return `<div class="lwrow"><span class="lwav">${liveFace(d)}</span><span class="lwt"><b>${esc(d.name)}</b><small>${doing}</small></span>${own ? '<span class="lwown">🏡 Owner</span>' : ''}</div>`; }).join('');
+  const me = `<div class="lwrow"><span class="lwav">${S && S.person === 'girl' ? '👧' : '🧒'}</span><span class="lwt"><b>You</b><small>🟢 ${v ? 'Visiting' : 'In your town'}</small></span>${v ? '' : '<span class="lwown">🏡 Owner</span>'}</div>`;
+  hsPop(`<h2>👫 Who's in ${esc(owner || 'this town')}</h2><div class="lwlist">${rows}${me}</div>
+    ${!v || v.live === 'play' ? `<div class="lwgames"><button type="button" data-g="hide" style="background:#e5487f"><span>🙈</span>Hide &amp; Seek<small>2+ players</small></button><button type="button" data-g="race" style="background:#ef6c2f"><span>🪀</span>Yo-yo race<small>Side by side</small></button><button type="button" data-g="checkers" style="background:#c63f32"><span>🔴</span>Checkers<small>Take turns</small></button></div>` : ''}
+    <div class="hsbtns"><button type="button" class="hslater">Close</button></div>`,
+    () => { const b = $('hsPopBody'); b.querySelector('.hslater').onclick = hsPopClose; b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { hsPopClose(); x.dataset.g === 'hide' ? liveHsHow() : liveBtn(x.dataset.g); }); });
+}
+/* How to play Hide & Seek */
+function liveHsHow(){
+  store.hsHowSeen = 1; save();
+  const hiding = liveOthersList().filter(p => p.d.hide || p.d.act === '__sneak');
+  hsPop(`<h2>🙈 Hide &amp; Seek</h2><p class="hssub">Play in a friend's town, or when friends visit yours</p>
+    <div class="hsstep"><span class="hsn">1</span><span class="hsi">🙈</span><span><b>Hider: sneak off</b><small>Tap <b>🙈 Hide &amp; Seek</b>. Now nobody can see you. Walk to a good spot (at least a little of you has to show), then tap <b>✅ Find me!</b> and stay still.</small></span></div>
+    <div class="hsstep"><span class="hsn">2</span><span class="hsi">🔎</span><span><b>Seeker: start looking</b><small>When your friend hides, the clock starts. Walk around the town and look carefully.</small></span></div>
+    <div class="hsstep"><span class="hsn">3</span><span class="hsi">🎉</span><span><b>Tap them to find them</b><small>Spot a bit of your friend peeking out? Tap them! Then switch roles and play again.</small></span></div>
+    <div class="hsstep"><span class="hsn">⏱</span><span class="hsi">🏆</span><span><b>Fastest find wins</b><small>Can't find them? Tap <b>🙋 Come out</b> and the hider wins the round.</small></span></div>
+    <div class="hsbtns hsroles"><button type="button" class="hslater hsrhide">🙈 I'll hide</button><button type="button" class="hsgo">🔎 I'll seek</button></div>`,
+    () => { const b = $('hsPopBody');
+      b.querySelector('.hsrhide').onclick = () => { hsPopClose(); if (!liveMine.sneak && !liveMine.hide) liveBtn('hide'); };
+      b.querySelector('.hsgo').onclick = () => { hsPopClose(); toast(hiding.length ? `🔎 ${hiding[0].d.name} is hiding! Look around and tap them when you spot them.` : '🔎 Great! Wait for your friend to hide. You\'ll get a message when it\'s time to look.', 'good'); };
+      b.querySelector('.hsbtns').insertAdjacentHTML('afterend', '<button type="button" class="hsclose2">Close</button>'); b.querySelector('.hsclose2').onclick = hsPopClose; });
 }
 setInterval(() => { try { if (!$('liveBar').hidden || liveOthersList().length) renderLiveBar(); } catch (e) {} }, 5000);
-function liveBtn(k){
+setInterval(() => { try { if ($('liveBar').classList.contains('seeking')) renderLiveBar(); } catch (e) {} }, 1000);   // the seeking clock ticks
+function liveBtn(k, id){
   if (k === 'home') { endVisit(); return; }
+  if (k === 'who') { liveWho(); return; }
+  if (k === 'hshow') { liveHsHow(); return; }
+  if (k === 'giveup') { const p = livePl[id]; if (p && p.d) { liveSeen[id + 'give'] = p.d.hideAt; liveMine.msg = '🙋 Come out! You win this round!'; liveMine.msgAt = Date.now(); liveSend(true); toast(`🙋 You asked ${p.d.name} to come out. Great hiding spot! They win this round.`, 'good'); } renderLiveBar(); return; }
   if (k === 'wave') { liveMine.msg = '👋 Hi!'; liveMine.msgAt = Date.now(); liveSend(true); toast('👋 You waved!', 'good'); return; }
   if (k === 'msg') { hsPop(`<div class="hsbig">💬</div><h2>Say something</h2><div class="hsmsgs">${LIVE_MSGS.map((m, i) => `<button type="button" data-lm="${i}">${m}</button>`).join('')}</div><div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
       () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelectorAll('[data-lm]').forEach(b => b.onclick = () => { liveMine.msg = LIVE_MSGS[+b.dataset.lm]; liveMine.msgAt = Date.now(); liveSend(true); hsPopClose(); }); }); return; }
@@ -13772,6 +13849,7 @@ function liveBtn(k){
   if (k === 'hidecancel') { liveMine.sneak = false; liveSend(true); renderLiveBar(); toast('OK, no hiding this time.', 'good'); return; }
   if (k === 'hide') {
     if (liveMine.hide) { liveUnhide(); return; }
+    if (!liveMine.sneak && !store.hsHowSeen) { liveHsHow(); return; }   // the first time: how to play
     if (!liveMine.sneak) {   // step 1: sneak off. Your friend can't see you any more
       liveMine.sneak = true; liveSend(true); renderLiveBar();
       toast('🤫 Your friend can\'t see you now! Walk to a good hiding spot. At least 25% of you has to show. Then tap ✅ Find me!', 'good'); return;
