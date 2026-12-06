@@ -309,6 +309,26 @@ body:not(.evvisit) .evhsbar{top:64px}
 .evinscene{overflow:hidden;background:#e9eef4}
 .evinscene svg{width:100%;height:100%;display:block}
 .evinbody{padding:10px 14px 16px}
+/* 🏦 bank */
+.bkcards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.bkcards .bkhc{cursor:default;padding:0;overflow:hidden;background:#fff!important;text-align:center;border-radius:14px;min-width:0;box-shadow:0 4px 14px #0002;display:flex;flex-direction:column}
+.bkcards .bkhc small{display:block;color:#fff!important;background:var(--hcc);padding:5px 8px;letter-spacing:.06em;font-size:11px}
+.bkcards .bkhc b{display:block;padding:4px 8px 0;color:#1f3550!important;font-size:22px}.bkcards .bkhc i{font-style:normal;font-size:11.5px;font-weight:700;color:#5a6b7c;padding:0 6px 7px}
+.bkmove{background:#f5f8fb;border-radius:18px;padding:12px;margin:10px 0}.bkmove h4{margin:0 0 8px;font-size:18px;color:#1f3550}
+.bkstep{display:flex;align-items:center;gap:8px;margin:10px 0 6px}.bkstep b{font-size:15px;color:#1f3550}
+.bkn{width:26px;height:26px;border-radius:50%;background:#1f9a5a;color:#fff;display:grid;place-items:center;font-weight:900;font-size:14px;flex:none}
+.bkpick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bkacc{position:relative;border:3px solid transparent;border-radius:14px;padding:0;overflow:hidden;background:#fff;cursor:pointer;font:inherit;box-shadow:0 2px 8px #0001;display:flex;flex-direction:column;text-align:center}
+.bkacc small{display:block;background:var(--hcc);color:#fff;font-weight:800;font-size:12px;padding:5px 4px}.bkacc b{display:block;padding:5px 4px 7px;font-size:17px;color:#1f3550}
+.bkacc.on{border-color:var(--hcc);box-shadow:0 0 0 3px #fff,0 0 0 6px var(--hcc)}.bkacc em{position:absolute;right:6px;bottom:6px;width:20px;height:20px;border-radius:50%;background:var(--hcc);color:#fff;font-style:normal;font-weight:900;font-size:12px;display:grid;place-items:center}
+.bkacc:disabled{opacity:.35;cursor:default}
+.bkamt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bkpm{width:46px;height:46px;border-radius:50%;border:0;background:#1f3550;color:#fff;font-size:26px;font-weight:900;cursor:pointer;line-height:1}
+.bkval{min-width:96px;text-align:center;font-size:28px;font-weight:900;color:#1f3550;background:#fff;border-radius:14px;padding:4px 10px;box-shadow:inset 0 0 0 2px #dbe4ec;font-variant-numeric:tabular-nums}
+.bkchips{display:flex;gap:6px;flex-wrap:wrap}.bkchips button{border:0;border-radius:999px;padding:8px 12px;background:#e3f6ea;color:#1f7a45;font:inherit;font-weight:800;font-size:14px;cursor:pointer}.bkchips button:disabled{opacity:.4;cursor:default}
+.bkgo{width:100%;margin-top:12px;font-size:17px!important;padding:13px!important}.bkgo:disabled{background:#c9d2db!important;box-shadow:none!important;cursor:default}
+.bktip{margin:8px 0 0;font-size:12.5px;font-weight:700;color:#5a6b7c}
+@media (max-width:480px){.bkcards .bkhc b{font-size:17px}.bkcards .bkhc small,.bkacc small{font-size:10px}.bkacc b{font-size:14px}.bkval{font-size:22px;min-width:80px}}
 .evbal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
 .evbal div{background:#f3f6f9;border-radius:12px;padding:8px;display:flex;flex-direction:column}.evbal span{font-size:12px;font-weight:700;color:var(--muted)}.evbal b{font-size:17px}
 .evmove{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:end}
@@ -13050,6 +13070,9 @@ function closeInside(){
     if (b) { const dg = doorGeom(n); doorAnim = {name: n, from: dg.from, to: dg.to, side: dg.side, t0: performance.now(), dur: 750, out: true, open: () => {}}; }
   }
   hMoving = false; inside = null; if (typeof stickerMode === 'string') stickerMode = 0; $('evInDlg').hidden = true; ui(); }
+/* 🏦 the bank: the same account cards as the top of the screen, and Move money in 3 easy steps */
+const BANK_ACCTS = {spending: {n: 'Checking', c: '#e5487f', e: '🛍️', what: 'Money to spend'}, savings: {n: 'Savings', c: '#2f6fd0', e: '🐷', what: 'Grows 2% every Sunday'}, cash: {n: 'Investments', c: '#1f9a8a', e: '📈', what: 'For building'}};
+let bankMv = {from: 'savings', to: 'spending', amt: 1};
 function renderInside(){
   const n = inside; if (!n) return;
   $('evInTitle').textContent = {bank: '🏦 Inside the Bank', shop: '🛍️ Inside the Shopping Center', myhouse: '🏠 Inside My House'}[n];
@@ -13060,10 +13083,21 @@ function renderInside(){
   const bal = `<div class="evbal"><div><span>Checking</span><b style="color:var(--pink)">${fmt(S.spending, true)}</b></div><div><span>Savings</span><b style="color:var(--blue)">${fmt(S.savings, true)}</b></div><div><span>Investment Cash</span><b>${fmt(S.cash, true)}</b></div></div>`;
   let h = '';
   if (n === 'bank') {
-    const opt = sel => Object.keys(ACCT_NAMES).map(k => `<option value="${k}"${k === sel ? ' selected' : ''}>${ACCT_NAMES[k]}</option>`).join('');
-    h = `<p class="evnote">The teller keeps your accounts safe. Move money between them here. 💡 Money in Savings earns 2% every Sunday; Checking earns nothing.</p>${bal}<div class="evnw" style="background:#e6eefb"><span>🏦 Interest the bank has paid you</span><b style="color:#2f63b8">${fmt(S.interestTotal || 0, true)}</b></div>
-      <div class="evmove"><label>From<select id="evFrom">${opt('savings')}</select></label><label>To<select id="evTo">${opt('spending')}</select></label>
-      <label>How much<span class="amt"><span>$</span><input id="evAmt" type="number" min="0" step="1" inputmode="decimal" value="1"></span></label><button class="evgo" type="button" id="evMoveGo">🔁 Move it</button></div>
+    const mv = bankMv, A = BANK_ACCTS, have = k => S[k] || 0;
+    if (mv.from === mv.to) mv.to = Object.keys(A).find(k => k !== mv.from);
+    const top = `<div class="bkcards">${Object.entries(A).map(([k, a]) => `<div class="hc bkhc" style="--hcc:${a.c}"><small>${a.n}</small><b>${fmt(have(k), true)}</b><i>${a.what}</i></div>`).join('')}</div>`;
+    const pick = (which, sel) => `<div class="bkpick">${Object.entries(A).map(([k, a]) => { const off = which === 'to' && k === mv.from;
+      return `<button type="button" class="bkacc${k === sel ? ' on' : ''}" data-bk${which}="${k}" style="--hcc:${a.c}"${off ? ' disabled' : ''}><small>${a.e} ${a.n}</small><b>${fmt(have(k), true)}</b>${k === sel ? '<em>✓</em>' : ''}</button>`; }).join('')}</div>`;
+    const amt = Math.min(mv.amt, have(mv.from)), ok = amt > 0 && mv.from !== mv.to;
+    h = `${top}<div class="evnw" style="background:#e6eefb"><span>🏦 Interest the bank has paid you</span><b style="color:#2f63b8">${fmt(S.interestTotal || 0, true)}</b></div>
+      <div class="bkmove"><h4>🔁 Move money</h4>
+        <div class="bkstep"><span class="bkn">1</span><b>Take money out of</b></div>${pick('from', mv.from)}
+        <div class="bkstep"><span class="bkn">2</span><b>Put it into</b></div>${pick('to', mv.to)}
+        <div class="bkstep"><span class="bkn">3</span><b>How much?</b></div>
+        <div class="bkamt"><button type="button" class="bkpm" data-bkadd="-1" aria-label="Less">−</button><span class="bkval">${fmt(amt, true)}</span><button type="button" class="bkpm" data-bkadd="1" aria-label="More">+</button>
+          <span class="bkchips">${[1, 5, 10].map(v => `<button type="button" data-bkset="${v}"${have(mv.from) < v ? ' disabled' : ''}>${fmt(v)}</button>`).join('')}<button type="button" data-bkset="all"${have(mv.from) <= 0 ? ' disabled' : ''}>All of it</button></span></div>
+        <button class="evgo bkgo" type="button" id="evMoveGo"${ok ? '' : ' disabled'}>${ok ? `🔁 Move ${fmt(amt, true)} from ${A[mv.from].n} to ${A[mv.to].n}` : have(mv.from) <= 0 ? `${A[mv.from].n} has no money to move` : 'Pick how much to move'}</button>
+        <p class="bktip">💡 Savings earns 2% every Sunday. Checking earns nothing, but it's the money you spend at the shops.</p></div>
       <div class="evbtns"><button class="evsec" type="button" data-jobgo="coins">🪙 Job: count coins for the teller</button>${owns('stickers') ? '<button class="evsec" type="button" id="evStkBank">🌟 Put stickers in the bank</button>' : ''}</div>`;
   } else if (n === 'shop') {
     h = shopAppHTML();
@@ -13116,8 +13150,15 @@ function renderInside(){
     else if (f === 'kart') { funStart('kart', 'Go-Kart Race', '🏎️', kartStart); }
   });
   if ($('evThMove')) $('evThMove').onclick = () => openThBuilder(true);
+  if (n === 'bank') {   // tap an account to pick it, tap + / − or a chip for how much
+    const b = $('evInBody');
+    b.querySelectorAll('[data-bkfrom]').forEach(x => x.onclick = () => { bankMv.from = x.dataset.bkfrom; if (bankMv.to === bankMv.from) bankMv.to = Object.keys(BANK_ACCTS).find(k => k !== bankMv.from); bankMv.amt = Math.min(bankMv.amt || 1, Math.floor((S[bankMv.from] || 0) * 100) / 100) || Math.min(1, S[bankMv.from] || 0); playSound('tap'); renderInside(); });
+    b.querySelectorAll('[data-bkto]').forEach(x => x.onclick = () => { bankMv.to = x.dataset.bkto; playSound('tap'); renderInside(); });
+    b.querySelectorAll('[data-bkadd]').forEach(x => x.onclick = () => { const max = S[bankMv.from] || 0; bankMv.amt = r2(Math.max(0, Math.min(max, Math.round(Math.min(bankMv.amt, max)) + +x.dataset.bkadd))); playSound('tap'); renderInside(); });
+    b.querySelectorAll('[data-bkset]').forEach(x => x.onclick = () => { bankMv.amt = x.dataset.bkset === 'all' ? r2(S[bankMv.from] || 0) : +x.dataset.bkset; playSound('tap'); renderInside(); });
+  }
   if ($('evMoveGo')) $('evMoveGo').onclick = () => {
-    const amt = money($('evAmt').value), from = $('evFrom').value, to = $('evTo').value;
+    const from = bankMv.from, to = bankMv.to, amt = r2(Math.min(bankMv.amt, S[from] || 0));
     if (from === to) { toast('Pick two different accounts.', 'warn'); return; }
     if (amt === null || amt <= 0) { toast('Type how much to move first.', 'warn'); return; }
     if (amt > S[from] + 0.001) { toast(`${ACCT_NAMES[from]} only has ${fmt(S[from], true)}.`, 'warn'); return; }
@@ -13126,6 +13167,7 @@ function renderInside(){
     act('move', `Moved from ${ACCT_NAMES[from]} to ${ACCT_NAMES[to]}`, amt);
     playSound('save');
     toast(`Moved ${fmt(amt, true)} from ${ACCT_NAMES[from]} to ${ACCT_NAMES[to]}.`, 'good');
+    bankMv.amt = Math.min(bankMv.amt, S[from] || 0) || 1;
     afterChange(); renderInside();
   };
 }
