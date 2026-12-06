@@ -841,6 +841,41 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 @keyframes ckjump{0%,100%{box-shadow:inset 0 -4px 0 #0004,0 0 6px 2px #ff8a00aa}50%{box-shadow:inset 0 -4px 0 #0004,0 0 18px 8px #ffb347}}
 @keyframes ckprey{50%{box-shadow:inset 0 -4px 0 #0004,0 0 0 3px #fff,0 0 0 6px #e53030}}
 @keyframes ckpulse{50%{transform:scale(1.07)}}
+.czcard{width:min(560px,100%)}
+.cztray{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:30px;padding:0 4px;font-weight:800;font-size:13px;color:#4b5d6e}
+.czwho{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.czface{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:14px;background:#ffe2b8;flex:none}
+.cztook{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:0}.cztook .czp{font-size:19px!important;margin-left:-3px}
+.czwrap{position:relative;width:100%;container-type:inline-size;max-width:min(520px,calc(100vh - 340px));margin:0 auto}
+.czboard{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;border:6px solid #7a4a24;border-radius:10px;overflow:hidden;width:100%;box-sizing:border-box}
+.czboard>button{border:0;padding:0;margin:0;display:grid;place-items:center;position:relative;cursor:pointer;min-width:0;min-height:0;overflow:hidden}
+.czboard>.zl{background:#f1dcb4}.czboard>.zd{background:#8f5a33}
+.czp{font-family:"Segoe UI Symbol","Apple Symbols","DejaVu Sans","Noto Sans Symbols 2",sans-serif;font-size:clamp(20px,7.6vw,46px);font-size:9.6cqw;line-height:1;position:relative;z-index:1;pointer-events:none}
+.czp.w{color:#fff;-webkit-text-stroke:1.4px #2a2f36;text-shadow:0 3px 2px #0006}.czp.b{color:#20242b;-webkit-text-stroke:1px #000;text-shadow:0 3px 2px #0005}
+.czboard>.zsel{box-shadow:inset 0 0 0 5px #ffd34d;background:#e8c76a}
+.czboard>.zdot::after{content:'';width:28%;height:28%;border-radius:50%;background:#1f9a5acc;box-shadow:0 0 8px #4cd28a}
+.czboard>.zcap::before{content:'';position:absolute;inset:6%;border-radius:50%;border:4px solid #e53030;box-shadow:0 0 12px #e53030;animation:ckprey 1s ease-in-out infinite}
+.czboard>.zlast{box-shadow:inset 0 0 0 3px #ffd34d99}
+.czboard>.zchk{background:radial-gradient(circle,#ff5a5a 20%,#c62828 75%)}
+.czboard>.zsave{box-shadow:inset 0 0 0 4px #4cd28a,inset 0 0 14px #4cd28a}
+.czboard i{position:absolute;font-style:normal;font-size:10px;font-weight:900;opacity:.6;pointer-events:none}.czboard .czr{left:3px;top:1px}.czboard .czf{right:3px;bottom:1px}
+.czboard>.zl i{color:#8f5a33}.czboard>.zd i{color:#f1dcb4}
+.czcard.myturn .czboard{border-color:#1f9a5a;box-shadow:0 0 0 4px #4cd28a,0 0 26px #4cd28acc}.czcard.wait .czboard{filter:saturate(.75) brightness(.92)}
+.czcard.wait .ckmsg{background:#eef3f8;border-radius:16px;padding:10px;color:#5a6670}.czcard.myturn .ckmsg{background:#e3f6ea;border-radius:16px;padding:10px;color:#1f7a45}
+.ckcard.czcard .ckmsg.czwarn{background:#ffe3e3;color:#a32020}
+.czhint{margin:8px 0 0;background:#fff6dc;border-radius:12px;padding:8px 10px;font-weight:800;font-size:13.5px;color:#4a3a10;text-align:left}.czhint[hidden]{display:none}
+.cztools{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}.cztools button{border:0;border-radius:12px;padding:8px 11px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;background:#eef3f8;color:#1f3550;display:flex;align-items:center;gap:8px}
+.czhelp i{width:34px;height:19px;border-radius:999px;background:#c9d2db;position:relative;flex:none}.czhelp i::after{content:'';position:absolute;left:3px;top:3px;width:13px;height:13px;border-radius:50%;background:#fff;transition:left .15s}
+.czhelp.on{background:#fff6dc}.czhelp.on i{background:#1f9a5a}.czhelp.on i::after{left:18px}
+.czagain{background:#1f9a5a!important;color:#fff!important;box-shadow:inset 0 -3px 0 #137a44}.czagain[hidden]{display:none!important}
+.czpromobox{position:absolute;inset:18% 6%;z-index:3;background:#fff;border-radius:18px;box-shadow:0 12px 40px #0007;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px;text-align:center}.czpromobox[hidden]{display:none}
+.czpromobox b{font-family:Fredoka,sans-serif;font-size:19px;color:#1f3550}.czpromobox small{font-weight:700;color:#5a6670}
+.czpromo{display:flex;gap:8px;margin:6px 0}.czpromo button{border:0;width:60px;height:70px;border-radius:14px;background:#f4f7fb;display:flex;flex-direction:column;align-items:center;justify-content:center;font:inherit;font-weight:800;font-size:11px;color:#4b5d6e;cursor:pointer}.czpromo button .czp{font-size:38px!important}.czpromo button.best{background:#e3f6ea;box-shadow:0 0 0 3px #1f9a5a}
+.czpcancel{border:0;background:none;font:inherit;font-weight:800;color:#5a6670;font-size:13px;cursor:pointer}
+.czguide{display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left;margin:8px 0}.czguide>div{background:#f4f7fb;border-radius:12px;padding:7px 8px;display:flex;gap:8px;align-items:center}.czguide .czp{font-size:32px!important;width:34px;text-align:center;flex:none}.czguide b{display:block;font-size:14px}.czguide small{display:block;font-size:12px;color:#4b5d6e;font-weight:700;line-height:1.25}
+@media (max-width:420px){.czguide{grid-template-columns:1fr}}
+.livebar .lbg.chs{background:#3d4a5c}
+#hsPopDlg{z-index:45}   /* pop-ups (like How pieces move, or an invite) show over a checkers or chess board */
+
 /* 👉 your turn: a big green banner and a glowing board; while you wait, the board dims a little */
 .ckmsg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ckcard.myturn .ckmsg{background:#e3f6ea;border-radius:16px;padding:10px;color:#1f7a45}   /* same size as the waiting line, so the board never moves */
 .ckcard.myturn .ckboard{border-color:#1f9a5a;box-shadow:0 0 0 4px #4cd28a,0 0 26px #4cd28acc}
@@ -1857,6 +1892,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <div id="toasts" class="toasts" aria-live="polite"></div>
       <div id="evTip" class="evtip" hidden role="status"><span id="evTipText"></span><button type="button" id="evTipOk">Got it</button></div>
       <div id="ckDlg" class="ckdlg" hidden role="dialog" aria-label="Checkers"><div class="ckcard"><div class="ckhead"><b id="ckTitle">🔴 Checkers</b><button id="ckQuit" type="button">Leave game</button></div><p id="ckMsg" class="ckmsg"></p><div id="ckBoard" class="ckboard"></div><p id="ckCount" class="ckcount"></p><p id="ckChat" class="ckchat" aria-live="polite"></p><div id="ckSay" class="cksay"></div></div></div>
+      <div id="chsDlg" class="ckdlg" hidden role="dialog" aria-label="Chess"><div class="ckcard czcard"><div class="ckhead"><b id="chsTitle">♟️ Chess</b><button id="chsQuit" type="button">Leave game</button></div><p id="chsMsg" class="ckmsg"></p><div id="chsTop" class="cztray"></div><div class="czwrap"><div id="chsBoard" class="czboard"></div><div id="chsPromo" class="czpromobox" hidden><b>🎉 Your pawn made it across!</b><small>Pick what it turns into:</small><div class="czpromo"></div><button type="button" data-pr="" class="czpcancel">✖ Pick a different move</button></div></div><div id="chsBot" class="cztray"></div><p id="chsHint" class="czhint" hidden></p><div class="cztools"><button type="button" id="chsHelp" class="czhelp"><span>🔰 Show where I can move</span><i></i></button><button type="button" id="chsHow" class="czhow">📖 How pieces move</button><button type="button" id="chsAgain" class="czagain" hidden>🔁 Play again</button></div><p id="chsChat" class="ckchat" aria-live="polite"></p><div id="chsSay" class="cksay"></div></div></div>
     </section>
 
     <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-label="Drag to make the side panel wider or narrower" title="Drag to make the side panel wider or narrower. Double-click to reset." tabindex="0"></div>
@@ -13371,6 +13407,7 @@ function hiderShowing(pos){
 }
 function endVisit(msg){
   if (typeof ck !== 'undefined' && ck) ckEnd();   // leaving the town ends a checkers game
+  if (typeof chess !== 'undefined' && chess) chessEnd();
   if (!hsVisit) return;
   const v = hsVisit; hsVisit = null;
   if (v.live) liveLeave(v);
@@ -13666,14 +13703,15 @@ function liveSubscribe(fam, town){
         const was = p.d; p.d = d; if (liveFresh(d) && (!was || !liveFresh(was))) arrived = true;
         if (!liveFresh(d)) return;
         if (!was || !liveFresh(was)) { if (d.role === 'watch') toast(`👀 ${d.name} is watching!`, 'good'); else if (!hsVisit || hsVisit.live) { toast(`👫 ${d.name} is here!`, 'good'); evNotify(`👫 ${d.name} is here!`, 'Come say hi in EarnVille.', 'evhere'); } try { playSound('stars'); } catch (e) {} }
-        if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${d.msg}`); else toast(`💬 ${d.name}: ${d.msg}`, 'good'); } }
-        ckSeen(doc.id, d);
+        if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${d.msg}`); else if (chess && !$('chsDlg').hidden) chessChat(`💬 ${d.name}: ${d.msg}`); else toast(`💬 ${d.name}: ${d.msg}`, 'good'); } }
+        ckSeen(doc.id, d); chessSeen(doc.id, d);
         if (liveGame(d) === 'yoyo' && liveForMe(d) && d.gameAt && d.gameAt !== liveSeen[doc.id + 'g'] && Date.now() - d.gameAt < 60000) { liveSeen[doc.id + 'g'] = d.gameAt; if (!liveRace || liveRace.at !== d.gameAt) liveRaceInvite(doc.id, d); }
         if (d.hide && d.hideAt !== liveSeen[doc.id + 'h'] && !hidesHere().some(h => h.fromUid === d.uid)) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running!</p><div class="hsbtns"><button type="button" class="hslater">Find them later</button><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; }); }
         if (d.found && d.found.id === me && d.found.at !== liveSeen[doc.id + 'f']) { liveSeen[doc.id + 'f'] = d.found.at; if (liveMine.hide) { liveMine.hide = false; liveMine.hidePos = null; liveMine.hideDoc = null; liveSend(true); renderLiveBar(); } hsPop(`<div class="hsbig">👀</div><h2>${esc(d.name)} found you!</h2>${seekClock(d.found.secs || 1)}${(d.found.secs || 0) >= 120 ? '<p>Great hiding spot!</p>' : ''}<div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); playSound('stars'); }
       });
       for (const id of Object.keys(livePl)) if (!seen.has(id)) delete livePl[id];
       if (ck && ck.partner && !ck.win && !(livePl[ck.partner] && liveFresh(livePl[ck.partner].d))) { toast('👋 Your friend left, so the checkers game ended.', 'warn'); ckEnd(); }
+      if (chess && chess.partner && !chess.win && !(livePl[chess.partner] && liveFresh(livePl[chess.partner].d))) { toast('👋 Your friend left, so the chess game ended.', 'warn'); chessEnd(); }
       renderLiveBar();
       if (!hsVisit && arrived) liveSend(true);   // the town's own kid shows up as soon as someone NEW is here (not on every update: that re-sent on our own saves over and over, and Firebase slowed our updates down)
     }, err => liveErr(err));
@@ -13925,7 +13963,7 @@ function renderLiveBar(){
     if (!v || v.live === 'play') {
       if (liveMine.sneak) g = `<button type="button" data-lb="hide" class="lbg hs go">✅ Find me!</button><button type="button" data-lb="hidecancel" class="lbg">✖ Cancel</button><span id="livePct" class="livepct">👀 25% must show</span>`;
       else if (liveMine.hide) g = `<button type="button" data-lb="hide" class="lbg hs">🙈 Hiding… (stop)</button>`;
-      else g = `<button type="button" data-lb="hide" class="lbg hs">🙈 Hide &amp; Seek</button><button type="button" data-lb="hshow" class="lbg q" aria-label="How to play Hide and Seek">❓</button><button type="button" data-lb="race" class="lbg yo">🏁 Yo-yo race</button><button type="button" data-lb="checkers" class="lbg ckb">🔴 Checkers</button><button type="button" data-lb="wave" class="lbg w">👋 Wave</button><button type="button" data-lb="msg" class="lbg w">💬 Say</button>`;
+      else g = `<button type="button" data-lb="hide" class="lbg hs">🙈 Hide &amp; Seek</button><button type="button" data-lb="hshow" class="lbg q" aria-label="How to play Hide and Seek">❓</button><button type="button" data-lb="race" class="lbg yo">🏁 Yo-yo race</button><button type="button" data-lb="checkers" class="lbg ckb">🔴 Checkers</button><button type="button" data-lb="chess" class="lbg chs">♟️ Chess</button><button type="button" data-lb="wave" class="lbg w">👋 Wave</button><button type="button" data-lb="msg" class="lbg w">💬 Say</button>`;
     }
     h = head + (g ? `<div class="lbgames">${g}</div>` : '');
   }
@@ -13941,7 +13979,7 @@ function liveWho(){
     return `<div class="lwrow"><span class="lwav">${liveFace(d)}</span><span class="lwt"><b>${esc(d.name)}</b><small>${doing}</small></span>${own ? '<span class="lwown">🏡 Owner</span>' : ''}</div>`; }).join('');
   const me = `<div class="lwrow"><span class="lwav">${S && S.person === 'girl' ? '👧' : '🧒'}</span><span class="lwt"><b>You</b><small>🟢 ${v ? 'Visiting' : 'In your town'}</small></span>${v ? '' : '<span class="lwown">🏡 Owner</span>'}</div>`;
   hsPop(`<h2>👫 Who's in ${esc(owner || 'this town')}</h2><div class="lwlist">${rows}${me}</div>
-    ${!v || v.live === 'play' ? `<div class="lwgames"><button type="button" data-g="hide" style="background:#e5487f"><span>🙈</span>Hide &amp; Seek<small>2+ players</small></button><button type="button" data-g="race" style="background:#ef6c2f"><span>🪀</span>Yo-yo race<small>Side by side</small></button><button type="button" data-g="checkers" style="background:#c63f32"><span>🔴</span>Checkers<small>Take turns</small></button></div>` : ''}
+    ${!v || v.live === 'play' ? `<div class="lwgames"><button type="button" data-g="hide" style="background:#e5487f"><span>🙈</span>Hide &amp; Seek<small>2+ players</small></button><button type="button" data-g="race" style="background:#ef6c2f"><span>🪀</span>Yo-yo race<small>Side by side</small></button><button type="button" data-g="checkers" style="background:#c63f32"><span>🔴</span>Checkers<small>Take turns</small></button><button type="button" data-g="chess" style="background:#3d4a5c"><span>♟️</span>Chess<small>Take turns</small></button></div>` : ''}
     <div class="hsbtns"><button type="button" class="hslater">Close</button></div>`,
     () => { const b = $('hsPopBody'); b.querySelector('.hslater').onclick = hsPopClose; b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { hsPopClose(); x.dataset.g === 'hide' ? liveHsHow() : liveBtn(x.dataset.g); }); });
 }
@@ -13995,6 +14033,7 @@ function liveBtn(k, id){
               $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; });
     return;
   }
+  if (k === 'chess') { livePickPlayer('♟️ Chess', to => chessInvite(to)); return; }
   if (k === 'checkers' || k === 'race') { livePickPlayer(k === 'checkers' ? '🔴 Checkers' : '🏁 Yo-yo race', to => k === 'checkers' ? ckInvite(to) : liveRaceSend(to)); return; }
 }
 function liveRaceSend(to){
@@ -14045,6 +14084,7 @@ function ckApply(b, mv){
 function ckSend(){ liveMine.score = {n: ck.n, b: ck.b, t: ck.turn, l: ck.last || [], w: ck.win || ''}; liveSend(true); }
 function ckInvite(to){
   if (ck) { ckShow(); return; }
+  if (typeof chess !== 'undefined' && chess) { toast('Finish your chess game first!', 'warn'); return; }
   const at = Date.now(), who = to && livePl[to] ? livePl[to].d.name : '';
   ck = {at, me: 'r', partner: null, n: 0, b: CK_START, turn: 'r', last: null, win: '', sel: null, chain: null, waitT: Date.now()};
   liveMine.game = 'checkers' + (to ? '>' + to : ''); liveMine.gameAt = at; liveMine.done = false; ckSend();
@@ -14055,6 +14095,7 @@ function ckSeen(id, d){
     liveSeen[id + 'ck'] = d.gameAt; if (d.score && d.score.n) return;   // that game already started without us
     hsPop(`<div class="hsbig">🔴</div><h2>${esc(d.name)} wants to play Checkers!</h2><p>You take turns. Jump over their pieces to win them!</p><div class="hsbtns"><button type="button" class="hslater">No thanks</button><button type="button" class="hsgo">🔴 Play!</button></div>`,
       () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose();
+        if (typeof chess !== 'undefined' && chess) chessEnd();
         ck = {at: d.gameAt, me: 'b', partner: id, n: 0, b: CK_START, turn: 'r', last: null, win: '', sel: null, chain: null};
         liveMine.game = 'checkers'; liveMine.gameAt = d.gameAt; liveMine.done = false; ckSend(); toast(`🔴 You're black. ${d.name} goes first!`, 'good'); ckShow(); }; });
     return;
@@ -14130,6 +14171,197 @@ for (const id of Object.keys(EV_TIPS)) { const b = $(id); if (b) b.addEventListe
   store.tipSeen[id] = 1; save(); setTimeout(() => evTip(EV_TIPS[id]), 500); }); }
 window.__evCk = {get: () => ck, edit: f => { f(ck); ckSend(); ckShow(); }};   // test hook
 setInterval(() => { if (ck && !ck.partner && ck.waitT && Date.now() - ck.waitT > 90000) { toast('Nobody said yes to checkers this time.', 'warn'); ckEnd(); } }, 3000);
+/* ♟️ Chess in Play Together: works like Checkers. The friend who asks plays white and goes first.
+   The board is 64 letters (a8 first): KQRBNP white, kqrbnp black, '.' empty. Full rules: castling, en passant, a new queen, check, checkmate, stalemate.
+   Everything goes in 'score' after every move: {n, b, t, c (castling rights), e (en passant square), l (last move), w (winner: w, b or d for a draw)}. */
+let chess = null;   // {at, me: 'w'|'b', partner, n, g: {b, t, c, e}, last, win, sel, promo, waitT}
+const CHESS_START = 'rnbqkbnrpppppppp' + '.'.repeat(32) + 'PPPPPPPPRNBQKBNR';
+const CHESS_G = {k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟'};   // the same solid shapes for both sides, coloured with CSS; ︎ keeps iPads from drawing them as emoji
+const CHESS_NAME = {k: 'King', q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight', p: 'Pawn'};
+const CHESS_HOW = {p: 'Pawns step 1 forward (2 on their first move) and take pieces on a slant.', n: 'Knights jump in an L shape, even over other pieces.', b: 'Bishops slide on slants as far as they want.',
+  r: 'Rooks slide in straight lines as far as they want.', q: 'The queen slides any way: straight or on a slant.', k: 'The king steps 1 square any way. Keep him safe!'};
+const chessSide = pc => !pc || pc === '.' ? '' : pc === pc.toUpperCase() ? 'w' : 'b';
+const chessOpp = s => s === 'w' ? 'b' : 'w';
+const chessPc = (pc, extra = '') => `<span class="czp ${chessSide(pc)}${extra}">${CHESS_G[pc.toLowerCase()]}︎</span>`;
+function chessAttacked(b, sq, by){   // can side 'by' take on square sq?
+  const r = sq >> 3, c = sq & 7, at = (rr, cc) => rr >= 0 && rr < 8 && cc >= 0 && cc < 8 ? b[rr * 8 + cc] : '', own = (p, t) => p && p !== '.' && chessSide(p) === by && p.toLowerCase() === t;
+  const pr = by === 'w' ? r + 1 : r - 1;
+  if (own(at(pr, c - 1), 'p') || own(at(pr, c + 1), 'p')) return true;
+  for (const [dr, dc] of [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]]) if (own(at(r + dr, c + dc), 'n')) return true;
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if ((dr || dc) && own(at(r + dr, c + dc), 'k')) return true;
+  for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    let rr = r + dr, cc = c + dc;
+    while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) { const p = b[rr * 8 + cc]; if (p !== '.') { if (chessSide(p) === by) { const t = p.toLowerCase(); if (t === 'q' || (dr && dc ? t === 'b' : t === 'r')) return true; } break; } rr += dr; cc += dc; }
+  }
+  return false;
+}
+const chessInCheck = (b, side) => chessAttacked(b, b.indexOf(side === 'w' ? 'K' : 'k'), chessOpp(side));
+function chessPseudo(g, side){   // [{f, t, x (square taken), p (pawn becomes a new piece), cs (castling), ep (en passant square made)}]
+  const b = g.b, out = [], c8 = g.c || '';
+  for (let i = 0; i < 64; i++) {
+    const pc = b[i]; if (chessSide(pc) !== side) continue;
+    const t = pc.toLowerCase(), r = i >> 3, c = i & 7, add = (j, o) => out.push(Object.assign({f: i, t: j}, o || {}));
+    const slide = (dirs, one) => { for (const [dr, dc] of dirs) { let rr = r + dr, cc = c + dc;
+      while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) { const j = rr * 8 + cc, q = b[j]; if (q === '.') add(j); else { if (chessSide(q) !== side) add(j, {x: j}); break; } if (one) break; rr += dr; cc += dc; } } };
+    const ALL = [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]];
+    if (t === 'p') {
+      const d = side === 'w' ? -1 : 1, r1 = r + d, last = side === 'w' ? 0 : 7, prom = r1 === last ? {p: 1} : {};
+      if (r1 < 0 || r1 > 7) continue;
+      if (b[r1 * 8 + c] === '.') { add(r1 * 8 + c, prom); const r2 = r + 2 * d; if (r === (side === 'w' ? 6 : 1) && b[r2 * 8 + c] === '.') add(r2 * 8 + c, {ep: r1 * 8 + c}); }
+      for (const dc of [-1, 1]) { const cc = c + dc; if (cc < 0 || cc > 7) continue; const j = r1 * 8 + cc;
+        if (b[j] !== '.' && chessSide(b[j]) !== side) add(j, Object.assign({x: j}, prom)); else if (j === g.e && b[j] === '.') add(j, {x: r * 8 + cc}); }
+    } else if (t === 'n') slide([[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]], true);
+    else if (t === 'b') slide(ALL.slice(0, 4));
+    else if (t === 'r') slide(ALL.slice(4));
+    else if (t === 'q') slide(ALL);
+    else if (t === 'k') {
+      slide(ALL, true);
+      const home = side === 'w' ? 60 : 4, opp = chessOpp(side), R = side === 'w' ? 'R' : 'r';
+      if (i === home && !chessAttacked(b, i, opp)) {
+        if (c8.includes(side === 'w' ? 'K' : 'k') && b[i + 1] === '.' && b[i + 2] === '.' && b[i + 3] === R && !chessAttacked(b, i + 1, opp)) add(i + 2, {cs: 1});
+        if (c8.includes(side === 'w' ? 'Q' : 'q') && b[i - 1] === '.' && b[i - 2] === '.' && b[i - 3] === '.' && b[i - 4] === R && !chessAttacked(b, i - 1, opp)) add(i - 2, {cs: -1});
+      }
+    }
+  }
+  return out;
+}
+function chessApply(g, m, promo){
+  const a = g.b.split(''), side = chessSide(a[m.f]); let pc = a[m.f];
+  if (m.x != null) a[m.x] = '.';
+  a[m.f] = '.'; if (m.p) pc = side === 'w' ? (promo || 'q').toUpperCase() : (promo || 'q').toLowerCase();
+  a[m.t] = pc;
+  if (m.cs) { const rf = m.cs > 0 ? m.f + 3 : m.f - 4, rt = m.cs > 0 ? m.f + 1 : m.f - 1; a[rt] = a[rf]; a[rf] = '.'; }
+  let c = g.c || ''; const drop = s => { c = c.replace(s, ''); };
+  if (pc === 'K' || g.b[m.f] === 'K') { drop('K'); drop('Q'); } if (pc === 'k' || g.b[m.f] === 'k') { drop('k'); drop('q'); }
+  for (const sq of [m.f, m.t]) { if (sq === 63) drop('K'); if (sq === 56) drop('Q'); if (sq === 7) drop('k'); if (sq === 0) drop('q'); }
+  return {b: a.join(''), t: chessOpp(side), c, e: m.ep != null ? m.ep : -1};
+}
+const chessMoves = (g, side) => chessPseudo(g, side).filter(m => !chessInCheck(chessApply(g, m).b, side));
+function chessResult(g){   // after a move: whose turn it is now has no moves → checkmate or stalemate; only kings left → draw
+  if (!/[^kK.]/.test(g.b)) return 'd';
+  if (chessMoves(g, g.t).length) return '';
+  return chessInCheck(g.b, g.t) ? chessOpp(g.t) : 'd';
+}
+function chessTaken(b, side){   // pieces of 'side' that were taken, in order of value
+  const left = {}; for (const pc of b) if (chessSide(pc) === side) left[pc.toLowerCase()] = (left[pc.toLowerCase()] || 0) + 1;
+  return ['q', 'r', 'b', 'n', 'p'].map(t => t.repeat(Math.max(0, ({q: 1, r: 2, b: 2, n: 2, p: 8})[t] - (left[t] || 0)))).join('');
+}
+function chessSend(){ const g = chess.g; liveMine.score = {n: chess.n, b: g.b, t: g.t, c: g.c || '', e: g.e, l: chess.last || [], w: chess.win || ''}; liveSend(true); }
+function chessInvite(to){
+  if (chess) { chessShow(); return; }
+  if (typeof ck !== 'undefined' && ck) { toast('Finish your checkers game first!', 'warn'); return; }
+  const at = Date.now(), who = to && livePl[to] ? livePl[to].d.name : '';
+  chess = {at, me: 'w', partner: null, n: 0, g: {b: CHESS_START, t: 'w', c: 'KQkq', e: -1}, last: null, win: '', sel: null, promo: null, waitT: Date.now(), inviteTo: to || null};
+  liveMine.game = 'chess' + (to ? '>' + to : ''); liveMine.gameAt = at; liveMine.done = false; chessSend();
+  toast(who ? `♟️ Chess invite sent to ${who}! Waiting for them to say yes…` : '♟️ Chess invite sent! Waiting for your friend to say yes…', 'good'); chessShow();
+}
+function chessSeen(id, d){
+  if (liveGame(d) === 'chess' && liveForMe(d) && d.gameAt && d.gameAt !== liveSeen[id + 'chs'] && Date.now() - d.gameAt < 90000 && (!chess || (chess.win && chess.at !== d.gameAt))) {   // a new invite (also right after a finished game: Play again)
+    liveSeen[id + 'chs'] = d.gameAt; if (d.score && d.score.n) return;
+    hsPop(`<div class="hsbig">♟️</div><h2>${esc(d.name)} wants to play Chess!</h2><p>You take turns. Trap their king to win!</p><div class="hsbtns"><button type="button" class="hslater">No thanks</button><button type="button" class="hsgo">♟️ Play!</button></div>`,
+      () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose();
+        if (typeof ck !== 'undefined' && ck) ckEnd();
+        if (chess && chess.at !== d.gameAt) chess = null;
+        chess = {at: d.gameAt, me: 'b', partner: id, n: 0, g: {b: CHESS_START, t: 'w', c: 'KQkq', e: -1}, last: null, win: '', sel: null, promo: null};
+        liveMine.game = 'chess'; liveMine.gameAt = d.gameAt; liveMine.done = false; chessSend(); toast(`♟️ You're black. ${d.name} goes first!`, 'good'); chessShow(); }; });
+    return;
+  }
+  if (!chess) return;
+  if (chess.partner && id !== chess.partner) return;
+  if (liveGame(d) === 'chess' && d.gameAt === chess.at) {
+    if (!chess.partner) { chess.partner = id; toast(`♟️ ${d.name} said yes! You're white, so you go first.`, 'good'); playSound('stars'); chessShow(); }
+    const sc = d.score;
+    if (sc && typeof sc === 'object' && sc.n > chess.n && typeof sc.b === 'string' && sc.b.length === 64) {
+      if (sc.t === chess.me && chess.g.t !== chess.me && !sc.w) { evNotify('♟️ Your turn in Chess!', 'Your friend made their move.', 'evchess'); try { playSound('stars'); navigator.vibrate && navigator.vibrate(120); } catch (e) {} }
+      chess.n = sc.n; chess.g = {b: sc.b, t: sc.t, c: sc.c || '', e: sc.e == null ? -1 : sc.e}; chess.last = sc.l && sc.l.length ? sc.l : null; chess.win = sc.w || ''; chess.sel = null; chess.promo = null;
+      try { playSound('tap'); } catch (e) {} chessShow();
+    }
+  } else if (chess.partner && id === chess.partner && !chess.win) { toast(`👋 ${d.name} left the chess game.`, 'warn'); chessEnd(); }
+}
+let chessChatT = 0;
+function chessChat(t){ const el = $('chsChat'); el.textContent = t; el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); clearTimeout(chessChatT); chessChatT = setTimeout(() => { el.textContent = ''; }, 5000); }
+$('chsSay').innerHTML = CK_SAY.map(t => `<button type="button">${t}</button>`).join('');
+$('chsSay').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !chess || !chess.partner) return;
+  liveMine.msg = b.textContent; liveMine.msgAt = Date.now(); liveSend(true); chessChat(`You: ${b.textContent}`);
+  $('chsSay').querySelectorAll('button').forEach(x => x.disabled = true); setTimeout(() => $('chsSay').querySelectorAll('button').forEach(x => x.disabled = false), 1500); });
+function chessEnd(){ chess = null; liveMine.game = ''; liveMine.score = 0; liveSend(true); $('chsDlg').hidden = true; }
+const chessHelp = () => store.chessHelp !== 0;   // 🔰 show where I can move (on unless turned off)
+function chessShow(){
+  const dlg = $('chsDlg'); if (!chess) { dlg.hidden = true; return; }
+  dlg.hidden = false;
+  const g = chess.g, me = chess.me, help = chessHelp();
+  const pn = chess.partner && livePl[chess.partner] && livePl[chess.partner].d ? livePl[chess.partner].d.name : 'your friend';
+  const myTurn = chess.partner && !chess.win && g.t === me, moves = myTurn ? chessMoves(g, me) : [];
+  if (myTurn && !moves.length) { chess.win = chessInCheck(g.b, me) ? chessOpp(me) : 'd'; chessSend(); return chessShow(); }   // safety net: the move that ended it was checked on the other side too
+  const inCheck = chess.partner && !chess.win && chessInCheck(g.b, g.t), myCheck = inCheck && g.t === me;
+  const selMoves = chess.sel != null ? moves.filter(m => m.f === chess.sel) : [];
+  const dots = new Set(help ? selMoves.filter(m => m.x == null).map(m => m.t) : []), caps = new Set(help ? selMoves.filter(m => m.x != null).map(m => m.t) : []);
+  const canGo = new Set(myCheck && help && chess.sel == null ? moves.map(m => m.f) : []);
+  dlg.querySelector('.ckcard').className = 'ckcard czcard' + (myTurn ? ' myturn' : chess.partner && !chess.win ? ' wait' : '');
+  const msg = $('chsMsg'); msg.className = 'ckmsg' + (myTurn ? ' my' : '') + (myCheck ? ' czwarn' : '');
+  const mate = chess.win && chess.win !== 'd' && chessInCheck(g.b, chessOpp(chess.win));
+  msg.textContent = !chess.partner ? `⏳ Waiting for ${pn} to say yes…`
+    : chess.win ? (chess.win === 'd' ? '🤝 It\'s a tie! Nobody can win this one.' : chess.win === me ? (mate ? '🏆 Checkmate! You win!' : '🏆 You win! Great game!') : (mate ? `🎉 Checkmate! ${pn} wins this time.` : `🎉 ${pn} wins this time. Good game!`))
+    : myTurn ? (myCheck ? '⚠️ Check! Keep your king safe.' : '👉 Your turn!') : (inCheck ? `⏳ ${pn}'s king is in check!` : `⏳ Waiting for ${pn}…`);
+  $('chsTitle').textContent = `♟️ Chess · you're ${me === 'w' ? 'white' : 'black'}`;
+  const myFace = S && S.person === 'girl' ? '👧' : '🧒', taken = s => chessTaken(g.b, s).split('').map(t => chessPc(s === 'w' ? t.toUpperCase() : t)).join('');
+  $('chsTop').innerHTML = `<span class="czwho"><span class="czface">🧒</span>${esc(pn)} (${me === 'w' ? 'black' : 'white'})</span><span class="cztook">${chessTaken(g.b, me) ? 'took: ' + taken(me) : ''}</span>`;
+  $('chsBot').innerHTML = `<span class="czwho"><span class="czface">${myFace}</span>You (${me === 'w' ? 'white' : 'black'})</span><span class="cztook">${chessTaken(g.b, chessOpp(me)) ? 'took: ' + taken(chessOpp(me)) : ''}</span>`;
+  const kingSq = inCheck || mate ? g.b.indexOf(g.t === 'w' ? 'K' : 'k') : -1;
+  let h = '';
+  for (let k = 0; k < 64; k++) {
+    const i = me === 'w' ? k : 63 - k, r = i >> 3, c = i & 7, pc = g.b[i];
+    const cls = [(r + c) % 2 ? 'zd' : 'zl', chess.last && (chess.last[0] === i || chess.last[1] === i) ? 'zlast' : '', chess.sel === i ? 'zsel' : '', dots.has(i) ? 'zdot' : '', caps.has(i) ? 'zcap' : '', i === kingSq ? 'zchk' : '', canGo.has(i) ? 'zsave' : ''].filter(Boolean).join(' ');
+    const lab = (k & 7) === 0 ? `<i class="czr">${8 - r}</i>` : '', fil = k >= 56 ? `<i class="czf">${'abcdefgh'[c]}</i>` : '';
+    h += `<button type="button" class="${cls}" data-i="${i}" aria-label="${'abcdefgh'[c]}${8 - r}${pc !== '.' ? ' ' + (chessSide(pc) === 'w' ? 'white ' : 'black ') + CHESS_NAME[pc.toLowerCase()] : ''}">${lab}${fil}${pc !== '.' ? chessPc(pc) : ''}</button>`;
+  }
+  $('chsBoard').innerHTML = h;
+  // a one-line tip under the board
+  const hint = $('chsHint'); let tip = '';
+  if (myTurn && help) {
+    if (chess.sel != null) { const t = g.b[chess.sel].toLowerCase(); tip = '💡 ' + CHESS_HOW[t] + (caps.size ? ' The red ring means you can take that piece!' : ''); }
+    else if (myCheck) tip = '💡 Glowing pieces can save your king. Tap one!';
+    else tip = moves.some(m => m.x != null) ? '💡 You can take a piece! Tap your pieces to find the red ring.' : '💡 Tap one of your pieces to see where it can go.';
+  }
+  hint.textContent = tip; hint.hidden = !tip;
+  $('chsHelp').classList.toggle('on', help);
+  $('chsSay').hidden = !chess.partner;
+  $('chsQuit').textContent = chess.win || !chess.partner ? (chess.win ? 'Done' : 'Cancel') : 'Leave game';
+  $('chsAgain').hidden = !chess.win || !(chess.partner && livePl[chess.partner] && liveFresh(livePl[chess.partner].d));
+  // a pawn made it across: pick what it turns into
+  const pr = $('chsPromo'); pr.hidden = !chess.promo;
+  if (chess.promo) pr.querySelector('.czpromo').innerHTML = ['q', 'r', 'b', 'n'].map(t => `<button type="button" data-pr="${t}"${t === 'q' ? ' class="best"' : ''}>${chessPc(me === 'w' ? t.toUpperCase() : t)}<small>${CHESS_NAME[t]}</small></button>`).join('');
+}
+function chessDo(m, promo){
+  const capt = m.x != null; chess.g = chessApply(chess.g, m, promo); chess.last = [m.f, m.t]; chess.n++; chess.sel = null; chess.promo = null;
+  const res = chessResult(chess.g);
+  if (res) { chess.win = res; if (res === chess.me) { burst(); playSound('stars'); } }
+  else playSound(capt ? 'jar' : 'tap');
+  chessSend(); chessShow();
+}
+$('chsBoard').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-i]'); if (!btn || !chess || !chess.partner || chess.win || chess.g.t !== chess.me || chess.promo) return;
+  const i = +btn.dataset.i, moves = chessMoves(chess.g, chess.me), pc = chess.g.b[i];
+  const mv = chess.sel != null && moves.find(m => m.f === chess.sel && m.t === i);
+  if (mv) { if (mv.p) { chess.promo = mv; chessShow(); return; } chessDo(mv); return; }
+  if (chessSide(pc) === chess.me) {
+    if (!moves.some(m => m.f === i)) { chess.sel = null; chessShow(); toast(chessInCheck(chess.g.b, chess.me) ? 'That piece can\'t save your king. Try another one!' : `That ${CHESS_NAME[pc.toLowerCase()].toLowerCase()} can't move right now.`, 'warn'); return; }
+    chess.sel = chess.sel === i ? null : i; chessShow(); return;
+  }
+  if (chess.sel != null) toast(chessHelp() ? 'Tap a green dot or a red ring to move there.' : 'That move isn\'t allowed.', 'warn');
+});
+$('chsPromo').addEventListener('click', e => { const b = e.target.closest('[data-pr]'); if (!b || !chess || !chess.promo) return; if (!b.dataset.pr) { chess.promo = null; chess.sel = null; chessShow(); return; } chessDo(chess.promo, b.dataset.pr); });
+$('chsHelp').onclick = () => { store.chessHelp = chessHelp() ? 0 : 1; save(); chessShow(); };
+function chessGuide(){
+  hsPop(`<h2>📖 How pieces move</h2><div class="czguide">${['p', 'n', 'b', 'r', 'q', 'k'].map(t => `<div>${chessPc(t.toUpperCase())}<span><b>${CHESS_NAME[t]}</b><small>${CHESS_HOW[t]}</small></span></div>`).join('')}</div>
+    <p class="hssub">🏆 Win by trapping the other king so it can't get away (checkmate). When a pawn reaches the other side, it turns into any piece you pick!</p><div class="hsbtns"><button type="button" class="hsgo">Got it!</button></div>`,
+    () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; });
+}
+$('chsHow').onclick = chessGuide;
+$('chsQuit').onclick = () => { if (chess && chess.partner && !chess.win) toast('You left the chess game.', 'warn'); chessEnd(); };
+$('chsAgain').onclick = () => { const p = chess && chess.partner; chessEnd(); setTimeout(() => chessInvite(p), 300); };
+window.__evChess = {get: () => chess, edit: f => { f(chess); chessSend(); chessShow(); }, moves: (g, s) => chessMoves(g, s), result: g => chessResult(g)};   // test hook
+setInterval(() => { if (chess && !chess.partner && chess.waitT && Date.now() - chess.waitT > 90000) { toast('Nobody said yes to chess this time.', 'warn'); chessEnd(); } }, 3000);
 function liveRaceStart(at, partner){
   liveRace = {at, partner, over: false};
   leaveTucked(); if (inside) closeInside();
@@ -14232,7 +14464,7 @@ function invitePop(from, tries = 0){
   if (open('hsPopDlg') || open('townDlg') || open('tour') || open('evMeDlg') || open('evA2hsDlg') || firstMe || (typeof setupName === 'function' && setupName())) { if (tries < 120) setTimeout(() => invitePop(from, tries + 1), 2500); return; }
   invPopped = true;
   const who = from.length === 1 ? `<b>${esc(from[0])}</b>` : `<b>${from.length} families</b>`;
-  hsPop(`<div class="hsbig">📨</div><h2>You got a Play Together invite!</h2><p>${who} ${from.length === 1 ? 'wants' : 'want'} to play together with your family: visit each other's towns, Hide & Seek, races and Checkers. A parent can say yes.</p><div class="hsbtns"><button type="button" class="hslater">Later</button><button type="button" class="hsgo">👪 See invite</button></div>`,
+  hsPop(`<div class="hsbig">📨</div><h2>You got a Play Together invite!</h2><p>${who} ${from.length === 1 ? 'wants' : 'want'} to play together with your family: visit each other's towns, Hide & Seek, races, Checkers and Chess. A parent can say yes.</p><div class="hsbtns"><button type="button" class="hslater">Later</button><button type="button" class="hsgo">👪 See invite</button></div>`,
     () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); askCode('Friends', 'Type the 4-digit parent code to see the invite.', openFriends); }; });
 }
 
@@ -15211,7 +15443,7 @@ function evNotifAsk(){
     if (!evNotifAsk.since) { evNotifAsk.since = Date.now(); return; }   // let the town settle for a few seconds first
     if (Date.now() - evNotifAsk.since < 4000) return;
     localStorage.setItem('evNotifAsk', String(Date.now()));
-    hsPop(`<div class="hsbig">🔔</div><h2>Turn on notifications?</h2><p>EarnVille can tell you when a friend comes to visit, someone hides in your town, or it's your turn in Checkers.</p><div class="hsbtns"><button type="button" class="hslater">Not now</button><button type="button" class="hsgo">🔔 Turn on</button></div>`, () => {
+    hsPop(`<div class="hsbig">🔔</div><h2>Turn on notifications?</h2><p>EarnVille can tell you when a friend comes to visit, someone hides in your town, or it's your turn in Checkers or Chess.</p><div class="hsbtns"><button type="button" class="hslater">Not now</button><button type="button" class="hsgo">🔔 Turn on</button></div>`, () => {
       $('hsPopBody').querySelector('.hslater').onclick = hsPopClose;
       $('hsPopBody').querySelector('.hsgo').onclick = async () => {
         hsPopClose();
