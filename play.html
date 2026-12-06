@@ -4280,6 +4280,7 @@ function drawChurch(){
   const Sx = [P(sx1,sy1,0), P(sx1,sy0,0), P(sx1,sy0,SH), P(sx1,sy1,SH)];
   const Sy = [P(sx0,sy1,0), P(sx1,sy1,0), P(sx1,sy1,SH), P(sx0,sy1,SH)];
   poly(faceRect(Sy, .3, .7, 0, .34), C('#7a4a2c'));   // the front door
+  wallSign(faceRect(Sy, .08, .92, .4, .5), 'CHURCH', '#fff6dc', '#4a2a6a', '#6a3685');   // name sign over the door
   poly(faceRect(Sx, .3, .7, .66, .86), lit ? '#ffcf73' : C('#2c3440'));
   poly(faceRect(Sy, .3, .7, .66, .86), lit ? '#ffcf73' : C('#2c3440'));
   const c0 = [sx0 - .03, sy0 - .03], c1 = [sx1 + .03, sy0 - .03], c2 = [sx1 + .03, sy1 + .03], c3 = [sx0 - .03, sy1 + .03];
@@ -4308,6 +4309,7 @@ function drawIRS(now){
   poly(faceRect(Fy, .4, .6, 0, .5), lit ? '#ffd36b' : C('#5e5546'));
   for (let k = 0; k < 6; k++) { const u = .07 + k * .162; poly(faceRect(Fy, u, u + .07, 0, .84), C('#fbf8f0')); }
   poly(faceRect(Fy, 0, 1, .84, 1), C('#f3efe6'));
+  wallSign(faceRect(Fy, .1, .9, .855, .985), 'CITY HALL & IRS', '#f3efe6', '#2e3b4a', null, .9);   // carved into the band over the columns
   const E = Z + H, R = 11, o = .06, xc = 5;
   poly([P(wx0-o,wy0-o,E), P(wx0-o,wy1+o,E), P(xc,wy1+o,E+R), P(xc,wy0-o,E+R)], C('#8d98a4', 1.02));
   poly([P(wx0,wy1,E), P(wx1,wy1,E), P(xc,wy1,E+R)], C('#f3efe6', .92));
@@ -6155,7 +6157,8 @@ function drawMyHouse(){
   // front porch
   box(7.72, wy1, 8.28, 5.86, 0, 2.5, '#dcd7cc');
   for (const px of [7.76, 8.24]) line(P(px, 5.82, 2.5), P(px, 5.82, 19), C('#ffffff'), 2.2);
-  box(7.7, wy1, 8.3, 5.88, 19, 21.5, '#3d4756');
+  box(7.7, wy1, 8.3, 5.88, 18, 23, '#3d4756');
+  wallSign([P(7.72, 5.88, 18.4), P(8.28, 5.88, 18.4), P(8.28, 5.88, 22.6), P(7.72, 5.88, 22.6)], 'MY HOUSE', '#3d4756', '#ffffff', null, .9);   // name on the porch roof
   // hedges
   for (const hx of [7.38, 8.62]) {
     const g = P(hx, 5.76, 0);
@@ -6177,6 +6180,7 @@ function drawBank(){
   poly(faceRect(Fy, .38, .62, 0, .55), lit ? '#ffd36b' : C('#3d4a57'));
   for (const u of [.08, .24, .69, .85]) poly(faceRect(Fy, u, u + .07, 0, .82), C('#ffffff'));
   poly(faceRect(Fy, .04, .96, .82, .9), C('#f7f9fb'));
+  wallSign(faceRect(Fy, .34, .66, .6, .76), 'BANK', '#1f7a55', '#ffffff', '#145c3f');   // name board over the door
   box(wx0 - .05, wy0 - .05, wx1 + .05, wy1 + .05, Z + H, Z + H + 5, '#1f7a55');
   const sp = P(11, 7.9, Z + H + 5);
   line(sp, [sp[0], sp[1] - 8], C('#8d98a4'), 1.6);
@@ -6185,6 +6189,14 @@ function drawBank(){
   ctx.fillStyle = C('#7a5600'); ctx.font = '700 13px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('$', sp[0], sp[1] - 16.5);
   return Z + H + 5 + 30;
+}
+/* a name board flat on a wall, the word fitted inside it (same look as the SCHOOL sign) */
+function wallSign(q, text, bg = '#fff6dc', fg = '#17283a', edge = '#7a4a2c', scale = .78){
+  poly(q, C(bg), edge ? C(edge) : null, .9);
+  const mid = lerp(lerp(q[0], q[1], .5), lerp(q[3], q[2], .5), .5), ux = q[1][0] - q[0][0], uy = q[1][1] - q[0][1], len = Math.hypot(ux, uy), hgt = Math.abs(q[3][1] - q[0][1]);
+  ctx.save(); ctx.translate(mid[0], mid[1]); ctx.transform(ux / len, uy / len, 0, 1, 0, 0);
+  ctx.fillStyle = C(fg); ctx.font = `bold ${Math.max(3, hgt * scale).toFixed(1)}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, 0, hgt * .05, len * .88); ctx.restore(); ctx.textBaseline = 'alphabetic';
 }
 /* The school: a red brick schoolhouse with a white bell tower, a flag and a yellow school bus. ox, oy = the block's corner. */
 function drawSchool(ox, oy, now){
@@ -6269,9 +6281,7 @@ function drawShop(){
   }
   poly([P(wx0,wy0,H), P(wx1,wy0,H), P(wx1,wy1,H), P(wx0,wy1,H)], C('#d9cfc4'));
   box(wx0 - .03, wy1 - .12, wx1 + .03, wy1 + .02, H, H + 10, '#e5487f');
-  const tp = P(8, wy1 + .02, H + 5);
-  ctx.fillStyle = '#ffffff'; ctx.font = '700 7px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('SHOPS', tp[0], tp[1]);
+  wallSign([P(wx0, wy1 + .02, H + 1), P(wx1, wy1 + .02, H + 1), P(wx1, wy1 + .02, H + 9), P(wx0, wy1 + .02, H + 9)], 'SHOPPING CENTER', '#e5487f', '#ffffff', null, .82);
   return H + 34;
 }
 const DRAW = {tower:now => drawTower(now), church:() => drawChurch(), irs:now => drawIRS(now), myhouse:() => drawMyHouse(), bank:() => drawBank(), shop:() => drawShop(), school:now => drawSchool(10, 10, now)};
@@ -6845,12 +6855,7 @@ function drawFrame(now){
   for (const h of (S.flips || [])) { if (flipStage(h) !== 'ready') drawFlipSign(h, now); if (h.needSign && !h.signGone) drawFlipBubble(h, now); }   // sold: a little bubble says to come take the sign down   // signs and bubbles on top, so trees never hide them
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const cb = M.bld.church, ib = M.bld.irs;
-  if (!inSetup('church')) mapLabel(P(cb[0] + 1.5, cb[1] + 1, tops.church || 96), 'Church', 'rgba(106,54,133,.92)');
-  if (!inSetup('irs')) mapLabel(P(ib[0] + 1, ib[1] + 1, tops.irs || 69), 'City Hall & IRS', 'rgba(75,91,110,.94)');
-  for (const [name, text, bg] of [['myhouse', 'My House', 'rgba(164,85,44,.92)'], ['bank', 'Bank', 'rgba(47,99,184,.92)'], ['shop', 'Shopping Center', 'rgba(178,63,120,.92)']]) {   // the School has its sign on the building, so no floating label
-    if (inSetup(name)) continue;
-    const b = M.bld[name]; mapLabel(P(b[0] + 1, b[1] + 1, (tops[name] || 60) + 4), text, bg);
-  }
+  // the town's starting buildings carry their names on signs on the buildings, so there are no name tags floating above them
 
 
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
