@@ -722,6 +722,16 @@ body.evvisit .hstab{display:none}
 .lgstep.hint{background:#fff6d6!important;color:#3d2a00!important;border:2px solid #f4b400}
 .poallbtn{display:block;width:100%;border:0;border-radius:15px;padding:12px;margin-top:8px;background:#f4b400;color:#3d2a00;font-weight:900;font-size:17px;font-family:inherit;box-shadow:inset 0 -4px 0 #c98f00;cursor:pointer}
 .pounlock{text-align:center;font-size:12px;font-weight:700;color:#7a8794;margin:8px 0 0}
+.printro{position:fixed;inset:0;z-index:95;background:#0b1a2a73}
+.prcard{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#fff;border-radius:22px;padding:18px 20px;max-width:340px;width:calc(100% - 40px);text-align:center;box-shadow:0 14px 40px #0006;color:#17283a}
+.prcard h3{margin:0 0 6px;font:700 22px Fredoka,system-ui,sans-serif}.prcard p{margin:0 0 12px;font-size:15px;line-height:1.4}
+.prgo{border:0;border-radius:16px;background:#1f9a5a;color:#fff;font:700 19px Fredoka,system-ui,sans-serif;padding:13px 22px;width:100%;box-shadow:inset 0 -4px 0 #137a44;cursor:pointer}
+.prtag{position:fixed;background:#ffd84d;color:#3d2a00;border-radius:14px;padding:8px 12px;font-size:13px;font-weight:700;max-width:190px;box-shadow:0 6px 16px #0005}
+.prtag b{display:block;font-size:16px}
+.prtag.top::after{content:'';position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:9px solid transparent;border-bottom:0;border-top-color:#ffd84d}
+.prtag.left::after{content:'';position:absolute;right:-9px;top:50%;transform:translateY(-50%);border:9px solid transparent;border-right:0;border-left-color:#ffd84d}
+.prring{position:fixed;border:4px solid #ffd84d;border-radius:18px;box-shadow:0 0 0 4px #ffd84d55,0 0 22px #ffd84d;pointer-events:none;animation:prpulse 1s ease-in-out infinite}
+@keyframes prpulse{50%{transform:scale(1.06)}}
 .poall{text-align:center;font-weight:900;font-size:22px;color:#1f9a5a;margin:4px 0 8px}.poall span{display:block;font-size:13px;color:#5a6b7c;font-weight:700}
 .townout{margin-top:8px;border:1.5px solid #c3cfdb;background:#fff;color:#4a5a6a;border-radius:999px;padding:7px 16px;font:800 13px inherit;font-family:inherit;cursor:pointer}.townout:disabled{opacity:.6}
 #townDlg .tsec-first{display:none}#townDlg.first .tsec-first{display:block}#townDlg.first .tsec-new,#townDlg.first .tsec-open,#townDlg.first .tsec-this,#townDlg.first #dlgClose{display:none}
@@ -11393,7 +11403,7 @@ function openJobs(){
   $('evJobDlg').hidden = false; renderJobList();
 }
 function closeJobs(){ stopJob(); $('evJobDlg').hidden = true; $('evJobClose').classList.remove('pohold'); if (funReturn) { const n = funReturn; funReturn = null; goInside(n); } ui(); }
-function stopJob(){ if (jobTimer) { clearInterval(jobTimer); jobTimer = null; } if (typeof lgRaf !== 'undefined') cancelAnimationFrame(lgRaf); const lgw = $('lemGame'); if (lgw) lgw.hidden = true; if (typeof prRaf !== 'undefined') cancelAnimationFrame(prRaf); const prw = $('prGame'); if (prw) prw.hidden = true; if (typeof gmRaf !== 'undefined') cancelAnimationFrame(gmRaf); const gmw = $('gmGame'); if (gmw) gmw.hidden = true; job = null; const sh = $('evJobDlg').querySelector('.sheet'); if (sh) sh.classList.remove('evwide'); }
+function stopJob(){ { const pi = document.getElementById('prIntro'); if (pi) pi.remove(); } if (jobTimer) { clearInterval(jobTimer); jobTimer = null; } if (typeof lgRaf !== 'undefined') cancelAnimationFrame(lgRaf); const lgw = $('lemGame'); if (lgw) lgw.hidden = true; if (typeof prRaf !== 'undefined') cancelAnimationFrame(prRaf); const prw = $('prGame'); if (prw) prw.hidden = true; if (typeof gmRaf !== 'undefined') cancelAnimationFrame(gmRaf); const gmw = $('gmGame'); if (gmw) gmw.hidden = true; job = null; const sh = $('evJobDlg').querySelector('.sheet'); if (sh) sh.classList.remove('evwide'); }
 function jobTop(){
   const j = jobDay(), cap = jobCap(), pct = Math.min(100, j.earned / cap * 100);
   return `<div class="evtoday"><span>Earned today</span><b>${fmt(j.earned, true)} <small>of ${fmt(cap, true)}</small></b></div><div class="bar green evbar"><span style="width:${pct}%"></span></div>`
@@ -12154,7 +12164,26 @@ function paperStart(){
   $('prRoute').innerHTML = houses.filter(h => h.sub).map(h => `<span data-h="${h.i}">${h.num}</span>`).join('');
   $('prGame').hidden = false;
   const cv = $('prCanvas'); cv.width = PR.W * 2; cv.height = PR.H * 2;
-  cancelAnimationFrame(prRaf); prRaf = requestAnimationFrame(prFrame);
+  cancelAnimationFrame(prRaf);
+  try { prDraw(); } catch (e) {}
+  prIntro(() => { if (pr && job && job.pr === pr) { pr.last = 0; prRaf = requestAnimationFrame(prFrame); } });   // show the buttons first, then play
+}
+/* Before the route starts: point at Throw and the ▲ ▼ buttons, then Start playing */
+function prIntro(go){
+  const old = $('prIntro'); if (old) old.remove();
+  const ov = document.createElement('div'); ov.id = 'prIntro'; ov.className = 'printro';
+  ov.innerHTML = `<div class="prcard"><h3>📰 How to play</h3><p>Ride down the street and deliver a paper to every house on your list: <b>${pr.houses.filter(h => h.sub).map(h => h.num).join(', ')}</b>.</p><button type="button" class="prgo">▶ Start playing</button></div>`;
+  document.body.appendChild(ov);
+  const tag = (el, text, side) => { const r = el.getBoundingClientRect(); if (!r.width) return; const t = document.createElement('div'); t.className = 'prtag ' + side; t.innerHTML = text; ov.appendChild(t);
+    const tr = t.getBoundingClientRect();
+    if (side === 'left') { t.style.left = Math.max(6, r.left - tr.width - 14) + 'px'; t.style.top = (r.top + r.height / 2 - tr.height / 2) + 'px'; }
+    else { t.style.left = Math.min(innerWidth - tr.width - 6, Math.max(6, r.left + r.width / 2 - tr.width / 2)) + 'px'; t.style.top = Math.max(6, r.top - tr.height - 14) + 'px'; }
+    const ring = document.createElement('div'); ring.className = 'prring'; Object.assign(ring.style, {left: r.left - 6 + 'px', top: r.top - 6 + 'px', width: r.width + 12 + 'px', height: r.height + 12 + 'px'}); ov.appendChild(ring); };
+  requestAnimationFrame(() => {
+    tag($('prThrowBtn'), '<b>📰 Throw</b>Tap just before you reach a house on your list', $('prThrowBtn').getBoundingClientRect().left > innerWidth / 2 ? 'left' : 'top');
+    const pad = document.querySelector('#prGame .prpad'); if (pad) tag(pad, '<b>▲ ▼ Move</b>Go up or down to dodge dogs, cars and puddles', 'top');
+  });
+  ov.querySelector('.prgo').onclick = () => { ov.remove(); go(); };
 }
 function prFrame(now){
   if (!pr || !job || job.pr !== pr) return;
