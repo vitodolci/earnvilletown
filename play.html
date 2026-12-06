@@ -770,6 +770,11 @@ body.evvisit .hstab{display:none}
 .sdhome{background:#1f9a5a;color:#fff;box-shadow:inset 0 -4px 0 #137a44}.sdmore{background:#eef2f6;color:#1f3550}
 .poall{text-align:center;font-weight:900;font-size:22px;color:#1f9a5a;margin:4px 0 8px}.poall span{display:block;font-size:13px;color:#5a6b7c;font-weight:700}
 .townout{margin-top:8px;border:1.5px solid #c3cfdb;background:#fff;color:#4a5a6a;border-radius:999px;padding:7px 16px;font:800 13px inherit;font-family:inherit;cursor:pointer}.townout:disabled{opacity:.6}
+#townDlg .tsec-arch{background:#f7f5ef;border-color:#e2dccb}#townDlg .tsec-arch summary{cursor:pointer;font-weight:800;font-size:16px;color:#5a4a20;list-style:none}#townDlg .tsec-arch summary::before{content:'▸ ';}#townDlg .tsec-arch[open] summary::before{content:'▾ '}#townDlg.first .tsec-arch{display:none}
+.tarch{font-size:13px!important;padding:8px 10px!important}
+.archq{display:block;margin:12px 0 6px;font-weight:800;font-size:16px;color:#1f3550}.archq b{font-size:22px;color:#6a3fb0}
+.archcancel{display:block;width:100%;border:0;border-radius:16px;padding:16px;margin-top:12px;background:#1f9a5a;color:#fff;font-weight:800;font-size:19px;font-family:inherit;box-shadow:inset 0 -4px 0 #137a44;cursor:pointer}
+.archgo{display:block;width:100%;margin-top:8px;padding:10px;font-size:14px}
 #townDlg .tsec-trash{border-color:#e3c9c9;background:#fff7f7}#townDlg.first .tsec-trash{display:none}
 #townDlg .tsec-first{display:none}#townDlg.first .tsec-first{display:block}#townDlg.first .tsec-new,#townDlg.first .tsec-open,#townDlg.first .tsec-this,#townDlg.first #dlgClose{display:none}
 .townwho{margin:14px 0 2px;text-align:center;font-size:14px;color:#5a6670}.townwho b{color:#1f3550}#townDlg[data-only="backup"] .townwho{display:none}
@@ -2108,7 +2113,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <div class="evcap prow">💼<span>Daily job limit<small>Most your child can earn from jobs in one day</small></span><span class="capin">$<input id="evCapIn" type="number" min="1" max="500" step="1" inputmode="numeric" aria-label="Daily job limit in dollars"><button id="evCapSave" type="button">Save</button></span></div>
         <button type="button" id="evFriends2">👪<span>Friends for Play Together<small>Invite a family by email, or answer an invite</small></span></button>
         <button type="button" id="pctBtn">％<span>Change the percents<small id="pcPctNow">Savings, Checking and Investing</small></span></button>
-        <button type="button" id="grTowns">🏘️<span>Towns and backups<small>Switch or add towns, or delete one</small></span></button>
+        <button type="button" id="grTowns">🏘️<span>Towns and backups<small>Switch or add towns, or archive one</small></span></button>
         <button type="button" id="grCode" hidden>🔒<span>Change parent code</span></button>
       </div>
     </div>
@@ -2183,6 +2188,10 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <p class="hint" style="margin:0" id="townsHint">Each child can have their own town. Towns are saved in this browser on this device.</p>
       <ul id="townList" class="townlist"></ul>
     </section>
+    <details class="tsec tsec-arch" id="townArch" hidden><summary>📦 Archived towns (<span id="archCount">0</span>)</summary>
+      <p class="hint" style="margin:6px 0 0">Archived towns are tucked away, not deleted. Bring one back any time.</p>
+      <ul id="archList" class="townlist"></ul>
+    </details>
     <section class="tsec tsec-trash" id="townTrash" hidden>
       <h3>🗑️ Recently deleted</h3>
       <p class="hint" style="margin:0">Deleted towns stay here for 30 days. Tap Restore to bring one back.</p>
@@ -2357,11 +2366,13 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
 <div id="delDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="delTitle">
   <form class="sheet pinsheet" id="delForm">
-    <div class="sheet-head"><h2 id="delTitle">Delete town?</h2><button id="delClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
-    <p class="hint" style="margin:0" id="delText">This deletes the town and everything in it. It can't be undone.</p>
-    <input id="delInput" class="pinbox" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Parent code">
-    <p class="err" id="delErr" hidden>That code isn't right. Try again.</p>
-    <button class="danger armed" type="submit" style="padding:11px">Delete this town</button>
+    <div class="sheet-head"><h2 id="delTitle">Archive town?</h2></div>
+    <p class="hint" style="margin:0" id="delText">Archived towns are tucked away, not deleted.</p>
+    <label class="archq" for="delInput">To archive, solve this: <b id="delQ">7 + 5</b> = ?</label>
+    <input id="delInput" class="pinbox" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" aria-label="Answer">
+    <p class="err" id="delErr" hidden>Not quite. Try again!</p>
+    <button id="delClose" class="archcancel" type="button">← Cancel, go back</button>
+    <button class="ghost archgo" type="submit">📦 Archive this town</button>
   </form>
 </div>
 
@@ -10939,7 +10950,7 @@ async function pushTown(uid){
   const text = JSON.stringify(slimTown(s)), CH = 90000, n = Math.max(1, Math.ceil(text.length / CH));
   const parts = townRef(uid).collection('parts');
   for (let i = 0; i < n; i++) await parts.doc(ver + '_' + i).set({d: text.slice(i * CH, (i + 1) * CH)});
-  await townRef(uid).set({name: s.name || 'Town', updatedAt: ver, parts: n, dev: DEV, deleted: false});   // written last, so a save only counts once every piece is there
+  await townRef(uid).set({name: s.name || 'Town', updatedAt: ver, parts: n, dev: DEV, deleted: false, archived: !!s.archived});   // written last, so a save only counts once every piece is there
   cloudInfo[uid] = {updatedAt: ver, parts: n, deleted: false};
   if (prev && prev.parts && prev.updatedAt !== ver) for (let i = 0; i < prev.parts; i++) { try { await parts.doc(prev.updatedAt + '_' + i).delete(); } catch (e) {} }
   syncDone();
@@ -11004,7 +11015,7 @@ async function applyCloud(docs, first){
   for (const key of removed) { trashTown(store.list[key], 'other'); delete store.list[key]; }
   if (!Object.keys(store.list).length) { const id = 't' + Date.now().toString(36); store.list[id] = newState('My Town'); }
   if (!store.list[store.cur]) {   // the town that was open is gone: open the one played most recently
-    store.cur = Object.keys(store.list).sort((a, b) => (store.list[b].savedAt || 0) - (store.list[a].savedAt || 0))[0];
+    store.cur = Object.keys(store.list).filter(k => !store.list[k].archived).sort((a, b) => (store.list[b].savedAt || 0) - (store.list[a].savedAt || 0))[0] || Object.keys(store.list)[0];
   }
   prepareStore();
   try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
@@ -11094,9 +11105,13 @@ function openDlg(){
   $('personSel').value = S.person || 'boy';
   const t = today();
   $('startDate').value = todayISO();
-  const entries = Object.entries(store.list);
+  const entries = Object.entries(store.list).filter(([, s]) => !s.archived);
   $('townList').innerHTML = entries.map(([id, s]) =>
-    `<li class="${id === store.cur ? 'cur' : ''}"><div><div class="tn">${esc(s.name)}</div><div class="ts">${weekRange(s, s.week)} · ${s.homes.length} ${s.homes.length === 1 ? 'home' : 'homes'}</div></div><div class="tact">${id === store.cur && !$('townDlg').classList.contains('pick') ? '<span class="pill">Playing</span>' : `<button class="solid" type="button" data-id="${id}">▶ Play</button>`}<button class="danger tdel" type="button" data-del="${id}">Delete</button></div></li>`).join('');
+    `<li class="${id === store.cur ? 'cur' : ''}"><div><div class="tn">${esc(s.name)}</div><div class="ts">${weekRange(s, s.week)} · ${s.homes.length} ${s.homes.length === 1 ? 'home' : 'homes'}</div></div><div class="tact">${id === store.cur && !$('townDlg').classList.contains('pick') ? '<span class="pill">Playing</span>' : `<button class="solid" type="button" data-id="${id}">▶ Play</button>`}<button class="ghost tarch" type="button" data-del="${id}">📦 Archive</button></div></li>`).join('');
+  { const arch = Object.entries(store.list).filter(([, s]) => s.archived);
+    $('townArch').hidden = !arch.length; $('archCount').textContent = arch.length;
+    $('archList').innerHTML = arch.map(([id, s]) => `<li><div><div class="tn">${esc(s.name)}</div><div class="ts">Archived ${new Date(s.archived).toLocaleDateString()} · ${(s.homes || []).length} homes</div></div><div class="tact"><button class="solid" type="button" data-un="${id}">↩️ Bring back</button></div></li>`).join('');
+    $('archList').querySelectorAll('[data-un]').forEach(b => b.onclick = () => unarchiveTown(b.dataset.un)); }
   $('townList').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { switchTown(b.dataset.id); closeDlg(); });
   $('townList').querySelectorAll('[data-del]').forEach(b => b.onclick = () => askDelete(b.dataset.del));
   findLostTowns();
@@ -11136,32 +11151,39 @@ $('firstForm').addEventListener('submit', e => {
 });
 /* Deleting a town needs the parent code */
 let delId = null;
-function askDelete(id){
+let archAns = 0;
+function askDelete(id){   // archive (towns are never deleted from here)
   const s = store.list[id]; if (!s) return;
   delId = id;
-  $('delTitle').textContent = `Delete ${s.name}?`;
-  $('delText').textContent = `This deletes ${s.name} and everything in it: money, homes, businesses and reports. You can restore it from Recently deleted for 30 days.`;
-  $('delInput').value = ''; $('delErr').hidden = true; $('delInput').hidden = true;
-  closeDlg(); $('delDlg').hidden = false;
+  const a = 3 + Math.floor(Math.random() * 7), b = 2 + Math.floor(Math.random() * 8); archAns = a + b;
+  $('delTitle').textContent = `Archive ${s.name}?`;
+  $('delText').textContent = `${s.name} will be tucked away in Archived towns, with everything in it saved. You can bring it back any time.`;
+  $('delQ').textContent = `${a} + ${b}`;
+  $('delInput').value = ''; $('delErr').hidden = true; $('delInput').hidden = false;
+  closeDlg(); $('delDlg').hidden = false; setTimeout(() => $('delInput').focus(), 50);
+}
+function unarchiveTown(id){
+  const s = store.list[id]; if (!s) return;
+  delete s.archived; s.savedAt = Date.now(); save(); try { queuePush(s.uid); } catch (e) {}
+  switchTown(id); closeDlg(); toast(`🎉 ${s.name} is back!`, 'good');
 }
 function cancelDelete(){ $('delDlg').hidden = true; delId = null; openDlg(); }
 $('delClose').onclick = cancelDelete;
 $('delDlg').addEventListener('click', e => { if (e.target === $('delDlg')) cancelDelete(); });
 $('delForm').addEventListener('submit', e => {
   e.preventDefault();
-  if (false) {
+  if (+$('delInput').value.trim() !== archAns) {
     $('delErr').hidden = false; $('delInput').value = '';
     const f = $('delForm'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); $('delInput').focus();
     return;
   }
   const id = delId, name = store.list[id] ? store.list[id].name : 'Town';
   $('delDlg').hidden = true; delId = null;
-  if (store.list[id]) { trashTown(store.list[id], 'deleted'); deleteCloudTown(store.list[id].uid, name); }   // gone on every computer, but kept in Recently deleted here
-  delete store.list[id];
-  let next = store.cur !== id ? store.cur : Object.keys(store.list)[0];
+  if (store.list[id]) { const t = store.list[id]; t.archived = Date.now(); t.savedAt = Date.now(); try { queuePush(t.uid); } catch (e) {} }   // kept in the account, just tucked away
+  let next = store.cur !== id ? store.cur : Object.keys(store.list).find(k => !store.list[k].archived);
   if (!next) { next = 't' + Date.now().toString(36); store.list[next] = newState('My Town'); }
   switchTown(next);
-  toast(`${name} was deleted.`, 'good');
+  toast(`📦 ${name} was archived. Find it under Archived towns in My Towns.`, 'good');
   openDlg();
 });
 function switchTown(id){
@@ -13233,7 +13255,7 @@ function chalResult(c, score){
 /* Pick where to send the challenge: your other towns, or a friend's town */
 async function chalPick(score){
   const u = meUser(); if (!u) return;
-  const own = Object.keys(store.list).filter(k => k !== store.cur).map(k => ({fam: u.uid, uid: store.list[k].uid, name: store.list[k].name || 'Town'}));
+  const own = Object.keys(store.list).filter(k => k !== store.cur && !store.list[k].archived).map(k => ({fam: u.uid, uid: store.list[k].uid, name: store.list[k].name || 'Town'}));
   const draw = (fr, loading) => hsPop(`<div class="hsbig">🪀</div><h2>Send a challenge</h2><p>Who can beat <b>${score}</b> tricks? Pick a town:</p>
     <div class="challist">${own.map((t, i) => `<button type="button" data-ct="o${i}">🏡 ${esc(t.name)}</button>`).join('')}${fr.map((t, i) => `<button type="button" data-ct="f${i}">🫂 ${esc(t.name)}<small>${esc(t.who)}</small></button>`).join('')}
     ${loading ? '<p class="evnote">Loading friends’ towns…</p>' : !own.length && !fr.length ? '<p class="evnote">No other towns yet. A parent can add a town or invite a friend.</p>' : ''}</div>
@@ -13244,7 +13266,7 @@ async function chalPick(score){
   await loadFriends();
   const fr = [];
   for (const f of hsFriends) {
-    try { const snap = await fdb().collection('data/users/' + f.uid + '/sync/towns').get(); snap.docs.forEach(d => { const t = d.data(); if (!t.deleted && t.parts > 0) fr.push({fam: f.uid, uid: d.id, name: t.name || 'Town', who: f.email || 'Friend'}); }); } catch (e) { console.warn(e); }
+    try { const snap = await fdb().collection('data/users/' + f.uid + '/sync/towns').get(); snap.docs.forEach(d => { const t = d.data(); if (!t.deleted && !t.archived && t.parts > 0) fr.push({fam: f.uid, uid: d.id, name: t.name || 'Town', who: f.email || 'Friend'}); }); } catch (e) { console.warn(e); }
   }
   if (!$('hsPopDlg').hidden) draw(fr, false);
 }
@@ -13564,7 +13586,7 @@ async function loadFriends(){
   catch (e) { console.warn('friends', e); }
 }
 function renderHS(){
-  const here = hidesHere(), others = Object.keys(store.list).filter(k => k !== store.cur);
+  const here = hidesHere(), others = Object.keys(store.list).filter(k => k !== store.cur && !store.list[k].archived);
   let h = '';
   if (window.__evInvN) h += `<div class="evinvtip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">📨 ${window.__evInvN === 1 ? 'A family invited' : window.__evInvN + ' families invited'} you to play together! <button type="button" id="evInvOpen2">👪 See invite</button></div>`;
   if (here.length) h += `<section class="evsec2 seek"><h4>🔎 Someone is hiding in ${esc(S.name)}!</h4>${here.map(x => `<div class="evrow"><span><b>${esc(x.fromName)}</b> is hiding here</span><button class="evgo" type="button" data-seek="${esc(x.id)}">Go find them</button></div>`).join('')}</section>`;
@@ -13595,7 +13617,7 @@ async function friendTowns(f){
   const box = $('evFrTowns'); box.innerHTML = '<p class="evnote">Loading their towns…</p>';
   try {
     const snap = await fdb().collection('data/users/' + f.uid + '/sync/towns').get();
-    const towns = snap.docs.map(d => ({uid: d.id, ...d.data()})).filter(t => !t.deleted && t.parts > 0);
+    const towns = snap.docs.map(d => ({uid: d.id, ...d.data()})).filter(t => !t.deleted && !t.archived && t.parts > 0);
     if (!towns.length) { box.innerHTML = '<p class="evnote">They don\'t have a town saved yet.</p>'; return; }
     box.innerHTML = `<div class="evsub">${towns.map(t => `<div class="evrow"><span>${esc(t.name || 'Town')}</span><button class="evgo" type="button" data-ft="${esc(t.uid)}">Hide here</button></div>`).join('')}</div>`;
     box.querySelectorAll('[data-ft]').forEach(b => b.onclick = async () => {
@@ -13696,7 +13718,7 @@ setInterval(() => { try { liveSend(false); } catch (e) {} }, 150);
 /* Pick a town to visit */
 async function livePick(){
   const u = meUser(); if (!u) return;
-  const own = Object.keys(store.list).filter(k => k !== store.cur).map(k => ({fam: u.uid, uid: store.list[k].uid, name: store.list[k].name || 'Town', own: k}));
+  const own = Object.keys(store.list).filter(k => k !== store.cur && !store.list[k].archived).map(k => ({fam: u.uid, uid: store.list[k].uid, name: store.list[k].name || 'Town', own: k}));
   const draw = (fr, loading) => hsPop(`<div class="hsbig">👫</div><h2>Play Together</h2><p>Pick a town to go to. When you're there, tap <b>🙈 Hide &amp; Seek</b> at the top to hide for your friend.</p>
     <div class="challist livelist">${[...own, ...fr].map((t, i) => `<div class="lrow"><span>${t.own ? '🏡' : '🫂'} ${esc(t.name)}${t.who ? `<small>${esc(t.who)}</small>` : ''}</span><button type="button" data-lv="${i}" data-m="play">🧒 Play</button></div>`).join('')}
     ${loading ? '<p class="evnote">Loading friends’ towns…</p>' : !own.length && !fr.length ? '<p class="evnote">No other towns yet. A parent can add a town or invite a friend in Parents.</p>' : ''}</div>
@@ -13708,7 +13730,7 @@ async function livePick(){
   await loadFriends();
   const fr = [];
   for (const f of hsFriends) {
-    try { const snap = await fdb().collection('data/users/' + f.uid + '/sync/towns').get(); snap.docs.forEach(d => { const t = d.data(); if (!t.deleted && t.parts > 0) fr.push({fam: f.uid, uid: d.id, name: t.name || 'Town', who: f.email || 'Friend', meta: t}); }); } catch (e) { console.warn(e); }
+    try { const snap = await fdb().collection('data/users/' + f.uid + '/sync/towns').get(); snap.docs.forEach(d => { const t = d.data(); if (!t.deleted && !t.archived && t.parts > 0) fr.push({fam: f.uid, uid: d.id, name: t.name || 'Town', who: f.email || 'Friend', meta: t}); }); } catch (e) { console.warn(e); }
   }
   if (!$('hsPopDlg').hidden) draw(fr, false);
 }
