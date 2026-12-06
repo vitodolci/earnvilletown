@@ -11893,7 +11893,7 @@ function earnJob(amt, label){
     numberPayday();
     S.weekStart = weekStartOf(S);
     if (S.away) S.away.pseen = true;
-  } else rebudget(r2(S.wk.earn + amt));
+  } else { S.wk.poCounted = 0; rebudget(r2(S.wk.earn + amt)); }   // more money the same day is a new pay-out to count
   const j = jobDay(); j.earned = r2(j.earned + amt);
   try { if (typeof job !== 'undefined' && job && job.id) { job.run = r2((job.run || 0) + amt); S.jobBest = S.jobBest || {}; if (job.run > (S.jobBest[job.id] || 0)) S.jobBest[job.id] = job.run; } } catch (e) {}
   if (store.onboard === 'jobs') store.onboard = 'pay';
@@ -12331,6 +12331,7 @@ function renderPayPanel(box, jobId){
   if (!w || !w.paid) { box.innerHTML = ''; return; }
   const rows = PO_ROWS.filter(([k]) => (w[k] || 0) > 0);
   const left = r2(rows.reduce((a, [k]) => a + (w.paid[k] ? 0 : oweOf(w, k)), 0)), done = allPaid(w);
+  if (!S.poFix) { S.poFix = 1; const n = (S.log || []).filter(e => e.t === 'job').length; S.payouts = Math.max(S.payouts || 0, Math.min(5, Math.max(0, n - 1))); }   // pay-outs done before this fix (only one a day was counted) count now
   if (done && !w.poCounted) { w.poCounted = 1; S.payouts = (S.payouts || 0) + 1; save(); }   // finished pay-outs: the first 5 are one at a time
   const canAll = (S.payouts || 0) >= 5, toGo = 5 - (S.payouts || 0);
   box.innerHTML = (done ? '<div class="poall">✓ All paid! <span>Every dollar has a job</span></div>' : `<p class="poq">${canAll ? 'Give every dollar a job! Tap each one, or pay out all at once.' : 'Give every dollar a job! Tap each one to send the money where it goes.'}</p>`)
