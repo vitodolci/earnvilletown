@@ -316,6 +316,7 @@ body:not(.evvisit) .evhsbar{top:64px}
 .bkcards .bkhc b{display:block;padding:4px 8px 0;color:#1f3550!important;font-size:22px}.bkcards .bkhc i{font-style:normal;font-size:11.5px;font-weight:700;color:#5a6b7c;padding:0 6px 7px}
 .bkmove{background:#f5f8fb;border-radius:18px;padding:12px;margin:10px 0}.bkmove h4{margin:0 0 8px;font-size:18px;color:#1f3550}
 .bkstep{display:flex;align-items:center;gap:8px;margin:10px 0 6px}.bkstep b{font-size:15px;color:#1f3550}
+.bkmove h4 .bkint{display:block;font:700 13px Nunito,system-ui,sans-serif;color:#2f6fd0;margin-top:2px}
 .bkn{width:26px;height:26px;border-radius:50%;background:#1f9a5a;color:#fff;display:grid;place-items:center;font-weight:900;font-size:14px;flex:none}
 .bkpick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .bkacc{position:relative;border:3px solid transparent;border-radius:14px;padding:0;overflow:hidden;background:#fff;cursor:pointer;font:inherit;box-shadow:0 2px 8px #0001;display:flex;flex-direction:column;text-align:center}
@@ -13708,8 +13709,7 @@ function renderInside(){
     const pick = (which, sel) => `<div class="bkpick">${Object.entries(A).map(([k, a]) => { const off = which === 'to' && k === mv.from;
       return `<button type="button" class="bkacc${k === sel ? ' on' : ''}" data-bk${which}="${k}" style="--hcc:${a.c}"${off ? ' disabled' : ''}><small>${a.e} ${a.n}</small><b>${fmt(have(k), true)}</b>${k === sel ? '<em>✓</em>' : ''}</button>`; }).join('')}</div>`;
     const amt = Math.min(mv.amt, have(mv.from)), ok = amt > 0 && mv.from !== mv.to;
-    h = `${top}
-      <div class="bkmove"><h4>🔁 Move money</h4>
+    h = `<div class="bkmove"><h4>🔁 Move money <small class="bkint">🐷 Savings grows 2% every Sunday · earned ${fmt(S.interestTotal || 0, true)}</small></h4>
         <div class="bkstep"><span class="bkn">1</span><b>Take money out of</b></div>${pick('from', mv.from)}
         <div class="bkstep"><span class="bkn">2</span><b>Put it into</b></div>${pick('to', mv.to)}
         <div class="bkstep"><span class="bkn">3</span><b>How much?</b></div>
