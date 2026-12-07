@@ -1804,6 +1804,11 @@ button.kchip{cursor:pointer;font:inherit;font-weight:800;font-size:13px;color:in
 .restartbtn:hover{background:#fbe2dc}
 .setupbar{background:#1f7a4d;color:#fff;top:calc(var(--hudh,84px) + 8px);font-size:17px;box-shadow:0 0 0 4px #ffd34d,0 8px 24px #0005}
 .setupbar button{background:#fff;color:#1f7a4d}
+/* every "place it" prompt is the soft yellow tip at the bottom of the screen, to match the yellow squares */
+.setupbar,.placebar:not(.sellbar),.evmowbar.evplacing{top:auto!important;bottom:calc(20px + env(safe-area-inset-bottom,0px))!important;background:#fff6cc!important;color:#3d2a00!important;border:3px solid #f4b400;border-radius:18px!important;padding:12px 12px 12px 16px!important;font-weight:800;box-shadow:0 10px 28px #0004!important;animation:tippop .35s}
+.setupbar button,.placebar:not(.sellbar) button,.evmowbar.evplacing button{background:#f4b400!important;color:#3d2a00!important;border-radius:12px!important;padding:9px 14px!important;font-weight:800}
+.setupbar small{color:#7a5a00!important}
+body:has(.setupbar:not([hidden])) .playbar,body:has(.placebar:not(.sellbar):not([hidden])) .playbar,body:has(.evmowbar.evplacing:not([hidden])) .playbar{visibility:hidden}
 #setupText b{display:block;font-size:20px}#setupText small{display:block;font-size:13px;font-weight:700;opacity:.85;margin-top:2px}
 .vpbar{display:flex;flex-direction:column;gap:6px;margin-top:10px;background:#fff6d6;border:2px solid #f3d77a;border-radius:14px;padding:10px 12px;color:#5c4300}
 .vpbar b{font-family:var(--display);font-weight:600;font-size:16px}
@@ -3615,6 +3620,19 @@ const isRoad = (x, y) => !!S.map.road[K(x, y)];
 const isLake = (x, y) => !!(S.map.lake && S.map.lake[K(x, y)]);
 const isFence = (x, y) => !!(S.map.fence && S.map.fence[K(x, y)]);
 const isFree = (x, y) => isLand(x, y) && !isRoad(x, y) && !isLake(x, y) && !isFence(x, y) && !occ[K(x, y)];
+/* The very first business: a bouncing arrow on every yellow square shows where it can go. After that, just the yellow. */
+function drawPlaceArrows(now){
+  if ((!placingBiz && !jobPlacing) || store.arrowBiz || store.arrowJob) return;
+  const tiles = placingBiz ? freeTiles() : freeTiles().filter(([x, y]) => !(S.map.trees && S.map.trees[K(x, y)]));
+  for (const [x, y] of tiles) {
+    const bob = reduce ? 0 : Math.abs(Math.sin(now / 260 + (x + y) * .5)) * 7;
+    const [cx, cy] = P(x + .5, y + .5, 14 + bob);
+    ctx.save(); ctx.translate(cx, cy);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-9, -10); ctx.lineTo(-4, -10); ctx.lineTo(-4, -22); ctx.lineTo(4, -22); ctx.lineTo(4, -10); ctx.lineTo(9, -10); ctx.closePath();
+    ctx.fillStyle = '#ff8a00'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke(); ctx.fill();
+    ctx.restore();
+  }
+}
 function freeTiles(){ buildOcc(); return Object.keys(S.map.land).map(unK).filter(([x, y]) => isFree(x, y)); }
 function fixHomes(){
   const seen = new Set(), bad = [];
@@ -6951,6 +6969,7 @@ function drawFrame(now){
   if (held && held.type === 'bld' && M.bld[held.name]) { const b = M.bld[held.name], [w, h] = bldSize(held.name); poly([P(b[0],b[1]), P(b[0]+w,b[1]), P(b[0]+w,b[1]+h), P(b[0],b[1]+h)], null, '#ef6c2f', 3); }
   // setting up a new town: show the building you're about to place
   if (setupName()) drawSetupGhost(now);
+  drawPlaceArrows(now);
   drawStickers(now);
   drawFunFx(now);
   drawHs(now);
@@ -12139,9 +12158,9 @@ function beginJobPlacing(id){
   $('evJobDlg').hidden = true; leaveTucked(); if (inside) closeInside(); closePay(); closeDrawer(); if (buildOpen) setBuild(false);
   jobPlacing = id;
   let bar = $('evMowBar'); if (!bar) { bar = document.createElement('div'); bar.id = 'evMowBar'; bar.className = 'evmowbar'; document.body.appendChild(bar); }
-  bar.hidden = false;
+  bar.hidden = false; bar.classList.add('evplacing');
   bar.innerHTML = `<span>👆 Tap anywhere in the yellow to build your <b>${JOB_PLACES[id]}</b></span><button type="button" id="evPlaceCancel" style="background:#9aa7b4">Cancel</button>`;
-  $('evPlaceCancel').onclick = () => { jobPlacing = null; bar.hidden = true; };
+  $('evPlaceCancel').onclick = () => { jobPlacing = null; bar.hidden = true; bar.classList.remove('evplacing'); };
 }
 function placeJobAt(sx, sy){
   const id = jobPlacing, [x, y] = tileAt(sx, sy), k = K(x, y); buildOcc();
@@ -12149,7 +12168,7 @@ function placeJobAt(sx, sy){
   store.arrowJob = 1;
   if (!S.jobPlaces) S.jobPlaces = {}; S.jobPlaces[id] = [x, y]; jobPlacing = null; freeCache.t = 0;
   bornAt.set(k, performance.now()); buildOcc(); save(); playSound('stars');
-  const bar = $('evMowBar'); if (bar) bar.hidden = true;
+  const bar = $('evMowBar'); if (bar) { bar.hidden = true; bar.classList.remove('evplacing'); }
   toast(`🎉 You built the ${JOB_PLACES[id]}! Walking there to start work…`, 'good');
   setTimeout(() => startJob(id), 900);
 }
@@ -18708,7 +18727,7 @@ function mowTownStart(){
   evMeInit();
   mowT = {tiles, total: tiles.size, cut: 0, left: Math.max(90, Math.round(tiles.size * 2.5)), earned: 0};   // bigger lawns get more time
   let bar = $('evMowBar');
-  if (!bar) { bar = document.createElement('div'); bar.id = 'evMowBar'; bar.className = 'evmowbar'; document.body.appendChild(bar); }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'evMowBar'; bar.className = 'evmowbar'; document.body.appendChild(bar); } bar.classList.remove('evplacing');
   bar.hidden = false;
   // the bar is built once, and only its numbers change: rebuilding it 10 times a second swapped the Done button out from under your finger
   bar.innerHTML = `<span>🌱 <b class="mw1"></b> of <span class="mw2"></span></span><span>⏱ <b class="mw3"></b> s</span><span>💰 <b class="mw4"></b></span><button type="button" id="evMowDone">✓ Done</button>`;
@@ -18778,7 +18797,7 @@ function parkStart(){
   const tx = px + W / 2, ty = py + 2.15; evMe.tx = tx; evMe.ty = ty; evMe.arrive = go;
   if (Math.hypot(evMe.x - tx, evMe.y - ty) < .3) go(); else { toast('🌳 Walking to the park…', 'good'); setTimeout(go, 9000); }
   let bar = $('evMowBar');
-  if (!bar) { bar = document.createElement('div'); bar.id = 'evMowBar'; bar.className = 'evmowbar'; document.body.appendChild(bar); }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'evMowBar'; bar.className = 'evmowbar'; document.body.appendChild(bar); } bar.classList.remove('evplacing');
   bar.hidden = false;
   bar.innerHTML = `<span>♻️ <b class="cl1"></b> sorted</span><span>✋ <b class="cl2"></b> / 3</span><span>⏱ <b class="cl3"></b> s</span><span>💰 <b class="cl4"></b></span><button type="button" id="evMowDone">✓ Done</button>`;
   $('evMowDone').onclick = () => cleanEnd();
