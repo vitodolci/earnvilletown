@@ -180,7 +180,7 @@ function drawWalls(t){
   windowA(1.6, 3.0, 62, 112); windowA(3.9, 5.3, 62, 112);
   frameA(.35, 1.3, 70, 100, () => onWallA(.35, 100, () => { c.save(); c.scale(30.4 / 64, 30 / 42); c.fillStyle = '#7fb7d8'; c.fillRect(0, 0, 64, 42); c.fillStyle = '#e9eef2'; c.beginPath(); c.moveTo(0, 42); c.lineTo(18, 14); c.lineTo(28, 26); c.lineTo(42, 6); c.lineTo(64, 42); c.fill(); c.fillStyle = '#5c8f4b'; c.fillRect(0, 34, 64, 8); text('TATRY', 32, 38, '700 7px Fredoka, sans-serif', '#fff'); c.restore(); }));
   // the Dolci Group logo, in red, over the trophy case
-  if (DOLCI.complete && DOLCI.naturalWidth) onWallA(14.75, 112, () => { const w = 3.0 * 32, h = w * 95 / 300; c.fillStyle = '#fffaf0'; window.rrect(c, -6, -5, w + 12, h + 10, 6); c.fill(); c.strokeStyle = '#c9a24a'; c.lineWidth = 2; c.stroke(); c.drawImage(DOLCI, 0, 0, w, h); });
+  if (DOLCI.complete && DOLCI.naturalWidth) onWallA(15.45, 104, () => { const w = 1.6 * 32, h = w * 95 / 300; c.fillStyle = '#fffaf0'; window.rrect(c, -4, -3, w + 8, h + 6, 4); c.fill(); c.strokeStyle = '#c9a24a'; c.lineWidth = 1.5; c.stroke(); c.drawImage(DOLCI, 0, 0, w, h); });
   curtainA(STAGE.x0, STAGE.x1, STAGE.z, 128);
   // big white and red stripes behind the band, like the flag
   poly(qA(8.4, 11.8, 60, 104, .035), '#ffffff'); poly(qA(8.4, 11.8, 60, 82, .036), '#d4213d');
@@ -355,8 +355,6 @@ window.HALL = {W, D, WH, SLAB, TW, TH, P, toFloor, TABLES, STAGE, path, onStage,
   draw(ctx, people, tableGames, sitters){
     c = ctx;
     drawWalls(); drawFloor(); drawStage();
-    // light pools on the floor under each chandelier
-    for (const [x, y] of LIGHTS) { const p = P(x, y, 0), g = c.createRadialGradient(p[0], p[1], 4, p[0], p[1], 90); g.addColorStop(0, '#fff4d044'); g.addColorStop(1, '#fff4d000'); c.save(); c.translate(p[0], p[1]); c.scale(1, .5); c.translate(-p[0], -p[1]); c.fillStyle = g; c.beginPath(); c.arc(p[0], p[1], 90, 0, 7); c.fill(); c.restore(); }
     const list = THINGS.map(t => ({d: t.d, draw: t.draw}));
     for (const t of TABLES) {
       const g = tableGames[t.id];
@@ -366,7 +364,6 @@ window.HALL = {W, D, WH, SLAB, TW, TH, P, toFloor, TABLES, STAGE, path, onStage,
     for (const p of people) list.push({d: p.d != null ? p.d : p.x + p.y + .05, draw: p.draw});
     list.sort((a, b) => a.d - b.d);
     for (const it of list) it.draw();
-    for (const [x, y] of LIGHTS) drawLight(x, y);
   }
 };
 })();
