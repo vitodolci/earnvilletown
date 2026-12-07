@@ -16348,7 +16348,7 @@ function bigBuy(id){
   S.savings = r2(S.savings - it.p); S.spentTotal = r2(S.spentTotal + it.p);
   if (!Array.isArray(S.owned)) S.owned = [];
   S.owned.push(it.id); if (S.goal === it.id) S.goal = null;
-  if (BILLS[it.id]) { billsSync(); S.bills.paid[it.id] = true; }   // the first week is free
+  if (BILLS[it.id]) { billsSync(); S.bills.at[it.id] = Date.now(); }   // the first 7 days are free
   logEvent({w: S.week, t: 'spent', amt: it.p, name: it.n + ' (from Savings)'});
   act('spent', `Bought a ${it.n} with Savings`, it.p);
   burst(); playSound('stars');
@@ -16593,15 +16593,23 @@ function evStep(dt){
     const tk = r.task;
     if (tk.stage === 'go') { gx = tk.x; gy = tk.y; }
     else if (tk.stage === 'work') { gx = r.x; gy = r.y; tk.left -= dt; if (tk.left <= 0) tk.stage = 'back'; }
+    else if (tk.stage === 'mow') { const [qx, qy] = unK(tk.cur); gx = qx + .5; gy = qy + .5; rs = 2.2; }
     else { gx = bx; gy = by; }
   } else if ((S.robotHome || billBlocked('robot')) && S.map.bld.myhouse) { const mh = S.map.bld.myhouse, dd = DOOR.myhouse || [1, 2]; gx = mh[0] + dd[0] + 1.1; gy = mh[1] + dd[1] + .35; rs = 1.6; }
   else { gx = bx; gy = by; if (!me.moving && Math.hypot(gx - r.x, gy - r.y) < .35) { gx = r.x; gy = r.y; } }
-  if (!landAt(gx, gy)) { gx = r.x; gy = r.y; }   // robots don't swim
+  if (!landAt(gx, gy)) { if (r.task && r.task.stage === 'mow') { robotMowNext(); return; } gx = r.x; gy = r.y; }   // robots don't swim
+  if (!r.task && S.robotOwed > 0 && !hsVisit) { const owed = S.robotOwed; S.robotOwed = 0; const got = earnJob(owed, 'Robot mowing'); save(); toast(got > 0 ? `🤖 Your robot brought you ${fmt(got, true)} for mowing!` : `🤖 Your robot mowed, but the job limit is reached. More at ${resetTxt()}.`, 'good'); }
   const ex = gx - r.x, ey = gy - r.y, ed = Math.hypot(ex, ey);
   if (ed > .03) { const s = Math.min(ed, rs * dt); r.x += ex / ed * s; r.y += ey / ed * s; r.k += s; r.moving = true; }
   else {
     r.moving = false;
-    if (r.task && r.task.stage === 'go') { r.task.stage = 'work'; r.task.left = 3; }
+    if (r.task && r.task.stage === 'mow') robotMowCut();
+    else if (r.task && r.task.stage === 'go') { r.task.stage = 'work'; r.task.left = 3; }
+    else if (r.task && r.task.stage === 'back' && r.task.mow) {   // back from mowing: hand over everything it earned
+      const tk = r.task; r.task = null; S.robotOwed = 0; save();
+      const got = earnJob(tk.pay, 'Robot mowing'); try { playSound('cash'); burst(); } catch (e) {}
+      toast(got > 0 ? `🤖 Your robot mowed ${tk.cut} ${tk.cut === 1 ? 'patch' : 'patches'}${tk.all ? ' (the whole town! +$1.00 bonus)' : ''} and earned ${fmt(got, true)}!` : `🤖 Your robot mowed ${tk.cut} patches, but the job limit is reached. More at ${resetTxt()}.`, 'good');
+    }
     else if (r.task && r.task.stage === 'back') {   // back behind you: the job is done (it used to wait for a spot it never walked to)
       const got = earnJob(.5, 'Robot helper'); r.task = null; S.robotDay = todayISO(); save(); try { playSound('cash'); } catch (e) {}
       toast(got > 0 ? `🤖 Your robot finished its job and earned ${fmt(got, true)}!` : `🤖 Your robot finished its job, but the job limit is reached. More at ${resetTxt()}.`, 'good');
@@ -16683,21 +16691,53 @@ function dogPet(){
 }
 function openRobot(){
   if (billBlocked('robot')) { billNag('robot'); return; }
-  const r = evMe.rob, home = !!S.robotHome, busy = !!r.task, done = S.robotDay === todayISO();
+  const r = evMe.rob, home = !!S.robotHome, busy = !!r.task, done = S.robotDay === todayISO(), grassN = lawnTiles().filter(k => grassAge(k) >= 1).length;
   $('evRideTitle').textContent = '🤖 My Robot';
   $('evRideBody').innerHTML = `<p class="evnote">${busy ? 'Your robot is out working right now.' : home ? 'Your robot is resting at home.' : 'Your robot is following you around town.'}</p>
     <div class="evrides">
       <button type="button" data-rob="follow" class="${!home && !busy ? 'on' : ''}"><span>🚶</span>Follow me</button>
       <button type="button" data-rob="home" class="${home && !busy ? 'on' : ''}"><span>🚫</span>Unfollow me</button>
       <button type="button" data-rob="job" class="${busy || done ? 'off' : ''}"><span>💼</span>Do a job<small style="display:block;font-size:10px">${busy ? 'Working now…' : done ? 'Again tomorrow' : 'Earns 50¢'}</small></button>
+      <button type="button" data-rob="mow" class="${busy || !grassN ? 'off' : ''}"><span>🌱</span>Cut all the grass<small style="display:block;font-size:10px">${busy ? 'Working now…' : grassN ? `${grassN} ${grassN === 1 ? 'patch' : 'patches'} · you keep the money` : 'The grass is all cut'}</small></button>
     </div>`;
   $('evRideDlg').hidden = false;
   $('evRideBody').querySelectorAll('[data-rob]').forEach(b => b.onclick = () => {
     const w = b.dataset.rob; $('evRideDlg').hidden = true;
     if (w === 'follow') { S.robotHome = false; save(); toast('🤖 Beep! Right behind you!', 'good'); }
     else if (w === 'home') { S.robotHome = true; save(); toast('🤖 Going home to rest. Tap it any time to call it back!', 'good'); }
+    else if (w === 'mow') robotMow();
     else { if (!busy && !done) { S.robotHome = false; save(); } robotJob(); }
   });
+}
+/* 🌱 The robot mows every patch of long grass in town, one after another, and brings you all the money (same pay as mowing it yourself, +$1 for all of it) */
+function robotMow(){
+  const r = evMe.rob;
+  if (r.task) { toast(r.task.mow ? `🤖 Your robot is mowing! ${r.task.list.length + 1} patches to go.` : '🤖 Your robot is already busy working!', 'warn'); return; }
+  if (typeof mowT !== 'undefined' && mowT) { toast('🌱 You\'re mowing right now! Finish first, then your robot can help next time.', 'warn'); return; }
+  const list = lawnTiles().filter(k => grassAge(k) >= 1);
+  if (!list.length) { toast('🌱 The grass is all cut! It grows back over the next few days.', 'good'); return; }
+  S.robotHome = false;
+  r.task = {stage: 'mow', mow: true, list, cur: null, cut: 0, total: list.length, pay: 0};
+  robotMowNext(); save();
+  toast(`🤖 Bzzz! Your robot is mowing ${list.length} ${list.length === 1 ? 'patch' : 'patches'} of grass. It brings you the money when it's done!`, 'good');
+}
+function robotMowNext(){   // walk to the closest long grass next
+  const r = evMe.rob, tk = r.task; if (!tk || !tk.mow) return;
+  if (tk.cur) tk.list = tk.list.filter(k => k !== tk.cur);
+  tk.list = tk.list.filter(k => grassAge(k) >= 1);
+  if (!tk.list.length) { tk.all = tk.cut >= tk.total; tk.pay = r2(tk.pay + (tk.all ? 1 : 0)); tk.stage = 'back'; tk.cur = null; S.robotOwed = tk.pay; save(); return; }
+  let best = tk.list[0], bd = 1e9; for (const k of tk.list) { const [x, y] = unK(k), d = Math.hypot(x + .5 - r.x, y + .5 - r.y); if (d < bd) { bd = d; best = k; } }
+  tk.cur = best;
+}
+function robotMowCut(){
+  const r = evMe.rob, tk = r.task; if (!tk || !tk.cur) return robotMowNext();
+  const k = tk.cur, [x, y] = unK(k), age = Math.min(3, grassAge(k));
+  if (age >= 1) { const v = GRASS_PAY[age], now = performance.now();
+    tk.cut++; tk.pay = r2(tk.pay + v); S.robotOwed = tk.pay; save();
+    if (!S.mowed) S.mowed = {}; S.mowed[k] = todayISO(); freeCache.t = 0;
+    for (let i = 0; i < 3 + age * 2; i++) funFx.push({k: 'leaf', x: x + .2 + Math.random() * .6, y: y + .2 + Math.random() * .6, z: 4 + Math.random() * (4 + age * 4), col: pickOf(['#3f9a3a', '#7cc864', '#2f7d2c']), t0: now + i * 30, life: 900});
+    funFx.push({k: 'txt', x: x + .5, y: y + .5, z: 14, t: '+' + Math.round(v * 100) + '¢', col: '#1f7a55', t0: now, life: 900}); }
+  robotMowNext();
 }
 function robotJob(){
   const r = evMe.rob, today = todayISO();
@@ -17338,17 +17378,25 @@ const BILLS = {bike: {c: .5, n: 'Bike tune-up', e: '🔧'}, scooter: {c: .25, n:
   dog: {c: 1, n: 'Dog food', e: '🦴'}, boat: {c: 1, n: 'Boat gas', e: '⛽'}, pony: {c: 2, n: 'Pony hay', e: '🌾'}};
 const BILL_OF = {bike: 'bike', scooter: 'scooter', skate: 'skateboard', kart: 'go-kart', rider: 'riding mower', robot: 'robot', dog: 'dog', boat: 'boat', pony: 'pony'};
 function weekKey(){ const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+/* Each bill lasts 7 days from when you pay it (not until Monday). S.bills.at = {item: when it was paid} */
+const BILL_MS = 7 * 864e5;
+const billGoodUntil = id => S && S.bills && S.bills.at && S.bills.at[id] ? S.bills.at[id] + BILL_MS : 0;
 function billsSync(){
   if (!S || hsVisit) return;
-  const wk = weekKey();
-  if (!S.bills) { S.bills = {week: wk, paid: {}}; for (const id of Object.keys(BILLS)) if (owns(id)) S.bills.paid[id] = true; save(); return; }   // nothing due the first week
-  if (S.bills.week !== wk) { S.bills = {week: wk, paid: {}}; save();
-    const due = billsDue(); if (due.length) setTimeout(() => toast(`🧾 New week, new bills: ${fmt(billsTotal(), true)}. Pay them in Budget from your Checking Account.`, 'warn'), 1500); }
+  if (!S.bills || !S.bills.at) {   // first time, or the old Monday-to-Monday bills: what's paid now is good for 7 days from today
+    const old = S.bills && S.bills.paid, at = {}, now = Date.now();
+    for (const id of Object.keys(BILLS)) if (owns(id) && (!S.bills || (old && old[id]))) at[id] = now;
+    S.bills = {at, told: {}}; save(); return;
+  }
+  S.bills.told = S.bills.told || {};
+  const fresh = billsDue().filter(id => S.bills.told[id] !== (S.bills.at[id] || 0));
+  if (fresh.length) { for (const id of fresh) S.bills.told[id] = S.bills.at[id] || 0; save();
+    setTimeout(() => toast(`🧾 Bill due: ${fresh.map(id => BILLS[id].e + ' ' + BILLS[id].n).join(', ')} (${fmt(r2(fresh.reduce((a, id) => a + BILLS[id].c, 0)), true)}). Pay in Budget from Checking. Each bill lasts 7 days.`, 'warn'), 1500); }
 }
-setInterval(() => { if (!S || !S.bills) return; const w = S.bills.week; billsSync(); if (S.bills.week !== w) ui(); }, 60000);
-const billsDue = () => S && S.bills ? Object.keys(BILLS).filter(id => owns(id) && !S.bills.paid[id]) : [];
+setInterval(() => { if (!S || !S.bills) return; const n = billsDue().length; billsSync(); if (billsDue().length !== n || n) ui(); }, 60000);
+const billsDue = () => S && S.bills && S.bills.at ? Object.keys(BILLS).filter(id => owns(id) && Date.now() >= billGoodUntil(id)) : [];
 const billsTotal = () => r2(billsDue().reduce((a, id) => a + BILLS[id].c, 0));
-const billBlocked = id => !!(BILLS[id] && owns(id) && S.bills && !(S.bills.paid || {})[id]);
+const billBlocked = id => !!(BILLS[id] && owns(id) && S.bills && S.bills.at && Date.now() >= billGoodUntil(id));
 const ownsOK = id => owns(id) && !billBlocked(id);
 function billNag(id){
   const b = BILLS[id]; if (!b) return;
@@ -17359,9 +17407,9 @@ function payBill(id){
   const b = BILLS[id]; if (!b || !billBlocked(id)) return;
   if ((S.spending || 0) + .001 < b.c) { toast(`${b.n} costs ${fmt(b.c, true)}, and Checking has ${fmt(S.spending || 0, true)}. Budget some money to Checking first!`, 'warn'); return; }
   checkpoint('paying a bill');
-  S.spending = r2(S.spending - b.c); S.spentTotal = r2(S.spentTotal + b.c); S.bills.paid[id] = true;
+  S.spending = r2(S.spending - b.c); S.spentTotal = r2(S.spentTotal + b.c); S.bills.at[id] = Date.now();
   logEvent({w: S.week, t: 'spent', amt: b.c, name: 'Bill: ' + b.n}); act('spent', 'Paid a bill: ' + b.n, b.c);
-  playSound('register'); toast(`✅ Paid! ${b.e} Your ${BILL_OF[id]} is all set for this week.`, 'good'); afterChange();
+  playSound('register'); toast(`✅ Paid! ${b.e} Your ${BILL_OF[id]} is all set for 7 days, until ${new Date(billGoodUntil(id)).toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric'})}.`, 'good'); afterChange();
 }
 const ENV_ACT = {church: 'Donate', tax: 'Pay', cash: 'Deposit', save: 'Deposit', spend: 'Deposit'};
 const ENV = [{k: 'church', e: '⛪', n: 'Church', c: '#8a5fc9', l: '#efe5fb'}, {k: 'tax', e: '🏛️', n: 'Taxes', c: '#5f6f80', l: '#e9eef3'},
@@ -17379,7 +17427,7 @@ function renderPayEnv(){
   const html = `<div class="penvtop"><span class="bank">🏦</span><div><b>${some ? fmt(left, true) : '✓ All paid!'}</b><small>${some ? 'job money to budget' : 'Every dollar has a job'}</small></div></div>
     <div class="penvs">${rows}</div>
     ${some > 1 ? '<button type="button" class="penvall" id="penvAll">Pay all ✓</button>' : ''}
-    ${billsDue().length ? `<div class="pbills"><div class="pbh">🧾 Bills this week <small>Checking has ${fmt(S.spending || 0, true)}</small></div>${billsDue().map(id => `<div class="pbill"><span class="pbn">${BILLS[id].e} ${BILLS[id].n}</span><b>${fmt(BILLS[id].c, true)}</b><button type="button" class="envact" data-bill="${id}" style="--c:#e5487f">Pay</button></div>`).join('')}</div>` : ''}`;
+    ${billsDue().length ? `<div class="pbills"><div class="pbh">🧾 Bills due <small>Each one lasts 7 days · Checking has ${fmt(S.spending || 0, true)}</small></div>${billsDue().map(id => `<div class="pbill"><span class="pbn">${BILLS[id].e} ${BILLS[id].n}</span><b>${fmt(BILLS[id].c, true)}</b><button type="button" class="envact" data-bill="${id}" style="--c:#e5487f">Pay</button></div>`).join('')}</div>` : ''}`;
   if (box.dataset.h === html) return;
   box.dataset.h = html; box.innerHTML = html;
   box.querySelectorAll('[data-envpay]').forEach(b => b.onclick = () => { if (KIDS) return; b.classList.add('seal'); setTimeout(() => { pay(b.dataset.envpay); ui(); }, 260); });
