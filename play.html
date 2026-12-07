@@ -18637,6 +18637,7 @@ function bakeryStart(){
   gmOpen({title: job && job.o ? `${job.o.e} ${job.o.name}` : '🧁 Cupcake Bakery',
     help: 'Tap an oven to bake a cupcake. Tap it again when the meter is in the GREEN for a perfect bake. Then tap a frosting bag, then a topping, and tap the customer who ordered it. They leave money on the counter: tap it to collect!',
     left: 100, served: 0, perfect: 0, lost: 0, cash: 0, combo: 0, next: 1.2,
+    me: {x: 580, tx: 580, phase: 0, walking: false, look: myLook()}, go(x){ this.me.tx = Math.max(60, Math.min(900, x)); },
     ovens: BK_OVENS.map(o => ({...o, state: 'empty', t: 0, w: pickOf(BK_WRAP)})), stand: null, custs: [], money: [], fx: [],
     order(){ const plain = Math.random() < Math.max(.1, .45 - this.served * .04); return {f: pickOf(BK_FROST).k, top: plain ? null : pickOf(BK_TOPS).k}; },
     spawn(){
@@ -18659,6 +18660,7 @@ function bakeryStart(){
         else if (cu.state === 'leave') { cu.x += dt * 300; cu.phase += dt * 12; }
       }
       this.custs = this.custs.filter(cu => cu.x < 1060);
+      { const me = this.me, dx = me.tx - me.x; if (Math.abs(dx) > 3) { me.x += Math.sign(dx) * Math.min(Math.abs(dx), 900 * dt); me.phase += dt * 16; me.walking = true; } else me.walking = false; }   // you, behind the counter
       for (const f of this.fx) { f.life -= dt; f.vy += 600 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.r += dt * 6; }
       this.fx = this.fx.filter(f => f.life > 0);
       gmStats(this.left > 0 ? `⏱ <b>${Math.ceil(this.left)}</b> s · 🧁 <b>${this.served}</b> sold · 🪙 <b>${fmt(r2(this.cash), true)}</b> collected${this.combo >= 2 ? ` · 🔥 <b>${this.combo}</b> in a row` : ''}` : `💵 Pick up the money on the counter! · 🪙 <b>${fmt(r2(this.cash), true)}</b>`);
@@ -18666,9 +18668,10 @@ function bakeryStart(){
     tap(ev){
       const [x, y] = gmXY(ev), st = this.stand;
       // 💵 money on the counter
-      for (const m of this.money) if (Math.abs(x - BK_SPOTS[m.spot]) < 60 && y > 300 && y < 372) { this.money = this.money.filter(q => q !== m); this.cash = r2(this.cash + m.amt); playSound('register'); gmPop(BK_SPOTS[m.spot], 300, `+${fmt(m.amt, true)}`, '#1f7a55'); return; }
+ for (const m of this.money) if (Math.abs(x - BK_SPOTS[m.spot]) < 60 && y > 300 && y < 372) { this.go(BK_SPOTS[m.spot]); this.money = this.money.filter(q => q !== m); this.cash = r2(this.cash + m.amt); playSound('register'); gmPop(BK_SPOTS[m.spot], 300, `+${fmt(m.amt, true)}`, '#1f7a55'); return; }
       // 🔥 ovens
       for (const o of this.ovens) if (x > o.x && x < o.x + 100 && y > 62 && y < 236) {
+        this.go(o.x + 50);
         if (o.state === 'empty') { o.state = 'bake'; o.t = 0; o.w = pickOf(BK_WRAP); playSound('tap'); gmPop(o.x + 50, 90, '🔥 Baking!', '#ef6c2f'); return; }
         if (o.state === 'burnt') { o.state = 'empty'; playSound('tap'); gmPop(o.x + 50, 90, '🗑️ Tossed. Bake a new one!', '#ef6c2f'); return; }
         const v = o.t / BK_BAKE;
@@ -18679,21 +18682,21 @@ function bakeryStart(){
         playSound(perfect ? 'stars' : 'tap'); gmPop(o.x + 50, 90, perfect ? '⭐ Perfect bake!' : 'A little brown', perfect ? '#1f9a5a' : '#b9763a'); return;
       }
       // 🗑️ trash
-      if (Math.hypot(x - 352, y - 258) < 30) { if (st) { this.stand = null; playSound('tap'); gmPop(352, 220, '🗑️ Tossed it!', '#ef6c2f'); } return; }
+      if (Math.hypot(x - 352, y - 258) < 30) { this.go(352); if (st) { this.stand = null; playSound('tap'); gmPop(352, 220, '🗑️ Tossed it!', '#ef6c2f'); } return; }
       // 🍦 frosting bags
       for (let i = 0; i < BK_FROST.length; i++) { const bx = 640 + i * 60; if (x > bx - 4 && x < bx + 50 && y > 62 && y < 172) {
-        if (!st) { gmPop(bx + 22, 120, 'Bake a cupcake first!', '#d9381e'); return; }
+        this.go(bx + 23); if (!st) { gmPop(bx + 22, 120, 'Bake a cupcake first!', '#d9381e'); return; }
         if (st.f) { gmPop(480, 120, 'It\'s already frosted. Wrong one? Trash it.', '#d9381e'); return; }
         st.f = BK_FROST[i].k; st.fT = this.t; playSound('jar'); return; } }
       // ✨ toppings
       for (let i = 0; i < BK_TOPS.length; i++) { const jx = 650 + i * 72; if (x > jx - 6 && x < jx + 58 && y > 184 && y < 268) {
-        if (!st) { gmPop(jx + 26, 200, 'Bake a cupcake first!', '#d9381e'); return; }
+        this.go(jx + 26); if (!st) { gmPop(jx + 26, 200, 'Bake a cupcake first!', '#d9381e'); return; }
         if (!st.f) { gmPop(jx + 26, 200, 'Frost it first!', '#d9381e'); return; }
         if (st.top) { gmPop(480, 120, 'It already has a topping!', '#d9381e'); return; }
         st.top = BK_TOPS[i].k; st.tT = this.t; playSound('tap'); return; } }
       // 🙋 a customer
       const cu = this.custs.find(q => q.state === 'wait' && Math.abs(x - q.x) < 80 && y > 372);
-      if (cu) {
+      if (cu) { this.go(cu.x);
         if (!st) { gmPop(cu.x, 360, 'Bake my cupcake first!', '#ef6c2f'); return; }
         if (!st.f) { gmPop(cu.x, 360, 'It needs frosting!', '#ef6c2f'); return; }
         if (st.f !== cu.want.f || (st.top || null) !== (cu.want.top || null)) { cu.pat = Math.max(.05, cu.pat - .12); cu.mood = 'sad'; setTimeout(() => { if (cu.state === 'wait') cu.mood = 'ok'; }, 900); this.combo = 0; gmPop(cu.x, 360, 'That\'s not what I ordered!', '#d9381e'); return; }
@@ -18774,6 +18777,13 @@ function bakeryStart(){
         c.strokeStyle = '#b8dcef'; c.lineWidth = 2; lgRound(c, jx, 196, 52, 52, 12); c.stroke(); c.fillStyle = BK_SPR[i + 1]; lgRound(c, jx - 3, 190, 58, 10, 5); c.fill();
         bkTopIcon(c, T.k, jx + 26, 222, 2.2);
         c.fillStyle = '#6a2a4a'; c.font = 'bold 10px Fredoka, sans-serif'; c.fillText(T.n, jx + 26, 266); });
+      // 🧑‍🍳 you, behind the counter (with a baker's hat), holding the cupcake when you carry it to a customer
+      { const me = this.me; c.save(); c.beginPath(); c.rect(0, 0, 960, 362); c.clip();   // the counter hides your legs
+        lgPerson(c, me.x, 350, me.look, {walking: me.walking, phase: me.phase, s: 1.35});
+        const hy = 350 - (34 + 40 + 30) * 1.35 * (me.look.kid ? .82 : 1) - 4;
+        c.fillStyle = '#fff'; c.strokeStyle = '#e8d6f0'; c.lineWidth = 1.5; lgRound(c, me.x - 14, hy - 4, 28, 10, 3); c.fill(); c.stroke();
+        for (const [ox, oy, r] of [[-9, -10, 8], [0, -15, 9], [9, -10, 8]]) { c.beginPath(); c.arc(me.x + ox, hy + oy, r, 0, 7); c.fill(); }
+        c.restore(); }
       // the counter
       { const g = c.createLinearGradient(0, 300, 0, 368); g.addColorStop(0, '#fff0f7'); g.addColorStop(1, '#ffb6d5'); c.fillStyle = g; lgRound(c, 14, 300, 932, 66, 14); c.fill();
         BK_SPR.forEach((col, i) => { c.fillStyle = col; c.fillRect(14, 362 + i * 1.6, 932, 1.6); }); }
