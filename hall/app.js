@@ -84,7 +84,7 @@ async function enterAs(k){
   if (!NET.mock) for (const f of friends) { const list = await NET.hallPeek(f.uid); const n = list.length; if (n > most) { most = n; best = f.uid; } }
   const back = resumeAfterUpdate(k.id, best);
   joinHall(back ? back.host : best);
-  if (back) restoreAfterUpdate(back);
+  if (back) restoreAfterUpdate(back); else welcomeSong();
   requestAnimationFrame(frame);
   setInterval(() => send(true), BEAT);
   setInterval(driver, 600);
@@ -241,7 +241,7 @@ const WALK = 2.2, STRIDE = 9;   // the same walking speed as EarnVille Town
 const BPM = 132;
 const danceBeat = id => { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) % 997; return Date.now() / 1000 * Math.PI * BPM / 60 / 2 + (h % 7) * .3; };
 let music = null;
-function polka(){
+function polka(hold = 2.2){
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
     const A = actx, q = 60 / 126 / 2, t0 = A.currentTime + .06;   // a polka: 2/4 time, quick eighth notes
@@ -272,9 +272,17 @@ function polka(){
       if (e % 2 === 0) { tuba(bar.bass[e / 2], at); kick(at); } else { if (k < 3 || e === 1) pah(bar.chord, at); snare(at); } } });
     for (const [n, e, len] of tune) acc(n, t0 + e * q, len * q * .92, .05);
     // the big finish: everyone hits the last chord together
-    const end = t0 + 16 * q; tuba(36, end); kick(end); acc(60, end, q * 2.2, .03); acc(64, end, q * 2.2, .03); acc(67, end, q * 2.2, .03); acc(72, end, q * 2.2, .05);
-    return end + q * 2.2;
+    const end = t0 + 16 * q; tuba(36, end); kick(end); acc(60, end, q * hold, .03); acc(64, end, q * hold, .03); acc(67, end, q * hold, .03); acc(72, end, q * hold, .05);
+    return end + q * hold;
   } catch (e) { return 0; }
+}
+/* walking into the hall: the band plays the polka for about 5 seconds.
+   Browsers only allow sound after a tap, so if the hall opened by itself it plays on your first tap. */
+function welcomeSong(){
+  const play = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const go = () => polka(4.4); if (actx.state === 'running') go(); else actx.resume().then(go).catch(() => {}); } catch (e) {} };
+  let ok = false; try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); ok = actx.state === 'running' || (navigator.userActivation && navigator.userActivation.hasBeenActive); } catch (e) {}
+  if (ok) play();
+  else { const once = () => { removeEventListener('pointerdown', once, true); removeEventListener('keydown', once, true); play(); }; addEventListener('pointerdown', once, true); addEventListener('keydown', once, true); }
 }
 function startDance(){
   if (me.game) { toast('Get up from the table first, then come dance!'); return; }
