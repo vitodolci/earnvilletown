@@ -14489,12 +14489,13 @@ const LIVE_MSGS = ['👋 Hi!', '🏃 Come here!', '👣 Follow me!', '🏁 Race 
    friends in other towns get them too (through the online mark), with a Go button to come over. Questions get one-tap answers. */
 const SAY_TABS = [
   {k: 'hi', t: '👋 Hello', m: ['👋 Hi!', '🏃 Come here!', '👣 Follow me!', '🔎 Where are you?', '📍 I\'m over here!', '👀 Look at this!']},
-  {k: 'inv', t: '🎮 Invites', m: ['🏡 Come to my town!', '🚪 Can I come to your town?', '🎮 Want to play a game?', '🙈 Want to play Hide & Seek?', '♟️ Want to play chess?', '🔴 Want to play checkers?', '🏎️ Want to race?', '🏁 Race you to the park!']},
+  {k: 'inv', t: '🎮 Invites', m: ['🏡 Do you want to come to my town?', '🚪 Can I come to your town?', '🎮 Want to play a game?', '🙈 Want to play Hide & Seek?', '♟️ Want to play chess?', '🔴 Want to play checkers?', '🏎️ Want to race?', '🏁 Race you to the park!']},
   {k: 'ans', t: '✅ Answers', m: ['✅ Yes!', '❌ No thanks', '⏳ In a minute', '👍 OK!', '🤔 Maybe', '🙏 Please?']},
   {k: 'fun', t: '😄 Fun', m: ['😂 Ha ha!', '😄 This is fun!', '🤩 Cool!', '😮 Whoa!', '🥳 Yay!', '😢 Aww', '🤣 You\'re funny!', '❤️ Thanks!']},
   {k: 'bye', t: '🤝 Bye', m: ['🤝 Good game!', '🏆 You win!', '🔁 Play again?', '🍽️ I have to go eat', '🛏️ Time for bed', '👋 Bye! See you later!']}];
 const SAY_ALL = SAY_TABS.flatMap(t => t.m);
 const SAY_YES = {'♟️ Want to play chess?': '♟️ Yes, let\'s play!', '🔴 Want to play checkers?': '🔴 Yes, let\'s play!', '🏎️ Want to race?': '🏎️ Yes, let\'s race!'};
+const SAY_COME = '🏡 Do you want to come to my town?';
 const sayIsQ = m => /\?$/.test(m) && m !== '🙏 Please?';
 let sayTab = 'hi';
 function openSay(){
@@ -14523,16 +14524,23 @@ function sayHeard(from, msg, opts = {}){
   if (!q && !away) { toast(`💬 ${from}: ${msg}`, 'good'); return; }
   try { playSound(away ? 'door' : 'tap'); } catch (e) {}
   let el = $('sayBar'); if (!el) { el = document.createElement('div'); el.id = 'sayBar'; el.className = 'saybar'; document.body.appendChild(el); }
-  const yes = SAY_YES[msg] || '✅ Yes!';
-  el.innerHTML = `<button type="button" class="sayx" aria-label="Close">✕</button><p><b>${esc(from)}</b>${q ? ' asked' : ' says'}: ${esc(msg)}${away ? `<small>📍 in ${esc(opts.town.name || 'their town')}</small>` : ''}</p>
-    <div class="sayqb">${away ? '<button type="button" class="g" data-sa="go">🚶 Go there</button>' : ''}${q ? `<button type="button" class="y" data-sa="yes">${yes}</button><button type="button" class="n" data-sa="no">❌ No thanks</button><button type="button" class="w" data-sa="wait">⏳ In a minute</button>` : ''}</div>`;
+  const come = msg === SAY_COME, home = come && (opts.home || opts.town), hereNow = home && liveAt && liveAt.town === home.uid;
+  const yes = come ? (hereNow ? '✅ Yes!' : '✅ Yes, I\'m coming!') : SAY_YES[msg] || '✅ Yes!', noT = come ? '❌ No' : '❌ No thanks', waitT = come ? '⏳ Maybe later' : '⏳ In a minute';
+  el.innerHTML = `<button type="button" class="sayx" aria-label="Close">✕</button><p><b>${esc(from)}</b>${q ? ' asked' : ' says'}: ${esc(msg)}${away && !come ? `<small>📍 in ${esc(opts.town.name || 'their town')}</small>` : ''}</p>
+    <div class="sayqb">${away && !come ? '<button type="button" class="g" data-sa="go">🚶 Go there</button>' : ''}${q ? `<button type="button" class="y" data-sa="yes">${come ? '✅ Yes' : yes}</button><button type="button" class="n" data-sa="no">${noT}</button><button type="button" class="w" data-sa="wait">${waitT}</button>` : ''}</div>`;
   el.hidden = false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
   clearTimeout(sayHeard.t); sayHeard.t = setTimeout(() => { el.hidden = true; }, 25000);
   el.querySelector('.sayx').onclick = () => { el.hidden = true; };
   el.querySelectorAll('[data-sa]').forEach(b => b.onclick = () => {
     el.hidden = true; const a = b.dataset.sa;
     if (a === 'go') { if (hsVisit && hsVisit.info && hsVisit.info.townUid === opts.town.uid) return; if (hsVisit) endVisit(); setTimeout(() => liveJoin(opts.town, 'play'), hsVisit ? 600 : 0); return; }
-    saySend(a === 'yes' ? yes : a === 'no' ? '❌ No thanks' : '⏳ In a minute');
+    saySend(a === 'yes' ? yes : a === 'no' ? noT : waitT);
+    if (a === 'yes' && come) {   // go to their town
+      if (!home || hereNow) return;
+      if (home.uid === (hsVisit ? hsVisit.home.uid : S && S.uid)) { if (hsVisit) endVisit(); return; }   // it's your own home town: just go home
+      const inVisit = !!hsVisit; if (inVisit) endVisit();
+      setTimeout(() => liveJoin(home, 'play'), inVisit ? 600 : 0); return;
+    }
     if (a === 'yes') {
       if (msg === '🚪 Can I come to your town?') return;   // they come to you: your "Yes!" reaches them with a Go button to your town
       if (away && opts.town) { if (hsVisit) endVisit(); setTimeout(() => liveJoin(opts.town, 'play'), 600); return; }   // "yes" to a friend in another town: go to them
@@ -14572,7 +14580,7 @@ function liveSubscribe(fam, town){
         const was = p.d; p.d = d; if (liveFresh(d) && (!was || !liveFresh(was))) arrived = true;
         if (!liveFresh(d)) return;
         if (!was || !liveFresh(was)) { if (d.role === 'watch') toast(`👀 ${d.name} is watching!`, 'good'); else if (!hsVisit || hsVisit.live) { toast(`👫 ${d.name} is here!`, 'good'); evNotify(`👫 ${d.name} is here!`, 'Come say hi in EarnVille.', 'evhere'); } try { playSound('stars'); } catch (e) {} }
-        if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${d.msg}`); else if (chess && !$('chsDlg').hidden) chessChat(`💬 ${d.name}: ${d.msg}`); else sayHeard(d.name, d.msg, {id: doc.id}); } }
+        if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${d.msg}`); else if (chess && !$('chsDlg').hidden) chessChat(`💬 ${d.name}: ${d.msg}`); else sayHeard(d.name, d.msg, {id: doc.id, home: {fam: d.uid, uid: doc.id, name: d.name}}); } }
         ckSeen(doc.id, d); chessSeen(doc.id, d);
         if (liveGame(d) === 'yoyo' && liveForMe(d) && d.gameAt && d.gameAt !== liveSeen[doc.id + 'g'] && Date.now() - d.gameAt < 60000) { liveSeen[doc.id + 'g'] = d.gameAt; if (!liveRace || liveRace.at !== d.gameAt) liveRaceInvite(doc.id, d); }
         if (d.hide && d.hideAt !== liveSeen[doc.id + 'h'] && !hidesHere().some(h => h.fromUid === d.uid)) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running!</p><div class="hsbtns"><button type="button" class="hslater">Find them later</button><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; }); }
@@ -14706,7 +14714,7 @@ async function ptPoll(){
       ptSaySeen[t.uid] = d.sayAt;
       if (Date.now() - d.sayAt > 120000 || (livePl[t.uid] && liveFresh(livePl[t.uid].d))) continue;   // old, or they're right here (they already heard it in town)
       const town = d.whereUid && d.whereFam ? {fam: d.whereFam, uid: d.whereUid, name: d.where || t.name} : {fam: t.fam, uid: t.uid, name: t.name};
-      sayHeard(t.name, d.say, {town}); break; }
+      sayHeard(t.name, d.say, {town, home: {fam: t.fam, uid: t.uid, name: t.name}}); break; }
     if (!ptFirst && fresh.length && document.visibilityState === 'visible') ptNotify(list.find(t => t.uid === fresh[0]), fresh.length);
     ptFirst = false;
   } finally { ptBusy = false; }
