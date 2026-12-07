@@ -4988,7 +4988,7 @@ function farmThumb(c, i){
 }   // which silo, barn and tractor is picked
 function drawFarmObj(x, y, now, kind, rot){
   const cx = x + .5, cy = y + .5;
-  rot = ((rot || 0) % 4 + 4) % 4;
+  rot = (((rot == null ? 1 : rot)) % 4 + 4) % 4;   // 1 = facing the front, like the buildings
   const tu = (u, w) => rot === 0 ? [u, w] : rot === 1 ? [1 - w, u] : rot === 2 ? [1 - u, 1 - w] : [w, 1 - u];   // turn a spot on the tile a quarter turn at a time
   const RP = (u, w, z) => { const [a, b] = tu(u, w); return P(x + a, y + b, z); };
   const RB = (u0, w0, u1, w1, z0, z1, col) => { const [a0, b0] = tu(u0, w0), [a1, b1] = tu(u1, w1); box(x + Math.min(a0, a1), y + Math.min(b0, b1), x + Math.max(a0, a1), y + Math.max(b0, b1), z0, z1, col); };
@@ -5042,7 +5042,8 @@ function drawFarmObj(x, y, now, kind, rot){
     const vane = P(x + .5, yc, H + R + 6.5); line([vane[0], vane[1] + 2], [vane[0], vane[1] - 3], C('#555'), .7); ctx.fillStyle = C('#333'); ctx.fillRect(vane[0] - 2.5, vane[1] - 2.2, 5, 1);
     ctx.restore();
   }
-  else if (kind === 4) {   // big white barn
+  else if (kind === 4) {   // big white barn, drawn mirrored so its doors face the front like the other buildings
+    ctx.save(); { const mc = P(x + .5, y + .5)[0]; ctx.translate(2 * mc, 0); ctx.scale(-1, 1); }
     const red = false, wall = red ? '#b5402f' : '#f3efe6', roof = red ? '#5b6168' : '#7a3b2e';
     const H = red ? 13 : 15, R = red ? 9 : 10;
     ctx.fillStyle = 'rgba(0,0,0,.14)'; poly(tileDiamond(x, y, .06), 'rgba(0,0,0,.12)');
@@ -5054,6 +5055,7 @@ function drawFarmObj(x, y, now, kind, rot){
       const pk = P(x + .88, y + .5, H + R * .45); ctx.fillStyle = C('#3a2a1e'); ctx.beginPath(); ctx.arc(pk[0], pk[1] + 2, 2.2, 0, 7); ctx.fill(); ctx.fillStyle = C('#f4c542'); ctx.fillRect(pk[0] - 2, pk[1] + 2.5, 4, 1.3);
     }
     if (Fy) { const w = faceRect(Fy, .2, .38, .35, .7); poly(w, C('#ffffff')); poly(faceRect(Fy, .23, .35, .4, .65), C(red ? '#8f2f22' : '#b5402f')); const w2 = faceRect(Fy, .62, .8, .35, .7); poly(w2, C('#ffffff')); poly(faceRect(Fy, .65, .77, .4, .65), C(red ? '#8f2f22' : '#b5402f')); }
+    ctx.restore();
   } else if (kind === 5) {   // hay barn: open sides, a roof on posts, hay bales stacked (turns with the farm tool)
     poly(tileDiamond(x, y, .08), C('#d8c48a'));
     for (const [u, w] of [[.15, .2], [.85, .2], [.15, .8], [.85, .8]].sort((p, q) => depth(...p) - depth(...q))) { const a = RP(u, w, 0); line(a, [a[0], a[1] - 15], C('#7a5233'), 1.6); }
@@ -5495,7 +5497,7 @@ const PLAY_LOOKS = [
 const playLook = v => typeof v === 'number' && v >= 2 && v < FUN_BASE ? Math.floor((v - 2) / 5) % 4 : 0;
 function drawPlayground(x, y, now, v){
   if (isCrop(v)) return drawCrop(x, y, now, cropKind(v), K(x, y));
-  if (isFarm(v)) return drawFarmObj(x, y, now, farmKind(v), (S.map.frot && S.map.frot[K(x, y)]) || 0);
+  if (isFarm(v)) return drawFarmObj(x, y, now, farmKind(v), (((S.map.frot && S.map.frot[K(x, y)]) || 0) + 1) % 4);   // turned 0 times = facing the front
   if (isDrop(v)) return drawDrop(x, y, now, dropKind(v));
   if (isFun(v)) return drawFun(x, y, funTime(x, y, now), funKind(v), funVar(v));
   const look = playLook(v);
@@ -16448,7 +16450,7 @@ function driveStart(key){
   if (drive) return;
   evMeInit(); actEnd && actEnd();
   const [hx, hy] = unK(key), v = S.map.play[key];
-  drive = {key, kind: farmKind(v), x: hx + .5, y: hy + .5, tx: hx + .5, ty: hy + .5, hx: hx + .5, hy: hy + .5, t0: performance.now(), phase: 'drive', last: performance.now(), rot: (S.map.frot && S.map.frot[key]) || 0};
+  drive = {key, kind: farmKind(v), x: hx + .5, y: hy + .5, tx: hx + .5, ty: hy + .5, hx: hx + .5, hy: hy + .5, t0: performance.now(), phase: 'drive', last: performance.now(), rot: (((S.map.frot && S.map.frot[key]) || 0) + 1) % 4};
   evMe.arrive = null;
   playSound('tap'); const ripe = Object.keys(S.map.play || {}).filter(k => isCrop(S.map.play[k]) && cropGrow(k) >= 1).length;
   toast(`🚜 You hopped in! Tap anywhere to drive. You have ${DRIVE_SECS} seconds of gas.${ripe ? ` Drive over your ${ripe} ready ${ripe === 1 ? 'crop' : 'crops'} to harvest ${ripe === 1 ? 'it' : 'them'}!` : ''} Tap the tractor to get out.`, 'good'); driveBtn();
