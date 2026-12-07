@@ -7875,7 +7875,7 @@ function drawCarrySign(x, y){
 function agentObjs(objs, now){
   if (!agentOn() || !evMe) return;
   const door = agentDoor(); if (!door) return;
-  if (agentWalk && !agentWalk.done && evMe.arrive !== agentDeal && $('evJobDlg').hidden) agentWalk = null;   // you walked off somewhere else: the family goes back to wait at the office
+  if (agentWalk && (agentWalk.done || evMe.arrive !== agentDeal) && $('evJobDlg').hidden) agentWalk = null;   // sold (they moved in), or you walked off: nobody follows you   // you walked off somewhere else: the family goes back to wait at the office
   if (agentWalk) {
     const last = agentTrail[agentTrail.length - 1];
     if (!last || Math.hypot(evMe.x - last[0], evMe.y - last[1]) > .04) { agentTrail.push([evMe.x, evMe.y]); if (agentTrail.length > 600) agentTrail.shift(); }
@@ -12169,7 +12169,7 @@ function openJobs(){
   if (hsSeek) stopSeek();
   $('evJobDlg').hidden = false; renderJobList();
 }
-function closeJobs(){ if (agentWalk && !agentWalk.done && !$('evJobDlg').hidden) { agentWalk = null; clearInterval(agentTimer); clearTimeout(agentTimer); } stopJob(); $('evJobDlg').hidden = true; $('evJobClose').classList.remove('pohold'); if (funReturn) { const n = funReturn; funReturn = null; goInside(n); } ui(); }
+function closeJobs(){ if (agentWalk && !$('evJobDlg').hidden) { agentWalk = null; clearInterval(agentTimer); clearTimeout(agentTimer); } stopJob(); $('evJobDlg').hidden = true; $('evJobClose').classList.remove('pohold'); if (funReturn) { const n = funReturn; funReturn = null; goInside(n); } ui(); }
 function stopJob(){ { const pi = document.getElementById('prIntro'); if (pi) pi.remove(); } if (jobTimer) { clearInterval(jobTimer); jobTimer = null; } if (typeof lgRaf !== 'undefined') cancelAnimationFrame(lgRaf); const lgw = $('lemGame'); if (lgw) lgw.hidden = true; if (typeof prRaf !== 'undefined') cancelAnimationFrame(prRaf); const prw = $('prGame'); if (prw) prw.hidden = true; if (typeof gmRaf !== 'undefined') cancelAnimationFrame(gmRaf); const gmw = $('gmGame'); if (gmw) gmw.hidden = true; job = null; const sh = $('evJobDlg').querySelector('.sheet'); if (sh) sh.classList.remove('evwide'); }
 function jobTop(){
   const j = jobDay(), cap = j.earned >= jobCap() - .001 ? jobMax() : jobCap(), pct = Math.min(100, j.earned / cap * 100);
