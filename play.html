@@ -9001,7 +9001,7 @@ function endNudge(){ $('nudgeTip').hidden = true; $('grownBtn').classList.remove
 function learnPrompt(){
   spotlight({el: () => { showPhone('town'); return $('stage'); }, title: '🎉 Your town is ready!', laterLabel: 'No thanks, I\'ll learn as I go',
     text: 'Want a quick how-to? It\'s short. Or skip it and we\'ll show you tips as you play.',
-    later: () => { store.tips = 1; if (!store.tourDone) { store.tourDone = true; if (!store.onboard) store.onboard = 'jobs'; save(); } setTimeout(store.onboard === 'pay' ? promptPayOut : promptJobs, 300); }},
+    later: () => { store.tips = 1; if (!store.tourDone) { store.tourDone = true; if (!store.onboard) store.onboard = 'jobs'; save(); } if (store.onboard === 'pay') setTimeout(promptPayOut, 300); else promptJobsSoon(); }},
     '📖 Yes, show me', () => setTimeout(startTour, 200));
 }
 function setupTap(x, y){
@@ -11280,7 +11280,7 @@ function endTour(ok){
   save();
   if (buildOpen) setBuild(false);
   showSetup();
-  if (!setupName() && (first || !S.jobNudged)) { S.jobNudged = 1; save(); setTimeout(first ? promptPayOut : promptJobs, 500); }   // finished or skipped: point at Go to Work
+  if (!setupName() && (first || !S.jobNudged)) { S.jobNudged = 1; save(); if (first && store.onboard === 'pay') setTimeout(promptPayOut, 500); else promptJobsSoon(); }   // finished or skipped: point at Go to Work after a little look around
   if (setupName()) toast('Now place your buildings! Tap where each one goes on the map.', 'good');
 }
 function showTourStep(){
@@ -12147,6 +12147,7 @@ let job = null;   // the job being played
 let jobTimer = null;
 function openJobs(){
   if (hsVisit) return;
+  if (!store.wentToWork) { store.wentToWork = 1; clearTimeout(jobsSoonT); save(); }
   stopJob();
   if (hsSeek) stopSeek();
   $('evJobDlg').hidden = false; renderJobList();
@@ -17127,6 +17128,18 @@ function demoPublish(force){
 }
 
 /* First time: after placing the buildings, point at Town Jobs */
+/* A new player gets 20 seconds to look around their town, then Go to Work is pointed out (later if they're busy, never if they already went) */
+let jobsSoonT = 0;
+function promptJobsSoon(ms = 20000){
+  clearTimeout(jobsSoonT);
+  jobsSoonT = setTimeout(() => {
+    if (store.wentToWork || hsVisit) return;
+    const busy = tourI >= 0 || setupName() || buildOpen || inside || jobPlacing || placingBiz || placing
+      || [...document.querySelectorAll('[role=dialog], .overlay, #hsPopDlg, #evJobDlg, #paySheet, #ckDlg, #chsDlg')].some(e => !e.hidden && e.offsetParent !== null);
+    if (busy) { promptJobsSoon(5000); return; }
+    promptJobs();
+  }, ms);
+}
 function promptJobs(){
   if (store.onboard !== 'jobs' && store.onboard) return;
   store.onboard = 'jobs'; save();
