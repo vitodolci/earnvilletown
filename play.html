@@ -2031,7 +2031,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <div class="sheet-head"><h2 id="menuTitle">☰ Menu</h2><button id="menuClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
         <div class="menugrid">
           <button type="button" data-menu="towns"><span>🏡</span><b>My Towns</b><small>Switch towns, start a new one, rename</small></button>
-          <button type="button" data-menu="parents"><span>👨‍👩‍👧</span><b>Parents</b><small>Budget percents, daily job limit, friends</small></button>
+          <button type="button" data-menu="parents"><span>👨‍👩‍👧</span><b>Parents</b><small>Budget percents, job limit, friends</small></button>
           <button type="button" data-menu="live"><span>👫</span><b>Play Together Friends</b><small>Parents: invite a family by email, or answer an invite</small></button>
           <button type="button" data-menu="how"><span>📖</span><b>How to Play</b><small>Take the tour again</small></button>
           <button type="button" data-menu="stmt"><span>📄</span><b>Statement</b><small>Where your money went</small></button>
@@ -2328,7 +2328,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <button type="button" id="restartWeekBtn">↺<span>Restart this payday<small>Undo everything paid and bought since payday</small></span></button>
         <div class="pmrow" hidden><button id="backBtn" type="button">◀<span>Back a week<small>Moves the calendar only</small></span></button>
           <label class="jumprow"><span>Jump to week</span><select id="jumpSel" aria-label="Jump to a specific week"></select></label></div>
-        <div class="evcap prow">💼<span>Daily job limit<small>Full pay from jobs each day. After that, $25 more at half pay</small></span><span class="capin">$<input id="evCapIn" type="number" min="1" max="500" step="1" inputmode="numeric" aria-label="Daily job limit in dollars"><button id="evCapSave" type="button">Save</button></span></div>
+        <div class="evcap prow">💼<span>Job limit<small>Full pay from jobs every 4 hours. After that, $25 more at half pay</small></span><span class="capin">$<input id="evCapIn" type="number" min="1" max="500" step="1" inputmode="numeric" aria-label="Job limit every 4 hours, in dollars"><button id="evCapSave" type="button">Save</button></span></div>
         <button type="button" id="evFriends2">👪<span>Friends for Play Together<small>Invite a family by email, or answer an invite</small></span></button>
         <button type="button" id="pctBtn">％<span>Change the percents<small id="pcPctNow">Savings, Checking and Investing</small></span></button>
         <button type="button" id="grTowns">🏘️<span>Towns and backups<small>Switch or add towns, or archive one</small></span></button>
@@ -2536,7 +2536,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 <div id="codeDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="cdTitle">
   <form class="sheet codesheet" id="codeForm" autocomplete="off">
     <div class="sheet-head"><h2 id="cdTitle">Pick your parent code</h2><button id="cdClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
-    <p class="hint" style="margin:0" id="cdText">This 4-digit code is for grown-ups. It's needed to change settings, the daily job limit and friends.</p>
+    <p class="hint" style="margin:0" id="cdText">This 4-digit code is for grown-ups. It's needed to change settings, the job limit and friends.</p>
     <label class="cdrow"><span>New 4-digit code</span><input id="cdPin" class="pinbox" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></label>
     <label class="cdrow"><span>Type it again</span><input id="cdPin2" class="pinbox" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></label>
     <div id="cdQwrap" class="cdq">
@@ -3248,13 +3248,13 @@ function placeBld(m, name, homes){
 const homeValue = s => r2(s.homes.reduce((a, h) => a + (h.value || HOME_PRICE), 0));
 const wishSaved = s => r2((s.wishes || []).filter(w => !w.bought).reduce((a, w) => a + w.saved, 0));
 /* Net worth adds the top boxes, but not Set Aside Cash, because that money is already spoken for */
-/* Land you add costs $0.01 a square from Investment Cash, up to 200 squares a day. The starting land is free.
+/* Land you add costs $0.01 a square from Investment Cash, up to 200 squares every 4 hours. The starting land is free.
    Bulldozing a square you bought, or putting a road on it, gives the $0.01 back. */
 const LAND_PRICE = 0, LAND_DAY = 200, LAND_MONTH = 0.01;   // land appreciates 1% a month, a little every day
 const landOwned = s => Object.keys((s.map && s.map.lp) || {}).length;
 const landValue = s => r2(s.landVal != null ? s.landVal : landOwned(s) * LAND_PRICE);
 const landPut = s => r2(landOwned(s) * LAND_PRICE);
-const landToday = s => (s.landDay && s.landDay.d === todayISO()) ? s.landDay.n : 0;
+const landToday = s => (s.landDay && s.landDay.d === periodKey()) ? s.landDay.n : 0;   // land added since the last 4-hour reset
 const worth = s => r2(s.cash + s.savings + s.spending + s.invested + homeValue(s) + landValue(s) + wishSaved(s));
 const GTYPES = {
   savings:  {label:'Savings Account reaches',        money:true,  get:s => s.savings,      name:t => `Have ${fmt(t)} in Savings Account`},
@@ -3413,6 +3413,12 @@ const pad2 = n => String(n).padStart(2, '0');
 const isoDate = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const parseISO = str => { const [y, m, d] = String(str).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1, 12); };   // noon avoids daylight-saving surprises
 const todayISO = () => isoDate(new Date());
+/* ⏰ Job money and land blocks start over every 4 hours (12am, 4am, 8am, 12pm, 4pm, 8pm) */
+const RESET_H = 4;
+const periodKey = () => todayISO() + 'p' + Math.floor(new Date().getHours() / RESET_H);
+function resetAt(){ const d = new Date(); d.setHours((Math.floor(d.getHours() / RESET_H) + 1) * RESET_H, 0, 0, 0); return d; }
+function resetTxt(){ const d = resetAt(), m = Math.max(1, Math.ceil((d - Date.now()) / 60000)), h = Math.floor(m / 60);
+  return `${d.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})} (in ${[h ? h + ' hr' : '', m % 60 ? (m % 60) + ' min' : ''].filter(Boolean).join(' ')})`; }
 /* Each week is 7 calendar days in a row, so all 365 days are counted */
 function weekStart(s, w){ const d = parseISO(s.startDate); d.setDate(d.getDate() + (w - s.startWeek) * 7); return d; }
 function weekEnd(s, w){ const d = weekStart(s, w); d.setDate(d.getDate() + 6); return d; }
@@ -4904,7 +4910,7 @@ function cropHarvest(k){
   for (let i = 0; i < 6; i++) funFx.push({k: 'leaf', x: x + .2 + Math.random() * .6, y: y + .2 + Math.random() * .6, z: 8 + Math.random() * 8, col: '#e2a23a', e: i < 3 ? c.icon : '', t0: performance.now() + i * 60, life: 1600});
   popText(x + .5, y + .5, 40, `${c.icon} Harvested!`, '#1f9a5a');
   playSound(got > 0 ? 'cash' : 'tap');
-  if (!(got > 0)) toast(`${c.icon} You harvested your ${c.name.toLowerCase()}! You've earned all the job money you can today, so this harvest is just for fun.`, 'warn');
+  if (!(got > 0)) toast(`${c.icon} You harvested your ${c.name.toLowerCase()}! You've earned all the job money you can for now (more at ${resetTxt()}), so this harvest is just for fun.`, 'warn');
   save(); ui();
 }
 function drawCrop(x, y, now, kind, k){
@@ -8942,9 +8948,9 @@ function applyTool(x, y, first){
     case 'land': {
       if (land) return false;
       const used = landToday(S);
-      if (used >= LAND_DAY) { if (!strokeNote) { strokeNote = true; toast(`You can add ${LAND_DAY} land squares a day. Come back tomorrow for more!`, 'warn'); } return false; }
+      if (used >= LAND_DAY) { if (!strokeNote) { strokeNote = true; toast(`You've added all ${LAND_DAY} land blocks for now. You get ${LAND_DAY} more at ${resetTxt()}!`, 'warn'); } return false; }
       if (S.cash < LAND_PRICE - 1e-9) { if (!strokeNote) { strokeNote = true; toast(`Each land square costs ${fmt(LAND_PRICE, true)} of Investment Cash, and you have ${fmt(S.cash, true)}.`, 'warn'); } return false; }
-      S.cash = r2(S.cash - LAND_PRICE); S.landDay = {d: todayISO(), n: used + 1};
+      S.cash = r2(S.cash - LAND_PRICE); S.landDay = {d: periodKey(), n: used + 1};
       M.land[k] = 1; (M.lp || (M.lp = {}))[k] = 1; strokeLand++;
       S.landVal = (S.landVal != null ? S.landVal : (landOwned(S) - 1) * LAND_PRICE) + LAND_PRICE;
       if (LAND_PRICE > 0) popText(x + .5, y + .5, 30, '−' + fmt(LAND_PRICE, true), '#c63f32');
@@ -8967,7 +8973,7 @@ function applyTool(x, y, first){
       if (land && Object.keys(M.land).length > 1) {
         if (M.lp && M.lp[k]) { giveLandBack(k); if (LAND_PRICE > 0) popText(x + .5, y + .5, 30, '+' + fmt(LAND_PRICE, true), '#138552'); }
         delete M.land[k];
-        { const used = landToday(S); if (used > 0) { S.landDay = {d: todayISO(), n: used - 1}; landFreed++; } }   // bulldozed land goes back into today's 200, so you can build it again
+        { const used = landToday(S); if (used > 0) { S.landDay = {d: periodKey(), n: used - 1}; landFreed++; } }   // bulldozed land goes back into this 4-hour batch, so you can build it again
         return true;
       }
       return false;
@@ -8991,10 +8997,10 @@ function endStroke(){
     save(); recalcBounds(); pushUndo(strokePre, TOOL_UNDO[tool] || 'changing the map', true);
     if (tool === 'fence' && pens().count > strokePens) { toast('You closed the fence! Animals inside it will stay in the pen.', 'good'); playSound('cash'); burst(); }
   }
-  if (landFreed) { toast(`🚜 ${landFreed} land ${landFreed === 1 ? 'square' : 'squares'} back! You can add ${LAND_DAY - landToday(S)} more today.`, 'good'); landFreed = 0; }
-  if (strokeLand && tool === 'road') toast(`🛣️ Road built! It added ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'} under it. ${LAND_DAY - landToday(S)} land squares left today.`, 'good');
-  else if (strokeLand && !LAND_PRICE) toast(`🏝️ You added ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'}! You can add ${LAND_DAY - landToday(S)} more today.`, 'good');
-  else if (strokeLand) { toast(`You bought ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'} for ${fmt(r2(strokeLand * LAND_PRICE), true)}. You can add ${LAND_DAY - landToday(S)} more today.`, 'good'); act('land', `Bought ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'}`, r2(strokeLand * LAND_PRICE)); }
+  if (landFreed) { toast(`🚜 ${landFreed} land ${landFreed === 1 ? 'square' : 'squares'} back! You can add ${LAND_DAY - landToday(S)} more until ${resetTxt()}.`, 'good'); landFreed = 0; }
+  if (strokeLand && tool === 'road') toast(`🛣️ Road built! It added ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'} under it. ${LAND_DAY - landToday(S)} land blocks left until ${resetTxt()}.`, 'good');
+  else if (strokeLand && !LAND_PRICE) toast(`🏝️ You added ${strokeLand} land ${strokeLand === 1 ? 'block' : 'blocks'}! You can add ${LAND_DAY - landToday(S)} more until ${resetTxt()}.`, 'good');
+  else if (strokeLand) { toast(`You bought ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'} for ${fmt(r2(strokeLand * LAND_PRICE), true)}. You can add ${LAND_DAY - landToday(S)} more until ${resetTxt()}.`, 'good'); act('land', `Bought ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'}`, r2(strokeLand * LAND_PRICE)); }
   if (landBack && LAND_PRICE) toast(`${fmt(r2(landBack * LAND_PRICE), true)} went back to Investment Cash for the land.`, 'good');
   if (strokeLand || landBack) { save(); ui(); }
   strokeLand = 0; landBack = 0;
@@ -9150,7 +9156,7 @@ const HINTS = {
   crop: () => `Tap or drag to plant. In 1 day, tap it to harvest and earn ${fmt(CROPS[farmPick.crop].pay, true)} a square!`,
   farmobj: () => `Tap empty grass to put it there. It's free!`,
   fence: 'Tap or drag on grass. Close it all the way around to make a pen.',
-  land: () => `Tap or drag on the water next to your island to add land. It's free! ${LAND_DAY - landToday(S)} of ${LAND_DAY} squares left today.`,
+  land: () => `Tap or drag on the water next to your island to add land. It's free! ${LAND_DAY - landToday(S)} of ${LAND_DAY} blocks left. You get ${LAND_DAY} new blocks every 4 hours (next at ${resetTxt()}).`,
   buy: () => buyStage ? 'Pick a size. Sizes you can\'t afford yet are grey.' : 'Pick what to buy. It\'s paid with the money shown, then you place it on the map.',
   bulldoze: 'Tap or drag to clear roads, trees, playgrounds, fun stuff, fences, animals or empty land.'
 };
@@ -11899,7 +11905,7 @@ function learnHTML(kind){
     return `<div class="lnhero" style="background:#e6f4dc;color:#2f5d1e"><span class="e" aria-hidden="true">🌱</span><p>Land is an investment too. When you add land to your town, you own it, and land gets worth more over time.</p></div>
       <div class="lnsec"><h3>Adding land</h3><ul>
         <li>💵 Each new square costs <b>${fmt(LAND_PRICE, true)}</b> of Investment Cash.</li>
-        <li>📅 You can add up to <b>${LAND_DAY} squares a day</b>, so your town grows a little at a time. (${landToday(S)} added today.)</li>
+        <li>⏰ You can add up to <b>${LAND_DAY} blocks every 4 hours</b>, so your town grows a little at a time. (${landToday(S)} added so far. More at ${resetTxt()}.)</li>
         <li>🏝️ The land your town started with is free.</li></ul></div>
       <div class="lnsec"><h3>Land Appreciation</h3><p>Land you buy grows <b>1% a month</b>, a little every day. That growth is called Land Appreciation, and it shows in your reports.</p></div>
       <div class="lnsec"><h3>Getting your money back</h3><ul>
@@ -12130,10 +12136,19 @@ const EV_SCENES = {
 /* ================= Town Jobs, Go inside, Hide & Seek and Friends ================= */
 /* Money now comes only from Town Jobs: short games that pay game money. Each day's job money is one budget
    the child splits five ways with the Pay out buttons, just like before. A parent sets the daily limit. */
-const JOB_CAP = 75, JOB_OT = 25;   // full pay up to the daily limit ($75 unless a parent changes it), then overtime at half pay for $25 more
-const jobCap = () => { if (S && S.jobCap === 50 && !S.cap75) { S.cap75 = 1; S.jobCap = 75; } return S && S.jobCap > 0 ? S.jobCap : JOB_CAP; };   // the old $50 default becomes $75
+const JOB_CAP = 150, JOB_OT = 25;   // full pay up to the limit ($150 every 4 hours unless a parent changes it), then overtime at half pay for $25 more
+const jobCap = () => { if (S && S.jobCap === 50 && !S.cap75) { S.cap75 = 1; S.jobCap = 75; } if (S && S.jobCap === 75 && !S.cap150) { S.cap150 = 1; S.jobCap = 150; } return S && S.jobCap > 0 ? S.jobCap : JOB_CAP; };   // the old $50 default becomes $75
 const jobMax = () => jobCap() + JOB_OT;
-function jobDay(){ const t = todayISO(); if (!S.jobs || S.jobs.day !== t) S.jobs = {day: t, earned: 0}; return S.jobs; }
+function reset4News(){   // tell players once that money and land start over every 4 hours
+  try { if (typeof store === 'undefined' || !store || store.reset4 || !store.meDone || !S) return;
+    if (!$('hsPopDlg').hidden || (typeof inside !== 'undefined' && inside)) { setTimeout(reset4News, 15000); return; }
+    store.reset4 = 1; save();
+    hsPop(`<div class="hsbig">⏰</div><h2>New: more money and land, every 4 hours!</h2><p>You can now earn up to <b>${fmt(jobCap())}</b> from jobs and add <b>${LAND_DAY} land blocks</b>. Both start over every 4 hours: at 12, 4 and 8 o'clock, morning and night.</p><p class="hssub">Next reset: ${resetTxt()}</p><div class="hsbtns"><button type="button" class="hsgo">👍 Got it!</button></div>`,
+      () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; });
+  } catch (e) {}
+}
+setTimeout(reset4News, 12000);
+function jobDay(){ const t = periodKey(); if (!S.jobs || S.jobs.day !== t) S.jobs = {day: t, earned: 0}; return S.jobs; }
 const jobLeft = () => r2(Math.max(0, jobCap() - jobDay().earned));   // full pay left today
 const jobOT = () => jobLeft() <= 0 && jobDay().earned < jobMax() - .001;   // past the limit: overtime, half pay
 const jobAllDone = () => jobDay().earned >= jobMax() - .001;
@@ -12235,8 +12250,8 @@ function closeJobs(){ if (agentWalk && !$('evJobDlg').hidden) { agentWalk = null
 function stopJob(){ { const pi = document.getElementById('prIntro'); if (pi) pi.remove(); } if (jobTimer) { clearInterval(jobTimer); jobTimer = null; } if (typeof lgRaf !== 'undefined') cancelAnimationFrame(lgRaf); const lgw = $('lemGame'); if (lgw) lgw.hidden = true; if (typeof prRaf !== 'undefined') cancelAnimationFrame(prRaf); const prw = $('prGame'); if (prw) prw.hidden = true; if (typeof gmRaf !== 'undefined') cancelAnimationFrame(gmRaf); const gmw = $('gmGame'); if (gmw) gmw.hidden = true; job = null; const sh = $('evJobDlg').querySelector('.sheet'); if (sh) sh.classList.remove('evwide'); }
 function jobTop(){
   const j = jobDay(), cap = j.earned >= jobCap() - .001 ? jobMax() : jobCap(), pct = Math.min(100, j.earned / cap * 100);
-  return `<div class="evtoday"><span>Earned today</span><b>${fmt(j.earned, true)} <small>of ${fmt(cap, true)}</small></b></div><div class="bar green evbar"><span style="width:${pct}%"></span></div>`
-    + (jobAllDone() ? `<p class="evnote warn">You earned all you can today. You can still play for fun, and tomorrow you can earn more!</p>` : jobOT() ? `<p class="evnote warn">⏰ Overtime! You reached ${fmt(jobCap())}, so jobs pay half until you reach ${fmt(jobMax())}.</p>` : '');
+  return `<div class="evtoday"><span>Earned <small>· resets ${resetAt().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}</small></span><b>${fmt(j.earned, true)} <small>of ${fmt(cap, true)}</small></b></div><div class="bar green evbar"><span style="width:${pct}%"></span></div>`
+    + (jobAllDone() ? `<p class="evnote warn">You earned all you can for now. You can still play for fun, and you can earn more at ${resetTxt()}!</p>` : jobOT() ? `<p class="evnote warn">⏰ Overtime! You reached ${fmt(jobCap())}, so jobs pay half until you reach ${fmt(jobMax())}.</p>` : '');
 }
 const JOB_SHORT = {diner: ['Diner', '$1 a dish'], mowtown: ['Mow My Town', '5–15¢ a patch'], wash: ['Car Wash', '70¢ a job'], pizza: ['Pizza Shop', '$1.50 a pizza'], quiz: ['Money Quiz', 'Up to $2'],
   lemon: ['Lemonade', 'Keep your sales'], coins: ['Coin Bank', '50¢ a customer'], park: ['Clean the Park', '10¢ a piece'], paper: ['Paper Route', '30¢ a paper'],
@@ -12530,9 +12545,9 @@ function renderJobList(){
   const rows = OPEN_BIZ.map(r => { const [h, tag, c] = SEC[r.p] || [`💰 ${fmt(r.p)} each`, '', 'ten'];
     return `<div class="obrow ${c}"><div class="obsec"><h3>${h}</h3>${tag ? `<span class="obtag">${tag}</span>` : ''}<hr></div><div class="obgrid">${r.ids.map(card).join('')}</div></div>`; }).join('');
   const old = bizJobs();
-  $('evJobBody').innerHTML = `<div class="obhero"><div class="obst"><small>Earned today</small><b>${fmt(j.earned, true)} <span>of ${fmt(cap)}</span></b><div class="obbar"><i style="width:${pct}%"></i></div></div>
+  $('evJobBody').innerHTML = `<div class="obhero"><div class="obst"><small>Earned · starts over at ${resetAt().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}</small><b>${fmt(j.earned, true)} <span>of ${fmt(cap)}</span></b><div class="obbar"><i style="width:${pct}%"></i></div></div>
       <div class="obst"><small>📈 Investments</small><b>${fmt(inv, true)}</b><div class="obsub">Use it to open more</div></div></div>
-    ${jobAllDone() ? '<p class="evnote warn">You earned all you can today. You can still play for fun!</p>' : jobOT() ? `<p class="evnote warn">⏰ Overtime! Jobs pay half now, up to ${fmt(jobMax())} today.</p>` : ''}
+    ${jobAllDone() ? `<p class="evnote warn">You earned all you can for now. You can still play for fun! More at ${resetTxt()}.</p>` : jobOT() ? `<p class="evnote warn">⏰ Overtime! Jobs pay half now, up to ${fmt(jobMax())}. It starts over at ${resetTxt()}.</p>` : ''}
     <div class="obintro"><span>💡</span>Every business you open is a job. Tap ▶ Work to play it and earn money.</div>${rows}
     ${old.length ? `<div class="obrow ten"><div class="obsec"><h3>🏪 Businesses you invested in</h3><hr></div><div class="obgrid">${old.map(o => `<button class="obcard own" type="button" data-job="${o.id}">${obPic(civThumb(null, o.biz.name, o.biz.t, o.biz.size || 1), o.e)}<b>${esc(o.name)}</b><span class="pay">${esc(o.pay)}</span><span class="obbtn go">▶ Work</span></button>`).join('')}</div></div>` : ''}`;
   $('evJobBody').querySelectorAll('[data-job]').forEach(b => b.onclick = () => startJob(b.dataset.job));
@@ -12583,7 +12598,7 @@ function jobDone(pay, line){
   const otBefore = jobLeft() < r2(pay) - .001 && !jobAllDone();
   const got = earnJob(pay, o.name);
   const lvlNote = notes.map(n => `<p class="evnote${n.startsWith('😴') ? ' warn' : ''}">${n}</p>`).join('');
-  const capNote = lvlNote + (got < r2(pay) - 0.001 ? `<p class="evnote warn">${got > 0 ? (otBefore ? `⏰ Overtime: after ${fmt(jobCap())} a day, jobs pay half. You got ${fmt(got, true)} of ${fmt(pay, true)}.` : `You earned ${fmt(pay, true)}, but only ${fmt(got, true)} fit under today's ${fmt(jobMax())} limit.`) : 'You earned all you can today, so this one was just for fun.'}</p>` : '');
+  const capNote = lvlNote + (got < r2(pay) - 0.001 ? `<p class="evnote warn">${got > 0 ? (otBefore ? `⏰ Overtime: after ${fmt(jobCap())}, jobs pay half until ${resetTxt()}. You got ${fmt(got, true)} of ${fmt(pay, true)}.` : `You earned ${fmt(pay, true)}, but only ${fmt(got, true)} fit under the ${fmt(jobMax())} limit. It starts over at ${resetTxt()}.`) : `You earned all you can for now, so this one was just for fun. More at ${resetTxt()}.`}</p>` : '');
   if (got > 0) { burst(); }
   const owing = S.wk && !allPaid(S.wk);
   $('evJobBody').innerHTML = `<div class="evdone pohero${got > 0 ? '' : ' none'}"><div class="big">${got > 0 ? o.e || '🎉' : '👍'}</div>${got > 0 ? `<small>You earned</small><b class="poamt">${fmt(got, true)}</b>` : '<h3>Nice work!</h3>'}<p>${esc(line)}</p></div>${capNote}
@@ -16561,7 +16576,7 @@ function evStep(dt){
     if (r.task && r.task.stage === 'go') { r.task.stage = 'work'; r.task.left = 3; }
     else if (r.task && r.task.stage === 'back' && Math.hypot(me.x + .35 - r.x, me.y + .5 - r.y) < .1) {
       const got = earnJob(.5, 'Robot helper'); r.task = null;
-      toast(got > 0 ? `🤖 Your robot finished its job and earned ${fmt(got, true)}!` : '🤖 Your robot finished its job, but today\'s job limit is reached.', 'good');
+      toast(got > 0 ? `🤖 Your robot finished its job and earned ${fmt(got, true)}!` : `🤖 Your robot finished its job, but the job limit is reached. More at ${resetTxt()}.`, 'good');
     }
   }
 }
@@ -17766,8 +17781,8 @@ $('evFrClose').onclick = closeFriends;
 $('jobsBtn2').onclick = openJobs;
 $('evCapSave').onclick = () => {
   const v = Math.round(Number($('evCapIn').value));
-  if (!(v >= 1 && v <= 500)) { toast('Pick a daily limit from $1 to $500.', 'warn'); return; }
-  S.jobCap = v; save(); toast(`Kids can earn up to ${fmt(v)} a day from working at businesses.`, 'good');
+  if (!(v >= 1 && v <= 500)) { toast('Pick a job limit from $1 to $500.', 'warn'); return; }
+  S.jobCap = v; save(); toast(`Kids can earn up to ${fmt(v)} every 4 hours from working at businesses.`, 'good');
 };
 $('evFriends2').onclick = () => { closeGrown(); openFriends(); };
 for (const id of ['evJobDlg', 'evInDlg', 'evHsDlg', 'evFrDlg']) $(id).addEventListener('click', e => { if (e.target === $(id)) ({evJobDlg: userCloseJobs, evInDlg: closeInside, evHsDlg: closeHS, evFrDlg: closeFriends})[id](); });
