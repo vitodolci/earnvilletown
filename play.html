@@ -14498,7 +14498,8 @@ const SAY_TABS = [
   {k: 'bye', t: '🤝 Bye', m: ['🤝 Good game!', '🏆 You win!', '🔁 Play again?', '🍽️ I have to go eat', '🛏️ Time for bed', '👋 Bye! See you later!']}];
 const SAY_ALL = SAY_TABS.flatMap(t => t.m);
 const SAY_YES = {'♟️ Want to play chess?': '♟️ Yes, let\'s play!', '🔴 Want to play checkers?': '🔴 Yes, let\'s play!', '🏎️ Want to race?': '🏎️ Yes, let\'s race!'};
-const SAY_COME = '🏡 Do you want to come to my town?';
+const SAY_COME = '🏡 Do you want to come to my town?', SAY_COMING = '✅ Yes, I\'m coming!';
+let sayCameAt = 0;   // when I last asked someone to come to my town
 const sayIsQ = m => /\?$/.test(m) && m !== '🙏 Please?';
 let sayTab = 'hi';
 function openSay(){
@@ -14517,18 +14518,25 @@ function openSay(){
       fill(); });
 }
 function saySend(msg){
+  if (msg === SAY_COME) sayCameAt = Date.now();
   liveMine.msg = msg; liveMine.msgAt = Date.now(); liveSend(true);
   try { const home = hsVisit ? hsVisit.home : S; if (home && home.uid && cloudDb) onlineDoc(home.uid).set({say: msg, sayAt: liveMine.msgAt, at: Date.now()}, {merge: true}).catch(() => {}); } catch (e) {}   // friends in other towns hear it too
   toast(`💬 You said: ${msg}`, 'good');
 }
 /* a message arrived: questions get one-tap answers; from another town there's also a Go button */
 function sayHeard(from, msg, opts = {}){
+  if (msg === SAY_COMING && sayCameAt && Date.now() - sayCameAt < 600000) {   // they said yes to coming to my town: I go home too, so we meet there
+    sayCameAt = 0;
+    if (hsVisit) { toast(`🏡 ${from} is coming to your town! Taking you home…`, 'good'); try { playSound('door'); } catch (e) {} setTimeout(() => { if (hsVisit) endVisit(); }, 800); }
+    else toast(`🏡 ${from} is coming to your town!`, 'good');
+    return;
+  }
   const q = sayIsQ(msg), away = !!opts.town;
   if (!q && !away) { toast(`💬 ${from}: ${msg}`, 'good'); return; }
   try { playSound(away ? 'door' : 'tap'); } catch (e) {}
   let el = $('sayBar'); if (!el) { el = document.createElement('div'); el.id = 'sayBar'; el.className = 'saybar'; document.body.appendChild(el); }
   const come = msg === SAY_COME, home = come && (opts.home || opts.town), hereNow = home && liveAt && liveAt.town === home.uid;
-  const yes = come ? (hereNow ? '✅ Yes!' : '✅ Yes, I\'m coming!') : SAY_YES[msg] || '✅ Yes!', noT = come ? '❌ No' : '❌ No thanks', waitT = come ? '⏳ Maybe later' : '⏳ In a minute';
+  const yes = come ? (hereNow ? '✅ Yes!' : SAY_COMING) : SAY_YES[msg] || '✅ Yes!', noT = come ? '❌ No' : '❌ No thanks', waitT = come ? '⏳ Maybe later' : '⏳ In a minute';
   el.innerHTML = `<button type="button" class="sayx" aria-label="Close">✕</button><p><b>${esc(from)}</b>${q ? ' asked' : ' says'}: ${esc(msg)}${away && !come ? `<small>📍 in ${esc(opts.town.name || 'their town')}</small>` : ''}</p>
     <div class="sayqb">${away && !come ? '<button type="button" class="g" data-sa="go">🚶 Go there</button>' : ''}${q ? `<button type="button" class="y" data-sa="yes">${come ? '✅ Yes' : yes}</button><button type="button" class="n" data-sa="no">${noT}</button><button type="button" class="w" data-sa="wait">${waitT}</button>` : ''}</div>`;
   el.hidden = false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
