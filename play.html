@@ -5075,9 +5075,13 @@ function drawFarmObj(x, y, now, kind, rot){
       for (const [u, w] of [[.08, .9], [.36, .9]]) { const a = RP(u, w, 2); ctx.fillStyle = C('#2b2b2b'); ctx.beginPath(); ctx.ellipse(a[0], a[1], 2.2, 2.6, 0, 0, 7); ctx.fill(); }
     };
     if (kind === 8 && depth(.22, .7) <= 1.15) wagon();
-    const wsk = rot % 2 ? -1 : 1;   // wheels face along the way the tractor points
-    const wheel = (u, w, r) => { const a = RP(u, w, r * .9); ctx.fillStyle = C('#222'); ctx.beginPath(); ctx.ellipse(a[0], a[1], r * .62, r, wsk * .35, 0, 7); ctx.fill(); ctx.fillStyle = C(trim); ctx.beginPath(); ctx.ellipse(a[0], a[1], r * .3, r * .48, wsk * .35, 0, 7); ctx.fill(); };
-    const wheels = [[.45, .4, 6.5], [.8, .42, 3.6], [.45, .7, 6.5], [.8, .7, 3.6]].sort((p, q) => depth(p[0], p[1]) - depth(q[0], q[1]));
+    // a real round wheel standing up along the tractor: its face is a circle in the plane of 'forward' and 'up', so it tilts with the way the tractor points
+    const disc = (cu, cw, r, k, col) => { const c0 = RP(cu, cw, r), f1 = RP(cu + .1, cw, r), fx = (f1[0] - c0[0]) * 10, fy = (f1[1] - c0[1]) * 10, fl = Math.hypot(fx, fy) || 1, ux = fx / fl * r * k * 1.05, uy = fy / fl * r * k * 1.05;
+      ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i <= 20; i++) { const t = i / 20 * Math.PI * 2, px = c0[0] + Math.cos(t) * ux, py = c0[1] + Math.cos(t) * uy - Math.sin(t) * r * k; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.fill(); };
+    const wheel = (u, w, r) => { const out = w < .55 ? -1 : 1, th = r > 5 ? .07 : .045;   // the tire has thickness: inner side, tread, then the outer face with the rim
+      disc(u, w - out * th / 2, r, 1, C('#141414')); disc(u, w, r, 1, C('#1d1d1d')); disc(u, w + out * th / 2, r, 1, C('#2a2a2a'));
+      disc(u, w + out * th / 2, r, .52, C(trim)); disc(u, w + out * th / 2, r, .2, C(trim, .7)); };
+    const wheels = [[.44, .4, 6], [.8, .42, 3.5], [.44, .7, 6], [.8, .7, 3.5]].sort((p, q) => depth(p[0], p[1]) - depth(q[0], q[1]));
     wheels.slice(0, 2).forEach(q => wheel(...q));   // far side
     ctx.save(); ctx.translate(0, -bounce);
     const parts = [[.45, .44, .9, .66, 3.5, 8.5, body], [.4, .42, .58, .68, 3.5, 15, body]].sort((p, q) => depth((p[0] + p[2]) / 2, (p[1] + p[3]) / 2) - depth((q[0] + q[2]) / 2, (q[1] + q[3]) / 2));   // hood and cab, the far one first
@@ -5085,6 +5089,10 @@ function drawFarmObj(x, y, now, kind, rot){
     RB(.41, .43, .57, .67, 15, 16.2, '#2b2b2b');
     if (depth(.58, .56) > depth(.4, .56)) { const wnd = [RP(.58, .67, 9.5), RP(.58, .45, 9.5), RP(.58, .45, 14), RP(.58, .67, 14)]; poly(wnd, C('#bfe3f5', 1, .9)); }   // the windshield shows when it faces you
     else { const wnd = [RP(.4, .67, 9.5), RP(.4, .45, 9.5), RP(.4, .45, 14), RP(.4, .67, 14)]; poly(wnd, C('#bfe3f5', .8, .9)); }
+    if (depth(.9, .55) > depth(.45, .55)) {   // the front: a grille and two headlights
+      poly([RP(.9, .48, 4), RP(.9, .62, 4), RP(.9, .62, 8), RP(.9, .48, 8)], C('#2b2b2b')); for (let i = 1; i < 4; i++) line(RP(.9, .48 + i * .035, 4.3), RP(.9, .48 + i * .035, 7.7), C('#777'), .5);
+      for (const w of [.465, .635]) { const hl = RP(.9, w, 7.2); ctx.fillStyle = '#fff6c2'; ctx.beginPath(); ctx.arc(hl[0], hl[1], 1.3, 0, 7); ctx.fill(); } }
+    { const sw = RP(.6, .55, 10.5), sw2 = RP(.66, .55, 12); line(sw, sw2, C('#333'), 1); }   // the steering wheel post
     const ex = RP(.8, .5, 8.5); line(ex, [ex[0], ex[1] - 6], C('#444'), 1.4);
     if (!reduce) { const ph = (now / 900) % 1; ctx.fillStyle = `rgba(200,200,200,${.5 * (1 - ph)})`; ctx.beginPath(); ctx.arc(ex[0] + ph * 3, ex[1] - 7 - ph * 7, 1.2 + ph * 2, 0, 7); ctx.fill(); }
     ctx.restore();
