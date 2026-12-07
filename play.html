@@ -1984,6 +1984,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       </div>
       <div id="setupBar" class="placebar setupbar" hidden>
         <span id="setupText">Place your buildings</span>
+        <button id="setupSkip" type="button">✨ Place the rest for me</button>
       </div>
       <div id="bizBar" class="placebar bizbar" hidden>
         <span id="bizBarText">Tap a glowing square to place your business</span>
@@ -8998,7 +8999,7 @@ function placeRestForMe(){   // the buildings not placed yet go on good spots ne
   for (const n of rest) { placeBld(S.map, n, S.homes || []); const b = S.map.bld[n]; if (b) for (const [a, c] of footprint({type: 'bld', name: n}, b[0], b[1])) delete S.map.trees[K(a, c)]; }
   S.map.setupDone = 1; buildOcc(); save(); showSetup(); ui(); playSound('home'); makeRain('home'); setTimeout(learnPrompt, 600);
 }
-
+$('setupSkip').onclick = placeRestForMe;
 
 function infoTap(sx, sy){
   buildOcc();
