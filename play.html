@@ -16634,6 +16634,7 @@ function evStep(dt){
   if (!landAt(gx, gy)) { if (r.task && r.task.stage === 'mow') { robotMowNext(); return; } gx = r.x; gy = r.y; }   // robots don't swim
   if (!r.task && S.robotOwed > 0 && !hsVisit) { const owed = S.robotOwed; S.robotOwed = 0; const got = earnJob(owed, 'Robot mowing'); save(); toast(got > 0 ? `🤖 Your robot brought you ${fmt(got, true)} for mowing!` : `🤖 Your robot mowed, but the job limit is reached. More at ${resetTxt()}.`, 'good'); }
   const ex = gx - r.x, ey = gy - r.y, ed = Math.hypot(ex, ey);
+  if (ed > .03) { r.mdx = ex / ed; r.mdy = ey / ed; }   // which way the robot heads (the mower goes in front)
   if (ed > .03) { const s = Math.min(ed, rs * dt); r.x += ex / ed * s; r.y += ey / ed * s; r.k += s; r.moving = true; }
   else {
     r.moving = false;
@@ -17006,7 +17007,8 @@ function evMapObjs(objs, dt, now){
   else objs.push([me.x + me.y + .02, () => drawMe(me, now)]);
   mySpeech(objs, me);
   if (drive && drive.phase === 'back') objs.push([me.x + me.y + .02, () => drawMe(me, now)]);
-  if (owns('robot')) objs.push([me.rob.x + me.rob.y + .02, () => drawRobot(me.rob, now)]);
+  if (owns('robot')) objs.push([me.rob.x + me.rob.y + .02, () => { const r = me.rob, mow = r.task && r.task.stage === 'mow', front = (r.mdx || .7) + (r.mdy || .7) > 0;
+    if (mow && !front) drawRobotMower(r, now); drawRobot(r, now); if (mow && front) drawRobotMower(r, now); }]);
   if (owns('dog') && me.dog) objs.push([me.dog.x + me.dog.y + .02, () => drawDog(me.dog, now)]);
   liveOthers(objs, now);
 }
@@ -17029,6 +17031,18 @@ function drawMe2(me, now){
   if (thb && thb.pending && thb.hammer > 0) drawHammer(me, now);
   if (tilling && me === evMe) drawHoe(me, now);
   if (!S.meHint) { const g = P(me.x, me.y, 22); ctx.font = 'bold 9px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText('That\'s you! Tap to walk', g[0], g[1]); ctx.fillStyle = '#1f3550'; ctx.fillText('That\'s you! Tap to walk', g[0], g[1]); }
+}
+function drawRobotMower(r, now){   // a little red push mower in front of the robot, with a handle to its hands
+  const dx = r.mdx == null ? .7 : r.mdx, dy = r.mdy == null ? .7 : r.mdy, mx = r.x + dx * .3, my = r.y + dy * .3, g = P(mx, my, 0), sx = -dy * .09, sy = dx * .09;
+  const bob = r.moving ? Math.sin(now / 50) * .4 : 0;
+  ctx.fillStyle = 'rgba(28,61,28,.22)'; ctx.beginPath(); ctx.ellipse(g[0], g[1] + 1, 5.5, 2.2, 0, 0, 7); ctx.fill();
+  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const w = P(mx + a * sx + b * dx * .07, my + a * sy + b * dy * .07, 1); ctx.fillStyle = C('#2b2b2b'); ctx.beginPath(); ctx.arc(w[0], w[1], 1.4, 0, 7); ctx.fill(); }
+  const top = P(mx, my, 3 + bob); ctx.fillStyle = C('#d9381e'); ctx.beginPath(); ctx.ellipse(top[0], top[1], 4.6, 2.6, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = C('#a82a16'); ctx.beginPath(); ctx.ellipse(top[0], top[1] + 1, 4.6, 2.4, 0, 0, Math.PI); ctx.fill();
+  const eng = P(mx, my, 4.6 + bob); ctx.fillStyle = C('#3a3f45'); ctx.beginPath(); ctx.ellipse(eng[0], eng[1], 1.8, 1.1, 0, 0, 7); ctx.fill();
+  const hd = P(r.x + dx * .08, r.y + dy * .08, 8.5); ctx.strokeStyle = C('#2b2b2b'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(top[0], top[1] - 1); ctx.lineTo(hd[0], hd[1]); ctx.stroke();
+  ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(hd[0] - 2, hd[1]); ctx.lineTo(hd[0] + 2, hd[1]); ctx.stroke();
+  if (r.moving && Math.random() < .3) funFx.push({k: 'leaf', x: mx - dx * .15 + (Math.random() - .5) * .2, y: my - dy * .15 + (Math.random() - .5) * .2, z: 2 + Math.random() * 3, col: pickOf(['#3f9a3a', '#7cc864']), t0: now, life: 500});
 }
 function drawRobot(r, now){
   const g = P(r.x, r.y), bob = r.moving ? Math.abs(Math.sin(r.k * 8)) * 1 : 0;
