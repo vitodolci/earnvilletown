@@ -1,0 +1,692 @@
+/* EarnVille Hall: the game. Walk around the Polish Hall with your friends, chat, and play games at the card tables. */
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = window.esc;
+const H = window.HALL, GAMES = window.GAMES;
+const FRESH = 45000, SEND_GAP = 500, BEAT = 15000;
+const qs = new URLSearchParams(location.search);
+
+/* ---------- little helpers ---------- */
+let toastT = 0;
+function toast(t, kind = ''){ const el = $('toast'); el.innerHTML = t; el.className = 'toast show ' + kind; clearTimeout(toastT); toastT = setTimeout(() => { el.className = 'toast'; }, 3600); }
+let actx = null;
+function chime(kind = 'pop'){
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = kind === 'invite' ? [523, 659, 784, 1047] : kind === 'turn' ? [784, 988] : kind === 'msg' ? [880] : [660, 880];
+    notes.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, actx.currentTime + i * .1); g.gain.linearRampToValueAtTime(.12, actx.currentTime + i * .1 + .02); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + i * .1 + .35); o.connect(g); g.connect(actx.destination); o.start(actx.currentTime + i * .1); o.stop(actx.currentTime + i * .1 + .4); });
+  } catch (e) {}
+}
+let titleT = 0;
+function notifyAway(title, body){
+  if (!document.hidden) return;
+  clearInterval(titleT); let on = false; titleT = setInterval(() => { document.title = (on = !on) ? '🔔 ' + title : 'EarnVille Hall'; }, 1000);
+  try { if (window.Notification && Notification.permission === 'granted') new Notification(title, {body, icon: '/icons/icon-192.png', tag: 'evhall'}); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { clearInterval(titleT); document.title = 'EarnVille Hall'; } });
+const fresh = d => d && Date.now() - (d.at || 0) < FRESH;
+const short = email => String(email || '').split('@')[0];
+
+/* ---------- who I am ---------- */
+const me = {pid: '', name: '', look: null, x: H.SPAWN[0], y: H.SPAWN[1], path: [], phase: 0, walking: false, flip: false, back: false,
+  game: null,          // {t: table, g: game id, s: my seat (-1 = watching), c: chair}
+  msgs: [], msgN: 0, act: null, score: null, wave: 0};
+let host = '', hallUnsub = null, docs = {}, view = {}, lastSent = 0, sentStr = '', kids = [], friends = [], looks = {};
+const HOSTNAME = {};
+
+/* ---------- start: sign in, pick who's playing, walk in ---------- */
+async function boot(){
+  show('load');
+  const user = await NET.start();
+  if (!user) { show('sign'); return; }
+  if (!NET.mock && !user.verified) { $('verifyEmail').textContent = user.email; show('verify'); return; }
+  $('who').textContent = user.email;
+  try { [kids, looks] = await Promise.all([NET.kids(), NET.hallLooks()]); } catch (e) { console.warn(e); kids = []; }
+  try { friends = await NET.friends(); } catch (e) { friends = []; }
+  friends.forEach(f => { HOSTNAME[f.uid] = short(f.email) + "'s"; }); HOSTNAME[user.uid] = 'Your family\'s';
+  if (!kids.length) kids = [{id: user.uid.slice(0, 12) + '-guest', name: short(user.email).slice(0, 20) || 'Player', guest: true}];
+  const saved = localStorage.getItem('evhall-kid:' + user.uid), pick = kids.find(k => k.id === saved);
+  if (kids.length === 1) enterAs(kids[0]);
+  else if (pick && qs.get('pick') == null) enterAs(pick);
+  else pickKid();
+}
+function show(id){ for (const s of ['load', 'sign', 'verify', 'kids']) $('scr-' + s).hidden = s !== id; $('gate').hidden = !id; }
+async function pickKid(){
+  show('kids');
+  $('kidList').innerHTML = kids.map(k => `<button type="button" class="kidbtn" data-kid="${esc(k.id)}"><canvas width="180" height="220"></canvas><b>${esc(k.name)}</b></button>`).join('');
+  for (const b of $('kidList').querySelectorAll('[data-kid]')) {
+    const k = kids.find(x => x.id === b.dataset.kid), L = await lookFor(k);
+    const cv = b.querySelector('canvas'), c = cv.getContext('2d'); c.clearRect(0, 0, 180, 220); drawPerson(c, 90, 205, L, {s: 1.35});
+    b.onclick = () => enterAs(k);
+  }
+}
+async function lookFor(k){
+  if (looks[k.id]) return cleanLook(looks[k.id]);
+  if (k.guest) return lookDefault(false);
+  if (!k._town) { const t = await NET.kidLook(k); k._town = t ? lookFromTown(t.person, t.look) : lookDefault(false); }
+  return k._town;
+}
+async function enterAs(k){
+  show('load');
+  me.pid = k.id; me.name = k.name; me.look = cleanLook(await lookFor(k));
+  if (innerWidth < 700) zoom = 2.4;
+  localStorage.setItem('evhall-kid:' + NET.user.uid, k.id);
+  $('gate').hidden = true; $('app').hidden = false;
+  if (!looks[k.id]) { looks[k.id] = me.look; NET.saveHallLook(k.id, me.look); setTimeout(() => { toast(`👋 Welcome to the Polish Hall, ${esc(me.name)}! Tap <b>Me</b> to change how you look.`, 'good'); }, 900); }
+  // go to the hall where friends are; if nobody is around, your own
+  let best = NET.hostFor(), most = 0;
+  if (!NET.mock) for (const f of friends) { const list = await NET.hallPeek(f.uid); const n = list.length; if (n > most) { most = n; best = f.uid; } }
+  joinHall(best);
+  requestAnimationFrame(frame);
+  setInterval(() => send(true), BEAT);
+  setInterval(driver, 600);
+  setInterval(lookAround, 30000); setTimeout(lookAround, 8000);
+}
+function joinHall(h){
+  if (hallUnsub) { try { hallUnsub(); } catch (e) {} NET.hallLeave(host, me.pid); }
+  host = h; docs = {}; view = {}; seenAct = {}; seenMsg = {}; firstLoad = true; me.game = null; me.score = null; me.act = null; me.path = []; me.x = H.SPAWN[0] + Math.random() * .6; me.y = H.SPAWN[1] - Math.random() * .6;
+  closeGame();
+  $('hallName').textContent = (HOSTNAME[h] || (NET.mock ? 'The' : 'A friend\'s')) + ' Polish Hall';
+  hallUnsub = NET.hallListen(host, gotDocs, e => { toast('The hall could not load' + (e && e.code ? ` (${String(e.code).replace(/^.*\//, '')})` : '') + '. Check your internet and try again.', 'warn'); });
+  send(true);
+}
+/* every 30 seconds: are more friends in another hall? */
+async function lookAround(){
+  if (NET.mock || !friends.length) return;
+  const here = others().length;
+  for (const f of friends) if (f.uid !== host) { const list = await NET.hallPeek(f.uid); if (list.length > Math.max(0, here) && !me.game) { const names = list.map(d => d.name).slice(0, 3).join(', ');
+    toast(`🏛️ ${esc(names)} ${list.length === 1 ? 'is' : 'are'} in ${esc(short(f.email))}'s hall. <button type="button" class="tbtn" id="goHall">Go there</button>`, 'good');
+    const b = $('goHall'); if (b) b.onclick = () => joinHall(f.uid); return; } }
+}
+window.addEventListener('pagehide', () => { if (host && me.pid) NET.hallLeave(host, me.pid); });
+
+/* ---------- what everyone in the hall sends ---------- */
+let seenAct = {}, seenMsg = {}, firstLoad = true;
+function gotDocs(all){
+  const now = Date.now();
+  for (const [id, d] of Object.entries(all)) {
+    if (id === me.pid) continue;
+    const was = docs[id];
+    docs[id] = d;
+    if (!fresh(d)) continue;
+    if (!view[id]) view[id] = {x: +d.x || 0, y: +d.y || 0, phase: 0, flip: false, back: false, walking: false};
+    if ((!was || !fresh(was)) && !firstLoad) { toast(`👫 ${esc(d.name)} came into the hall!`, 'good'); chime(); }
+    // invites
+    if (d.act && d.act.k === 'inv' && d.actAt && seenAct[id] !== d.actAt) { seenAct[id] = d.actAt; if (now - d.actAt < 90000 && !firstLoad) gotInvite(id, d); }
+    // chat
+    if (Array.isArray(d.msg)) for (const m of d.msg) { const k = id + ':' + m.i; if (seenMsg[k]) continue; seenMsg[k] = 1; if (!firstLoad && (m.to === 'all' || (me.game && m.to === me.game.g))) newMsg(id, d.name, m); }
+  }
+  for (const id of Object.keys(docs)) if (!all[id]) { if (fresh(docs[id])) toast(`👋 ${esc(docs[id].name)} left the hall.`); delete docs[id]; delete view[id]; }
+  firstLoad = false;
+  renderChat(); updateTables(); renderPeople();
+}
+/* the games I've written: the one I'm in, plus the last one I left (so my last move there isn't lost) */
+function putScore(sc){
+  const keep = {[sc.g]: sc};
+  if (me.score) for (const [g, x] of Object.entries(me.score)) if (g !== sc.g && Date.now() - x.at < 600000 && Object.keys(keep).length < 3) keep[g] = x;
+  me.score = keep;
+}
+const others = () => Object.entries(docs).filter(([id, d]) => fresh(d)).map(([id, d]) => ({id, d}));
+function myDoc(){
+  return {uid: NET.user.uid, name: String(me.name).slice(0, 40), role: 'hall', look: me.look, x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100, moving: !!me.path.length,
+    msg: me.msgs.slice(-15), msgAt: me.msgs.length ? me.msgs[me.msgs.length - 1].at : 0, act: me.act, actAt: me.act ? me.act.at : 0,
+    game: me.game, gameAt: me.game ? Date.now() : 0, score: me.score, at: Date.now()};
+}
+function send(force){
+  if (!host || !me.pid) return;
+  const now = Date.now();
+  if (!force && now - lastSent < SEND_GAP) { clearTimeout(send.t); send.t = setTimeout(() => send(), SEND_GAP - (now - lastSent)); return; }
+  const d = myDoc(), str = JSON.stringify({...d, at: 0, gameAt: 0});
+  if (!force && str === sentStr) return;
+  sentStr = str; lastSent = now;
+  NET.hallWrite(host, me.pid, d).catch(e => { console.warn('send', e); if (!send.told) { send.told = 1; toast('Could not reach the hall. Check your internet.', 'warn'); } });
+}
+
+/* ---------- tables: which game is at each one ---------- */
+let tableGames = {};   // T1 -> {st, n, players: [...], watchers: [...]}
+function allDocs(){ const out = others().map(o => [o.id, o.d]); out.push([me.pid, myDoc()]); return out; }
+function latestState(gid){
+  let best = null;
+  for (const [id, d] of allDocs()) { const sc = d.score && d.score[gid]; if (!sc || sc.g !== gid) continue; if (!best || sc.n > best.n || (sc.n === best.n && (sc.at > best.at || (sc.at === best.at && id > best.id)))) best = {n: sc.n, at: sc.at, id, raw: sc.st}; }
+  if (!best) return null;
+  if (!best.st) { try { best.st = JSON.parse(best.raw); } catch (e) { return null; } }
+  return best;
+}
+const stCache = {};
+function updateTables(){
+  const tg = {};
+  const byGid = {};
+  for (const [id, d] of allDocs()) { const g = d.game; if (g && g.g && g.t) { (byGid[g.g] = byGid[g.g] || {t: g.t, ids: []}).ids.push(id); } }
+  for (const [gid, info] of Object.entries(byGid)) {
+    const L = latestState(gid); if (!L) continue;
+    const cache = stCache[gid]; let st;
+    if (cache && cache.n === L.n && cache.at === L.at) st = cache.st; else { st = JSON.parse(L.raw); stCache[gid] = {n: L.n, at: L.at, st}; }
+    if (tg[info.t] && tg[info.t].made > (st.made || 0)) continue;   // two games on one table: the older one stays
+    const watchers = info.ids.filter(id => { const d = id === me.pid ? myDoc() : docs[id]; return d && d.game && d.game.s === -1; });
+    tg[info.t] = {gid, st, n: L.n, at: L.at, made: st.made || 0, watchers, ids: info.ids, kind: st.kind};
+  }
+  const prev = tableGames; tableGames = tg;
+  // my game changed?
+  if (me.game) {
+    const T = tg[me.game.t];
+    if (!T || T.gid !== me.game.g) { if (me.game.s >= 0 && !(prev[me.game.t] && prev[me.game.t].gid === me.game.g && Date.now() - me.game.since < 4000)) {} }
+    else onMyGame(T, prev[me.game.t]);
+  }
+  if (openTable && !$('tblDlg').hidden) renderTableCard(openTable);
+}
+function nameOf(id){ return id === me.pid ? me.name : docs[id] ? docs[id].name : 'Someone'; }
+function commit(gid, fn){   // change the game and tell everyone
+  const T = Object.values(tableGames).find(x => x.gid === gid) || null;
+  let st = T ? JSON.parse(JSON.stringify(T.st)) : null, n = T ? T.n : 0;
+  if (!st) return false;
+  fn(st);
+  putScore({t: st.table, g: gid, n: n + 1, at: Date.now(), st: JSON.stringify(st)});
+  send(true); updateTables(); return true;
+}
+
+/* ---------- walking ---------- */
+function walkTo(x, y, then){
+  me.path = H.path(me.x, me.y, x, y); me.onArrive = then || null;
+  if (me.game && !then) standUp();
+  send();
+}
+function standUp(){
+  if (!me.game) return;
+  const g = me.game, T = tableGames[g.t];
+  if (g.s >= 0 && T && T.gid === g.g) leaveSeat(T, g.s);
+  me.game = null; closeGame(); send(true);
+}
+function stepMe(dt){
+  if (!me.path.length) { me.walking = false; return; }
+  const [tx, ty] = me.path[0], dx = tx - me.x, dy = ty - me.y, dist = Math.hypot(dx, dy), sp = (me.look.size === 'big' ? 3.2 : 3.6) * dt;
+  me.walking = true; me.phase += dt * 11;
+  me.flip = dx - dy < 0; me.back = dx + dy < -.01;
+  if (dist <= sp) { me.x = tx; me.y = ty; me.path.shift(); if (!me.path.length) { me.walking = false; me.back = false; const f = me.onArrive; me.onArrive = null; if (f) f(); send(true); } }
+  else { me.x += dx / dist * sp; me.y += dy / dist * sp; }
+  send();
+}
+
+/* ---------- drawing ---------- */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let cw = 300, ch = 300, dpr = 1, zoom = 1.3, SC = 1, OX = 0, OY = 0, heads = [];
+function resize(){ const r = $('stage').getBoundingClientRect(); cw = r.width; ch = r.height; dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
+new ResizeObserver(resize).observe($('stage')); resize();
+function camera(){
+  const B = H.bounds(), fit = Math.min(cw / (B.x1 - B.x0), ch / (B.y1 - B.y0));
+  SC = fit * zoom;
+  const cx = (B.x0 + B.x1) / 2, cy = (B.y0 + B.y1) / 2;
+  let fx = cx, fy = cy;
+  if (zoom > 1) { const p = H.P(me.x, me.y, 30); fx = p[0]; fy = p[1]; const hw = cw / 2 / SC, hh = ch / 2 / SC; fx = Math.max(B.x0 + hw, Math.min(B.x1 - hw, fx)); fy = Math.max(B.y0 + hh, Math.min(B.y1 - hh, fy)); if (B.x1 - B.x0 < hw * 2) fx = cx; if (B.y1 - B.y0 < hh * 2) fy = cy; }
+  OX = cw / 2 - fx * SC; OY = ch / 2 - fy * SC;
+}
+const toScreen = (X, Y) => [OX + X * SC, OY + Y * SC];
+const PS = .5;   // how big people are in the hall
+function personItem(id, L, x, y, o){
+  const T = o.game && tableGames[o.game.t];
+  let sit = null;
+  if (o.game && o.game.c != null && T && T.gid === o.game.g) { const tb = H.TABLES.find(t => t.id === o.game.t), s = tb && tb.seats[o.game.c]; if (s && Math.hypot(s.x - x, s.y - y) < .35) sit = s; }
+  const px = sit ? sit.x : x, py = sit ? sit.y : y, z = H.onStage(px, py) ? H.STAGE.z : 0;
+  const d = sit ? px + py + (sit.behind ? -.1 : .2) : px + py + .05;
+  return {x: px, y: py, d, draw: () => {
+    const p = H.P(px, py, sit ? 5 : z);
+    const top = drawPerson(ctx, p[0], p[1], L, {s: PS, walking: !sit && o.walking, phase: o.phase, flip: sit ? sit.flip : o.flip, back: sit ? sit.back : o.back, sit: !!sit, wave: o.wave, talk: o.talk});
+    heads.push({id, x: p[0], y: top, name: o.name, me: id === me.pid, bubble: o.bubble, game: T && o.game, sit: !!sit});
+  }};
+}
+function frame(t){
+  const now = performance.now(), dt = Math.min(.05, (now - (frame.last || now)) / 1000); frame.last = now;
+  stepMe(dt);
+  for (const {id, d} of others()) { const v = view[id]; if (!v) continue; const dx = (+d.x || 0) - v.x, dy = (+d.y || 0) - v.y, dist = Math.hypot(dx, dy);
+    if (dist > 4) { v.x = +d.x; v.y = +d.y; } else { const k = Math.min(1, dt * 7); v.x += dx * k; v.y += dy * k; }
+    v.walking = dist > .03 || d.moving; if (v.walking) { v.phase += dt * 11; if (dist > .01) { v.flip = dx - dy < 0; v.back = dx + dy < -.01; } } else v.back = false; }
+  camera();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(dpr * SC, 0, 0, dpr * SC, dpr * OX, dpr * OY);
+  heads = [];
+  const nowMs = Date.now();
+  const people = [];
+  for (const {id, d} of others()) { const v = view[id]; if (!v) continue; const L = cleanLook(d.look);
+    const lastMsg = Array.isArray(d.msg) && d.msg.length ? d.msg[d.msg.length - 1] : null, showMsg = lastMsg && nowMs - lastMsg.at < 7000 && (lastMsg.to === 'all' || (me.game && lastMsg.to === me.game.g)) ? lastMsg.t : '';
+    people.push(personItem(id, L, v.x, v.y, {walking: v.walking, phase: v.phase, flip: v.flip, back: v.back, name: d.name, game: d.game, bubble: showMsg, wave: lastMsg && /^👋/.test(lastMsg.t) && nowMs - lastMsg.at < 2500, talk: showMsg && nowMs - lastMsg.at < 1500})); }
+  // computer players sit at their tables too
+  for (const T of Object.values(tableGames)) { const tb = H.TABLES.find(t => t.id === T.st.table); if (!tb) continue;
+    T.st.seats.forEach((s, i) => { if (!s || !s.bot) return; const ch = tb.seats[T.st.chairs[i]]; people.push(personItem('bot' + i, botLook(s.name), ch.x, ch.y, {name: '🤖 ' + s.name, game: {t: tb.id, g: T.gid, c: T.st.chairs[i]}})); }); }
+  const myLast = me.msgs[me.msgs.length - 1], myBubble = myLast && nowMs - myLast.at < 7000 ? myLast.t : '';
+  people.push(personItem(me.pid, me.look, me.x, me.y, {walking: me.walking, phase: me.phase, flip: me.flip, back: me.back, name: me.name, game: me.game, bubble: myBubble, wave: myLast && /^👋/.test(myLast.t) && nowMs - myLast.at < 2500, talk: myBubble && nowMs - myLast.at < 1500}));
+  const tg = {}; for (const [tid, T] of Object.entries(tableGames)) { const gm = GAMES[T.kind]; tg[tid] = Object.assign({kind: T.kind}, gm.info ? gm.info(T.st) : {}, gm.mini ? {mini: gm.mini(T.st)} : {}); }
+  H.draw(ctx, people, tg);
+  // labels on top, in screen space
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawTableSigns();
+  for (const h of heads) {
+    const [sx, sy] = toScreen(h.x, h.y);
+    ctx.font = '700 12px Fredoka, "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(h.name).width + 14, ny = sy - 10;
+    ctx.fillStyle = h.me ? '#2f6fd0' : '#ffffffee'; rrect(ctx, sx - w / 2, ny - 9, w, 18, 9); ctx.fill();
+    ctx.fillStyle = h.me ? '#fff' : '#17283a'; ctx.fillText(h.name, sx, ny + .5);
+    if (h.bubble) bubble(sx, ny - 14, h.bubble);
+  }
+  if (me.path.length) { const tgt = me.path[me.path.length - 1], p = H.P(tgt[0], tgt[1], 0), [sx, sy] = toScreen(p[0], p[1]); ctx.strokeStyle = '#2f6fd0'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(sx, sy, 12 + Math.sin(now / 150) * 2, 6 + Math.sin(now / 150), 0, 0, 7); ctx.stroke(); }
+  requestAnimationFrame(frame);
+}
+const botLooks = {};
+function botLook(name){
+  if (botLooks[name]) return botLooks[name];
+  let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const p = a => a[(h = (h * 1103515245 + 12345) >>> 0) % a.length], O = LOOK_OPTS;
+  const grand = /Babcia|Dziadek/.test(name);
+  return (botLooks[name] = cleanLook({size: 'big', skin: p(O.skin), hs: /Babcia|Rosie/.test(name) ? 'bun' : grand ? 'short' : p(['short', 'curly', 'spiky']), hair: grand ? '#d9d9d9' : p(O.hair.slice(0, 6)), eyes: grand ? 'glasses' : p(['dots', 'big', 'happy']), mouth: 'smile', fr: false,
+    fh: /Dziadek|Pete/.test(name) ? 'stache' : 'none', top: /Babcia|Rosie/.test(name) ? 'dress' : p(['vest', 'sweater', 'suit', 'stripes']), tc: p(O.cloth), tc2: '#ffffff', bot: 'pants', bc: '#2b3a55', shoe: '#2b2b2b',
+    hat: /Captain/.test(name) ? 'cap' : /Polka/.test(name) ? 'gorale' : /Deals/.test(name) ? 'tophat' : 'none', hc: '#d9381e', bow: false, neck: /Deals/.test(name) ? 'bowtie' : 'none', nc: '#d9381e'}));
+}
+function bubble(x, y, text){
+  ctx.font = '700 13px Nunito, "Trebuchet MS", sans-serif';
+  const words = String(text).split(' '), lines = []; let cur = '';
+  for (const w of words) { const nx = cur ? cur + ' ' + w : w; if (ctx.measureText(nx).width > 180 && cur) { lines.push(cur); cur = w; } else cur = nx; }
+  if (cur) lines.push(cur); lines.splice(3);
+  const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 20, h = lines.length * 17 + 10;
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#17283a'; ctx.lineWidth = 2;
+  rrect(ctx, x - w / 2, y - h, w, h, 11); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 6, y - 1); ctx.lineTo(x, y + 7); ctx.lineTo(x + 6, y - 1); ctx.fillStyle = '#fff'; ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 6, y); ctx.lineTo(x, y + 7); ctx.lineTo(x + 6, y); ctx.stroke();
+  ctx.fillStyle = '#17283a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  lines.forEach((l, i) => ctx.fillText(l, x, y - h + 13 + i * 17));
+}
+let signBoxes = [];
+function drawTableSigns(){
+  signBoxes = [];
+  for (const t of H.TABLES) {
+    const T = tableGames[t.id], p = H.P(t.x, t.y, 95), [sx, sy] = toScreen(p[0], p[1]);
+    ctx.font = '700 12px Fredoka, "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (!T) { const lbl = `Table ${t.n}`; const w = ctx.measureText(lbl).width + 16; ctx.fillStyle = '#17283a55'; rrect(ctx, sx - w / 2, sy - 10, w, 20, 10); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(lbl, sx, sy); signBoxes.push({t: t.id, x0: sx - w / 2, x1: sx + w / 2, y0: sy - 12, y1: sy + 12}); continue; }
+    const gm = GAMES[T.kind], st = T.st, names = st.seats.filter(Boolean).map(s => s.name), open = openSeat(st);
+    const l1 = `${gm.icon} ${gm.name}`, l2 = names.length ? (gm.max === 2 ? names.join(' vs ') : names.slice(0, 3).join(', ') + (names.length > 3 ? ` +${names.length - 3}` : '')) : '';
+    const l3 = [T.watchers.length ? `👀 ${T.watchers.length} watching` : '', st.phase === 'wait' ? 'Getting ready' : st.phase === 'over' ? 'Game over' : 'Playing'].filter(Boolean).join(' · ');
+    ctx.font = '600 11px Nunito, sans-serif'; const w2 = Math.max(ctx.measureText(l2).width, ctx.measureText(l3).width); ctx.font = '700 13px Fredoka, sans-serif';
+    const w = Math.max(ctx.measureText(l1).width, w2) + 22, h = 52 + (open >= 0 ? 20 : 0);
+    const mine = me.game && me.game.g === T.gid;
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = mine ? '#2f6fd0' : '#17283a33'; ctx.lineWidth = mine ? 3 : 1.5;
+    rrect(ctx, sx - w / 2, sy - h, w, h, 12); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(sx - 7, sy); ctx.lineTo(sx, sy + 8); ctx.lineTo(sx + 7, sy); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.fillStyle = '#17283a'; ctx.fillText(l1, sx, sy - h + 13);
+    ctx.font = '700 11px Nunito, sans-serif'; ctx.fillStyle = '#2b3a55'; ctx.fillText(l2, sx, sy - h + 29);
+    ctx.font = '600 10.5px Nunito, sans-serif'; ctx.fillStyle = '#53677b'; ctx.fillText(l3, sx, sy - h + 43);
+    if (open >= 0) { ctx.fillStyle = '#1f9a5a'; rrect(ctx, sx - 32, sy - 21, 64, 16, 8); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '800 10.5px Nunito, sans-serif'; ctx.fillText('JOIN ME!', sx, sy - 13); }
+    signBoxes.push({t: t.id, x0: sx - w / 2, x1: sx + w / 2, y0: sy - h, y1: sy + 8});
+  }
+}
+function renderPeople(){
+  const list = others();
+  $('count').textContent = list.length + 1;
+  $('peopleList').innerHTML = [{id: me.pid, d: {name: me.name, game: me.game}}].concat(list).map(({id, d}) => {
+    const T = d.game && tableGames[d.game.t], gm = T && GAMES[T.kind];
+    return `<li${id === me.pid ? ' class="me"' : ''}><b>${esc(d.name)}${id === me.pid ? ' (you)' : ''}</b><small>${T && T.gid === d.game.g ? `${d.game.s >= 0 ? 'Playing' : 'Watching'} ${gm.icon} ${gm.name} at Table ${T.st.table.slice(1)}` : 'Walking around'}</small></li>`; }).join('');
+}
+
+/* ---------- tapping the hall ---------- */
+let drag = null;
+cv.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY}; });
+cv.addEventListener('pointerup', e => {
+  if (!drag || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 10) { drag = null; return; } drag = null;
+  const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+  for (const b of signBoxes) if (sx > b.x0 && sx < b.x1 && sy > b.y0 && sy < b.y1) { tapTable(b.t); return; }
+  const X = (sx - OX) / SC, Y = (sy - OY) / SC;
+  // a person?
+  for (const h of heads) { const [hx, hy] = toScreen(h.x, h.y); if (!h.me && Math.abs(sx - hx) < 20 * Math.max(1, SC) && sy > hy - 10 && sy < hy + 80 * SC) { tapPerson(h.id); return; } }
+  // a table?
+  for (const t of H.TABLES) { const p = H.P(t.x, t.y, 25), [tx, ty] = toScreen(p[0], p[1]); if (Math.hypot((sx - tx) / 2, sy - ty) < (t.r + .2) * 32 * SC * .75) { tapTable(t.id); return; } }
+  let [fx, fy] = H.toFloor(X, Y);
+  if (fx < 0 || fy < 0 || fx > H.W || fy > H.D) { const [sfx, sfy] = H.toFloor(X, Y + H.STAGE.z); if (H.onStage(sfx, sfy)) { fx = sfx; fy = sfy; } else return; }
+  if (H.onStage(...H.toFloor(X, Y + H.STAGE.z))) { [fx, fy] = H.toFloor(X, Y + H.STAGE.z); }
+  walkTo(fx, fy);
+});
+cv.addEventListener('wheel', e => { e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); }, {passive: false});
+function setZoom(z){ zoom = Math.max(1, Math.min(3, z)); }
+$('zin').onclick = () => setZoom(zoom * 1.35); $('zout').onclick = () => setZoom(zoom / 1.35);
+// arrow keys walk too (when you're not typing)
+const keys = {};
+window.addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,textarea')) return;
+  if (e.key === 'Enter') { openChat(true); e.preventDefault(); return; }
+  const k = {ArrowUp: [-1, -1], ArrowDown: [1, 1], ArrowLeft: [-1, 1], ArrowRight: [1, -1], w: [-1, -1], s: [1, 1], a: [-1, 1], d: [1, -1]}[e.key];
+  if (k) { e.preventDefault(); const nx = me.x + k[0] * .9, ny = me.y + k[1] * .9; if (H.free(nx, ny) || H.onStage(nx, ny)) walkTo(nx, ny); }
+});
+function tapPerson(id){
+  const d = docs[id]; if (!d) return;
+  const T = d.game && tableGames[d.game.t];
+  pop(`<div class="pophead"><canvas id="popCv" width="120" height="150"></canvas><div><h2>${esc(d.name)}</h2><p>${T && T.gid === d.game.g ? `${d.game.s >= 0 ? 'Playing' : 'Watching'} ${GAMES[T.kind].icon} ${GAMES[T.kind].name} at Table ${T.st.table.slice(1)}` : 'Walking around the hall'}</p></div></div>
+    <div class="btns"><button type="button" class="go" data-p="hi">👋 Say hi</button>${T && T.gid === d.game.g ? '<button type="button" class="go" data-p="go">Go to their table</button>' : '<button type="button" class="go" data-p="walk">Walk over</button>'}<button type="button" data-p="x">Close</button></div>`, b => {
+    const c = $('popCv').getContext('2d'); drawPerson(c, 60, 140, cleanLook(d.look), {s: .95});
+    b.querySelectorAll('[data-p]').forEach(x => x.onclick = () => { closePop(); const a = x.dataset.p;
+      if (a === 'hi') say(`👋 Hi ${d.name}!`, 'all');
+      if (a === 'walk') { const v = view[id]; if (v) walkTo(v.x + .6, v.y + .4); }
+      if (a === 'go') tapTable(d.game.t); });
+  });
+}
+
+/* ---------- chat ---------- */
+let chatTab = 'all', unread = 0;
+function say(text, to){
+  text = String(text || '').trim().slice(0, 160); if (!text) return;
+  me.msgs.push({i: ++me.msgN, t: text, to: to || 'all', at: Date.now()}); if (me.msgs.length > 15) me.msgs.shift();
+  allMsgs.push({id: me.pid, name: me.name, t: text, to: to || 'all', at: Date.now(), mine: true});
+  send(true); renderChat();
+}
+const allMsgs = [];
+function newMsg(id, name, m){
+  allMsgs.push({id, name, t: String(m.t).slice(0, 160), to: m.to, at: m.at});
+  if (allMsgs.length > 200) allMsgs.shift();
+  if ($('chat').hidden || (chatTab !== m.to && !(chatTab === 'table' && me.game && m.to === me.game.g) && !(chatTab === 'all' && m.to === 'all'))) { unread++; $('chatN').textContent = unread; $('chatN').hidden = false; }
+  chime('msg'); notifyAway(`💬 ${name}`, m.t);
+}
+function renderChat(){
+  const atTable = !!me.game;
+  $('tabTable').hidden = !atTable;
+  if (!atTable && chatTab === 'table') chatTab = 'all';
+  $('tabAll').classList.toggle('on', chatTab === 'all'); $('tabTable').classList.toggle('on', chatTab === 'table');
+  if (atTable) { const T = tableGames[me.game.t]; $('tabTable').textContent = T ? `${GAMES[T.kind].icon} My table` : 'My table'; }
+  const want = chatTab === 'all' ? 'all' : me.game && me.game.g;
+  const list = allMsgs.filter(m => m.to === want).slice(-80);
+  const box = $('chatLog'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  box.innerHTML = list.length ? list.map(m => `<div class="cm${m.id === me.pid ? ' mine' : ''}"><b>${esc(m.id === me.pid ? 'You' : m.name)}</b><span>${esc(m.t)}</span></div>`).join('') : `<p class="cmempty">${chatTab === 'all' ? 'Say hi to everyone in the hall! 👋' : 'Only the people at your table see this.'}</p>`;
+  if (atEnd || list.length && list[list.length - 1].id === me.pid) box.scrollTop = box.scrollHeight;
+  $('chatIn').placeholder = chatTab === 'all' ? 'Message everyone in the hall…' : 'Message just your table…';
+}
+function openChat(focus){ $('chat').hidden = false; document.body.classList.add('chaton'); unread = 0; $('chatN').hidden = true; renderChat(); if (focus) setTimeout(() => $('chatIn').focus(), 30); }
+$('chatBtn').onclick = () => { if ($('chat').hidden) openChat(true); else { $('chat').hidden = true; document.body.classList.remove('chaton'); } };
+$('chatX').onclick = () => { $('chat').hidden = true; document.body.classList.remove('chaton'); };
+$('tabAll').onclick = () => { chatTab = 'all'; renderChat(); };
+$('tabTable').onclick = () => { chatTab = 'table'; renderChat(); };
+$('chatForm').onsubmit = e => { e.preventDefault(); const t = $('chatIn').value; $('chatIn').value = ''; say(t, chatTab === 'table' && me.game ? me.game.g : 'all'); };
+$('quick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) say(b.textContent, chatTab === 'table' && me.game ? me.game.g : 'all'); });
+
+/* ---------- pop-ups ---------- */
+function pop(html, wire){ $('popBody').innerHTML = html; $('pop').hidden = false; if (wire) wire($('popBody')); }
+function closePop(){ $('pop').hidden = true; }
+$('pop').addEventListener('click', e => { if (e.target === $('pop')) closePop(); });
+
+/* ---------- play a game: pick a game, then invite everyone ---------- */
+$('playBtn').onclick = () => {
+  if (me.game && me.game.s >= 0) { const T = tableGames[me.game.t]; if (T && T.st.phase !== 'over') { openGame(); toast('Finish or leave your game first.'); return; } }
+  const free = H.TABLES.filter(t => !tableGames[t.id]);
+  pop(`<h2>🎲 Play a game</h2><p>Pick a game. Everyone in the hall gets an invite to come play or watch.</p>
+    <div class="gpick">${GAME_KINDS.map(k => { const g = GAMES[k]; return `<button type="button" data-g="${k}"><span>${g.icon}</span><b>${g.name}</b><small>${g.min === g.max ? g.min + ' players' : g.min + '–' + g.max + ' players'}${g.bots ? ' · computer players can fill in' : ''}</small></button>`; }).join('')}</div>
+    ${free.length ? '' : '<p class="warn">Every table is busy right now. Watch a game until one opens up!</p>'}
+    <div class="btns"><button type="button" data-x>Close</button></div>`, b => {
+    b.querySelector('[data-x]').onclick = closePop;
+    b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { closePop(); startNew(x.dataset.g); });
+  });
+};
+function startNew(kind){
+  const gm = GAMES[kind], free = H.TABLES.filter(t => !tableGames[t.id] && (gm.max <= t.seats.length || kind === 'holdem'));
+  if (!free.length) { toast('Every table is busy. Watch a game until one opens up!', 'warn'); return; }
+  free.sort((a, b) => ((a.kind === gm.prefer ? 0 : 1) - (b.kind === gm.prefer ? 0 : 1)) || Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y));
+  const t = free[0], gid = me.pid.slice(0, 10) + '-' + Date.now().toString(36);
+  const st = newGame(kind, t, me, gid);
+  if (me.game) standUp();
+  putScore({t: t.id, g: gid, n: 1, at: Date.now(), st: JSON.stringify(st)});
+  me.game = {t: t.id, g: gid, s: 0, c: st.chairs[0], since: Date.now()};
+  me.act = {k: 'inv', g: gid, kind, t: t.id, at: Date.now()};
+  const ch = t.seats[st.chairs[0]];
+  me.path = H.path(me.x, me.y, ch.x, ch.y); me.onArrive = null;
+  send(true); updateTables(); openGame();
+  toast(`${gm.icon} You started ${gm.name} at Table ${t.n}. Everyone in the hall got an invite!`, 'good');
+}
+function gotInvite(id, d){
+  const a = d.act, gm = GAMES[a.kind]; if (!gm) return;
+  chime('invite'); notifyAway(`${gm.icon} ${d.name} wants to play ${gm.name}!`, 'Come to the Polish Hall to join or watch.');
+  if (me.game && me.game.s >= 0) { const T = tableGames[me.game.t]; if (T && !['wait', 'over'].includes(T.st.phase)) { toast(`${gm.icon} ${esc(d.name)} started ${gm.name} at Table ${a.t.slice(1)}.`); return; } }
+  pop(`<div class="bigic">${gm.icon}</div><h2>${esc(d.name)} wants to play ${gm.name}!</h2><p>${esc(gm.blurb)} It's at Table ${esc(a.t.slice(1))}.</p>
+    <div class="btns"><button type="button" class="go" data-i="join">🙋 Join the game</button><button type="button" class="alt" data-i="watch">👀 Sit and watch</button><button type="button" data-i="no">No thanks</button></div>`, b => {
+    b.querySelectorAll('[data-i]').forEach(x => x.onclick = () => { closePop(); const k = x.dataset.i;
+      const T = tableGames[a.t]; if (k === 'no') return;
+      if (!T || T.gid !== a.g) { toast('That game already ended.', 'warn'); return; }
+      if (k === 'join') joinTable(a.t); else watchTable(a.t); });
+  });
+}
+
+/* ---------- a table: watch or join ---------- */
+let openTable = null;
+function tapTable(tid){
+  openTable = tid; renderTableCard(tid); $('tblDlg').hidden = false;
+}
+function renderTableCard(tid){
+  const t = H.TABLES.find(x => x.id === tid), T = tableGames[tid];
+  if (!T) {
+    $('tblBody').innerHTML = `<h2>Table ${t.n}</h2><p>Nobody is playing here. Start a game and everyone in the hall gets an invite!</p>
+      <div class="gpick small">${GAME_KINDS.map(k => `<button type="button" data-g="${k}"><span>${GAMES[k].icon}</span><b>${GAMES[k].name}</b></button>`).join('')}</div><div class="btns"><button type="button" data-x>Close</button></div>`;
+    $('tblBody').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { $('tblDlg').hidden = true; startNewAt(b.dataset.g, t); });
+  } else {
+    const gm = GAMES[T.kind], st = T.st, open = openSeat(st), mineHere = me.game && me.game.g === T.gid;
+    $('tblBody').innerHTML = `<h2>${gm.icon} ${gm.name} <small>Table ${t.n}</small></h2>
+      <ul class="tplayers">${st.seats.map((s, i) => `<li>${s ? `${s.bot ? '🤖' : '🙂'} <b>${esc(s.name)}</b>${T.kind === 'euchre' ? ` <small>Team ${i % 2 + 1}</small>` : ''}${T.kind === 'holdem' ? ` <small>🪙 ${st.chips[i]}</small>` : ''}` : '<i>Open seat</i>'}</li>`).join('')}</ul>
+      ${T.watchers.length ? `<p>👀 Watching: ${T.watchers.map(id => esc(nameOf(id))).join(', ')}</p>` : ''}
+      <p class="tstatus">${gm.status.call(gm, st, -1)}</p>
+      <div class="btns">${mineHere ? '<button type="button" class="go" data-t="open">Open the game</button>' : ''}${!mineHere && open >= 0 ? `<button type="button" class="go" data-t="join">🙋 ${st.seats[open] && st.seats[open].bot ? 'Take a computer player\'s seat' : 'Join game'}</button>` : ''}${!mineHere ? '<button type="button" class="alt" data-t="watch">👀 Sit down and watch</button>' : ''}<button type="button" data-x>Close</button></div>`;
+    $('tblBody').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { $('tblDlg').hidden = true; const k = b.dataset.t; if (k === 'join') joinTable(tid); else if (k === 'watch') watchTable(tid); else openGame(); });
+  }
+  $('tblBody').querySelector('[data-x]').onclick = () => { $('tblDlg').hidden = true; openTable = null; };
+}
+function startNewAt(kind, t){
+  if (tableGames[t.id]) return;
+  const gid = me.pid.slice(0, 10) + '-' + Date.now().toString(36), st = newGame(kind, t, me, gid), gm = GAMES[kind];
+  if (me.game) standUp();
+  putScore({t: t.id, g: gid, n: 1, at: Date.now(), st: JSON.stringify(st)});
+  me.game = {t: t.id, g: gid, s: 0, c: st.chairs[0], since: Date.now()};
+  me.act = {k: 'inv', g: gid, kind, t: t.id, at: Date.now()};
+  const ch = t.seats[st.chairs[0]]; me.path = H.path(me.x, me.y, ch.x, ch.y); me.onArrive = null;
+  send(true); updateTables(); openGame();
+  toast(`${gm.icon} You started ${gm.name} at Table ${t.n}. Everyone in the hall got an invite!`, 'good');
+}
+function joinTable(tid){
+  const T = tableGames[tid]; if (!T) return;
+  const seat = openSeat(T.st); if (seat < 0) { toast('That game is full. You can watch!', 'warn'); watchTable(tid); return; }
+  if (me.game && me.game.g !== T.gid) standUp();
+  const t = H.TABLES.find(x => x.id === tid), chair = T.st.chairs[seat], ch = t.seats[chair], gid = T.gid;
+  me.game = {t: tid, g: gid, s: seat, c: chair, since: Date.now()};
+  commit(gid, s => { const gm = GAMES[s.kind]; s.seats[seat] = {pid: me.pid, name: me.name, fresh: true}; s.note = `${me.name} sat down.`; if (gm.twoP && s.seats.every(Boolean) && s.phase === 'wait') startGame(s); });
+  me.path = H.path(me.x, me.y, ch.x, ch.y); me.onArrive = null;
+  send(true); openGame(); chime();
+}
+function watchTable(tid){
+  const T = tableGames[tid]; if (!T) return;
+  if (me.game && me.game.g !== T.gid) standUp();
+  const t = H.TABLES.find(x => x.id === tid);
+  // stand near the table, a little way back, at a spot nobody else is in
+  const taken = T.watchers.map(id => { const v = id === me.pid ? me : view[id]; return v ? [v.x, v.y] : null; }).filter(Boolean);
+  let spot = null;
+  for (let k = 0; k < 12 && !spot; k++) { const a = Math.PI * .25 + k * Math.PI / 6, x = t.x + Math.cos(a) * 2.05, y = t.y + Math.sin(a) * 2.05;
+    if (H.free(x, y) && !taken.some(([px, py]) => Math.hypot(px - x, py - y) < .6)) spot = [x, y]; }
+  spot = spot || [t.x + 2, t.y + 1];
+  me.game = {t: tid, g: T.gid, s: -1, c: null, since: Date.now()};
+  me.path = H.path(me.x, me.y, spot[0], spot[1]); me.onArrive = null;
+  send(true); openGame();
+}
+function leaveSeat(T, seat){
+  commit(T.gid, s => leaveGame(s, seat));
+}
+
+/* ---------- the game window ---------- */
+const ui = {sel: null, raise: 0, toast: t => toast(t, 'warn'), redraw: () => renderGame()};
+let lastTurnN = 0;
+function openGame(){ if (!me.game) return; $('game').hidden = false; document.body.classList.add('gameon'); ui.sel = null; renderGame(); }
+function closeGame(){ $('game').hidden = true; document.body.classList.remove('gameon'); }
+function onMyGame(T, before){
+  if (!$('game').hidden) renderGame();
+  const gm = GAMES[T.kind], seat = me.game.s;
+  // my seat was taken by someone else at the same moment: find another
+  if (seat >= 0 && T.st.phase !== 'over' && (!T.st.seats[seat] || T.st.seats[seat].pid !== me.pid) && Date.now() - me.game.since > 2500) {
+    const open = openSeat(T.st);
+    if (open >= 0 && T.st.seats.every(s => !s || s.pid !== me.pid)) { toast('Someone grabbed that seat, so you got another one.'); joinTable(me.game.t); }
+    else if (T.st.seats.every(s => !s || s.pid !== me.pid)) { toast('That game filled up. You can watch!'); me.game.s = -1; me.game.c = null; send(true); }
+    return;
+  }
+  if (seat >= 0 && gm.turnSeat(T.st) === seat && T.n !== lastTurnN && (!before || before.n !== T.n)) { lastTurnN = T.n; chime('turn'); notifyAway(`${gm.icon} Your turn!`, `It's your turn in ${gm.name}.`); if ($('game').hidden) toast(`${gm.icon} It's your turn! <button type="button" class="tbtn" id="goTurn">Open the game</button>`, 'good'); const b = $('goTurn'); if (b) b.onclick = openGame; }
+}
+function renderGame(){
+  if (!me.game) { closeGame(); return; }
+  const T = tableGames[me.game.t];
+  if (!T || T.gid !== me.game.g) { $('gameBody').innerHTML = '<p class="gwait">Getting the table ready…</p>'; $('gameTitle').textContent = 'Table'; return; }
+  const gm = GAMES[T.kind], st = T.st, seat = me.game.s >= 0 && st.seats[me.game.s] && st.seats[me.game.s].pid === me.pid ? me.game.s : -1;
+  $('gameTitle').innerHTML = `${gm.icon} ${gm.name} <small>Table ${st.table.slice(1)}${seat < 0 ? ' · watching' : ''}</small>`;
+  const humans = st.seats.filter(s => s && !s.bot).length, filled = st.seats.filter(Boolean).length, host = me.pid === hostPid(st);
+  let top = `<p class="gstatus${gm.turnSeat(st) === seat && seat >= 0 ? ' myturn' : ''}">${gm.status.call(gm, st, seat)}</p>`;
+  if (st.phase === 'wait') {
+    top += `<div class="gwaitbox"><ul class="tplayers">${st.seats.map((s, i) => `<li>${s ? `${s.bot ? '🤖' : '🙂'} <b>${esc(s.name)}</b>` : '<i>Open seat</i>'}${T.kind === 'euchre' ? ` <small>Team ${i % 2 + 1}</small>` : ''}</li>`).join('')}</ul>`;
+    if (seat >= 0 && !gm.twoP) {
+      if (host) top += `<div class="btns">${filled >= gm.min ? '<button type="button" class="go" data-g="start">▶️ Start the game</button>' : ''}${gm.bots && filled < st.seats.length ? `<button type="button" class="${filled >= gm.min ? 'alt' : 'go'}" data-g="bots">🤖 Start with computer players</button>` : ''}<button type="button" data-g="ring">🔔 Ask everyone again</button></div>`;
+      else top += `<p class="gnote">Waiting for ${esc(nameOf(hostPid(st)))} to start the game.</p>`;
+    } else if (seat >= 0) top += `<div class="btns"><button type="button" data-g="bot2">🤖 Play the computer instead</button><button type="button" data-g="ring">🔔 Ask everyone again</button></div>`;
+    top += '</div>';
+  }
+  let body = '';
+  if (st.phase !== 'wait' || gm.twoP) body = gm.view.call(gm, st, seat, ui);
+  let foot = '';
+  if (st.phase === 'over' && seat >= 0) foot = `<div class="btns"><button type="button" class="go" data-g="again">🔁 Play again</button></div>`;
+  const open = openSeat(st);
+  if (seat < 0 && open >= 0) foot += `<div class="btns"><button type="button" class="go" data-g="join">🙋 Join this game</button></div>`;
+  foot += `<div class="btns gfoot"><button type="button" data-g="chat">💬 Table chat</button><button type="button" class="leave" data-g="leave">${seat >= 0 ? '🚪 Leave the table' : '🚶 Stop watching'}</button></div>`;
+  $('gameBody').innerHTML = top + `<div class="gview">${body}</div>` + foot;
+}
+function hostPid(st){
+  const pres = st.seats.filter(s => s && !s.bot && (s.pid === me.pid || fresh(docs[s.pid])));
+  return st.seats.find(s => s && s.pid === st.host && pres.includes(s)) ? st.host : pres[0] ? pres[0].pid : st.host;
+}
+$('gameBody').addEventListener('click', e => {
+  const el = e.target.closest('button,[data-card]'); if (!el || !me.game) return;
+  const T = tableGames[me.game.t]; if (!T) return;
+  const gm = GAMES[T.kind], st = T.st, seat = me.game.s;
+  const g = el.dataset.g;
+  if (g === 'leave') { standUp(); const t = H.TABLES.find(x => x.id === T.st.table); const ch = t.seats[me.game ? me.game.c : 0] || {x: t.x, y: t.y}; return; }
+  if (g === 'chat') { chatTab = 'table'; openChat(true); return; }
+  if (g === 'join') { joinTable(me.game.t); return; }
+  if (g === 'ring') { me.act = {k: 'inv', g: T.gid, kind: T.kind, t: T.st.table, at: Date.now()}; send(true); toast('🔔 Everyone in the hall got the invite again!', 'good'); return; }
+  if (g === 'start') { commit(T.gid, s => { startGame(s, false); }); return; }
+  if (g === 'bots' || g === 'bot2') { commit(T.gid, s => { startGame(s, true); }); return; }
+  if (g === 'again') {
+    const t = H.TABLES.find(x => x.id === st.table), gid = me.pid.slice(0, 10) + '-' + Date.now().toString(36);
+    const ns = newGame(T.kind, t, me, gid);
+    // everyone who was playing keeps their seat
+    st.seats.forEach((s, i) => { if (s && i !== 0) ns.seats[i] = s.bot ? s : {pid: s.pid, name: s.name, fresh: true}; });
+    if (seat !== 0) { ns.seats[seat] = {pid: me.pid, name: me.name}; ns.seats[0] = st.seats[0] && st.seats[0].pid !== me.pid ? (st.seats[0].bot ? st.seats[0] : {pid: st.seats[0].pid, name: st.seats[0].name}) : null; }
+    ns.again = T.gid;
+    if (ns.seats.filter(Boolean).length >= gm.min && (gm.twoP || ns.seats.every(Boolean))) startGame(ns, false);
+    putScore({t: t.id, g: gid, n: 1, at: Date.now(), st: JSON.stringify(ns)}); me.game = {t: t.id, g: gid, s: seat, c: me.game.c, since: Date.now()};
+    send(true); updateTables(); renderGame(); return;
+  }
+  if (seat < 0) return;
+  const fn = gm.click.call(gm, st, seat, ui, el);
+  if (fn) commit(T.gid, fn);
+});
+$('gameX').onclick = closeGame;
+$('gameMin').onclick = closeGame;
+/* someone pressed Play again: everyone who was at the old game follows to the new one */
+setInterval(() => {
+  if (!me.game) return;
+  for (const T of Object.values(tableGames)) if (T.st.again === me.game.g && T.gid !== me.game.g) {
+    const seat = T.st.seats.findIndex(s => s && s.pid === me.pid);
+    me.game = {t: T.st.table, g: T.gid, s: seat, c: seat >= 0 ? T.st.chairs[seat] : null, since: Date.now()}; send(true); renderGame(); toast(`🔁 New game!`, 'good'); return;
+  }
+}, 700);
+
+/* ---------- the driver moves computer players and deals ---------- */
+function driver(){
+  if (!me.game || me.game.s < 0) return;
+  const T = tableGames[me.game.t]; if (!T || T.gid !== me.game.g) return;
+  const st = T.st, gm = GAMES[T.kind];
+  if (hostPid(st) !== me.pid) return;
+  if (Date.now() - T.at < 900) return;
+  if (gm.between) { const f = gm.between(st); if (f) { commit(T.gid, f); return; } }
+  const ts = gm.turnSeat(st);
+  if (ts >= 0 && st.seats[ts] && st.seats[ts].bot) { const f = gm.bot.call(gm, st, ts); if (f) commit(T.gid, f); return; }
+  // someone whose turn it is has left the hall
+  if (ts >= 0 && st.seats[ts] && !st.seats[ts].bot && st.seats[ts].pid !== me.pid) {
+    const d = docs[st.seats[ts].pid], gone = !d || !fresh(d) || !d.game || d.game.g !== T.gid;
+    if (gone && Date.now() - T.at > 20000) leaveSeat(T, ts);
+  }
+}
+
+/* ---------- Me: make your person ---------- */
+let meTab = 'body';
+function openMe(){ $('meDlg').hidden = false; renderMe(); }
+function renderMe(){
+  const L = me.look, O = LOOK_OPTS;
+  const sw = (k, list) => `<div class="sw">${list.map(c => `<button type="button" data-k="${k}" data-v="${c}" class="${L[k] === c ? 'on' : ''}" style="background:${c}" aria-label="${k} color"></button>`).join('')}</div>`;
+  const ch = (k, list) => `<div class="chips">${list.map(o => { const [v, a, b] = o; const label = b ? `<span>${a}</span>${b}` : a; return `<button type="button" data-k="${k}" data-v="${v}" class="${String(L[k]) === String(v) ? 'on' : ''}">${label}</button>`; }).join('')}</div>`;
+  const TABS = [['body', '🧍', 'Body'], ['hair', '💇', 'Hair'], ['face', '😀', 'Face'], ['top', '👕', 'Top'], ['bottom', '👖', 'Bottom'], ['hat', '🎩', 'Hat'], ['extra', '🧣', 'Extras']];
+  const pane = {
+    body: `<label>Size</label>${ch('size', O.size)}<label>Skin</label>${sw('skin', O.skin)}`,
+    hair: `<label>Hair style</label>${ch('hs', O.hs)}<label>Hair color</label>${sw('hair', O.hair)}`,
+    face: `<label>Eyes</label>${ch('eyes', O.eyes)}<label>Mouth</label>${ch('mouth', O.mouth)}<label>Freckles</label>${ch('fr', [[false, 'No'], [true, 'Yes']])}<label>Mustache or beard</label>${ch('fh', O.fh)}`,
+    top: `<label>Top</label>${ch('top', O.top)}<label>Color</label>${sw('tc', O.cloth)}<label>${{stripes: 'Stripe color', vest: 'Flower color', sweater: 'Star color', jersey: 'Side color', dress: 'Trim color', hoodie: 'String color'}[L.top] || 'Second color'}</label>${sw('tc2', O.cloth)}`,
+    bottom: `${L.top === 'dress' ? '' : `<label>Bottom</label>${ch('bot', O.bot)}<label>Color</label>${sw('bc', O.cloth)}`}<label>Shoes</label>${sw('shoe', O.shoe)}`,
+    hat: `<label>Hat</label>${ch('hat', O.hat)}${['cap', 'sunhat', 'beanie', 'headband', 'cowboy', 'tophat', 'beret', 'party', 'gorale'].includes(L.hat) ? `<label>Hat color</label>${sw('hc', O.cloth)}` : ''}${L.hat === 'none' ? `<label>Hair bow</label>${ch('bow', O.bow)}` : ''}`,
+    extra: `<label>Around your neck</label>${ch('neck', O.neck)}${L.neck !== 'none' ? `<label>Color</label>${sw('nc', O.cloth)}` : ''}`}[meTab];
+  $('meTabs').innerHTML = TABS.map(([k, e, n]) => `<button type="button" data-tab="${k}" class="${k === meTab ? 'on' : ''}"><span>${e}</span>${n}</button>`).join('');
+  $('mePane').innerHTML = pane;
+  const c = $('meCv').getContext('2d'); c.clearRect(0, 0, 360, 440);
+  const g = c.createLinearGradient(0, 0, 0, 440); g.addColorStop(0, '#f6ead2'); g.addColorStop(1, '#c99a63'); c.fillStyle = g; rrect(c, 0, 0, 360, 440, 28); c.fill();
+  c.fillStyle = '#d4213d'; c.fillRect(0, 30, 360, 10); c.fillStyle = '#fff'; c.fillRect(0, 20, 360, 10);
+  drawPerson(c, 180, 405, L, {s: 2.75});
+  $('meName').textContent = me.name;
+}
+$('meTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { meTab = b.dataset.tab; renderMe(); } });
+$('mePane').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; let v = b.dataset.v; if (v === 'true') v = true; else if (v === 'false') v = false; me.look = Object.assign({}, me.look, {[b.dataset.k]: v}); if (b.dataset.k === 'top' && v === 'dress') me.look.bot = 'skirt'; renderMe(); saveLook(); });
+$('meRand').onclick = () => { me.look = lookRandom(); renderMe(); saveLook(); };
+$('meX').onclick = () => { $('meDlg').hidden = true; };
+$('meBtn').onclick = openMe;
+let lookT = 0;
+function saveLook(){ clearTimeout(lookT); lookT = setTimeout(() => { looks[me.pid] = me.look; NET.saveHallLook(me.pid, me.look); send(true); }, 600); }
+
+/* ---------- Friends ---------- */
+$('frBtn').onclick = openFriends;
+$('frX').onclick = () => { $('frDlg').hidden = true; };
+async function openFriends(){
+  $('frDlg').hidden = false; $('frBody').innerHTML = '<p class="gnote">Loading…</p>';
+  let inv = {sent: [], got: []};
+  try { [inv, friends] = await Promise.all([NET.invites(), NET.friends()]); } catch (e) { console.warn(e); toast('Friends could not load. Check your internet and try again.', 'warn'); }
+  friends.forEach(f => { HOSTNAME[f.uid] = short(f.email) + "'s"; });
+  const counts = {}; await Promise.all(friends.map(async f => { counts[f.uid] = (await NET.hallPeek(f.uid)).length; }));
+  const status = s => s.status === 'accepted' ? '✓ Said yes' : s.status === 'declined' ? 'Said no' : 'Waiting';
+  $('frBody').innerHTML = `
+    ${inv.got.length ? `<section class="hi"><h4>📨 Invites for you</h4>${inv.got.map(g => `<div class="row"><span><b>${esc(g.fromEmail)}</b> wants to be friends (play together in EarnVille Town and the Polish Hall)</span><span class="rb"><button type="button" class="go" data-yes="${esc(g.id)}">Yes</button><button type="button" data-no="${esc(g.id)}">No thanks</button></span></div>`).join('')}</section>` : ''}
+    ${NET.mock ? '' : `<section><h4>🏛️ Halls</h4>
+      <div class="row"><span><b>Your family's hall</b>${host === NET.user.uid ? ' <i>· you are here</i>' : ''}</span>${host !== NET.user.uid ? '<button type="button" class="go" data-hall="me">Go</button>' : ''}</div>
+      ${friends.map(f => `<div class="row"><span><b>${esc(short(f.email))}'s hall</b> <small>${counts[f.uid] ? `${counts[f.uid]} here now` : 'empty'}</small>${host === f.uid ? ' <i>· you are here</i>' : ''}</span>${host !== f.uid ? `<button type="button" class="${counts[f.uid] ? 'go' : ''}" data-hall="${esc(f.uid)}">Go</button>` : ''}</div>`).join('')}</section>`}
+    <section><h4>✉️ Invite a friend's family</h4>
+      <p class="gnote">Parents: type the other parent's email. When they sign in to EarnVille, they'll see your invite and can say yes. It's the same friends list as EarnVille Town.</p>
+      <form id="invForm" class="inv"><input id="invEmail" type="email" placeholder="parent@email.com" autocomplete="off" required><button class="go" type="submit">Send invite</button></form></section>
+    <section><h4>🫂 Friends</h4>${friends.length ? friends.map(f => `<div class="row"><span>${esc(f.email)}</span><button type="button" data-unf="${esc(f.uid)}">Remove</button></div>`).join('') : '<p class="gnote">No friends yet.</p>'}</section>
+    ${inv.sent.length ? `<section><h4>📤 Invites you sent</h4>${inv.sent.map(s => `<div class="row"><span>${esc(s.toEmail)} · <i>${status(s)}</i></span>${s.status === 'accepted' && !friends.some(f => f.uid === s.toUid) ? `<button type="button" class="go" data-link="${esc(s.id)}">Finish</button>` : `<button type="button" data-cancel="${esc(s.id)}">${s.status === 'pending' ? 'Cancel' : 'Clear'}</button>`}</div>`).join('')}</section>` : ''}
+    ${NET.mock ? '' : `<p class="gnote">Signed in as <b>${esc(NET.user.email)}</b>. <a href="/play.html">Open EarnVille Town</a></p>`}`;
+  const B = $('frBody');
+  B.querySelectorAll('[data-hall]').forEach(b => b.onclick = () => { $('frDlg').hidden = true; joinHall(b.dataset.hall === 'me' ? NET.user.uid : b.dataset.hall); toast('🏛️ Welcome to ' + $('hallName').textContent + '!', 'good'); });
+  $('invForm').onsubmit = async e => { e.preventDefault(); const to = $('invEmail').value.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { toast('Type a full email address.', 'warn'); return; }
+    if (to === NET.user.email) { toast("That's your own email.", 'warn'); return; }
+    try { await NET.sendInvite(to); toast(`Invite sent to ${esc(to)}!`, 'good'); openFriends(); } catch (err) { console.warn(err); toast('The invite could not be sent. Try again in a moment.', 'warn'); } };
+  B.querySelectorAll('[data-yes],[data-no]').forEach(b => b.onclick = async () => { const yes = !!b.dataset.yes, g = inv.got.find(x => x.id === (b.dataset.yes || b.dataset.no)); b.disabled = true;
+    try { await NET.answerInvite(g, yes); toast(yes ? `You're friends with ${esc(g.fromEmail)}!` : 'Invite declined.', 'good'); } catch (e) { console.warn(e); toast('That did not work. Try again in a moment.', 'warn'); } openFriends(); });
+  B.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => { try { await NET.cancelInvite(b.dataset.cancel); } catch (e) {} openFriends(); });
+  B.querySelectorAll('[data-link]').forEach(b => b.onclick = async () => { try { await NET.linkFriend(inv.sent.find(s => s.id === b.dataset.link)); toast('Friends!', 'good'); } catch (e) { toast('That did not work. Try again.', 'warn'); } openFriends(); });
+  B.querySelectorAll('[data-unf]').forEach(b => b.onclick = async () => { if (!confirm('Remove this friend? Your families will stop playing together.')) return; try { await NET.unfriend(b.dataset.unf); toast('Friend removed.', 'good'); } catch (e) {} openFriends(); });
+}
+$('peopleBtn').onclick = () => { $('people').hidden = !$('people').hidden; };
+$('bellBtn').onclick = async () => {
+  if (!window.Notification) { toast('This browser can\'t show notifications.', 'warn'); return; }
+  const p = await Notification.requestPermission(); toast(p === 'granted' ? '🔔 You\'ll get a notification when someone invites you or it\'s your turn.' : 'Notifications are off. You can turn them on in your browser settings.', p === 'granted' ? 'good' : 'warn');
+};
+$('kidSwitch').onclick = () => { if (kids.length > 1) { NET.hallLeave(host, me.pid); location.href = location.pathname + '?pick' + (NET.mock ? '&mock=' + encodeURIComponent(qs.get('mock')) : ''); } else toast('Your family has one player. Make another town in EarnVille Town to add a player.'); };
+
+/* ---------- sign in ---------- */
+$('signForm').onsubmit = async e => {
+  e.preventDefault(); $('signMsg').textContent = '';
+  try { await NET.signIn($('signEmail').value.trim(), $('signPass').value); location.reload(); }
+  catch (err) { $('signMsg').textContent = ({'auth/invalid-credential': 'That email and password don\'t match.', 'auth/wrong-password': 'That email and password don\'t match.', 'auth/user-not-found': 'That email and password don\'t match.', 'auth/too-many-requests': 'Too many tries. Wait a few minutes.', 'auth/network-request-failed': 'No internet connection.'})[err && err.code] || 'Something went wrong. Please try again.'; }
+};
+$('verifyAgain').onclick = async () => { try { await NET.resendVerify(); $('verifyMsg').textContent = 'Sent! Check your inbox.'; } catch (e) { $('verifyMsg').textContent = 'Could not send. Try again in a minute.'; } };
+$('verifyDone').onclick = async () => { const u = await NET.reloadUser(); if (u && u.verified) location.reload(); else $('verifyMsg').textContent = 'Not yet. Tap the link in the email first.'; };
+
+window.__hall = {me, docs, tableGames: () => tableGames, commit, say, joinTable, watchTable, startNew};   // for testing
+boot();
+})();
