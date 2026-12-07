@@ -15072,8 +15072,20 @@ function ckInvite(to){
   liveMine.game = 'checkers' + (to ? '>' + to : ''); liveMine.gameAt = at; liveMine.done = false; ckSend();
   toast(who ? `🔴 Checkers invite sent to ${who}! Waiting for them to say yes…` : '🔴 Checkers invite sent! Waiting for your friend to say yes…', 'good'); ckShow();
 }
+/* A game with a friend just ended: You win! (or they did), with Rematch or Done */
+function liveWinPop(game){
+  const isC = game === 'chess', G = isC ? chess : ck; if (!G || !G.win || G.bot) return;
+  const pn = G.partner && livePl[G.partner] && livePl[G.partner].d ? livePl[G.partner].d.name : 'your friend';
+  const won = G.win === G.me, draw = G.win === 'd';
+  const there = G.partner && livePl[G.partner] && liveFresh(livePl[G.partner].d);
+  hsPop(`<div class="hsbig">${won ? '🏆' : draw ? '🤝' : '🎉'}</div><h2>${won ? 'You win!' : draw ? "It's a tie!" : `${esc(pn)} wins!`}</h2><p>${won ? `Great ${isC ? 'chess' : 'checkers'} game against ${esc(pn)}!` : draw ? 'Nobody could win this one. Good game!' : 'Good game! Want to try again?'}</p><div class="hsbtns"><button type="button" class="hslater">Done</button>${there ? '<button type="button" class="hsgo">🔁 Rematch</button>' : ''}</div>`,
+    () => { const b = $('hsPopBody');
+      b.querySelector('.hslater').onclick = () => { hsPopClose(); const g = isC ? chess : ck; if (g && g.win) (isC ? chessEnd : ckEnd)(); };
+      const go = b.querySelector('.hsgo'); if (go) go.onclick = () => { hsPopClose(); const g = isC ? chess : ck, p = g && g.partner; (isC ? chessEnd : ckEnd)(); setTimeout(() => (isC ? chessInvite : ckInvite)(p), 300); }; });
+  try { playSound(won ? 'stars' : 'tap'); if (won) burst(); } catch (e) {}
+}
 function ckSeen(id, d){
-  if (liveGame(d) === 'checkers' && liveForMe(d) && d.gameAt && d.gameAt !== liveSeen[id + 'ck'] && Date.now() - d.gameAt < 90000 && !ck) {   // a new invite
+  if (liveGame(d) === 'checkers' && liveForMe(d) && d.gameAt && d.gameAt !== liveSeen[id + 'ck'] && Date.now() - d.gameAt < 90000 && (!ck || (ck.win && ck.at !== d.gameAt))) {   // a new invite (also right after a finished game: Rematch)   // a new invite
     liveSeen[id + 'ck'] = d.gameAt; if (d.score && d.score.n) return;   // that game already started without us
     hsPop(`<div class="hsbig">🔴</div><h2>${esc(d.name)} wants to play Checkers!</h2><p>You take turns. Jump over their pieces to win them!</p><div class="hsbtns"><button type="button" class="hslater">No thanks</button><button type="button" class="hsgo">🔴 Play!</button></div>`,
       () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose();
@@ -15104,6 +15116,7 @@ function ckShow(){
   const dlg = $('ckDlg'); if (!ck) { dlg.hidden = true; return; }
   if (ck.bot) botSync('checkers');
   dlg.hidden = false;
+  if (ck.win && !ck.bot && !ck.popShown) { ck.popShown = 1; setTimeout(() => liveWinPop('checkers'), 900); }
   const pn = ck.bot ? ck.bot.name : ck.partner && livePl[ck.partner] && livePl[ck.partner].d ? livePl[ck.partner].d.name : 'your friend';
   const myTurn = ck.partner && !ck.win && ck.turn === ck.me, moves = myTurn ? ckMoves(ck.b, ck.me, ck.chain) : [];
   if (myTurn && !moves.length && !ck.chain) { ck.win = ck.me === 'r' ? 'b' : 'r'; ckSend(); if (ck.bot) botCkEnd(); }   // no moves left: you lose
@@ -15276,6 +15289,7 @@ function chessShow(){
   const dlg = $('chsDlg'); if (!chess) { dlg.hidden = true; return; }
   if (chess.bot) botSync('chess');
   dlg.hidden = false;
+  if (chess.win && !chess.bot && !chess.popShown) { chess.popShown = 1; setTimeout(() => liveWinPop('chess'), 900); }
   const g = chess.g, me = chess.me, help = chessHelp();
   const pn = chess.bot ? chess.bot.name : chess.partner && livePl[chess.partner] && livePl[chess.partner].d ? livePl[chess.partner].d.name : 'your friend';
   const myTurn = chess.partner && !chess.win && g.t === me, moves = myTurn ? chessMoves(g, me) : [];
