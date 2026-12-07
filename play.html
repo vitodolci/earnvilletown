@@ -12271,6 +12271,7 @@ function jobDoor(id){
 const lawnIsCut = () => !lawnTiles().some(k => grassAge(k) >= 1);
 function startJob(id){
   if (hsVisit) return;
+  if (hidingNow()) { toast('🤫 You\'re hiding! Stop hiding first to go to work.', 'warn'); return; }
   if (id === 'mowtown' && (S.jobPlaces && S.jobPlaces.mowtown) && lawnIsCut()) { toast('🌱 Your lawn is all cut! The grass grows back tomorrow.', 'good'); return; }   // nothing to mow: don't walk to the shed
   if (typeof mowT !== 'undefined' && mowT) { toast('🌱 You\'re still mowing! Tap Done on the mowing bar first.', 'warn'); return; }
   if (JOB_PLACES[id] && !(S.jobPlaces && S.jobPlaces[id])) { beginJobPlacing(id); return; }
@@ -13833,6 +13834,7 @@ const SHOP = [
 let inside = null, artNewAt = 0;
 function goInside(name){
   if (hsVisit) return;
+  if (hidingNow()) { toast('🤫 You\'re hiding! Stop hiding first to go inside.', 'warn'); return; }
   if (hsSeek) stopSeek();
   inside = name; selected = null; renderInfo();
   $('evInDlg').hidden = false; renderInside();
@@ -14432,8 +14434,16 @@ function peekPos(h){   // world point of the peeking head, at the edge of what t
   if (h.bld === 'home') { const c = side > 0 ? P(h.x + 1, h.y) : P(h.x, h.y + 1); return [c[0] + side * 3, c[1] - 22]; }
   const c = P(h.x + .5, h.y + .5); return [c[0] + side * 15, c[1] - 30];
 }
+const hidingNow = () => !!(typeof liveMine !== 'undefined' && liveMine && (liveMine.sneak || liveMine.hide));
+function hideWalk(x, y){   // while you hide, a tap only walks you there: no slides, trampolines, shops or houses
+  const w = screenToWorldTile(x, y + 6 * SC); if (!onLand(w)) return true;
+  evMeInit(); if (typeof actEnd === 'function') actEnd(); evMe.tx = w.x; evMe.ty = w.y; evMe.arrive = null;
+  const now = Date.now(); if (now - (hideWalk.at || 0) > 8000) { hideWalk.at = now; buildOcc(); const o = occ[K(Math.floor(w.x), Math.floor(w.y))]; if (o && o.type !== 'road') toast('🤫 Shh, you\'re hiding! No playing or going inside until the game is over.'); }
+  return true;
+}
 function hsTap(x, y){
   if (liveSeekTap(x, y)) return true;
+  if (hidingNow() && !(hsVisit && hsVisit.live && hsVisit.live === 'watch')) return hideWalk(x, y);
   if (hsVisit && hsVisit.live) return liveTap(x, y);
   if (hsVisit) { const w = screenToWorldTile(x, y + 6 * SC); if (onLand(w)) { hsVisit.target = w; hsVisit.tapAt = performance.now(); } return true; }
   for (const h of hidesHere()) {
