@@ -598,6 +598,7 @@ body:not(.evvisit) .evhsbar{top:64px}
 .bupick button.on{border-color:#1f9a5a;background:#effaf4}
 
 .lwhere{display:block;color:#1f7a48!important;font-weight:800;font-size:13px;margin-top:2px}
+.lwdo{display:block;color:#b05a00!important;font-weight:800!important;font-size:13px!important;margin-top:2px}
 
 .saytabs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0 12px}
 .saytabs button{border:2px solid #d6e2ee;border-radius:999px;padding:7px 12px;background:#fff;font:inherit;font-weight:800;cursor:pointer}
@@ -11693,13 +11694,24 @@ const olLabel = (() => { const u = navigator.userAgent || ''; return /iPad|Macin
 const olDoc = uid => cloudDb.doc('data/users/' + cloudUid + '/open/towns/' + uid);   // a document needs an even number of path parts (the old /open/<town> address was refused, which also stopped the online mark)
 const onlineDoc = uid => cloudDb.doc('data/users/' + cloudUid + '/sync/towns/' + uid + '/online/now');   // 🟢 "this town is being played right now": friends can read it (it sits under the town)
 /* every 30 seconds: "my town's kid is playing, and here's the town they're in" (their own, or one they're visiting) */
+/* what you're doing right now, for friends to see (Who's here, and Play Together) */
+function myDoing(){
+  try {
+    if (typeof job !== 'undefined' && job && job.o && !$('evJobDlg').hidden) return `${job.o.e} Playing ${job.o.name}`;
+    if (typeof ck !== 'undefined' && ck && !$('ckDlg').hidden) return '🔴 Playing Checkers';
+    if (typeof chess !== 'undefined' && chess && !$('chsDlg').hidden) return '♟️ Playing Chess';
+    if (typeof inside !== 'undefined' && inside) return `🏠 In the ${(BLD[inside] && BLD[inside].name) || 'house'}`;
+    if (typeof buildOpen !== 'undefined' && buildOpen) return '🛠️ Building';
+  } catch (e) {}
+  return '';
+}
 function ptBeatNow(){
   try {
     if (!(typeof syncOn !== 'undefined' && syncOn && syncReady) || !cloudDb || document.visibilityState !== 'visible' || DEMO) return;
     const home = hsVisit ? hsVisit.home : S; if (!home || !home.uid) return;
     const where = hsVisit ? ((hsVisit.info && hsVisit.info.townName) || S.name || 'a town') : (home.name || 'their town'), whereUid = hsVisit ? ((hsVisit.info && hsVisit.info.townUid) || S.uid || '') : home.uid;
     const whereFam = hsVisit ? ((hsVisit.info && hsVisit.info.familyUid) || '') : (meUser() ? meUser().uid : '');
-    onlineDoc(home.uid).set({at: Date.now(), where: String(where).slice(0, 60), whereUid: String(whereUid || ''), whereFam: String(whereFam || '')}, {merge: true}).catch(() => {});
+    onlineDoc(home.uid).set({at: Date.now(), where: String(where).slice(0, 60), whereUid: String(whereUid || ''), whereFam: String(whereFam || ''), doing: myDoing().slice(0, 60)}, {merge: true}).catch(() => {});
   } catch (e) {}
 }
 setInterval(ptBeatNow, 30000);
@@ -13431,6 +13443,7 @@ function gmOpen(o){
   gm = Object.assign({t: 0, last: 0, over: false, pops: []}, o);
   { const cf = gmCoachFor(o); store.coachN = store.coachN || {}; if (cf && (store.coachN[cf[0]] || 0) < 2) { gm.coach = cf[1]; store.coachN[cf[0]] = (store.coachN[cf[0]] || 0) + 1; save(); } }
   job.gm = gm;
+  setTimeout(() => { try { ptBeatNow(); if (liveAt) liveSend(true); } catch (e) {} }, 300);   // friends see "Playing Lemonade Stand" right away
   $('gmTitle').textContent = (job && job.o && job.o.biz) ? job.o.e + ' ' + job.o.name : o.title; $('gmHelp').textContent = o.help || '';
   $('gmPanel').hidden = true; $('gmPanel').innerHTML = '';
   const cv = $('gmCanvas'), html = $('gmHtml');
@@ -14724,7 +14737,7 @@ function liveSend(force){
   if (liveMine.hide && liveMine.hidePos && evMe && Math.hypot(evMe.x - liveMine.hidePos[0], evMe.y - liveMine.hidePos[1]) > .35) { liveUnhide('🚶 You moved, so you\'re not hidden anymore. Tap 🙈 Hide & Seek to hide again.'); return; }
   const sneak = !!liveMine.sneak;   // finding a hiding spot: send no position at all, so nobody can watch where you go
   const d = {uid: u.uid, name: liveMyName(), role, look: L, ride, x: sneak ? 0 : Math.round(me.x * 100) / 100, y: sneak ? 0 : Math.round(me.y * 100) / 100, moving: sneak ? false : !!me.moving,
-    msg: liveMine.msg || '', msgAt: liveMine.msgAt || 0, act: sneak ? '__sneak' : (liveMine.act || ''), actAt: sneak ? 0 : (liveMine.actAt || 0), hide: !!liveMine.hide, hideAt: liveMine.hideAt || 0,
+    msg: liveMine.msg || '', msgAt: liveMine.msgAt || 0, act: sneak ? '__sneak' : (liveMine.act && Date.now() - (liveMine.actAt || 0) < 60000 ? liveMine.act : (myDoing() ? '~' + myDoing() : '')), actAt: sneak ? 0 : (liveMine.act && Date.now() - (liveMine.actAt || 0) < 60000 ? liveMine.actAt || 0 : 0), hide: !!liveMine.hide, hideAt: liveMine.hideAt || 0,
     game: liveMine.game || '', gameAt: liveMine.gameAt || 0, score: liveMine.score || 0, done: !!liveMine.done, pin: liveMine.pin || null, found: liveMine.found || null};
   // where you're walking to (and the turns on the way), plus how fast: friends start moving you the moment you tap, instead of waiting for the next update
   const r2c = v => Math.round(v * 100) / 100, tgt = !sneak && me.moving && me.tx != null ? [r2c(me.tx), r2c(me.ty)] : null;
@@ -14755,7 +14768,7 @@ async function livePick(){
     <span>That's what the red ${hiding.length} is. Walk around your town to find ${hiding.length === 1 ? 'them' : 'everyone'}.</span>
     ${hiding.map(h => `<button type="button" data-ptseek="${esc(h.id)}">🔎 Find ${esc(h.fromName || 'them')}</button>`).join('')}</div>` : '';
   const draw = (fr, loading) => { frNow = fr; loadingNow = loading; hsPop(`<div class="hsbig">👫</div><h2>Play Together</h2>${hideNote}${invNote}<div class="ptbot"><span class="ptbi">🤖</span><span class="ptbt"><b>Nobody to play with?</b><small>Play a game against the computer</small></span><span class="ptbb"><button type="button" data-ptbot="chess">♟️ Chess</button><button type="button" data-ptbot="checkers">🔴 Checkers</button></span></div><button type="button" class="ptsay" id="ptSay">💬 Send a message to friends who are online</button><p>Pick a town to go to. When you're there, tap <b>🎮 Games</b> at the top to hide for your friend.</p>
-    <div class="challist livelist">${listNow().map((t, i) => `<div class="lrow${hid[t.uid] ? ' lhid' : ''}${online[t.uid] ? ' lon' : ''}"><span>${t.own ? '🏡' : '🫂'} ${esc(t.name)}${online[t.uid] ? '<em class="lontag"><i></i>Online</em>' : '<em class="lontag off"><i></i>Out of town</em>'}${online[t.uid] && online[t.uid].where ? `<small class="lwhere">📍 ${online[t.uid].whereUid === t.uid ? 'Playing in their own town' : online[t.uid].whereUid === S.uid ? `Visiting you in ${esc(online[t.uid].where)}!` : `Playing in ${esc(online[t.uid].where)}`}</small>` : ''}${t.who ? `<small>${esc(t.who)}</small>` : ''}${hid[t.uid] ? `<em class="lhidtag">🙈 You're hiding here · ${durText(Math.round((Date.now() - hid[t.uid]) / 1000))}</em>` : ''}</span><button type="button" data-lv="${i}" data-m="play">🧒 Play</button></div>`).join('')}
+    <div class="challist livelist">${listNow().map((t, i) => `<div class="lrow${hid[t.uid] ? ' lhid' : ''}${online[t.uid] ? ' lon' : ''}"><span>${t.own ? '🏡' : '🫂'} ${esc(t.name)}${online[t.uid] ? '<em class="lontag"><i></i>Online</em>' : '<em class="lontag off"><i></i>Out of town</em>'}${online[t.uid] && online[t.uid].where ? `<small class="lwhere">📍 ${online[t.uid].whereUid === t.uid ? 'Playing in their own town' : online[t.uid].whereUid === S.uid ? `Visiting you in ${esc(online[t.uid].where)}!` : `Playing in ${esc(online[t.uid].where)}`}</small>` : ''}${online[t.uid] && online[t.uid].doing ? `<small class="lwdo">${esc(online[t.uid].doing)}</small>` : ''}${t.who ? `<small>${esc(t.who)}</small>` : ''}${hid[t.uid] ? `<em class="lhidtag">🙈 You're hiding here · ${durText(Math.round((Date.now() - hid[t.uid]) / 1000))}</em>` : ''}</span><button type="button" data-lv="${i}" data-m="play">🧒 Play</button></div>`).join('')}
     ${loading ? '<p class="evnote">Loading friends’ towns…</p>' : !own.length && !fr.length ? '<p class="evnote">No other towns yet. Invite a friend\'s family to play together!</p>' : ''}</div>
     <div class="hsbtns"><button type="button" class="hslater">Cancel</button><button type="button" class="ptmail" id="ptMail">✉️ Invite a friend by email</button></div>`,
     () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose;
@@ -15057,7 +15070,7 @@ function renderLiveBar(){
 function liveWho(){
   const v = hsVisit && hsVisit.live ? hsVisit : null, owner = v ? v.info.townName : (S && S.name);
   const rows = Object.entries(livePl).filter(([, p]) => liveFresh(p.d)).map(([id, p]) => { const d = p.d, own = v && d.role === 'host';
-    const doing = d.act === '__sneak' || d.hide ? '🙈 Hiding somewhere…' : d.role === 'watch' ? '👀 Watching' : d.act && d.act !== '__sneak' ? `🟢 Here now · ${esc(d.act)}` : '🟢 Here now';
+    const doing = d.act === '__sneak' || d.hide ? '🙈 Hiding somewhere…' : d.role === 'watch' ? '👀 Watching' : d.act && d.act[0] === '~' ? `🟢 Here now</small><small class="lwdo">${esc(d.act.slice(1))}` : d.act ? `🟢 Here now</small><small class="lwdo">🎉 Playing on ${esc(d.act)}` : '🟢 Here now';
     return `<div class="lwrow"><span class="lwav">${liveFace(d)}</span><span class="lwt"><b>${esc(d.name)}</b><small>${doing}</small></span>${own ? '<span class="lwown">🏡 Owner</span>' : ''}</div>`; }).join('');
   const me = `<div class="lwrow"><span class="lwav">${S && S.person === 'girl' ? '👧' : '🧒'}</span><span class="lwt"><b>You</b><small>🟢 ${v ? 'Visiting' : 'In your town'}</small></span>${v ? '' : '<span class="lwown">🏡 Owner</span>'}</div>`;
   hsPop(`<h2>👫 Who's in ${esc(owner || 'this town')}</h2><div class="lwlist">${rows}${me}</div>
