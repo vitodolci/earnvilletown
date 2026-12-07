@@ -12161,7 +12161,7 @@ let job = null;   // the job being played
 let jobTimer = null;
 function openJobs(){
   if (hsVisit) return;
-  if (!store.wentToWork) { store.wentToWork = 1; clearTimeout(jobsSoonT); save(); }
+  if (!S.wentToWork) { S.wentToWork = 1; store.wentToWork = 1; clearTimeout(jobsSoonT); save(); }
   stopJob();
   if (hsSeek) stopSeek();
   $('evJobDlg').hidden = false; renderJobList();
@@ -17158,21 +17158,22 @@ function demoPublish(force){
 }
 
 /* First time: after placing the buildings, point at Town Jobs */
-/* A new player gets 20 seconds to look around their town, then Go to Work is pointed out (later if they're busy, never if they already went) */
+/* A new player (and every new town) gets 30 seconds to look around their town, then Go to Work is pointed out (later if they're busy, never if they already went) */
 let jobsSoonT = 0;
-function promptJobsSoon(ms = 20000){
+function promptJobsSoon(ms = 30000){
   clearTimeout(jobsSoonT);
   jobsSoonT = setTimeout(() => {
-    if (store.wentToWork || hsVisit) return;
+    if (S.wentToWork || hsVisit) return;   // per town: every new town gets the reminder
     const busy = tourI >= 0 || setupName() || buildOpen || inside || jobPlacing || placingBiz || placing
       || [...document.querySelectorAll('[role=dialog], .overlay, #hsPopDlg, #evJobDlg, #paySheet, #ckDlg, #chsDlg')].some(e => !e.hidden && e.offsetParent !== null);
     if (busy) { promptJobsSoon(5000); return; }
-    promptJobs();
+    promptJobs(true);
   }, ms);
 }
-function promptJobs(){
-  if (store.onboard !== 'jobs' && store.onboard) return;
-  store.onboard = 'jobs'; save();
+function promptJobs(force){
+  if (!force && store.onboard !== 'jobs' && store.onboard) return;
+  if (!store.onboard || store.onboard === 'jobs') store.onboard = 'jobs';
+  save();
   spotlight({el: () => { showPhone('town'); return $('jobsBtn'); }, title: 'Earn your first money!',
     text: 'Tap Go to Work to play a job like the Lemonade Stand or the Money Quiz. Then you\'ll give every dollar you earn a job.'},
     'Go to Work', openJobs);
