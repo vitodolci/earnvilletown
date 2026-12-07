@@ -18559,13 +18559,40 @@ function pizzaStart(){
 /* 🍔 Diner: be the waiter. Grab food in the kitchen, walk it to the right table before customers lose patience. $1 a dish + tips. */
 const DN_MENUS = {
   burger: [{id: 'burger', e: '🍔', n: 'Burger', cook: 4}, {id: 'fries', e: '🍟', n: 'Fries', cook: 3}, {id: 'hotdog', e: '🌭', n: 'Hot dog', cook: 3}, {id: 'pancake', e: '🥞', n: 'Pancakes', cook: 3.5}, {id: 'grilled', e: '🥪', n: 'Grilled cheese', cook: 3}, {id: 'egg', e: '🍳', n: 'Eggs', cook: 2.5}, {id: 'shake', e: '🥤', n: 'Milkshake', cook: 0}, {id: 'pie', e: '🥧', n: 'Pie', cook: 0}],
-  bakery: [{id: 'cookie', e: '🍪', n: 'Cookies', cook: 3}, {id: 'crois', e: '🥐', n: 'Croissant', cook: 3.5}, {id: 'bread', e: '🍞', n: 'Bread', cook: 4}, {id: 'pie', e: '🥧', n: 'Pie', cook: 4}, {id: 'cocoa', e: '☕', n: 'Hot cocoa', cook: 2.5},
-    {id: 'cup', e: '🧁', n: 'Cupcake', cook: 0}, {id: 'donut', e: '🍩', n: 'Donut', cook: 0}, {id: 'milk', e: '🥛', n: 'Milk', cook: 0}, {id: 'juice', e: '🧃', n: 'Juice', cook: 0}],
+  bakery: [{id: 'spr', e: '🧁', n: 'Sprinkle', cook: 3, cc: {f: '#fff4f9', w: '#ff8fbf', spr: 1}}, {id: 'straw', e: '🧁', n: 'Strawberry', cook: 3, cc: {f: '#ff8fbf', w: '#ffd23f', berry: 1}},
+    {id: 'choc', e: '🧁', n: 'Chocolate', cook: 3.5, cc: {f: '#7a4a2a', w: '#7fd6ff', spr: 1}}, {id: 'rain', e: '🧁', n: 'Rainbow', cook: 4, cc: {f: 'rainbow', w: '#b48cff', spr: 1}},
+    {id: 'cookie', e: '🍪', n: 'Cookies', cook: 3}, {id: 'mint', e: '🧁', n: 'Mint frosting', cook: 0, cc: {f: '#8be3a8', w: '#ff8fbf', cherry: 1}},
+    {id: 'pop', e: '🍭', n: 'Cake pop', cook: 0, pop: 1}, {id: 'donut', e: '🍩', n: 'Donut', cook: 0}, {id: 'milk', e: '🥛', n: 'Milk', cook: 0}],
   icecream: [{id: 'waffle', e: '🧇', n: 'Waffle cone', cook: 2}, {id: 'cone', e: '🍦', n: 'Cone', cook: 0}, {id: 'sundae', e: '🍨', n: 'Sundae', cook: 0}, {id: 'snow', e: '🍧', n: 'Snow cone', cook: 0}, {id: 'smoothie', e: '🥤', n: 'Smoothie', cook: 0}],
   coffee: [{id: 'cocoa', e: '☕', n: 'Hot cocoa', cook: 2}, {id: 'bagel', e: '🥯', n: 'Bagel', cook: 2}, {id: 'crois', e: '🥐', n: 'Croissant', cook: 2.5}, {id: 'boba', e: '🧋', n: 'Boba', cook: 0}, {id: 'cookie', e: '🍪', n: 'Cookie', cook: 0}],
   world: [{id: 'taco', e: '🌮', n: 'Taco', cook: 2.5}, {id: 'noodle', e: '🍜', n: 'Noodles', cook: 3}, {id: 'dump', e: '🥟', n: 'Dumplings', cook: 2.5}, {id: 'sushi', e: '🍣', n: 'Sushi', cook: 0}, {id: 'drink', e: '🥤', n: 'Drink', cook: 0}],
   snack: [{id: 'pop', e: '🍿', n: 'Popcorn', cook: 2.5}, {id: 'hotdog', e: '🌭', n: 'Hot dog', cook: 2.5}, {id: 'pretzel', e: '🥨', n: 'Pretzel', cook: 2}, {id: 'soda', e: '🥤', n: 'Soda', cook: 0}, {id: 'candy', e: '🍫', n: 'Candy', cook: 0}]};
 let DN_FOOD = DN_MENUS.burger;
+/* 🧁 bakery treats are drawn (so every cupcake looks different): frosting color, sprinkles, a cherry or a strawberry. Others are emoji. */
+function dnIcon(c, f, x, y, size){
+  if (!f) return;
+  if (!f.cc && !f.pop) { c.font = size + 'px sans-serif'; c.fillStyle = '#000'; c.textAlign = 'center'; c.fillText(f.e, x, y); return; }
+  const k = size / 40; c.save(); c.translate(x, y - 14 * k); c.scale(k, k);
+  if (f.pop) {   // cake pop on a stick
+    c.fillStyle = '#fff'; c.fillRect(-1.5, -2, 3, 22);
+    c.fillStyle = '#ff6fae'; c.beginPath(); c.arc(0, -10, 11, 0, 7); c.fill();
+    c.fillStyle = '#ffffff66'; c.beginPath(); c.arc(-4, -14, 3.5, 0, 7); c.fill();
+    ['#ffd23f', '#7fd6ff', '#8be3a8', '#fff'].forEach((col, i) => { c.fillStyle = col; c.fillRect(-7 + i * 4.5, -15 + (i % 2) * 7, 3, 1.6); });
+    c.restore(); return; }
+  const o = f.cc;
+  c.fillStyle = o.w; c.beginPath(); c.moveTo(-12, 0); c.lineTo(12, 0); c.lineTo(9, 16); c.lineTo(-9, 16); c.closePath(); c.fill();   // the paper wrapper
+  c.fillStyle = '#ffffff55'; for (let i = -8; i <= 8; i += 5) c.fillRect(i, 1, 2, 14);
+  const cols = o.f === 'rainbow' ? ['#ff5fa2', '#ffd23f', '#7fd6ff'] : [o.f, o.f, o.f];
+  c.fillStyle = cols[0]; c.beginPath(); c.ellipse(0, -2, 15, 6.5, 0, 0, 7); c.fill();   // swirls of frosting
+  c.fillStyle = cols[1]; c.beginPath(); c.ellipse(0, -8, 11.5, 5.5, 0, 0, 7); c.fill();
+  c.fillStyle = cols[2]; c.beginPath(); c.ellipse(0, -13, 7.5, 4.5, 0, 0, 7); c.fill();
+  c.beginPath(); c.moveTo(-3, -16); c.quadraticCurveTo(0, -23, 3, -16); c.fill();
+  c.fillStyle = '#ffffff55'; c.beginPath(); c.ellipse(-5, -9, 4, 1.8, -.3, 0, 7); c.fill();
+  if (o.spr) ['#ff5fa2', '#7fd6ff', '#ffd23f', '#8be3a8', '#b48cff', '#ff8a00'].forEach((col, i) => { c.save(); c.fillStyle = col; c.translate(-9 + i * 3.6, -4 - (i % 3) * 4.5); c.rotate(i * 1.3); c.fillRect(-2, -.8, 4, 1.6); c.restore(); });
+  if (o.cherry) { c.fillStyle = '#e5323f'; c.beginPath(); c.arc(0, -19, 3.6, 0, 7); c.fill(); c.strokeStyle = '#2f7a3a'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, -22); c.quadraticCurveTo(2, -26, 4, -26); c.stroke(); }
+  if (o.berry) { c.fillStyle = '#e5323f'; c.beginPath(); c.moveTo(-4, -18); c.quadraticCurveTo(0, -12, 4, -18); c.quadraticCurveTo(0, -23, -4, -18); c.fill(); c.fillStyle = '#3fae4a'; c.fillRect(-2.5, -22, 5, 2); }
+  c.restore();
+}
 const DN_TABLES = [{x: 150, y: 520}, {x: 370, y: 520}, {x: 590, y: 520}, {x: 810, y: 520}];
 function dinerStart(){
   // each hot food: tap to start cooking, grab it when it's ready, and don't leave it too long or it burns (then tap to toss it)
@@ -18605,46 +18632,69 @@ function dinerStart(){
     },
     draw(c){
       // 🍔 a real 1950s diner: checkered floor, red booths, a steel kitchen line with stoves and a fridge, chrome pass-through
+      const BK = !!(job && job.o && job.o.theme === 'bakery');   // 🧁 the Cupcake Bakery gets its own pink, sprinkly look
+      if (BK) {
+        c.fillStyle = '#ffc6de'; c.fillRect(0, 0, 960, 262);   // bubblegum wall
+        c.fillStyle = '#fff4f9'; c.fillRect(0, 40, 960, 168);
+        const STR = ['#ffd1e6', '#fff4f9'];   // candy stripes behind the ovens
+        for (let x = 0; x < 960; x += 24) { c.fillStyle = STR[(x / 24) % 2]; c.fillRect(x, 40, 24, 168); }
+        const SPR = ['#ff5fa2', '#7fd6ff', '#ffd23f', '#8be3a8', '#b48cff'];
+        for (let k = 0; k < 70; k++) { const sx = (k * 137) % 960, sy = 48 + (k * 53) % 150; c.fillStyle = SPR[k % 5]; c.save(); c.translate(sx, sy); c.rotate(k); c.fillRect(-4, -1.5, 8, 3); c.restore(); }   // sprinkles
+        const FL = ['#ffd6e7', '#fff7fb', '#e6d8ff', '#fff7fb', '#d6f5e6', '#fff7fb'];
+        for (let x = 0; x < 960; x += 60) for (let y = 262; y < 600; y += 60) { const k = x / 60 + (y - 262) / 60; c.fillStyle = k % 2 ? FL[(x / 60) % 6 | 0] : '#fff7fb'; if (k % 2) c.fillStyle = ['#ffd6e7', '#e6d8ff', '#d6f5e6', '#fff1c2'][(x / 60 + y / 60) % 4 | 0]; c.fillRect(x, y, 60, 60); }   // pastel checker floor
+        c.fillStyle = '#e5487f'; c.fillRect(0, 0, 960, 40);
+        c.fillStyle = '#e5487f'; for (let x = 0; x < 980; x += 30) { c.beginPath(); c.arc(x, 40, 15, 0, Math.PI); c.fill(); }   // scalloped awning
+        c.fillStyle = '#ffffff'; for (let x = 15; x < 980; x += 30) { c.beginPath(); c.arc(x, 40, 4, 0, 7); c.fill(); }
+      } else {
       c.fillStyle = '#7fc8c0'; c.fillRect(0, 0, 960, 262);   // mint diner wall
       c.fillStyle = '#d7dde2'; c.fillRect(0, 40, 960, 168);   // kitchen backsplash
       c.fillStyle = '#c3cbd2'; for (let y = 40; y < 208; y += 14) { c.fillRect(0, y, 960, 1); for (let x = (y / 14) % 2 ? 0 : 14; x < 960; x += 28) c.fillRect(x, y, 1, 14); }
       for (let x = 0; x < 960; x += 60) for (let y = 262; y < 600; y += 60) { c.fillStyle = (x / 60 + (y - 262) / 60) % 2 ? '#2b2f36' : '#f4f1ea'; c.fillRect(x, y, 60, 60); }   // black & white floor
       c.fillStyle = '#c0392b'; c.fillRect(0, 0, 960, 40); c.fillStyle = '#e8edf1'; c.fillRect(0, 38, 960, 4);
+      }
       c.fillStyle = '#fff'; c.font = 'bold 20px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText(job && job.o && (job.o.biz || job.o.id !== 'diner') ? job.o.e + ' ' + job.o.name.toUpperCase() : '🍔 EARNVILLE DINER', 480, 28);
       for (const s of this.st) {
         const hw = s.w / 2, st2 = s.state, L = s.x - hw, Rr = s.x + hw;
         if (s.cook) {   // a stove: steel body, black cooktop, burner that glows while it cooks
-          c.fillStyle = '#9aa5ae'; lgRound(c, L, 92, s.w, 112, 8); c.fill(); c.fillStyle = '#b8c1c8'; c.fillRect(L + 4, 96, s.w - 8, 6);
-          c.fillStyle = '#26292e'; c.fillRect(L + 6, 104, s.w - 12, 66);
+          const OV = ['#ff8fbf', '#b48cff', '#7fd6ff', '#ffb35c', '#6fd3a0', '#ff6f91'][this.st.indexOf(s) % 6];
+          c.fillStyle = BK ? OV : '#9aa5ae'; lgRound(c, L, 92, s.w, 112, BK ? 16 : 8); c.fill(); c.fillStyle = BK ? '#ffffff88' : '#b8c1c8'; c.fillRect(L + 4, 96, s.w - 8, 6);
+          c.fillStyle = BK ? '#5a2a4a' : '#26292e'; if (BK) { lgRound(c, L + 8, 104, s.w - 16, 66, 14); c.fill(); } else c.fillRect(L + 6, 104, s.w - 12, 66);
           const hot = st2 === 'cook' || st2 === 'ready';
           c.strokeStyle = st2 === 'cook' ? '#ff6a1a' : st2 === 'ready' ? '#d9822b' : '#4a4e55'; c.lineWidth = 3; c.beginPath(); c.ellipse(s.x, 150, hw * .62, 12, 0, 0, 7); c.stroke(); c.beginPath(); c.ellipse(s.x, 150, hw * .34, 6, 0, 0, 7); c.stroke();
           if (st2 === 'cook') { const gl = c.createRadialGradient(s.x, 150, 2, s.x, 150, hw * .7); gl.addColorStop(0, '#ff8c1a88'); gl.addColorStop(1, '#ff8c1a00'); c.fillStyle = gl; c.fillRect(L + 6, 110, s.w - 12, 60);
             const t = performance.now() / 300; c.strokeStyle = '#ffffff55'; c.lineWidth = 2; for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(s.x + i * 14, 116); c.quadraticCurveTo(s.x + i * 14 + Math.sin(t + i) * 6, 104, s.x + i * 14, 92); c.stroke(); } }   // steam
-          c.fillStyle = '#5f6a73'; for (let k = 0; k < 3; k++) { c.beginPath(); c.arc(L + 16 + k * (s.w - 32) / 2, 186, 5, 0, 7); c.fill(); }   // knobs
-          c.globalAlpha = st2 === 'idle' ? .45 : 1; c.font = `${s.w < 120 ? 36 : 44}px sans-serif`; c.fillStyle = '#000'; c.fillText(s.e, s.x, 158); c.globalAlpha = 1;
+          c.fillStyle = BK ? '#ffffff' : '#5f6a73'; for (let k = 0; k < 3; k++) { c.beginPath(); c.arc(L + 16 + k * (s.w - 32) / 2, 186, 5, 0, 7); c.fill(); }   // knobs
+          c.globalAlpha = st2 === 'idle' ? .45 : 1; dnIcon(c, s, s.x, 158, s.w < 120 ? 36 : 44); c.globalAlpha = 1;
           if (st2 === 'burnt') { c.fillStyle = '#2b1a10bb'; c.beginPath(); c.arc(s.x, 146, 20, 0, 7); c.fill(); c.fillStyle = '#9998'; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(s.x - 10 + i * 10, 108 - i * 4, 6, 0, 7); c.fill(); } }
           if (st2 === 'cook') { c.fillStyle = '#ffffff33'; c.fillRect(L + 10, 174, s.w - 20, 7); c.fillStyle = '#f4b400'; c.fillRect(L + 10, 174, (s.w - 20) * Math.min(1, s.t / s.cook), 7); }
           if (st2 === 'ready') { c.fillStyle = '#ffffff33'; c.fillRect(L + 10, 174, s.w - 20, 7); c.fillStyle = s.t > DN_BURN * .6 ? '#d9381e' : '#ffd34d'; c.fillRect(L + 10, 174, (s.w - 20) * (1 - s.t / DN_BURN), 7); }
         } else {   // a glass-front fridge
-          c.fillStyle = '#e9eef2'; lgRound(c, L, 70, s.w, 134, 8); c.fill(); c.fillStyle = '#9fd3ea'; lgRound(c, L + 7, 92, s.w - 14, 96, 5); c.fill();
+          c.fillStyle = BK ? '#bff0dc' : '#e9eef2'; lgRound(c, L, 70, s.w, 134, BK ? 16 : 8); c.fill(); c.fillStyle = BK ? '#fff4f9' : '#9fd3ea'; lgRound(c, L + 7, 92, s.w - 14, 96, 5); c.fill();
+          if (BK) { c.fillStyle = '#ff8fbf'; for (let x = L + 4; x < Rr - 4; x += 16) { c.beginPath(); c.arc(x + 8, 72, 8, Math.PI, 0); c.fill(); } }   // a little scallop on the treat case
           c.fillStyle = '#ffffff88'; c.fillRect(L + 7, 140, s.w - 14, 3); c.fillStyle = '#ffffff55'; c.beginPath(); c.moveTo(L + 12, 96); c.lineTo(L + 28, 96); c.lineTo(L + 14, 180); c.lineTo(L + 10, 180); c.fill();
           c.fillStyle = '#8a959e'; c.fillRect(Rr - 14, 110, 4, 40);
-          c.font = `${s.w < 120 ? 36 : 44}px sans-serif`; c.fillStyle = '#000'; c.fillText(s.e, s.x, 156);
+          dnIcon(c, s, s.x, 156, s.w < 120 ? 36 : 44);
         }
-        const lab = !s.cook ? 'Grab it' : st2 === 'idle' ? 'Tap to cook' : st2 === 'cook' ? 'Cooking…' : st2 === 'ready' ? 'Ready! Grab it' : '🗑️ Burnt! Toss';
+        const lab = !s.cook ? 'Grab it' : st2 === 'idle' ? (BK ? 'Tap to bake' : 'Tap to cook') : st2 === 'cook' ? (BK ? 'Baking…' : 'Cooking…') : st2 === 'ready' ? 'Ready! Grab it' : '🗑️ Burnt! Toss';
         c.font = `bold ${s.w < 120 ? 11 : 13}px Fredoka, sans-serif`; const lw = Math.min(s.w + 6, c.measureText(lab).width + 14);
         c.fillStyle = !s.cook ? '#2f8fd8' : st2 === 'burnt' ? '#5a3a2a' : st2 === 'ready' ? '#1f8a55' : st2 === 'cook' ? '#e0661f' : '#3a4a6a'; lgRound(c, s.x - lw / 2, 50, lw, 22, 11); c.fill();
         c.fillStyle = '#fff'; c.fillText(lab, s.x, 66, s.w);
       }
+      if (BK) {   // a frosted pink counter with a rainbow edge
+        const pg2 = c.createLinearGradient(0, 204, 0, 248); pg2.addColorStop(0, '#fff0f7'); pg2.addColorStop(1, '#ffb6d5'); c.fillStyle = pg2; lgRound(c, 20, 204, 920, 40, 10); c.fill();
+        const RB = ['#ff5fa2', '#ffb35c', '#ffd23f', '#6fd3a0', '#7fd6ff', '#b48cff']; RB.forEach((col, i) => { c.fillStyle = col; c.fillRect(20, 244 + i * 1.5, 920, 1.5); });
+      } else {
       { const pg2 = c.createLinearGradient(0, 204, 0, 248); pg2.addColorStop(0, '#f2f5f7'); pg2.addColorStop(.4, '#c4ccd3'); pg2.addColorStop(1, '#8f9aa4'); c.fillStyle = pg2; c.fillRect(20, 204, 920, 40); }   // chrome pass-through
       c.fillStyle = '#c0392b'; c.fillRect(20, 244, 920, 8); c.fillStyle = '#ffffff'; for (let x = 30; x < 940; x += 40) c.fillRect(x, 246, 20, 3);
+      }
       for (const s of this.st) { c.fillStyle = '#1f3550'; c.font = `bold ${s.w < 120 ? 13 : 15}px Fredoka, sans-serif`; c.fillText(s.n, s.x, 230, s.w + 8); }
-      c.font = '22px sans-serif'; c.fillText('🛎️', 935, 222);
+      c.font = '22px sans-serif'; c.fillText(BK ? '🎀' : '🛎️', 935, 222);
       // trash can: tap it to throw away what you're carrying
       c.fillStyle = '#5f6b75'; c.beginPath(); c.moveTo(22, 290); c.lineTo(58, 290); c.lineTo(54, 338); c.lineTo(26, 338); c.closePath(); c.fill(); c.fillStyle = '#4a545c'; c.fillRect(18, 284, 44, 8); c.fillStyle = '#3d464d'; for (const lx of [32, 40, 48]) c.fillRect(lx, 296, 2, 36);
       c.fillStyle = '#fffdf5'; lgRound(c, 14, 344, 52, 18, 6); c.fill(); c.font = 'bold 12px Fredoka, sans-serif'; c.fillStyle = '#1f3550'; c.fillText('Trash', 40, 357);
-      for (const t of this.tables) {   // red vinyl booth behind each table
-        c.fillStyle = '#a82a20'; lgRound(c, t.x - 100, t.y - 128, 200, 96, 18); c.fill(); c.fillStyle = '#c63a2e'; lgRound(c, t.x - 92, t.y - 120, 184, 80, 14); c.fill();
+      for (const t of this.tables) {   // red vinyl booth behind each table (pastel ones in the bakery)
+        const bc = BK ? [['#e5487f', '#ff8fbf'], ['#8a5cd8', '#b48cff'], ['#2aa6d6', '#7fd6ff'], ['#e8901f', '#ffb35c']][this.tables.indexOf(t) % 4] : ['#a82a20', '#c63a2e'];
+        c.fillStyle = bc[0]; lgRound(c, t.x - 100, t.y - 128, 200, 96, BK ? 40 : 18); c.fill(); c.fillStyle = bc[1]; lgRound(c, t.x - 92, t.y - 120, 184, 80, BK ? 34 : 14); c.fill();
         c.fillStyle = '#ffffff22'; for (let k = -2; k <= 2; k++) c.fillRect(t.x + k * 34 - 1, t.y - 116, 2, 72);
       }
       for (const t of this.tables) {
@@ -18653,13 +18703,13 @@ function dinerStart(){
           lgPerson(c, t.x - 52, t.y - 6, cu.look, {walking: false, s: 1.05, mood: cu.pat < .3 ? 'sad' : 'ok'});
           const bx = t.x + 10, by = t.y - 190; c.fillStyle = '#fff'; lgRound(c, bx - 10, by, 56 * cu.want.length + 20, 64, 14); c.fill();
           c.beginPath(); c.moveTo(bx + 4, by + 62); c.lineTo(bx - 14, by + 82); c.lineTo(bx + 22, by + 62); c.fill();
-          c.font = '40px sans-serif'; c.fillStyle = '#000'; cu.want.forEach((w, i) => c.fillText(DN_FOOD.find(f => f.id === w).e, bx + 28 + i * 56, by + 46));
+          cu.want.forEach((w, i) => dnIcon(c, DN_FOOD.find(f => f.id === w), bx + 28 + i * 56, by + 46, 40));
           c.fillStyle = '#0002'; c.fillRect(t.x - 80, t.y + 30, 90, 8); c.fillStyle = cu.pat > .5 ? '#1f9a5a' : cu.pat > .25 ? '#f4b400' : '#d9381e'; c.fillRect(t.x - 80, t.y + 30, 90 * Math.max(0, cu.pat), 8);
         } else if (cu) lgPerson(c, cu.x, (cu.y || t.y - 6), cu.look, {walking: true, phase: cu.phase, s: 1.05, mood: cu.mood});
         c.fillStyle = '#9aa5ae'; c.fillRect(t.x - 5, t.y - 18, 10, 42); c.fillStyle = '#7d8790'; c.beginPath(); c.ellipse(t.x, t.y + 24, 26, 7, 0, 0, 7); c.fill();   // chrome leg
-        c.fillStyle = '#b8c1c8'; c.beginPath(); c.ellipse(t.x, t.y - 18, 60, 21, 0, 0, 7); c.fill(); c.fillStyle = '#f6efe2'; c.beginPath(); c.ellipse(t.x, t.y - 21, 57, 19, 0, 0, 7); c.fill();   // formica top, chrome edge
+        c.fillStyle = BK ? '#ff8fbf' : '#b8c1c8'; c.beginPath(); c.ellipse(t.x, t.y - 18, 60, 21, 0, 0, 7); c.fill(); c.fillStyle = BK ? '#fff0f7' : '#f6efe2'; c.beginPath(); c.ellipse(t.x, t.y - 21, 57, 19, 0, 0, 7); c.fill();   // formica top, chrome edge
         c.fillStyle = '#fff'; c.beginPath(); c.ellipse(t.x, t.y - 23, 34, 10, 0, 0, 7); c.fill(); c.strokeStyle = '#d8d2c6'; c.lineWidth = 1.5; c.stroke();
-        if (cu && cu.got) { c.font = '26px sans-serif'; c.fillStyle = '#000'; cu.got.forEach((w, i) => c.fillText(DN_FOOD.find(f => f.id === w).e, t.x - 14 + i * 28, t.y - 22)); }
+        if (cu && cu.got) { cu.got.forEach((w, i) => dnIcon(c, DN_FOOD.find(f => f.id === w), t.x - 14 + i * 28, t.y - 22, 26)); }
         if (t.money) {   // 💵 money left on the table: tap the table to pick it up
           const p = 1 + Math.sin(this.t * 6) * .08; c.save(); c.translate(t.x, t.y - 30); c.scale(p, p);
           c.fillStyle = '#cfe8c4'; c.strokeStyle = '#4d7d43'; c.lineWidth = 2; lgRound(c, -30, -14, 46, 24, 4); c.fill(); c.stroke();
@@ -18671,7 +18721,7 @@ function dinerStart(){
       }
       const me = this.me; lgPerson(c, me.x, me.y, me.look, {walking: me.walking, phase: me.phase, s: 1.15}); drawDashQ(c, me);
       c.fillStyle = '#ffffff'; lgRound(c, me.x + 14, me.y - 104, 70, 12, 6); c.fill();
-      c.font = '30px sans-serif'; c.fillStyle = '#000'; me.hands.forEach((h, i) => c.fillText(DN_FOOD.find(f => f.id === h).e, me.x + 32 + i * 30, me.y - 106));
+      me.hands.forEach((h, i) => dnIcon(c, DN_FOOD.find(f => f.id === h), me.x + 32 + i * 30, me.y - 106, 30));
     },
     tap(ev){
       const [x, y] = gmXY(ev), me = this.me;
