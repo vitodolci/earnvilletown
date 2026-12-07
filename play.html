@@ -544,7 +544,9 @@ body:not(.evvisit) .evhsbar{top:64px}
 .evrow i{font-weight:700;color:var(--muted)}.evrb{display:flex;gap:6px}
 .frpick h5{margin:14px 0 6px;font-size:15px;color:#1f3550}.frtown{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #e3eaf1;border-radius:12px;padding:10px 12px;margin:6px 0;font-weight:700;cursor:pointer}
 .frneed{display:block;color:#b25a00;font-size:13px;font-weight:800}.evgo.glow{animation:evglow 1.2s ease-in-out infinite}
-.frtown input{width:22px;height:22px;accent-color:#1f9a5a}.frtown:has(input:checked){border-color:#1f9a5a;background:#f1fbf5}
+.frtown input{width:22px;height:22px;accent-color:#1f9a5a}.frtown.frall{border-width:3px;font-size:16px}.frtown.frall small{display:block;font-weight:600;color:#5b6b7d;font-size:12.5px}
+.frsome{margin:4px 0 0}.frsome>summary{cursor:pointer;font-weight:800;color:#2f6fd0;padding:6px 4px;list-style:none}.frsome>summary::-webkit-details-marker{display:none}.frsome>summary::before{content:'▸ ';display:inline-block;transition:transform .15s}.frsome[open]>summary::before{transform:rotate(90deg)}
+.frsome .frtown{margin-left:12px}.frtown:has(input:checked){border-color:#1f9a5a;background:#f1fbf5}
 .evsub{background:#f3f6f9;border-radius:12px;padding:4px 10px;margin:6px 0}
 .evinv{display:flex;gap:8px}.evinv input{flex:1;font:inherit;padding:10px;border:2px solid #dbe4ec;border-radius:10px;min-width:0}
 .evcap{display:flex;align-items:center;gap:8px;padding:10px 12px;font-weight:700}
@@ -14606,11 +14608,12 @@ async function loadFriends(){
   catch (e) { console.warn('friends', e); }
   await frPicksLoad();
   // a friend made after town picking came in (by the other family saying yes) starts with no towns shared on your side either, until you pick
-  const fresh = hsFriends.filter(f => (f.at || 0) > FR_T0 && frPicks && !Array.isArray(frPicks[f.uid]));
+  const fresh = hsFriends.filter(f => (f.at || 0) > FR_T0 && frPicks && frPicks[f.uid] === undefined);
   if (fresh.length) { try {
     for (const f of fresh) { frPicks[f.uid] = []; const sh = fdb().doc('data/users/' + u.uid + '/sync/towns/_share_' + f.uid); if (!(await sh.get()).exists) await sh.set({share: [], at: Date.now()}); }
     await fdb().doc('data/users/' + u.uid + '/prefs/friends/all').set({pick: frPicks, at: Date.now()});
   } catch (e) { console.warn(e); } }
+  setTimeout(frNewTownCheck, 2500);
 }
 const FR_T0 = 1796652000000;   // when picking towns for friends started
 const frNoTowns = f => frPicks && Array.isArray(frPicks[f.uid]) && !frPicks[f.uid].length;
@@ -14643,12 +14646,40 @@ async function friendTownsOf(f){   // the friend's towns you can see from the to
   if (myShare && !myShare.has(here)) return [];   // a town you didn't share with this family can't see theirs either
   return towns.filter(t => (!share || share.has(t.uid)) && (!mine || mine.has(t.uid)));
 }
-async function frSaveChoice(f, mineIds, theirIds){
+async function frSaveChoice(f, mineIds, theirIds){   // null = all towns, and towns made later too
   const u = meUser(); if (!u) return;
-  await fdb().doc('data/users/' + u.uid + '/sync/towns/_share_' + f.uid).set({share: mineIds, at: Date.now()}); frMyShare[f.uid] = new Set(mineIds);
-  await frPicksLoad(); frPicks[f.uid] = theirIds;
+  await fdb().doc('data/users/' + u.uid + '/sync/towns/_share_' + f.uid).set({share: mineIds, all: !mineIds, known: frMyTownIds(), at: Date.now()}); frMyShare[f.uid] = mineIds ? new Set(mineIds) : null;
+  await frPicksLoad(); frPicks[f.uid] = theirIds || '*';
   await fdb().doc('data/users/' + u.uid + '/prefs/friends/all').set({pick: frPicks, at: Date.now()});
   ptTownsAt = 0; ptTowns = null;
+}
+const frMyTownIds = () => Object.keys(store.list).map(k => store.list[k].uid).filter(Boolean);
+/* A new town, and some friends get only certain towns: ask the parent if this one should play with them too. Asked once per town per friend. */
+let frNewAsked = 0;
+async function frNewTownCheck(){
+  const u = meUser(); if (!u || frNewAsked || DEMO || (typeof hsVisit !== 'undefined' && hsVisit) || !hsFriends || !hsFriends.length) return;
+  if (!$('hsPopDlg').hidden) { setTimeout(frNewTownCheck, 20000); return; }   // wait for other pop-ups
+  const mineNow = frMyTownIds(), ask = [];
+  for (const f of hsFriends) {
+    const ref = fdb().doc('data/users/' + u.uid + '/sync/towns/_share_' + f.uid); let d = null; try { d = await ref.get(); } catch (e) { continue; }
+    if (!d.exists) continue; const x = d.data(); if (!Array.isArray(x.share) || x.all) continue;   // shares everything: new towns are in already
+    if (!Array.isArray(x.known)) { ref.set({...x, known: mineNow}).catch(() => {}); continue; }   // from before: remember today's towns, ask about later ones
+    const nu = mineNow.filter(id => !x.known.includes(id) && !x.share.includes(id)); if (nu.length) ask.push({f, ref, x, nu});
+  }
+  if (!ask.length) return;
+  frNewAsked = 1;
+  const town = id => { const k = Object.keys(store.list).find(k => store.list[k].uid === id); return (k && store.list[k].name) || 'your new town'; };
+  const ids = [...new Set(ask.flatMap(a => a.nu))], names = ids.map(town);
+  hsPop(`<div class="hsbig">🏘️</div><h2>Share ${names.length > 1 ? 'your new towns' : `<b>${esc(names[0])}</b>`} with friends?</h2><p class="hssub">For parents: these friends only play in towns you picked. Check who can play in ${names.length > 1 ? esc(names.join(', ')) : 'it'}.</p>
+    ${ask.map((a, i) => `<label class="frtown"><input type="checkbox" data-nf="${i}"><span>👪 ${esc(a.f.email || 'Friend')}</span></label>`).join('')}
+    <div class="hsbtns"><button type="button" class="hslater">Don't share</button><button type="button" class="hsgo">Save</button></div>`,
+    () => { const p = $('hsPopBody');
+      const done = async yes => { hsPopClose();
+        try { for (const [i, a] of ask.entries()) { const on = yes && p.querySelector(`[data-nf="${i}"]`).checked;
+            const share = on ? [...new Set([...a.x.share, ...a.nu])] : a.x.share; await a.ref.set({...a.x, share, known: [...new Set([...a.x.known, ...a.nu])], at: Date.now()}); frMyShare[a.f.uid] = new Set(share); }
+          ptTownsAt = 0; ptTowns = null; if (yes) toast('Saved! Your friends can play in the towns you checked.', 'good');
+        } catch (e) { console.warn(e); toast('That did not save. Try again in Friends.', 'warn'); } };
+      p.querySelector('.hslater').onclick = () => done(false); p.querySelector('.hsgo').onclick = () => done(true); });
 }
 async function frChooseTowns(f, fresh){   // the parent picks towns, both ways
   const u = meUser(); if (!f || !u) return;
@@ -14661,16 +14692,26 @@ async function frChooseTowns(f, fresh){   // the parent picks towns, both ways
   const pick = frPicks && Array.isArray(frPicks[f.uid]) ? new Set(frPicks[f.uid]) : null;
   const mine = Object.keys(store.list).filter(k => !store.list[k].archived && store.list[k].uid).map(k => ({uid: store.list[k].uid, name: store.list[k].name || 'Town'}));
   const theirs = raw.towns.filter(t => !raw.share || raw.share.has(t.uid));
-  const on = (set, id) => fresh ? false : !set || set.has(id);
+  const allMine = fresh || !myShare || !myShare.size, allTheirs = fresh || !pick || !pick.size;   // nothing picked yet: start with everything checked   // a new friend starts with everything shared
+  const on = (all, set, id) => all || set.has(id);
   const row = (side, t, ck) => `<label class="frtown"><input type="checkbox" data-side="${side}" value="${esc(t.uid)}"${ck ? ' checked' : ''}><span>🏘️ ${esc(t.name || 'Town')}</span></label>`;
+  const box = (side, all, list, set, label, sub) => `<label class="frtown frall"><input type="checkbox" data-all="${side}"${all ? ' checked' : ''}><span>${label}<small>${sub}</small></span></label>
+    <details class="frsome"${all ? '' : ' open'}><summary>Only pick certain towns</summary>${list.map(t => row(side, t, on(all, set, t.uid))).join('')}</details>`;
   $('evFrBody').innerHTML = `<section class="evsec2 frpick"><h4>🏘️ Towns with ${esc(f.email || 'this family')}</h4>
     <p class="evnote">${fresh ? 'You\'re friends now! ' : ''}Pick which towns play together. A checked town of yours plays only with the checked towns of theirs. Leave a town unchecked to keep it away from this family.<br><b>Example:</b> to play with a grown-up friend yourself, check just <i>your</i> town on top and just <i>their</i> town below. Your kids' towns stay unchecked, so they never see each other.</p>
-    <h5>Choose which town your friend can play in</h5>${mine.length ? mine.map(t => row('mine', t, on(myShare, t.uid))).join('') : '<p class="evnote">You don\'t have a town yet.</p>'}
-    <h5>Choose which of your friends’ towns you’d like to play in</h5>${theirs.length ? theirs.map(t => row('theirs', t, on(pick, t.uid))).join('') : `<p class="evnote">${raw.share ? 'They haven\'t shared any towns with you yet.' : 'They don\'t have a town saved yet.'} When they do, come back here to pick.</p>`}
+    <h5>Choose which town your friend can play in</h5>${mine.length ? box('mine', allMine, mine, myShare, 'Share all my towns', 'New towns you make later are shared too.') : '<p class="evnote">You don\'t have a town yet.</p>'}
+    <h5>Choose which of your friends’ towns you’d like to play in</h5>${theirs.length ? box('theirs', allTheirs, theirs, pick, 'Play in all their towns', 'Any town they share with you later shows up too.') : `<p class="evnote">${raw.share ? 'They haven\'t shared any towns with you yet.' : 'They don\'t have a town saved yet.'} When they do, come back here to pick.</p>`}
     <div class="evbtns"><button class="evgo" type="button" id="frTownsSave">Save</button><button class="evsec" type="button" id="frTownsBack">Back</button></div></section>`;
   $('frTownsBack').onclick = () => renderFriends();
+  const body = $('evFrBody');
+  body.querySelectorAll('input[data-all]').forEach(a => a.onchange = () => {   // all on: every town checked. All off: open the list to pick
+    const side = a.dataset.all, rows = body.querySelectorAll(`input[data-side=${side}]`);
+    if (a.checked) rows.forEach(r => r.checked = true); else { rows.forEach(r => r.checked = false); a.closest('label').nextElementSibling.open = true; } });
+  body.querySelectorAll('input[data-side]').forEach(r => r.onchange = () => {
+    const side = r.dataset.side, a = body.querySelector(`input[data-all=${side}]`); if (!a) return;
+    a.checked = [...body.querySelectorAll(`input[data-side=${side}]`)].every(x => x.checked); });
   $('frTownsSave').onclick = async () => {
-    const ids = side => [...$('evFrBody').querySelectorAll(`input[data-side=${side}]:checked`)].map(i => i.value);
+    const ids = side => { const a = body.querySelector(`input[data-all=${side}]`); if (!a || a.checked) return null; return [...body.querySelectorAll(`input[data-side=${side}]:checked`)].map(i => i.value); };
     const b = $('frTownsSave'); b.disabled = true; b.textContent = 'Saving…';
     try { await frSaveChoice(f, ids('mine'), ids('theirs')); toast('Saved! Only the towns you checked play together.', 'good'); renderFriends(); }
     catch (e) { console.warn(e); b.disabled = false; b.textContent = 'Save'; toast('That did not save' + frWhy(e) + '. Try again.', 'warn'); }
