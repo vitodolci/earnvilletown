@@ -244,19 +244,36 @@ let music = null;
 function polka(){
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
-    const beat = 60 / BPM / 2, t0 = actx.currentTime + .05;
-    // oom-pah: bass on the beat, a chord after it, and an accordion tune on top (16 bars, then it starts over)
-    const bass = [130.8, 98, 130.8, 98, 146.8, 98, 146.8, 98, 130.8, 98, 130.8, 98, 98, 123.5, 130.8, 98];
-    const chord = [[261.6, 329.6, 392], [261.6, 329.6, 392], [293.7, 349.2, 392], [293.7, 349.2, 392]];
-    const tune = [659, 784, 880, 784, 659, 587, 523, 587, 659, 659, 659, 0, 587, 587, 587, 0, 659, 784, 784, 0, 659, 784, 880, 784, 659, 587, 523, 587, 659, 587, 523, 0];
-    const note = (f, at, len, type, vol) => { if (!f) return; const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .015); g.gain.exponentialRampToValueAtTime(.001, at + len); o.connect(g); g.connect(actx.destination); o.start(at); o.stop(at + len + .02); };
-    for (let i = 0; i < 16; i++) {
-      const at = t0 + i * beat, bar = Math.floor(i / 2);
-      if (i % 2 === 0) note(bass[bar % 16], at, beat * .9, 'triangle', .16);
-      else chord[Math.floor(bar / 4) % 4].forEach(f => note(f, at, beat * .5, 'square', .025));
-      note(tune[i], at, beat * .85, 'sawtooth', .035);
-    }
-    return t0 + 16 * beat;
+    const A = actx, q = 60 / 126 / 2, t0 = A.currentTime + .06;   // a polka: 2/4 time, quick eighth notes
+    const out = A.createGain(); out.gain.value = .9; out.connect(A.destination);
+    const f = n => 440 * Math.pow(2, (n - 69) / 12);   // note number to pitch
+    // 🪗 accordion: two reeds a little out of tune with each other (that wobble is the accordion sound), softened
+    const acc = (n, at, len, vol = .05) => {
+      const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(out);
+      const g = A.createGain(); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .02); g.gain.setValueAtTime(vol, at + len * .7); g.gain.linearRampToValueAtTime(0, at + len); g.connect(lp);
+      for (const det of [-7, 7]) { const o = A.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f(n); o.detune.value = det; o.connect(g); o.start(at); o.stop(at + len + .02); }
+    };
+    // 🎺 tuba: the OOM
+    const tuba = (n, at) => { const o = A.createOscillator(), g = A.createGain(); o.type = 'triangle'; o.frequency.value = f(n); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.22, at + .015); g.gain.exponentialRampToValueAtTime(.001, at + q * 1.6); o.connect(g); g.connect(out); o.start(at); o.stop(at + q * 1.7); };
+    // the PAH: a short chord on the off-beat
+    const pah = (ns, at) => ns.forEach(n => acc(n, at, q * .55, .022));
+    // 🥁 drums: kick on the beat, snare (a burst of noise) on the off-beat
+    const noise = A.createBuffer(1, A.sampleRate * .2, A.sampleRate); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const kick = at => { const o = A.createOscillator(), g = A.createGain(); o.frequency.setValueAtTime(120, at); o.frequency.exponentialRampToValueAtTime(45, at + .12); g.gain.setValueAtTime(.25, at); g.gain.exponentialRampToValueAtTime(.001, at + .15); o.connect(g); g.connect(out); o.start(at); o.stop(at + .16); };
+    const snare = at => { const b = A.createBufferSource(), hp = A.createBiquadFilter(), g = A.createGain(); b.buffer = noise; hp.type = 'highpass'; hp.frequency.value = 1500; g.gain.setValueAtTime(.07, at); g.gain.exponentialRampToValueAtTime(.001, at + .1); b.connect(hp); hp.connect(g); g.connect(out); b.start(at); b.stop(at + .12); };
+    // 4 bars: C, G7, G7, C, then a big finish. Each bar is 4 eighth notes: OOM pah OOM pah.
+    const bars = [{bass: [48, 43], chord: [64, 67, 72]}, {bass: [43, 50], chord: [62, 65, 71]}, {bass: [43, 47], chord: [62, 65, 71]}, {bass: [48, 43], chord: [64, 67, 72]}];
+    const tune = [[67, -1, .9]].concat([   // [note, eighth, length in eighths]
+      [72, 0, 1], [76, 1, 1], [79, 2, 1], [76, 3, 1],
+      [77, 4, 1], [74, 5, 1], [71, 6, 1], [74, 7, 1],
+      [77, 8, .5], [77, 8.5, .5], [76, 9, 1], [74, 10, 1], [71, 11, 1],
+      [72, 12, 1], [67, 13, 1], [72, 14, 1.8]]);
+    bars.forEach((bar, k) => { for (let e = 0; e < 4; e++) { const at = t0 + (k * 4 + e) * q;
+      if (e % 2 === 0) { tuba(bar.bass[e / 2], at); kick(at); } else { if (k < 3 || e === 1) pah(bar.chord, at); snare(at); } } });
+    for (const [n, e, len] of tune) acc(n, t0 + e * q, len * q * .92, .05);
+    // the big finish: everyone hits the last chord together
+    const end = t0 + 16 * q; tuba(36, end); kick(end); acc(60, end, q * 2.2, .03); acc(64, end, q * 2.2, .03); acc(67, end, q * 2.2, .03); acc(72, end, q * 2.2, .05);
+    return end + q * 2.2;
   } catch (e) { return 0; }
 }
 function startDance(){
