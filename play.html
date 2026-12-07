@@ -3520,7 +3520,7 @@ function save(){
 }
 /* Where you're hiding is kept in the account too, so every device on the same account knows (not just the one you hid from) */
 let hidesOutLast = null, hidesOutT = 0;
-const hidesOutRef = () => { try { const u = firebase.auth().currentUser; return u ? firebase.firestore().doc('data/users/' + u.uid + '/hides/out') : null; } catch (e) { return null; } };
+const hidesOutRef = () => { try { const u = firebase.auth().currentUser; return u ? firebase.firestore().doc('data/users/' + u.uid + '/hides/out/all') : null; } catch (e) { return null; } };
 /* No limit on hiding spots: every spot nobody has found yet is kept. Only spots already found get tidied (the 10 newest stay to show in "Where you hid"). */
 function trimHidesOut(list){
   const seen = new Set(Array.isArray(store.hidesSeen) ? store.hidesSeen : []); let keptFound = 0;
@@ -14540,7 +14540,7 @@ async function loadFriends(){
   const fresh = hsFriends.filter(f => (f.at || 0) > FR_T0 && frPicks && !Array.isArray(frPicks[f.uid]));
   if (fresh.length) { try {
     for (const f of fresh) { frPicks[f.uid] = []; const sh = fdb().doc('data/users/' + u.uid + '/sync/towns/_share_' + f.uid); if (!(await sh.get()).exists) await sh.set({share: [], at: Date.now()}); }
-    await fdb().doc('data/users/' + u.uid + '/prefs/friends').set({pick: frPicks, at: Date.now()});
+    await fdb().doc('data/users/' + u.uid + '/prefs/friends/all').set({pick: frPicks, at: Date.now()});
   } catch (e) { console.warn(e); } }
 }
 const FR_T0 = 1796652000000;   // when picking towns for friends started
@@ -14551,7 +14551,7 @@ const frNoTowns = f => frPicks && Array.isArray(frPicks[f.uid]) && !frPicks[f.ui
 let frPicks = null;
 async function frPicksLoad(force){
   const u = meUser(); if (!u || (frPicks && !force)) return;
-  try { const d = await fdb().doc('data/users/' + u.uid + '/prefs/friends').get(); frPicks = (d.exists && d.data().pick) || {}; } catch (e) { frPicks = frPicks || {}; }
+  try { const d = await fdb().doc('data/users/' + u.uid + '/prefs/friends/all').get(); frPicks = (d.exists && d.data().pick) || {}; } catch (e) { frPicks = frPicks || {}; }
 }
 async function frTownsRaw(f){   // all of a friend's towns, plus what they share with you
   const u = meUser(), snap = await fdb().collection('data/users/' + f.uid + '/sync/towns').get();
@@ -14578,7 +14578,7 @@ async function frSaveChoice(f, mineIds, theirIds){
   const u = meUser(); if (!u) return;
   await fdb().doc('data/users/' + u.uid + '/sync/towns/_share_' + f.uid).set({share: mineIds, at: Date.now()}); frMyShare[f.uid] = new Set(mineIds);
   await frPicksLoad(); frPicks[f.uid] = theirIds;
-  await fdb().doc('data/users/' + u.uid + '/prefs/friends').set({pick: frPicks, at: Date.now()});
+  await fdb().doc('data/users/' + u.uid + '/prefs/friends/all').set({pick: frPicks, at: Date.now()});
   ptTownsAt = 0; ptTowns = null;
 }
 async function frChooseTowns(f, fresh){   // the parent picks towns, both ways
@@ -15905,7 +15905,7 @@ async function linkFriend(inv, u){
   try {   // a brand-new friend starts with no towns shared either way, until a parent picks
     const sh = fdb().doc('data/users/' + u.uid + '/sync/towns/_share_' + other);
     if (!(await sh.get()).exists) await sh.set({share: [], at});
-    await frPicksLoad(); if (!Array.isArray(frPicks[other])) { frPicks[other] = []; await fdb().doc('data/users/' + u.uid + '/prefs/friends').set({pick: frPicks, at}); }
+    await frPicksLoad(); if (!Array.isArray(frPicks[other])) { frPicks[other] = []; await fdb().doc('data/users/' + u.uid + '/prefs/friends/all').set({pick: frPicks, at}); }
   } catch (e) { console.warn(e); }
 }
 /* When the game opens: tell the parent if an invite is waiting, and the child if someone is hiding */
