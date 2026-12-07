@@ -635,14 +635,16 @@ G.holdem = {
     }
     h += '</div>';
     const ts = this.turnSeat(st);
+    /* the clock and the buttons always sit in the same place, so nothing jumps around: they just grey out when it isn't your turn */
     if (ts >= 0 && !isBot(st, ts) && st.turnAt) { const lim = hLimit(st); h += `<div class="ptimer" data-turnat="${st.turnAt}" data-limit="${lim}" data-mine="${ts === me ? 1 : 0}"><i></i><span>⏱️ ${esc(ts === me ? 'You have' : seatName(st, ts) + ' has')} <b>${Math.round(lim / 1000)}</b> seconds${lim > 30000 ? ' (big pot: 1 minute)' : ''}</span></div>`; }
-    if (me >= 0 && st.seats[me] && st.cards[me] && !st.folded[me] && ['pre', 'flop', 'turn', 'river'].includes(st.phase) && st.chips[me] > 0) {
-      const mine = ts === me, dis = mine ? '' : ' disabled';
-      const toCall = st.curBet - st.bet[me], chips = st.chips[me], minTo = st.curBet + st.minRaise, maxTo = st.bet[me] + chips;
-      const r = Math.min(maxTo, Math.max(minTo, ui.raise || minTo));
-      h += `<div class="acts poker${mine ? '' : ' off'}"><button type="button" data-act="fold"${dis}>Fold</button><button type="button" class="go" data-act="call"${dis}>${toCall > 0 ? `Call ${Math.min(toCall, chips)}` : 'Check'}</button>`;
-      if (maxTo > st.curBet) h += maxTo > minTo ? `<span class="rz"><button type="button" data-rz="-1"${dis}>−</button><b>${r}</b><button type="button" data-rz="1"${dis}>+</button></span><button type="button" class="go raise" data-act="raise"${dis}>${st.curBet ? `Raise to ${r}` : `Bet ${r}`}</button><button type="button" class="allin" data-act="allin"${dis}>All in (${maxTo})</button>` : `<button type="button" class="allin" data-act="allin"${dis}>All in (${maxTo})</button>`;
-      h += '</div>';
+    else h += `<div class="ptimer idle"><i></i><span>⏱️ ${ts >= 0 ? `${esc(seatName(st, ts))} is thinking…` : st.phase === 'show' ? 'Next hand coming…' : st.phase === 'over' ? 'Game over' : 'Waiting…'}</span></div>`;
+    if (me >= 0 && st.seats[me]) {
+      const inIt = st.cards[me] && !st.folded[me] && ['pre', 'flop', 'turn', 'river'].includes(st.phase) && st.chips[me] > 0;
+      const mine = inIt && ts === me, dis = mine ? '' : ' disabled';
+      const toCall = inIt ? st.curBet - st.bet[me] : 0, chips = st.chips[me] || 0, minTo = st.curBet + st.minRaise, maxTo = (st.bet[me] || 0) + chips;
+      const r = Math.min(Math.max(maxTo, minTo), Math.max(minTo, ui.raise || minTo)), canRaise = mine && maxTo > minTo, canAll = mine && maxTo > st.curBet;
+      h += `<div class="acts poker${mine ? '' : ' off'}"><button type="button" data-act="fold"${dis}>Fold</button><button type="button" class="go" data-act="call"${dis}>${toCall > 0 ? `Call ${Math.min(toCall, chips)}` : 'Check'}</button>`
+        + `<span class="rz"><button type="button" data-rz="-1"${canRaise ? '' : ' disabled'}>−</button><b>${r}</b><button type="button" data-rz="1"${canRaise ? '' : ' disabled'}>+</button></span><button type="button" class="go raise" data-act="raise"${canRaise ? '' : ' disabled'}>${st.curBet ? `Raise to ${r}` : `Bet ${r}`}</button><button type="button" class="allin" data-act="allin"${canAll ? '' : ' disabled'}>All in (${maxTo})</button></div>`;
     }
     if (me >= 0 && st.seats[me] && st.chips[me] <= 0 && ['wait', 'show'].includes(st.phase)) h += hOpts(st).rebuy ? '<div class="acts"><button type="button" class="go" data-act="rebuy">🪙 Buy back in: 1,000 more chips</button></div>' : '<p class="gnote">You\'re out of chips. No buying back in this game, so you can watch the rest!</p>';
     h += `<div class="cztools"><button type="button" class="czhelp${ui.guide ? ' on' : ''}" data-guide="1"><span>📖 Poker rules</span><i></i></button></div>`;

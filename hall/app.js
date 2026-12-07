@@ -723,7 +723,7 @@ $('gameBody').addEventListener('click', e => {
 $('gameX').onclick = closeGame;
 let warned = 0;
 setInterval(() => {   // the turn clock: counts down, turns red for the last 10 seconds, and chimes once if it's you
-  for (const el of document.querySelectorAll('.ptimer')) {
+  for (const el of document.querySelectorAll('.ptimer:not(.idle)')) {
     const left = Math.max(0, +el.dataset.turnat + +el.dataset.limit - Date.now()), sec = Math.ceil(left / 1000);
     el.querySelector('i').style.width = (100 * left / +el.dataset.limit) + '%'; el.querySelector('b').textContent = sec;
     const hot = sec <= 10; el.classList.toggle('hot', hot);
