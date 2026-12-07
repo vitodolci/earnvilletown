@@ -14,7 +14,12 @@ let actx = null;
 function chime(kind = 'pop'){
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    const notes = kind === 'invite' ? [523, 659, 784, 1047] : kind === 'turn' ? [784, 988] : kind === 'msg' ? [880] : [660, 880];
+    if (kind === 'turn') {   // your turn: one soft, low ping
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+      o.type = 'sine'; o.frequency.value = 523; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.035, t + .01); g.gain.exponentialRampToValueAtTime(.0005, t + .45);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + .5); return;
+    }
+    const notes = kind === 'invite' ? [523, 659, 784, 1047] : kind === 'msg' ? [880] : [660, 880];
     notes.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, actx.currentTime + i * .1); g.gain.linearRampToValueAtTime(.12, actx.currentTime + i * .1 + .02); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + i * .1 + .35); o.connect(g); g.connect(actx.destination); o.start(actx.currentTime + i * .1); o.stop(actx.currentTime + i * .1 + .4); });
   } catch (e) {}
 }
