@@ -120,6 +120,10 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 .ckchat{margin:6px 0 0;text-align:center;font-weight:800;font-size:16px;color:#7b4bb8;min-height:22px}.ckchat.fresh{animation:ckpop .4s}
 @keyframes ckpop{0%{transform:scale(.85);opacity:0}100%{transform:none;opacity:1}}
 .cksay[hidden]{display:none}.cksay{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px}.cksay button{border:0;border-radius:999px;padding:7px 11px;font:inherit;font-size:14px;font-weight:800;background:#f1ebfa;color:#5a3a8a;cursor:pointer}.cksay button:disabled{opacity:.45}
+.ttboard{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;aspect-ratio:1;max-width:340px;margin:0 auto;background:#2b3a55;border-radius:16px;padding:8px}
+.ttboard>button{border:0;border-radius:12px;background:#fff8e8;display:grid;place-items:center;aspect-ratio:1;font-size:clamp(40px,12vw,76px);font-weight:900;cursor:default;padding:0}
+.ttboard>button.can{cursor:pointer;background:#fffbe0;box-shadow:inset 0 0 0 3px #ffd23f}.ttboard>button.won{background:#c9f2d8}.ttboard>button.last{box-shadow:inset 0 0 0 3px #7fb8ff}
+.ttboard .tx{color:#d9381e}.ttboard .to{color:#2f6fd0}.gview.myturn .ttboard{box-shadow:0 0 0 4px #4cd28a,0 0 26px #4cd28acc}
 .ckboard{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;border:6px solid #7a4a24;border-radius:10px;overflow:hidden;width:100%;max-width:100%;margin:0 auto}
 .ckboard>button{border:0;padding:0;margin:0;display:grid;place-items:center;min-width:0;min-height:0;aspect-ratio:1;cursor:default;background:#f1dcb4;position:relative}.ckboard>button.dk{background:#8f5a33;cursor:pointer}
 .ckboard>button.last{box-shadow:inset 0 0 0 3px #ffd34d88}.ckboard>button.can::after{content:'';width:30%;height:30%;border-radius:50%;background:#ffffffaa}
@@ -314,7 +318,7 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 <script src="/firebase-config.js"></script>
 <script src="/hall/net.js?v=19"></script>
 <script src="/hall/person.js?v=19"></script>
-<script src="/hall/world.js?v=19"></script>
-<script src="/hall/games.js?v=19"></script>
+<script src="/hall/world.js?v=20"></script>
+<script src="/hall/games.js?v=20"></script>
 <script src="/hall/app.js?v=19"></script>
 </body></html>

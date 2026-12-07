@@ -329,6 +329,10 @@ function tableTop(t, game){
     // a few pieces
     const pcs = game.mini || [];
     for (const [i, j, col] of pcs) { const p = P(x0 + (i + .5) * s, y0 + (j + .5) * s, z + 1); c.fillStyle = col; c.beginPath(); if (k === 'chess') { c.ellipse(p[0], p[1] - 2, 1.6, 3, 0, 0, 7); } else c.ellipse(p[0], p[1], 2.4, 1.3, 0, 0, 7); c.fill(); }
+  } else if (k === 'tictac') {   // a little 3x3 grid with X's and O's
+    const n = 3, s = .75 / n, x0 = t.x - .375, y0 = t.y - .375;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) poly(floorQuad(x0 + i * s + .01, y0 + j * s + .01, x0 + (i + 1) * s - .01, y0 + (j + 1) * s - .01, z + .5), '#fff8e8');
+    for (const [i, j, col] of (game.mini || [])) { const p = P(x0 + (i + .5) * s, y0 + (j + .5) * s, z + 1); c.fillStyle = col; c.beginPath(); c.ellipse(p[0], p[1], 3.4, 1.9, 0, 0, 7); c.fill(); }
   } else {
     // cards and chips
     const cards = k === 'holdem' ? [[-.3, 0], [-.15, 0], [0, 0], [.15, 0], [.3, 0]].slice(0, game.board || 0) : [[-.1, -.05], [.1, .05], [0, .12], [.05, -.12]].slice(0, game.trick || 0);

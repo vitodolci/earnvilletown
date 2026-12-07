@@ -295,6 +295,54 @@ G.checkers = {
   mini(st){ const out = []; for (let i = 0; i < 64; i++) { const pc = st.b[i]; if (ckOwn(pc, 'r') || ckOwn(pc, 'b')) out.push([i & 7, i >> 3, pc.toLowerCase() === 'r' ? '#d9381e' : '#222']); } return out; }
 };
 
+/* ======================= TIC-TAC-TOE ======================= */
+const TT_LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+const ttWin = b => { for (const [a, c, d] of TT_LINES) if (b[a] !== '.' && b[a] === b[c] && b[a] === b[d]) return {w: b[a], line: [a, c, d]}; return [...b].includes('.') ? null : {w: 'd', line: []}; };
+function ttBest(b, me, lvl){   // 0: random, 1: wins and blocks, 2: never loses
+  const free = [...b].map((v, i) => v === '.' ? i : -1).filter(i => i >= 0), them = me === 'x' ? 'o' : 'x';
+  const put = (bb, i, v) => bb.slice(0, i) + v + bb.slice(i + 1);
+  if (lvl === 0 && rnd(3)) return free[rnd(free.length)];
+  for (const v of [me, them]) for (const i of free) { const w = ttWin(put(b, i, v)); if (w && w.w === v) return i; }   // win, else block
+  if (lvl < 2) return free.includes(4) && rnd(2) ? 4 : free[rnd(free.length)];
+  const mm = (bb, turn) => { const w = ttWin(bb); if (w) return w.w === me ? 1 : w.w === 'd' ? 0 : -1;
+    let best = turn === me ? -2 : 2; for (let i = 0; i < 9; i++) if (bb[i] === '.') { const v = mm(put(bb, i, turn), turn === 'x' ? 'o' : 'x'); best = turn === me ? Math.max(best, v) : Math.min(best, v); } return best; };
+  let bi = free[0], bv = -3; for (const i of free) { const v = mm(put(b, i, me), them); if (v > bv || (v === bv && rnd(2))) { bv = v; bi = i; } } return bi;
+}
+G.tictac = {
+  name: 'Tic-Tac-Toe', icon: '❌', min: 2, max: 2, twoP: true, prefer: 'sq', blurb: 'Get 3 in a row to win.',
+  init(){ return {b: '.........', turn: 'x', last: -1, win: '', line: []}; },
+  turnSeat(st){ return st.phase !== 'play' ? -1 : st.turn === 'x' ? 0 : 1; },
+  status(st, me){
+    if (st.phase === 'wait') return '⏳ Waiting for a second player…';
+    const pn = i => esc(seatName(st, i));
+    if (st.win === 'd') return '🤝 It\'s a tie! Nobody got 3 in a row.';
+    if (st.win) { const w = st.win === 'x' ? 0 : 1; return w === me ? '🏆 You got 3 in a row! You win!' : `🎉 ${pn(w)} wins${me >= 0 ? ' this time. Good game!' : '!'}`; }
+    const ts = this.turnSeat(st);
+    if (ts === me) return `👉 Your turn! You're ${me === 0 ? '❌' : '⭕'}`;
+    return isBot(st, ts) ? `🤔 ${pn(ts)} is thinking…` : `⏳ Waiting for ${pn(ts)}…`;
+  },
+  view(st, me){
+    const myTurn = me >= 0 && this.turnSeat(st) === me;
+    let h = '<div class="ttboard">';
+    for (let i = 0; i < 9; i++) { const v = st.b[i]; h += `<button type="button" data-i="${i}" class="${v === '.' && myTurn ? 'can' : ''}${st.line && st.line.includes(i) ? ' won' : ''}${st.last === i ? ' last' : ''}" aria-label="square ${i + 1}">${v === 'x' ? '<span class="tx">✕</span>' : v === 'o' ? '<span class="to">◯</span>' : ''}</button>`; }
+    return h + `</div><p class="ckcount">❌ ${esc(seatName(st, 0))} · ⭕ ${esc(seatName(st, 1))}</p>`;
+  },
+  click(st, me, ui, el){
+    const sq = el.dataset.i; if (sq == null || st.phase !== 'play' || st.win) return null;
+    const i = +sq; if (this.turnSeat(st) !== me) { ui.toast('Wait for your turn!'); return null; }
+    if (st.b[i] !== '.') return null;
+    return s => ttPlay(s, i);
+  },
+  bot(st, seat){ const lvl = st.seats[seat].lvl == null ? 1 : st.seats[seat].lvl, i = ttBest(st.b, st.turn, lvl); return i == null ? null : s => ttPlay(s, i); },
+  mini(st){ const out = []; for (let i = 0; i < 9; i++) if (st.b[i] !== '.') out.push([i % 3, Math.floor(i / 3), st.b[i] === 'x' ? '#d9381e' : '#2f6fd0']); return out; }
+};
+function ttPlay(s, i){
+  if (s.b[i] !== '.' || s.win) return;
+  s.b = s.b.slice(0, i) + s.turn + s.b.slice(i + 1); s.last = i;
+  const w = ttWin(s.b);
+  if (w) { s.win = w.w; s.line = w.line; s.phase = 'over'; } else s.turn = s.turn === 'x' ? 'o' : 'x';
+}
+
 /* ======================= EUCHRE ======================= */
 const ER = '9TJQKA';
 const sameColor = s => ({s: 'c', c: 's', h: 'd', d: 'h'})[s];
@@ -674,7 +722,7 @@ G.holdem = {
 
 /* ======================= shared table rules ======================= */
 window.GAMES = G;
-window.GAME_KINDS = ['chess', 'checkers', 'euchre', 'holdem'];
+window.GAME_KINDS = ['chess', 'checkers', 'tictac', 'euchre', 'holdem'];
 window.BOT_NAMES = BOT_NAMES; window.BOTS = BOTS;
 window.cardHTML = cardHTML;
 /* how many game seats a table gives this game, and which chair each one uses */
@@ -714,7 +762,7 @@ window.leaveGame = (s, seat) => {
   else if (s.kind === 'euchre') s.seats[seat] = {bot: true, name: 'Bot for ' + nm};
   else if (s.kind === 'holdem') { if (s.cards[seat] && !s.folded[seat]) { if (s.turn === seat && ['pre', 'flop', 'turn', 'river'].includes(s.phase)) hAct(s, seat, 'fold'); else s.folded[seat] = true; } s.seats[seat] = Object.assign({}, s.seats[seat], {leaving: true});
     if (['pre', 'flop', 'turn', 'river'].includes(s.phase) && hDone(s)) hAdvance(s); }
-  else { s.win = s.kind === 'chess' ? (seat === 0 ? 'b' : 'w') : (seat === 0 ? 'b' : 'r'); s.phase = 'over'; }
+  else { s.win = s.kind === 'chess' ? (seat === 0 ? 'b' : 'w') : s.kind === 'tictac' ? (seat === 0 ? 'o' : 'x') : (seat === 0 ? 'b' : 'r'); s.phase = 'over'; }
   s.note = `${nm} left the table.`;
 };
 window.esc = esc;
