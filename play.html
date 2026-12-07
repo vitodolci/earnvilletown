@@ -1017,6 +1017,9 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 
 /* 👉 your turn: a big green banner and a glowing board; while you wait, the board dims a little */
 .ckmsg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ckcard.myturn .ckmsg{background:#e3f6ea;border-radius:16px;padding:10px;color:#1f7a45}   /* same size as the waiting line, so the board never moves */
+.ckagainbox{margin:10px 0 0;background:#fff6cc;border:3px solid #f4b400;border-radius:16px;padding:10px 12px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}.ckagainbox[hidden]{display:none}
+.ckagainbox b{font:700 22px Fredoka,system-ui,sans-serif;color:#3d2a00}.ckagainbox span{font-weight:800;color:#5a4400}.ckagainbox div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.ckagainbox button{border:0;border-radius:12px;padding:10px 16px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}.ckagainbox .y{background:#1f9a5a;color:#fff}.ckagainbox .n{background:#eef3f8;color:#1f3550}
 .ckcard.myturn .ckboard{border-color:#1f9a5a;box-shadow:0 0 0 4px #4cd28a,0 0 26px #4cd28acc}
 .ckcard.wait .ckmsg{background:#eef3f8;border-radius:16px;padding:10px;color:#5a6670}
 @keyframes ckturn{50%{transform:scale(1.04)}}
@@ -2043,8 +2046,8 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       </div>
       <div id="toasts" class="toasts" aria-live="polite"></div>
       <div id="evTip" class="evtip" hidden role="status"><span id="evTipText"></span><button type="button" id="evTipOk">Got it</button></div>
-      <div id="ckDlg" class="ckdlg" hidden role="dialog" aria-label="Checkers"><div class="ckcard"><div class="ckhead"><b id="ckTitle">🔴 Checkers</b><button id="ckQuit" type="button">Leave game</button></div><p id="ckMsg" class="ckmsg"></p><div id="ckBoard" class="ckboard"></div><p id="ckCount" class="ckcount"></p><p id="ckChat" class="ckchat" aria-live="polite"></p><div id="ckSay" class="cksay"></div></div></div>
-      <div id="chsDlg" class="ckdlg" hidden role="dialog" aria-label="Chess"><aside id="chsGuide" class="czside" hidden aria-label="How pieces move"></aside><div class="ckcard czcard"><div class="ckhead"><b id="chsTitle">♟️ Chess</b><button id="chsQuit" type="button">Leave game</button></div><p id="chsMsg" class="ckmsg"></p><div id="chsTop" class="cztray"></div><div class="czwrap"><div id="chsBoard" class="czboard"></div><div id="chsPromo" class="czpromobox" hidden><b>🎉 Your pawn made it across!</b><small>Pick what it turns into:</small><div class="czpromo"></div><button type="button" data-pr="" class="czpcancel">✖ Pick a different move</button></div></div><div id="chsBot" class="cztray"></div><p id="chsHint" class="czhint off"></p><div class="cztools"><button type="button" id="chsHelp" class="czhelp"><span>🔰 Show where I can move</span><i></i></button><button type="button" id="chsHow" class="czhelp czhow"><span>📖 How pieces move</span><i></i></button><button type="button" id="chsAgain" class="czagain" hidden>🔁 Play again</button></div><div id="chsGuideIn" class="czin" hidden></div><p id="chsChat" class="ckchat" aria-live="polite"></p><div id="chsSay" class="cksay"></div></div></div>
+      <div id="ckDlg" class="ckdlg" hidden role="dialog" aria-label="Checkers"><div class="ckcard"><div class="ckhead"><b id="ckTitle">🔴 Checkers</b><button id="ckQuit" type="button">Leave game</button></div><p id="ckMsg" class="ckmsg"></p><div id="ckBoard" class="ckboard"></div><div id="ckAgainBox" class="ckagainbox" hidden></div><p id="ckCount" class="ckcount"></p><p id="ckChat" class="ckchat" aria-live="polite"></p><div id="ckSay" class="cksay"></div></div></div>
+      <div id="chsDlg" class="ckdlg" hidden role="dialog" aria-label="Chess"><aside id="chsGuide" class="czside" hidden aria-label="How pieces move"></aside><div class="ckcard czcard"><div class="ckhead"><b id="chsTitle">♟️ Chess</b><button id="chsQuit" type="button">Leave game</button></div><p id="chsMsg" class="ckmsg"></p><div id="chsTop" class="cztray"></div><div class="czwrap"><div id="chsBoard" class="czboard"></div><div id="chsPromo" class="czpromobox" hidden><b>🎉 Your pawn made it across!</b><small>Pick what it turns into:</small><div class="czpromo"></div><button type="button" data-pr="" class="czpcancel">✖ Pick a different move</button></div></div><div id="chsBot" class="cztray"></div><div id="chsAgainBox" class="ckagainbox" hidden></div><p id="chsHint" class="czhint off"></p><div class="cztools"><button type="button" id="chsHelp" class="czhelp"><span>🔰 Show where I can move</span><i></i></button><button type="button" id="chsHow" class="czhelp czhow"><span>📖 How pieces move</span><i></i></button><button type="button" id="chsAgain" class="czagain" hidden>🔁 Play again</button></div><div id="chsGuideIn" class="czin" hidden></div><p id="chsChat" class="ckchat" aria-live="polite"></p><div id="chsSay" class="cksay"></div></div></div>
     </section>
 
     <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-label="Drag to make the side panel wider or narrower" title="Drag to make the side panel wider or narrower. Double-click to reset." tabindex="0"></div>
@@ -15093,21 +15096,51 @@ function ckInvite(to){
   liveMine.game = 'checkers' + (to ? '>' + to : ''); liveMine.gameAt = at; liveMine.done = false; ckSend();
   toast(who ? `🔴 Checkers invite sent to ${who}! Waiting for them to say yes…` : '🔴 Checkers invite sent! Waiting for your friend to say yes…', 'good'); ckShow();
 }
-/* A game with a friend just ended: You win! (or they did), with Rematch or Done */
-function liveWinPop(game){
-  const isC = game === 'chess', G = isC ? chess : ck; if (!G || !G.win || G.bot) return;
+/* A game with a friend just ended: both stay on the board. It says who won and asks Play again? right under it.
+   Play again starts a fresh board here and asks the friend; on their board it says "Mike wants to play again!" with Yes. */
+function liveAgainBox(game){
+  const isC = game === 'chess', G = isC ? chess : ck, box = $(isC ? 'chsAgainBox' : 'ckAgainBox'); if (!box) return;
+  if (!G || !G.win || G.bot) { box.hidden = true; return; }
+  if (isC) $('chsAgain').hidden = true;
   const pn = G.partner && livePl[G.partner] && livePl[G.partner].d ? livePl[G.partner].d.name : 'your friend';
-  const won = G.win === G.me, draw = G.win === 'd';
   const there = G.partner && livePl[G.partner] && liveFresh(livePl[G.partner].d);
-  hsPop(`<div class="hsbig">${won ? '🏆' : draw ? '🤝' : '🎉'}</div><h2>${won ? 'You win!' : draw ? "It's a tie!" : `${esc(pn)} wins!`}</h2><p>${won ? `Great ${isC ? 'chess' : 'checkers'} game against ${esc(pn)}!` : draw ? 'Nobody could win this one. Good game!' : 'Good game! Want to try again?'}</p><div class="hsbtns"><button type="button" class="hslater">Done</button>${there ? '<button type="button" class="hsgo">🔁 Rematch</button>' : ''}</div>`,
-    () => { const b = $('hsPopBody');
-      b.querySelector('.hslater').onclick = () => { hsPopClose(); const g = isC ? chess : ck; if (g && g.win) (isC ? chessEnd : ckEnd)(); };
-      const go = b.querySelector('.hsgo'); if (go) go.onclick = () => { hsPopClose(); const g = isC ? chess : ck, p = g && g.partner; (isC ? chessEnd : ckEnd)(); setTimeout(() => (isC ? chessInvite : ckInvite)(p), 300); }; });
-  try { playSound(won ? 'stars' : 'tap'); if (won) burst(); } catch (e) {}
+  const head = G.win === 'd' ? "🤝 It's a tie!" : G.win === G.me ? '🏆 You win!' : `🎉 ${esc(pn)} wins!`;
+  if (!G.cheered) { G.cheered = 1; try { if (G.win === G.me) { playSound('stars'); burst(); } } catch (e) {} }
+  box.hidden = false;
+  box.innerHTML = G.againFrom
+    ? `<b>${head}</b><span>🔁 ${esc(G.againFrom.name)} wants to play again!</span><div><button type="button" class="y" data-ag="yes">🔁 Yes, play again</button><button type="button" class="n" data-ag="done">No thanks</button></div>`
+    : `<b>${head}</b><span>${there ? 'Want to play again?' : `${esc(pn)} left the game.`}</span><div>${there ? '<button type="button" class="y" data-ag="again">🔁 Play again</button>' : ''}<button type="button" class="n" data-ag="done">Done</button></div>`;
+  box.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => {
+    const a = b.dataset.ag, g = isC ? chess : ck; if (!g) return;
+    if (a === 'done') { (isC ? chessEnd : ckEnd)(); return; }
+    if (a === 'yes' && g.againFrom) { const f = g.againFrom; (isC ? chessAccept : ckAccept)(f.id, f.d); return; }
+    if (a === 'again') liveRematch(game, g.partner);
+  });
+}
+function liveRematch(game, p){   // a fresh board right here, and the invite goes to the same friend
+  const at = Date.now(), who = p && livePl[p] && livePl[p].d ? livePl[p].d.name : 'your friend';
+  if (game === 'chess') { chess = {at, me: 'w', partner: null, n: 0, g: {b: CHESS_START, t: 'w', c: 'KQkq', e: -1}, last: null, win: '', sel: null, promo: null, waitT: Date.now(), inviteTo: p || null};
+    liveMine.game = 'chess>' + p; liveMine.gameAt = at; liveMine.done = false; chessSend(); chessShow(); }
+  else { ck = {at, me: 'r', partner: null, inviteTo: p || null, n: 0, b: CK_START, turn: 'r', last: null, win: '', sel: null, chain: null, waitT: Date.now()};
+    liveMine.game = 'checkers>' + p; liveMine.gameAt = at; liveMine.done = false; ckSend(); ckShow(); }
+  toast(`🔁 Asked ${who} to play again!`, 'good');
+}
+function ckAccept(id, d){
+  { const t = liveTaken(id, 'checkers', d.gameAt); if (t) { toast(`${t} already said yes to ${d.name}'s checkers game.`, 'warn'); return; } }
+  if (typeof chess !== 'undefined' && chess) chessEnd();
+  ck = {at: d.gameAt, me: 'b', partner: id, n: 0, b: CK_START, turn: 'r', last: null, win: '', sel: null, chain: null};
+  liveMine.game = 'checkers>' + id; liveMine.gameAt = d.gameAt; liveMine.done = false; ckSend(); toast(`🔴 You're black. ${d.name} goes first!`, 'good'); ckShow();
+}
+function chessAccept(id, d){
+  { const t = liveTaken(id, 'chess', d.gameAt); if (t) { toast(`${t} already said yes to ${d.name}'s chess game.`, 'warn'); return; } }
+  if (typeof ck !== 'undefined' && ck) ckEnd();
+  chess = {at: d.gameAt, me: 'b', partner: id, n: 0, g: {b: CHESS_START, t: 'w', c: 'KQkq', e: -1}, last: null, win: '', sel: null, promo: null};
+  liveMine.game = 'chess>' + id; liveMine.gameAt = d.gameAt; liveMine.done = false; chessSend(); toast(`♟️ You're black. ${d.name} goes first!`, 'good'); chessShow();
 }
 function ckSeen(id, d){
   if (liveGame(d) === 'checkers' && liveForMe(d) && d.gameAt && d.gameAt !== liveSeen[id + 'ck'] && Date.now() - d.gameAt < 90000 && (!ck || (ck.win && ck.at !== d.gameAt))) {   // a new invite (also right after a finished game: Rematch)   // a new invite
     liveSeen[id + 'ck'] = d.gameAt; if (d.score && d.score.n) return;   // that game already started without us
+    if (ck && ck.win && ck.partner === id) { ck.againFrom = {id, d, name: d.name}; try { playSound('tap'); } catch (e) {} ckShow(); return; }   // a rematch: ask right on the board
     hsPop(`<div class="hsbig">🔴</div><h2>${esc(d.name)} wants to play Checkers!</h2><p>You take turns. Jump over their pieces to win them!</p><div class="hsbtns"><button type="button" class="hslater">No thanks</button><button type="button" class="hsgo">🔴 Play!</button></div>`,
       () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose();
         { const t = liveTaken(id, 'checkers', d.gameAt); if (t) { toast(`${t} already said yes to ${d.name}'s checkers game.`, 'warn'); return; } }
@@ -15137,8 +15170,8 @@ function ckShow(){
   const dlg = $('ckDlg'); if (!ck) { dlg.hidden = true; return; }
   if (ck.bot) botSync('checkers');
   dlg.hidden = false;
-  if (ck.win && !ck.bot && !ck.popShown) { ck.popShown = 1; setTimeout(() => liveWinPop('checkers'), 900); }
-  const pn = ck.bot ? ck.bot.name : ck.partner && livePl[ck.partner] && livePl[ck.partner].d ? livePl[ck.partner].d.name : 'your friend';
+  liveAgainBox('checkers');
+  const pid = ck.partner || ck.inviteTo, pn = ck.bot ? ck.bot.name : pid && livePl[pid] && livePl[pid].d ? livePl[pid].d.name : 'your friend';
   const myTurn = ck.partner && !ck.win && ck.turn === ck.me, moves = myTurn ? ckMoves(ck.b, ck.me, ck.chain) : [];
   if (myTurn && !moves.length && !ck.chain) { ck.win = ck.me === 'r' ? 'b' : 'r'; ckSend(); if (ck.bot) botCkEnd(); }   // no moves left: you lose
   const msg = $('ckMsg');
@@ -15277,6 +15310,7 @@ function chessInvite(to){
 function chessSeen(id, d){
   if (liveGame(d) === 'chess' && liveForMe(d) && d.gameAt && d.gameAt !== liveSeen[id + 'chs'] && Date.now() - d.gameAt < 90000 && (!chess || (chess.win && chess.at !== d.gameAt))) {   // a new invite (also right after a finished game: Play again)
     liveSeen[id + 'chs'] = d.gameAt; if (d.score && d.score.n) return;
+    if (chess && chess.win && chess.partner === id) { chess.againFrom = {id, d, name: d.name}; try { playSound('tap'); } catch (e) {} chessShow(); return; }   // a rematch: ask right on the board
     hsPop(`<div class="hsbig">♟️</div><h2>${esc(d.name)} wants to play Chess!</h2><p>You take turns. Trap their king to win!</p><div class="hsbtns"><button type="button" class="hslater">No thanks</button><button type="button" class="hsgo">♟️ Play!</button></div>`,
       () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose();
         { const t = liveTaken(id, 'chess', d.gameAt); if (t) { toast(`${t} already said yes to ${d.name}'s chess game.`, 'warn'); return; } }
@@ -15310,9 +15344,9 @@ function chessShow(){
   const dlg = $('chsDlg'); if (!chess) { dlg.hidden = true; return; }
   if (chess.bot) botSync('chess');
   dlg.hidden = false;
-  if (chess.win && !chess.bot && !chess.popShown) { chess.popShown = 1; setTimeout(() => liveWinPop('chess'), 900); }
+  liveAgainBox('chess');
   const g = chess.g, me = chess.me, help = chessHelp();
-  const pn = chess.bot ? chess.bot.name : chess.partner && livePl[chess.partner] && livePl[chess.partner].d ? livePl[chess.partner].d.name : 'your friend';
+  const pid = chess.partner || chess.inviteTo, pn = chess.bot ? chess.bot.name : pid && livePl[pid] && livePl[pid].d ? livePl[pid].d.name : 'your friend';
   const myTurn = chess.partner && !chess.win && g.t === me, moves = myTurn ? chessMoves(g, me) : [];
   if (myTurn && !moves.length) { chess.win = chessInCheck(g.b, me) ? chessOpp(me) : 'd'; chessSend(); if (chess.bot) botChessEnd(); return chessShow(); }   // safety net: the move that ended it was checked on the other side too
   const inCheck = chess.partner && !chess.win && chessInCheck(g.b, g.t), myCheck = inCheck && g.t === me;
@@ -15349,7 +15383,7 @@ function chessShow(){
   $('chsHelp').classList.toggle('on', help); chessGuide();
   $('chsSay').hidden = !chess.partner || !!chess.bot;
   $('chsQuit').textContent = chess.win || !chess.partner ? (chess.win ? 'Done' : 'Cancel') : chess.bot ? '💾 Save & finish later' : 'Leave game';
-  $('chsAgain').hidden = !chess.win || !(chess.bot || (chess.partner && livePl[chess.partner] && liveFresh(livePl[chess.partner].d)));
+  $('chsAgain').hidden = !chess.win || !chess.bot;   // with a friend, the yellow box under the board asks instead
   // a pawn made it across: pick what it turns into
   const pr = $('chsPromo'); pr.hidden = !chess.promo;
   if (chess.promo) pr.querySelector('.czpromo').innerHTML = ['q', 'r', 'b', 'n'].map(t => `<button type="button" data-pr="${t}"${t === 'q' ? ' class="best"' : ''}>${chessPc(me === 'w' ? t.toUpperCase() : t)}<small>${CHESS_NAME[t]}</small></button>`).join('');
@@ -18016,6 +18050,10 @@ function yoyoStart(){
         let tries = 0;
         const show = () => { const r = liveRivals(); tries++; const best = r.reduce((m, p) => Math.max(m, p.d.score || 0), 0), wait = r.some(p => !p.d.done);
           if (!$('raceRes')) return; $('raceRes').innerHTML = r.length ? r.map(p => `<p>${esc(p.d.name)}: <b>${p.d.score || 0}</b> tricks${p.d.done ? '' : ' (still playing…)'}</p>`).join('') + `<h3>${wait ? '⏳ Waiting for them to finish…' : sc > best ? '🏆 You did the most tricks!' : sc === best ? '🤝 It\'s a tie!' : '🌟 Great race! They did more this time.'}</h3>` : (tries < 12 ? '<h3>⏳ Waiting for your friend…</h3>' : '<p>Nobody else joined this race.</p>');
+          if (!wait && r.length && !$('raceAgain')) {   // everyone finished: race again, right from here
+            $('raceRes').insertAdjacentHTML('beforeend', '<div class="evbtns"><button class="evgo" type="button" id="raceAgain">🔁 Race again</button></div>');
+            const ids = liveOthersIds().filter(({p}) => liveGame(p.d) === 'yoyo' && liveRace && p.d.gameAt === liveRace.at).map(x => x.id);
+            $('raceAgain').onclick = () => liveRaceSend(ids.length === 1 ? ids[0] : null); }
           if (wait || (!r.length && tries < 12)) setTimeout(show, 1500); };
         funDone(`You did ${sc} yo-yo tricks!`, '<div id="raceRes"></div>'); show(); return [0, '']; }
       funDone(`You did ${this.tricks} yo-yo tricks!`, `<p>${nb ? '🏆 New best!' : `Your best is ${best}.`}</p>${this.tricks > 0 ? `<div class="evbtns"><button class="evgo" type="button" id="yyChal">🪀 Send challenge to a friend</button></div>` : ''}`);
