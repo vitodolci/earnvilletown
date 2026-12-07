@@ -52,6 +52,10 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 @media (max-width:560px){.playbar button{padding:9px 11px;font-size:13px}.playbar button .ic{display:block;margin:0 0 1px;font-size:20px}.playbar{border-radius:22px}.brand b{font-size:14px}.pill{padding:8px 10px;font-size:12px}#kidSwitch{display:none}}
 /* the update button, like EarnVille Town's */
 .evupd{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;border:0;border-radius:999px;padding:12px 22px;background:#2f6fd0;color:#fff;font:700 16px Fredoka,Nunito,sans-serif;box-shadow:0 6px 18px #0003,0 3px 0 #1f4f9a;cursor:pointer;animation:evupdin .4s ease}@keyframes evupdin{from{transform:translate(-50%,30px);opacity:0}}
+/* back to my game, next to your table */
+.backbtn{position:absolute;transform:translateX(-50%);z-index:6;border:0;border-radius:999px;padding:9px 16px;font:700 15px var(--display);background:#2f6fd0;color:#fff;box-shadow:0 3px 0 #1f4f9a,0 6px 16px #0003;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.backbtn.myturn{background:#1f9a5a;box-shadow:0 3px 0 #137044,0 0 0 4px #4cd28a,0 6px 16px #0003}
+.bdot{background:#fff;color:#1f7a45;border-radius:999px;padding:1px 8px;font-size:12.5px}
 /* dancing */
 .dancebtn{position:absolute;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:7;border:0;border-radius:999px;padding:12px 22px;font:700 18px var(--display);background:#8a4fa3;color:#fff;box-shadow:0 3px 0 #5e2f75,0 8px 20px #0003}
 .dancebtn.on{background:#fff;color:var(--ink);box-shadow:0 3px 0 #0002,0 8px 20px #0003}
@@ -285,6 +289,7 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
     <button type="button" class="pill" id="peopleBtn">👥 <span id="count">1</span> here</button>
   </div>
   <div id="people" hidden><h4>In the hall</h4><ul id="peopleList"></ul></div>
+  <button type="button" class="backbtn" id="backBtn" hidden></button>
   <button type="button" class="dancebtn" id="danceBtn" hidden>💃 Dance!</button>
   <div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div>
   <div class="playbar">
@@ -316,9 +321,9 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js"></script>
-<script src="/hall/net.js?v=19"></script>
-<script src="/hall/person.js?v=19"></script>
+<script src="/hall/net.js?v=20"></script>
+<script src="/hall/person.js?v=20"></script>
 <script src="/hall/world.js?v=20"></script>
-<script src="/hall/games.js?v=21"></script>
-<script src="/hall/app.js?v=19"></script>
+<script src="/hall/games.js?v=20"></script>
+<script src="/hall/app.js?v=20"></script>
 </body></html>

@@ -359,7 +359,7 @@ function frame(t){
   H.draw(ctx, people, tg);
   // labels on top, in screen space
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawTableSigns();
+  drawTableSigns(); placeBackBtn();
   for (const h of heads) {
     const [sx, sy] = toScreen(h.x, h.y);
     ctx.font = '700 12px Fredoka, "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -415,6 +415,22 @@ function drawTableSigns(){
     if (open >= 0) { ctx.fillStyle = '#1f9a5a'; rrect(ctx, sx - 32, sy - 21, 64, 16, 8); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '800 10.5px Nunito, sans-serif'; ctx.fillText('JOIN ME!', sx, sy - 13); }
     signBoxes.push({t: t.id, x0: sx - w / 2, x1: sx + w / 2, y0: sy - h, y1: sy + 8});
   }
+}
+/* when the game window is hidden, a "Back to my game" button sits right by your table */
+function placeBackBtn(){
+  const b = $('backBtn'), T = me.game && tableGames[me.game.t];
+  const show = T && T.gid === me.game.g && $('game').hidden;
+  if (!show) { if (!b.hidden) b.hidden = true; return; }
+  const t = H.TABLES.find(x => x.id === me.game.t), p = H.P(t.x + t.r * .7, t.y + t.r * .7, 0);
+  let [sx, sy] = toScreen(p[0], p[1]);
+  const w = b.offsetWidth || 170, h = b.offsetHeight || 40;
+  sx = Math.max(8 + w / 2, Math.min(cw - 8 - w / 2, sx)); sy = Math.max(70, Math.min(ch - 96 - h, sy + 14));   // stays on screen even if the table isn't
+  b.style.left = sx + 'px'; b.style.top = sy + 'px';
+  const gm = GAMES[T.kind], myTurn = me.game.s >= 0 && gm.turnSeat(T.st) === me.game.s;
+  const html = `${gm.icon} Back to my game${myTurn ? '<span class="bdot">Your turn!</span>' : ''}`;
+  if (b.dataset.h !== html) { b.dataset.h = html; b.innerHTML = html; }
+  b.classList.toggle('myturn', !!myTurn);
+  if (b.hidden) b.hidden = false;
 }
 function renderPeople(){
   const list = others();
@@ -751,6 +767,7 @@ $('gameBody').addEventListener('click', e => {
   if (fn) commit(T.gid, fn);
 });
 $('gameX').onclick = closeGame;
+$('backBtn').onclick = () => openGame();
 let warned = 0;
 setInterval(() => {   // the turn clock: counts down, turns red for the last 10 seconds, and chimes once if it's you
   for (const el of document.querySelectorAll('.ptimer:not(.idle)')) {
