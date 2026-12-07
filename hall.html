@@ -104,12 +104,12 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 .ghead{cursor:grab;touch-action:none;user-select:none}.ghead.dragging{cursor:grabbing}.grip{color:#9fb3c6;font-size:20px;line-height:1}
 .ghead h3{margin:0;font-size:19px}
 #game.moved{right:auto;bottom:auto}
-@media (min-width:761px){#game{resize:both;min-width:320px;min-height:300px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)}}.ghead h3 small{font:600 13px var(--body);color:var(--muted)}
+@media (min-width:761px){#game{height:calc(100vh - 160px);max-height:760px}}.ghead h3 small{font:600 13px var(--body);color:var(--muted)}
 #gameBody{flex:1;overflow:auto;padding:12px 14px 14px}
 .gstatus{text-align:center;font-weight:800;font-size:17px;color:#5a6670;background:#eef3f8;border-radius:16px;padding:10px;margin:0 0 10px}
 .gstatus.myturn{background:#e3f6ea;color:#1f7a45}.gstatus.warn{background:#ffe3e3;color:#a32020}
 .gview.myturn .czboard,.gview.myturn .ckboard,.gview.myturn .etable,.gview.myturn .ptable{border-color:#1f9a5a;box-shadow:0 0 0 4px #4cd28a,0 0 26px #4cd28acc}
-.gview.wait .czboard,.gview.wait .ckboard,.gview.wait .etable,.gview.wait .ptable{filter:saturate(.75) brightness(.92)}
+.gview.wait .czboard,.gview.wait .etable,.gview.wait .ptable{filter:saturate(.75) brightness(.92)}
 .gnote{color:var(--muted);text-align:center}
 .gwait{text-align:center;color:var(--muted)}
 .gfoot{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
@@ -168,7 +168,7 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 /* cards */
 .card{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:52px;height:74px;border-radius:8px;background:#fff;border:1.5px solid #c9d3dd;box-shadow:0 2px 0 #0002;color:#17283a;font-family:var(--display);line-height:1;vertical-align:middle;flex:none}
 .card b{font-size:22px}.card i{font-style:normal;font-size:21px}
-.card.tiny{width:22px;height:31px;border-radius:4px;border-width:1px}.card.tiny b{font-size:10px}.card.tiny i{font-size:9px}
+.card.tiny{width:34px;height:48px;border-radius:6px;border-width:1px}.card.tiny b{font-size:15px}.card.tiny i{font-size:14px}
 .card.red{color:#c8202f}
 .card.back{background:repeating-linear-gradient(45deg,#2f5aa8 0 5px,#3d6cc0 5px 10px);border:3px solid #fff;box-shadow:0 0 0 1.5px #c9d3dd,0 2px 0 #0002}
 .card.mini{width:34px;height:48px;border-radius:6px}.card.mini b{font-size:15px}.card.mini i{font-size:14px}
@@ -211,6 +211,10 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 .acts.poker .rz{display:inline-flex;align-items:center;gap:4px;background:var(--paper2);border-radius:999px;padding:3px}
 .acts.poker .rz button{width:36px;height:36px;padding:0;background:#fff}.acts.poker .rz b{min-width:44px;text-align:center}
 .acts .allin{background:#9a2a1e!important;color:#fff}
+.acts button:disabled{opacity:.4;filter:grayscale(1);cursor:not-allowed;box-shadow:none}.acts.off .rz b{opacity:.4}
+.ptimer{position:relative;height:30px;border-radius:999px;background:#eef3f8;overflow:hidden;margin:8px 0 2px;display:flex;align-items:center;justify-content:center}
+.ptimer i{position:absolute;left:0;top:0;bottom:0;background:#bfe8cf;transition:width .25s linear}.ptimer span{position:relative;font-weight:800;font-size:13.5px;color:#2b3a55}
+.ptimer.hot i{background:#ffb3b3}.ptimer.hot span{color:#a32020}
 /* Hold'em: the questions before you start */
 .hsetup{background:#fff6dc;border-radius:16px;padding:10px 12px;margin:8px 0;display:flex;flex-direction:column;gap:8px}
 .hq{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:800;font-size:14px;color:#2b3a55}.hq small{display:block;font-weight:700;color:#7a6a3a;font-size:12px}
@@ -229,7 +233,10 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 .gside .czp{font-size:30px!important;width:32px;text-align:center;flex:none}
 .gside{position:fixed;z-index:10;width:250px;max-height:calc(100vh - 20px);overflow:auto;background:#fff;border-radius:18px;box-shadow:0 18px 50px #0006;padding:12px;display:flex;flex-direction:column;gap:6px}
 .rulesteps p{margin:0 0 5px;font-size:13px;font-weight:700;color:#2b3a55;line-height:1.35}
-.hrank{background:#f4f7fb;border-radius:12px;padding:6px 8px;display:grid;grid-template-columns:1fr auto;gap:0 6px;align-items:center}.hrank b{font-size:13px}.hrank small{grid-column:1;font-size:11.5px;color:#4b5d6e;font-weight:700}.hrank span{grid-column:2;grid-row:1/3;display:flex;gap:1px}
+.gside.wide{width:min(470px,calc(100vw - 20px))}
+.hranks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.hrank{background:#f4f7fb;border-radius:12px;padding:6px 8px;display:flex;flex-direction:column;gap:3px}.hrank b{font-size:13px}.hrank small{font-size:11.5px;color:#4b5d6e;font-weight:700;line-height:1.2}.hrank span{display:flex;gap:2px}
+.rulesteps{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
 .botpick{background:#fff6dc!important;border-radius:12px;padding:8px!important;display:flex;flex-direction:column;gap:5px;grid-column:1/-1}
 .botpick button{border:2px solid #f0dfa8;background:#fff;border-radius:12px;padding:6px 8px;display:flex;align-items:center;gap:8px;text-align:left;font:inherit}.botpick button:hover{border-color:var(--blue)}
 .botpick .bf{font-size:24px}.botpick small{display:block;font-size:12px;color:#8a6a00;font-weight:700}.botpick .bpx{justify-content:center;border:0;background:none;color:var(--muted);font-weight:800}
@@ -304,9 +311,9 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js"></script>
-<script src="/hall/net.js?v=7"></script>
-<script src="/hall/person.js?v=7"></script>
-<script src="/hall/world.js?v=7"></script>
-<script src="/hall/games.js?v=7"></script>
-<script src="/hall/app.js?v=7"></script>
+<script src="/hall/net.js?v=8"></script>
+<script src="/hall/person.js?v=8"></script>
+<script src="/hall/world.js?v=8"></script>
+<script src="/hall/games.js?v=8"></script>
+<script src="/hall/app.js?v=8"></script>
 </body></html>

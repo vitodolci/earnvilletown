@@ -182,7 +182,10 @@ function commit(gid, fn){   // change the game and tell everyone
   const T = Object.values(tableGames).find(x => x.gid === gid) || null;
   let st = T ? JSON.parse(JSON.stringify(T.st)) : null, n = T ? T.n : 0;
   if (!st) return false;
+  const gm0 = GAMES[st.kind], beforeTurn = gm0.turnSeat(st), beforeHand = st.hand, beforePhase = st.phase;
   fn(st);
+  const afterTurn = gm0.turnSeat(st);
+  if (afterTurn !== beforeTurn || st.hand !== beforeHand || st.phase !== beforePhase || !st.turnAt) st.turnAt = Date.now();
   putScore({t: st.table, g: gid, n: n + 1, at: Date.now(), st: JSON.stringify(st)});
   send(true); updateTables(); return true;
 }
@@ -422,6 +425,7 @@ cv.addEventListener('pointerup', e => {
   for (const h of heads) { const [hx, hy] = toScreen(h.x, h.y); if (!h.me && Math.abs(sx - hx) < 20 * Math.max(1, SC) && sy > hy - 10 && sy < hy + 80 * SC) { tapPerson(h.id); return; } }
   // a table?
   for (const t of H.TABLES) { const p = H.P(t.x, t.y, 25), [tx, ty] = toScreen(p[0], p[1]); if (Math.hypot((sx - tx) / 2, sy - ty) < (t.r + .2) * 32 * SC * .75) { tapTable(t.id); return; } }
+  if (playingNow()) { toast('🎲 You\'re playing! To quit, tap 🚪 Leave the table.'); openGame(); return; }
   let [fx, fy] = H.toFloor(X, Y);
   if (fx < 0 || fy < 0 || fx > H.W || fy > H.D) { const [sfx, sfy] = H.toFloor(X, Y + H.STAGE.z); if (H.onStage(sfx, sfy)) { fx = sfx; fy = sfy; } else return; }
   if (H.onStage(...H.toFloor(X, Y + H.STAGE.z))) { [fx, fy] = H.toFloor(X, Y + H.STAGE.z); }
@@ -435,6 +439,7 @@ window.addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,textarea')) return;
   if (e.key === 'Enter') { openChat(true); e.preventDefault(); return; }
   const k = {ArrowUp: [-1, -1], ArrowDown: [1, 1], ArrowLeft: [-1, 1], ArrowRight: [1, -1], w: [-1, -1], s: [1, 1], a: [-1, 1], d: [1, -1]}[e.key];
+  if (k && playingNow()) { e.preventDefault(); return; }
   if (k) { e.preventDefault(); const nx = me.x + k[0] * .9, ny = me.y + k[1] * .9; if (H.free(nx, ny) || H.onStage(nx, ny)) walkTo(nx, ny); }
 });
 function tapPerson(id){
@@ -661,7 +666,7 @@ function renderGame(){
   foot += `<div class="btns gfoot"><button type="button" data-g="chat">💬 Table chat</button><button type="button" class="leave" data-g="leave">${seat >= 0 ? '🚪 Leave the table' : '🚶 Stop watching'}</button></div>`;
   ui.kind = T.kind;
   const side = $('gside');
-  if (ui.guide && gm.guide) { side.innerHTML = gm.guide.call(gm, st, seat, ui); side.hidden = false; placeSide(); } else side.hidden = true;
+  if (ui.guide && gm.guide) { side.innerHTML = gm.guide.call(gm, st, seat, ui); side.classList.toggle('wide', T.kind === 'holdem'); side.hidden = false; placeSide(); } else side.hidden = true;
   const myTurn = seat >= 0 && gm.turnSeat(st) === seat, waiting = seat >= 0 && !myTurn && !['wait', 'over'].includes(st.phase) && st.phase !== 'show' && st.phase !== 'handover';
   $('gameBody').innerHTML = top + `<div class="gview${myTurn ? ' myturn' : waiting ? ' wait' : ''}">${body}</div>` + foot;
 }
@@ -716,6 +721,15 @@ $('gameBody').addEventListener('click', e => {
   if (fn) commit(T.gid, fn);
 });
 $('gameX').onclick = closeGame;
+let warned = 0;
+setInterval(() => {   // the turn clock: counts down, turns red for the last 10 seconds, and chimes once if it's you
+  for (const el of document.querySelectorAll('.ptimer')) {
+    const left = Math.max(0, +el.dataset.turnat + +el.dataset.limit - Date.now()), sec = Math.ceil(left / 1000);
+    el.querySelector('i').style.width = (100 * left / +el.dataset.limit) + '%'; el.querySelector('b').textContent = sec;
+    const hot = sec <= 10; el.classList.toggle('hot', hot);
+    if (hot && el.dataset.mine === '1' && warned !== +el.dataset.turnat) { warned = +el.dataset.turnat; chime('turn'); toast('⏱️ Hurry! 10 seconds left, then you ' + (/Call /.test($('gameBody').textContent) ? 'fold' : 'check') + '.', 'warn'); notifyAway('⏱️ 10 seconds left!', 'Make your move in Texas Hold\'em.'); }
+  }
+}, 250);
 setInterval(() => { for (const b of document.querySelectorAll('.bclock')) { const t = Math.max(0, Math.ceil((+b.dataset.until - Date.now()) / 1000)); b.textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); } }, 1000);
 /* drag the game window by its top bar and put it wherever you like (remembered on this device) */
 {
@@ -744,6 +758,9 @@ function driver(){
   if (!me.game || me.game.s < 0) return;
   const T = tableGames[me.game.t]; if (!T || T.gid !== me.game.g) return;
   const st = T.st, gm = GAMES[T.kind];
+  if (gm.limit && st.turnAt) { const ts = gm.turnSeat(st);
+    if (ts >= 0 && st.seats[ts] && !st.seats[ts].bot) { const over = Date.now() - st.turnAt - gm.limit(st);
+      if (over > (ts === me.game.s ? 0 : 3000)) { commit(T.gid, gm.timeUp(st)); return; } } }
   if (hostPid(st) !== me.pid) return;
   if (Date.now() - T.at < 900) return;
   if (gm.between) { const f = gm.between(st); if (f) { commit(T.gid, f); return; } }

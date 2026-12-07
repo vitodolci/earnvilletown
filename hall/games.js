@@ -477,6 +477,12 @@ const BLINDS = [20, 40, 60, 100, 150, 200, 300, 400, 600, 800, 1000, 1500, 2000]
 const hOpts = s => Object.assign({rebuy: true, late: true, mins: 0}, s.opts || {});
 function hLevel(s, now = Date.now()){ const o = hOpts(s); return o.mins && s.startedAt ? Math.min(BLINDS.length - 1, Math.floor((now - s.startedAt) / (o.mins * 60000))) : 0; }
 const hBB = s => s.bb || BB;
+/* how long the player whose turn it is gets: 30 seconds, or a minute when the pot is big or the bet is a big part of their chips */
+function hLimit(s){
+  const i = s.turn; if (i < 0) return 0;
+  const pot = s.put.reduce((a, b) => a + b, 0), toCall = s.curBet - s.bet[i];
+  return pot >= hBB(s) * 10 || toCall >= Math.max(1, s.chips[i]) * .25 ? 60000 : 30000;
+}
 const hp = (st, i) => st.cards[i] ? st.cards[i].split(',') : [];
 const inHand = (st, i) => !!st.cards[i] && !st.folded[i];
 const canAct = (st, i) => inHand(st, i) && st.chips[i] > 0;
@@ -598,6 +604,8 @@ const HAND_EX = [['Straight flush', 'Five in a row, all one suit', 'Ts,Js,Qs,Ks,
 G.holdem = {
   name: "Texas Hold'em", icon: '🎰', min: 2, max: 6, prefer: 'round', bots: true, chips: true, blurb: 'Everyone starts with 1,000 chips. Best hand wins the pot!',
   init(seats){ const n = seats; return {chips: Array(n).fill(START), cards: Array(n).fill(''), folded: Array(n).fill(false), bet: Array(n).fill(0), put: Array(n).fill(0), acted: Array(n).fill(false), board: '', deck: '', dealer: rnd(n), turn: -1, curBet: 0, minRaise: BB, hand: 0}; },
+  limit: hLimit,
+  timeUp(st){ const i = st.turn, toCall = st.curBet - st.bet[i]; return s => { hAct(s, i, toCall > 0 ? 'fold' : 'call'); s.note = `⏱️ ${seatName(s, i)} ran out of time and ${toCall > 0 ? 'folded' : 'checked'}.`; }; },
   start(st){ for (let i = 0; i < st.seats.length; i++) if (st.seats[i]) { st.chips[i] = START; delete st.seats[i].fresh; } st.startedAt = Date.now(); hDeal(st); },
   opts: hOpts, level: hLevel, blinds: BLINDS,
   turnSeat(st){ return ['pre', 'flop', 'turn', 'river'].includes(st.phase) ? st.turn : -1; },
@@ -626,11 +634,14 @@ G.holdem = {
         <div class="pch">🪙 ${st.chips[i]}${st.bet[i] ? ` <span class="pbet">bet ${st.bet[i]}</span>` : ''}${st.folded[i] ? ' <small>folded</small>' : ''}${won ? ` <b class="pwon">+${won.amt}</b>` : ''}</div></div>`;
     }
     h += '</div>';
-    if (me >= 0 && this.turnSeat(st) === me) {
+    const ts = this.turnSeat(st);
+    if (ts >= 0 && !isBot(st, ts) && st.turnAt) { const lim = hLimit(st); h += `<div class="ptimer" data-turnat="${st.turnAt}" data-limit="${lim}" data-mine="${ts === me ? 1 : 0}"><i></i><span>⏱️ ${esc(ts === me ? 'You have' : seatName(st, ts) + ' has')} <b>${Math.round(lim / 1000)}</b> seconds${lim > 30000 ? ' (big pot: 1 minute)' : ''}</span></div>`; }
+    if (me >= 0 && st.seats[me] && st.cards[me] && !st.folded[me] && ['pre', 'flop', 'turn', 'river'].includes(st.phase) && st.chips[me] > 0) {
+      const mine = ts === me, dis = mine ? '' : ' disabled';
       const toCall = st.curBet - st.bet[me], chips = st.chips[me], minTo = st.curBet + st.minRaise, maxTo = st.bet[me] + chips;
       const r = Math.min(maxTo, Math.max(minTo, ui.raise || minTo));
-      h += `<div class="acts poker"><button type="button" data-act="fold">Fold</button><button type="button" class="go" data-act="call">${toCall > 0 ? `Call ${Math.min(toCall, chips)}` : 'Check'}</button>`;
-      if (maxTo > st.curBet) h += maxTo > minTo ? `<span class="rz"><button type="button" data-rz="-1">−</button><b>${r}</b><button type="button" data-rz="1">+</button></span><button type="button" class="go raise" data-act="raise">${st.curBet ? `Raise to ${r}` : `Bet ${r}`}</button><button type="button" class="allin" data-act="allin">All in (${maxTo})</button>` : `<button type="button" class="allin" data-act="allin">All in (${maxTo})</button>`;
+      h += `<div class="acts poker${mine ? '' : ' off'}"><button type="button" data-act="fold"${dis}>Fold</button><button type="button" class="go" data-act="call"${dis}>${toCall > 0 ? `Call ${Math.min(toCall, chips)}` : 'Check'}</button>`;
+      if (maxTo > st.curBet) h += maxTo > minTo ? `<span class="rz"><button type="button" data-rz="-1"${dis}>−</button><b>${r}</b><button type="button" data-rz="1"${dis}>+</button></span><button type="button" class="go raise" data-act="raise"${dis}>${st.curBet ? `Raise to ${r}` : `Bet ${r}`}</button><button type="button" class="allin" data-act="allin"${dis}>All in (${maxTo})</button>` : `<button type="button" class="allin" data-act="allin"${dis}>All in (${maxTo})</button>`;
       h += '</div>';
     }
     if (me >= 0 && st.seats[me] && st.chips[me] <= 0 && ['wait', 'show'].includes(st.phase)) h += hOpts(st).rebuy ? '<div class="acts"><button type="button" class="go" data-act="rebuy">🪙 Buy back in: 1,000 more chips</button></div>' : '<p class="gnote">You\'re out of chips. No buying back in this game, so you can watch the rest!</p>';
@@ -650,7 +661,7 @@ G.holdem = {
   guide(){ return `<b class="czsh">📖 Texas Hold'em rules</b>
     <div class="rulesteps"><p><b>1.</b> Everyone gets 2 secret cards.</p><p><b>2.</b> 5 cards go face up in the middle, a few at a time. Everyone shares them.</p><p><b>3.</b> Make your best hand of 5 cards from your 2 and the 5 in the middle.</p><p><b>4.</b> Each round you can <b>Check</b> (pass), <b>Call</b> (match the bet), <b>Raise</b> (bet more) or <b>Fold</b> (give up this hand).</p><p><b>5.</b> The best hand at the end wins the pot. If everyone else folds, you win it!</p></div>
     <b class="czsh" style="margin-top:4px">🏆 Best hands, from top to bottom</b>
-    ${HAND_EX.map(([n, d, c]) => `<div class="hrank"><b>${n}</b><small>${d}</small><span>${c.split(',').map(x => cardHTML(x, 'tiny')).join('')}</span></div>`).join('')}`; },
+    <div class="hranks">${HAND_EX.map(([n, d, c]) => `<div class="hrank"><b>${n}</b><small>${d}</small><span>${c.split(',').map(x => cardHTML(x, 'tiny')).join('')}</span></div>`).join('')}</div>`; },
   between(st){
     if (st.runout && st.phase !== 'show') return s => { hAdvance(s); };
     if (st.phase === 'show' && Date.now() - (st.showAt || 0) > 5000) return s => { if (hOpts(s).rebuy) s.seats.forEach((x, i) => { if (x && x.bot && s.chips[i] <= 0) s.chips[i] = START; }); hDeal(s); };
