@@ -1020,7 +1020,7 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 .ckcard.wait .ckmsg{background:#eef3f8;border-radius:16px;padding:10px;color:#5a6670}.ckcard.wait .ckboard{filter:saturate(.75) brightness(.92)}
 @keyframes ckturn{50%{transform:scale(1.04)}}
 .hsbtns{display:flex;gap:10px;justify-content:center}.hsbtns button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
-.hsbtns .hslater{background:#eef3f8;color:#1f3550}.hsbtns .hsgo{background:#7b4bb8;color:#fff}
+.hsbtns .hslater{background:#eef3f8;color:#1f3550}.hsbtns .ptmail{background:#2f6fd0;color:#fff}.hsbtns .hsgo{background:#7b4bb8;color:#fff}
 .hsbtns.ssch{flex-direction:column}.hsbtns.ssch .hsgo{background:#1f9a5a;font-size:19px;padding:14px}.hsbtns.ssch .hsalt{background:#fff6d6;color:#6b4b00;box-shadow:inset 0 0 0 2px #f4b400}.hspop .sssmall{font-size:13px!important;color:#6b7b8b!important;margin:10px 0 0!important}
 .hsmsgs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.hsmsgs button{border:2px solid #e2d6f3;background:#f6f0ff;border-radius:14px;padding:12px 8px;font:inherit;font-weight:800;font-size:15px;color:#4a2a7a;cursor:pointer}
 .hsgot{background:#f6f0ff;border-radius:12px;padding:10px;margin-bottom:14px;font-size:16px;color:#4a2a7a}
@@ -14629,13 +14629,14 @@ async function livePick(){
     ${hiding.map(h => `<button type="button" data-ptseek="${esc(h.id)}">🔎 Find ${esc(h.fromName || 'them')}</button>`).join('')}</div>` : '';
   const draw = (fr, loading) => { frNow = fr; loadingNow = loading; hsPop(`<div class="hsbig">👫</div><h2>Play Together</h2>${hideNote}${invNote}<div class="ptbot"><span class="ptbi">🤖</span><span class="ptbt"><b>Nobody to play with?</b><small>Play a game against the computer</small></span><span class="ptbb"><button type="button" data-ptbot="chess">♟️ Chess</button><button type="button" data-ptbot="checkers">🔴 Checkers</button></span></div><button type="button" class="ptsay" id="ptSay">💬 Send a message to friends who are online</button><p>Pick a town to go to. When you're there, tap <b>🎮 Games</b> at the top to hide for your friend.</p>
     <div class="challist livelist">${listNow().map((t, i) => `<div class="lrow${hid[t.uid] ? ' lhid' : ''}${online[t.uid] ? ' lon' : ''}"><span>${t.own ? '🏡' : '🫂'} ${esc(t.name)}${online[t.uid] ? '<em class="lontag"><i></i>Online</em>' : '<em class="lontag off"><i></i>Out of town</em>'}${online[t.uid] && online[t.uid].where ? `<small class="lwhere">📍 ${online[t.uid].whereUid === t.uid ? 'Playing in their own town' : online[t.uid].whereUid === S.uid ? `Visiting you in ${esc(online[t.uid].where)}!` : `Playing in ${esc(online[t.uid].where)}`}</small>` : ''}${t.who ? `<small>${esc(t.who)}</small>` : ''}${hid[t.uid] ? `<em class="lhidtag">🙈 You're hiding here · ${durText(Math.round((Date.now() - hid[t.uid]) / 1000))}</em>` : ''}</span><button type="button" data-lv="${i}" data-m="play">🧒 Play</button></div>`).join('')}
-    ${loading ? '<p class="evnote">Loading friends’ towns…</p>' : !own.length && !fr.length ? '<p class="evnote">No other towns yet. A parent can add a town or invite a friend in Parents.</p>' : ''}</div>
-    <div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
+    ${loading ? '<p class="evnote">Loading friends’ towns…</p>' : !own.length && !fr.length ? '<p class="evnote">No other towns yet. Invite a friend\'s family to play together!</p>' : ''}</div>
+    <div class="hsbtns"><button type="button" class="hslater">Cancel</button><button type="button" class="ptmail" id="ptMail">✉️ Invite a friend by email</button></div>`,
     () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose;
             const all = listNow();
             $('hsPopBody').querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { b.disabled = true; b.textContent = 'Opening…'; liveJoin(all[+b.dataset.lv], b.dataset.m); });
             $('hsPopBody').querySelectorAll('[data-ptbot]').forEach(b => b.onclick = () => { hsPopClose(); openBotPicker(b.dataset.ptbot); });
             if ($('ptSay')) $('ptSay').onclick = () => { hsPopClose(); openSay(); };
+            if ($('ptMail')) $('ptMail').onclick = () => { hsPopClose(); askCode('Friends', 'Type the 4-digit parent code to invite a friend\'s family.', () => openFriends('invite')); };
             const io = $('ptInvOpen'); if (io) io.onclick = () => { hsPopClose(); askCode('Friends', 'Type the 4-digit parent code to see the invite.', openFriends); };
             $('hsPopBody').querySelectorAll('[data-ptseek]').forEach(b => b.onclick = () => { hsPopClose(); startSeek(hsInbox.find(x => x.id === b.dataset.ptseek)); }); }); };
   draw([], true);
@@ -15550,9 +15551,10 @@ const liveRivals = () => Object.values(livePl).filter(p => liveFresh(p.d) && liv
 /* ---------- Friends: a parent invites another family by email; that family says yes inside EarnVille ---------- */
 /* The game never says whether an email has an account. An invite just waits until that person signs in and says yes. */
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-async function openFriends(){
+async function openFriends(go){
   $('evFrDlg').hidden = false; $('evFrBody').innerHTML = '<p class="evnote">Loading…</p>';
   await renderFriends();
+  if (go === 'invite') { const f = $('evInvForm'); if (f) { f.closest('section').scrollIntoView({block: 'center'}); f.closest('section').classList.add('evflash'); setTimeout(() => { const i = $('evInvEmail'); if (i) i.focus(); }, 250); } }   // straight to Invite a friend's family
 }
 function closeFriends(){ $('evFrDlg').hidden = true; if (!$('evHsDlg').hidden) openHS(); }
 let frTokenFresh = false;
