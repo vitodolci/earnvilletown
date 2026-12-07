@@ -189,10 +189,29 @@ function commit(gid, fn){   // change the game and tell everyone
 
 /* ---------- walking ---------- */
 function walkTo(x, y, then){
+  if (me.game && !then && playingNow()) { askQuit(() => walkTo(x, y, then)); return; }
   me.path = H.path(me.x, me.y, x, y); me.onArrive = then || null;
   if (me.game && !then) standUp();
   send();
 }
+/* in the middle of a game? then getting up needs a yes */
+function playingNow(){
+  if (!me.game || me.game.s < 0) return false;
+  const T = tableGames[me.game.t]; if (!T || T.gid !== me.game.g) return false;
+  const s = T.st.seats[me.game.s]; if (!s || s.pid !== me.pid) return false;
+  return !['wait', 'over'].includes(T.st.phase);
+}
+function askQuit(then){
+  const T = tableGames[me.game.t], gm = T && GAMES[T.kind];
+  pop(`<div class="bigic">${gm ? gm.icon : '🎲'}</div><h2>Do you want to quit the game?</h2><p>You're still playing ${gm ? gm.name : 'a game'}${T && T.kind === 'euchre' ? '. A computer player will take your cards if you go.' : T && T.kind === 'holdem' ? '. Your hand gets folded if you go.' : '. If you leave, the other player wins.'}</p>
+    <div class="btns"><button type="button" class="go" data-q="no" autofocus>No, keep playing</button><button type="button" class="quitbtn" data-q="yes">Yes, quit</button></div>`, b => {
+    b.querySelector('[data-q=no]').onclick = () => { closePop(); openGame(); };
+    b.querySelector('[data-q=yes]').onclick = () => { closePop(); standUp(); if (then) then(); };
+    setTimeout(() => { const n = b.querySelector('[data-q=no]'); if (n) n.focus(); }, 30);
+  });
+}
+const guardQuit = fn => (...a) => { if (playingNow()) { askQuit(() => fn(...a)); return; } return fn(...a); };
+addEventListener('beforeunload', e => { if (playingNow() && !updating) { e.preventDefault(); e.returnValue = ''; } });
 function standUp(){
   if (!me.game) return;
   const g = me.game, T = tableGames[g.t];
@@ -535,6 +554,7 @@ function renderTableCard(tid){
   $('tblBody').querySelector('[data-x]').onclick = () => { $('tblDlg').hidden = true; openTable = null; };
 }
 function startNewAt(kind, t){
+  if (playingNow()) { askQuit(() => startNewAt(kind, t)); return; }
   if (tableGames[t.id]) return;
   const gid = me.pid.slice(0, 10) + '-' + Date.now().toString(36), st = newGame(kind, t, me, gid), gm = GAMES[kind];
   if (me.game) standUp();
@@ -546,6 +566,7 @@ function startNewAt(kind, t){
   toast(`${gm.icon} You started ${gm.name} at Table ${t.n}. Everyone in the hall got an invite!`, 'good');
 }
 function joinTable(tid){
+  if (playingNow() && me.game.t !== tid) { askQuit(() => joinTable(tid)); return; }
   const T = tableGames[tid]; if (!T) return;
   const seat = openSeat(T.st); if (seat < 0) { toast('That game is full. You can watch!', 'warn'); watchTable(tid); return; }
   if (me.game && me.game.g !== T.gid) standUp();
@@ -556,6 +577,7 @@ function joinTable(tid){
   send(true); openGame(); chime();
 }
 function watchTable(tid){
+  if (playingNow() && me.game.t !== tid) { askQuit(() => watchTable(tid)); return; }
   const T = tableGames[tid]; if (!T) return;
   if (me.game && me.game.g !== T.gid) standUp();
   const t = H.TABLES.find(x => x.id === tid);
@@ -614,6 +636,14 @@ function renderGame(){
       if (canPick && ui.pickSeat === i) return `<li class="botpick"><b>Who sits here?${team}</b>${BOTS.map(b => `<button type="button" data-addbot="${i}:${b.lvl}"><span class="bf">${b.face}</span><span><b>${b.name}</b><small>${b.st} ${b.d}</small></span></button>`).join('')}<button type="button" class="bpx" data-seat="${i}">Cancel</button></li>`;
       return canPick ? `<li><button type="button" class="seatbtn" data-seat="${i}"><i>Open seat</i>${team}<span>➕ Add a computer player</span></button></li>` : `<li><i>Open seat</i>${team}</li>`;
     }).join('')}</ul>`;
+    if (T.kind === 'holdem') {
+      const o = gm.opts(st), canSet = seat >= 0 && host, sw = (k, on, label) => canSet ? `<button type="button" class="czhelp${on ? ' on' : ''}" data-opt="${k}"><span>${label}</span><i></i></button>` : `<span class="optro">${label}: <b>${on ? 'Yes' : 'No'}</b></span>`;
+      top += `<div class="hsetup"><b class="czsh">⚙️ Before you start</b>
+        <div class="hq"><span>🪙 Can players buy back in when they run out of chips?</span>${sw('rebuy', o.rebuy, o.rebuy ? 'Yes' : 'No')}</div>
+        <div class="hq"><span>🙋 Can someone join the game after it starts?</span>${sw('late', o.late, o.late ? 'Yes' : 'No')}</div>
+        <div class="hq"><span>⬆️ Should the blinds go up? <small>They start at 10/20 and get bigger.</small></span>${canSet ? `<div class="mins">${[0, 5, 10, 15, 20, 30].map(m => `<button type="button" data-mins="${m}" class="${o.mins === m ? 'on' : ''}">${m ? 'Every ' + m + ' min' : 'Never'}</button>`).join('')}</div>` : `<span class="optro"><b>${o.mins ? 'Every ' + o.mins + ' minutes' : 'Never'}</b></span>`}</div>
+        ${canSet ? '' : `<p class="gnote">${esc(nameOf(hostPid(st)))} picks these.</p>`}</div>`;
+    }
     if (canPick) top += `<p class="gnote">${gm.twoP ? 'Wait for a friend, or tap the open seat to play the computer.' : `Tap an open seat to add a computer player.${gm.min === gm.max ? ` ${gm.name} needs ${gm.min} players.` : ''}`}</p>`;
     if (seat >= 0 && !gm.twoP) {
       const ready = gm.min === gm.max ? filled === gm.min : filled >= gm.min;
@@ -649,6 +679,10 @@ $('gameBody').addEventListener('click', e => {
     if (st.seats[i] && st.seats[i].bot) { commit(T.gid, s => { if (s.phase === 'wait' && s.seats[i] && s.seats[i].bot) s.seats[i] = null; }); return; }
     ui.pickSeat = ui.pickSeat === i ? null : i; renderGame(); return;
   }
+  if ((el.dataset.opt || el.dataset.mins != null) && st.phase === 'wait' && seat >= 0 && T.kind === 'holdem' && me.pid === hostPid(st)) {
+    commit(T.gid, s => { const o = gm.opts(s); if (el.dataset.opt) o[el.dataset.opt] = !o[el.dataset.opt]; else o.mins = +el.dataset.mins; s.opts = o; });
+    return;
+  }
   if (el.dataset.addbot && st.phase === 'wait' && seat >= 0) {
     const [i, lvl] = el.dataset.addbot.split(':').map(Number), b = BOTS[lvl]; ui.pickSeat = null;
     commit(T.gid, s => {
@@ -659,7 +693,7 @@ $('gameBody').addEventListener('click', e => {
     });
     return;
   }
-  if (g === 'leave') { standUp(); const t = H.TABLES.find(x => x.id === T.st.table); const ch = t.seats[me.game ? me.game.c : 0] || {x: t.x, y: t.y}; return; }
+  if (g === 'leave') { if (playingNow()) askQuit(null); else standUp(); return; }
   if (g === 'chat') { chatTab = 'table'; openChat(true); return; }
   if (g === 'join') { joinTable(me.game.t); return; }
   if (g === 'ring') { me.act = {k: 'inv', g: T.gid, kind: T.kind, t: T.st.table, at: Date.now()}; send(true); toast('🔔 Everyone in the hall got the invite again!', 'good'); return; }
@@ -682,6 +716,7 @@ $('gameBody').addEventListener('click', e => {
   if (fn) commit(T.gid, fn);
 });
 $('gameX').onclick = closeGame;
+setInterval(() => { for (const b of document.querySelectorAll('.bclock')) { const t = Math.max(0, Math.ceil((+b.dataset.until - Date.now()) / 1000)); b.textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); } }, 1000);
 /* drag the game window by its top bar and put it wherever you like (remembered on this device) */
 {
   const box = $('game'), head = $('gameHead'), KEYP = 'evhall-gamepos';
@@ -775,7 +810,7 @@ async function openFriends(){
     ${inv.sent.length ? `<section><h4>📤 Invites you sent</h4>${inv.sent.map(s => `<div class="row"><span>${esc(s.toEmail)} · <i>${status(s)}</i></span>${s.status === 'accepted' && !friends.some(f => f.uid === s.toUid) ? `<button type="button" class="go" data-link="${esc(s.id)}">Finish</button>` : `<button type="button" data-cancel="${esc(s.id)}">${s.status === 'pending' ? 'Cancel' : 'Clear'}</button>`}</div>`).join('')}</section>` : ''}
     ${NET.mock ? '' : `<p class="gnote">Signed in as <b>${esc(NET.user.email)}</b>. <a href="/play.html">Open EarnVille Town</a></p>`}`;
   const B = $('frBody');
-  B.querySelectorAll('[data-hall]').forEach(b => b.onclick = () => { $('frDlg').hidden = true; joinHall(b.dataset.hall === 'me' ? NET.user.uid : b.dataset.hall); toast('🏛️ Welcome to ' + $('hallName').textContent + '!', 'good'); });
+  B.querySelectorAll('[data-hall]').forEach(b => b.onclick = guardQuit(() => { $('frDlg').hidden = true; joinHall(b.dataset.hall === 'me' ? NET.user.uid : b.dataset.hall); toast('🏛️ Welcome to ' + $('hallName').textContent + '!', 'good'); }));
   $('invForm').onsubmit = async e => { e.preventDefault(); const to = $('invEmail').value.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { toast('Type a full email address.', 'warn'); return; }
     if (to === NET.user.email) { toast("That's your own email.", 'warn'); return; }
@@ -791,7 +826,7 @@ $('bellBtn').onclick = async () => {
   if (!window.Notification) { toast('This browser can\'t show notifications.', 'warn'); return; }
   const p = await Notification.requestPermission(); toast(p === 'granted' ? '🔔 You\'ll get a notification when someone invites you or it\'s your turn.' : 'Notifications are off. You can turn them on in your browser settings.', p === 'granted' ? 'good' : 'warn');
 };
-$('kidSwitch').onclick = () => { if (kids.length > 1) { NET.hallLeave(host, me.pid); location.href = location.pathname + '?pick' + (NET.mock ? '&mock=' + encodeURIComponent(qs.get('mock')) : ''); } else toast('Your family has one player. Make another town in EarnVille Town to add a player.'); };
+$('kidSwitch').onclick = guardQuit(() => { if (kids.length > 1) { NET.hallLeave(host, me.pid); location.href = location.pathname + '?pick' + (NET.mock ? '&mock=' + encodeURIComponent(qs.get('mock')) : ''); } else toast('Your family has one player. Make another town in EarnVille Town to add a player.'); });
 
 /* ---------- sign in ---------- */
 $('signForm').onsubmit = async e => {
@@ -858,6 +893,6 @@ setInterval(() => { if (!upd.ready && Date.now() - upd.last > 55000) checkUpdate
 setInterval(() => { if (upd.ready && !updating && !hallBusy() && (isApp() || Date.now() - lastInput > 90000)) updateNow(); }, 5000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (upd.ready) showUpdate(); else checkUpdate(); } });
 
-window.__hall = {updateNow, checkUpdate, upd, me, docs, tableGames: () => tableGames, commit, say, joinTable, watchTable, startNew};   // for testing
+window.__hall = {walkTo, playingNow, updateNow, checkUpdate, upd, me, docs, tableGames: () => tableGames, commit, say, joinTable, watchTable, startNew};   // for testing
 boot();
 })();

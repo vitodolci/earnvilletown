@@ -473,6 +473,10 @@ function best7(cs){   // the best 5-card hand out of 5, 6 or 7 cards
 }
 const HANDNAME = ['High card', 'Pair', 'Two pairs', 'Three of a kind', 'Straight', 'Flush', 'Full house', 'Four of a kind', 'Straight flush'];
 const BB = 20, START = 1000;
+const BLINDS = [20, 40, 60, 100, 150, 200, 300, 400, 600, 800, 1000, 1500, 2000];   // big blinds; the small blind is half
+const hOpts = s => Object.assign({rebuy: true, late: true, mins: 0}, s.opts || {});
+function hLevel(s, now = Date.now()){ const o = hOpts(s); return o.mins && s.startedAt ? Math.min(BLINDS.length - 1, Math.floor((now - s.startedAt) / (o.mins * 60000))) : 0; }
+const hBB = s => s.bb || BB;
 const hp = (st, i) => st.cards[i] ? st.cards[i].split(',') : [];
 const inHand = (st, i) => !!st.cards[i] && !st.folded[i];
 const canAct = (st, i) => inHand(st, i) && st.chips[i] > 0;
@@ -481,7 +485,11 @@ function hDeal(s){
   const n = s.seats.length;
   for (let i = 0; i < n; i++) { if (s.seats[i] && s.seats[i].leaving) s.seats[i] = null; if (!s.seats[i]) s.chips[i] = 0; else if (s.seats[i].fresh) { s.chips[i] = START; delete s.seats[i].fresh; } }
   const live = [...Array(n).keys()].filter(i => s.seats[i] && s.chips[i] > 0);
-  if (live.length < 2) { s.phase = 'wait'; s.note = 'Waiting for at least 2 players with chips.'; return; }
+  if (live.length < 2) {
+    if (!hOpts(s).rebuy && s.hand && live.length === 1) { s.phase = 'over'; s.champ = live[0]; s.turn = -1; s.note = `${seatName(s, live[0])} won all the chips!`; return; }   // no buying back in: last one with chips wins
+    s.phase = 'wait'; s.note = 'Waiting for at least 2 players with chips.'; return;
+  }
+  const lv = hLevel(s), bigB = BLINDS[lv], up = s.bb && bigB > s.bb; s.bb = bigB; s.level = lv;
   const deck = shuffle([...'shdc'].flatMap(su => [...PR].map(r => r + su)));
   s.deck = deck.join(','); s.board = ''; s.cards = Array(n).fill(''); s.folded = Array(n).fill(false); s.bet = Array(n).fill(0); s.put = Array(n).fill(0); s.acted = Array(n).fill(false); s.win = null; s.shown = null;
   let k = 0; for (const i of live) { s.cards[i] = deck[k] + ',' + deck[k + 1]; k += 2; } s.deck = deck.slice(k).join(',');
@@ -489,8 +497,8 @@ function hDeal(s){
   const nextLive = i => { do { i = (i + 1) % n; } while (!live.includes(i)); return i; };
   const sb = live.length === 2 ? d : nextLive(d), bb = nextLive(sb);
   const post = (i, amt) => { const a = Math.min(amt, s.chips[i]); s.chips[i] -= a; s.bet[i] += a; s.put[i] += a; };
-  post(sb, BB / 2); post(bb, BB); s.curBet = BB; s.minRaise = BB; s.phase = 'pre'; s.hand = (s.hand || 0) + 1;
-  s.turn = hNext(s, bb); s.note = `Hand ${s.hand}. ${seatName(s, sb)} and ${seatName(s, bb)} put in the blinds.`;
+  post(sb, bigB / 2); post(bb, bigB); s.curBet = bigB; s.minRaise = bigB; s.phase = 'pre'; s.hand = (s.hand || 0) + 1;
+  s.turn = hNext(s, bb); s.note = up ? `⬆️ Blinds went up to ${bigB / 2}/${bigB}!` : `Hand ${s.hand}. ${seatName(s, sb)} and ${seatName(s, bb)} put in the blinds.`;
   if (s.turn < 0 || hDone(s)) hAdvance(s);
 }
 function hDone(s){   // betting round over?
@@ -508,7 +516,7 @@ function hAdvance(s){
   if (s.phase === 'river') return hShowdown(s);
   const take = s.phase === 'pre' ? 3 : 1; board.push(...deck.splice(0, take)); s.board = board.join(','); s.deck = deck.join(',');
   s.phase = {pre: 'flop', flop: 'turn', turn: 'river'}[s.phase];
-  s.bet = s.bet.map(() => 0); s.acted = s.acted.map(() => false); s.curBet = 0; s.minRaise = BB;
+  s.bet = s.bet.map(() => 0); s.acted = s.acted.map(() => false); s.curBet = 0; s.minRaise = hBB(s);
   s.turn = hNext(s, s.dealer);
   if (s.turn < 0 || live.filter(i => s.chips[i] > 0).length <= 1) { s.turn = -1; s.runout = true; }   // everyone is all in: just deal the rest
 }
@@ -567,14 +575,14 @@ function hEquity(s, i, sims = 220){
 function hBot(s, i){
   const lvl = s.seats[i].lvl == null ? 1 : s.seats[i].lvl, toCall = s.curBet - s.bet[i], r = Math.random(), pot = s.put.reduce((a, b) => a + b, 0);
   if (lvl === 0) {   // Rookie Robo: calls most bets, sometimes gets scared, raises once in a while
-    if (toCall > BB * 3 && r < .25) return ['fold'];
+    if (toCall > hBB(s) * 3 && r < .25) return ['fold'];
     if (r > .92) return ['raise', s.curBet + s.minRaise];
     return ['call'];
   }
   if (lvl === 1) {
     const v = hBotStrength(s, i);
-    if (toCall > 0 && v < .35 && toCall > BB && r > .2) return ['fold'];
-    if (v > .7 && r > .4) return ['raise', s.curBet + Math.max(s.minRaise, BB * (2 + rnd(3)))];
+    if (toCall > 0 && v < .35 && toCall > hBB(s) && r > .2) return ['fold'];
+    if (v > .7 && r > .4) return ['raise', s.curBet + Math.max(s.minRaise, hBB(s) * (2 + rnd(3)))];
     if (toCall > s.chips[i] * .5 && v < .6) return ['fold'];
     return ['call'];
   }
@@ -590,18 +598,24 @@ const HAND_EX = [['Straight flush', 'Five in a row, all one suit', 'Ts,Js,Qs,Ks,
 G.holdem = {
   name: "Texas Hold'em", icon: '🎰', min: 2, max: 6, prefer: 'round', bots: true, chips: true, blurb: 'Everyone starts with 1,000 chips. Best hand wins the pot!',
   init(seats){ const n = seats; return {chips: Array(n).fill(START), cards: Array(n).fill(''), folded: Array(n).fill(false), bet: Array(n).fill(0), put: Array(n).fill(0), acted: Array(n).fill(false), board: '', deck: '', dealer: rnd(n), turn: -1, curBet: 0, minRaise: BB, hand: 0}; },
-  start(st){ for (let i = 0; i < st.seats.length; i++) if (st.seats[i]) { st.chips[i] = START; delete st.seats[i].fresh; } hDeal(st); },
+  start(st){ for (let i = 0; i < st.seats.length; i++) if (st.seats[i]) { st.chips[i] = START; delete st.seats[i].fresh; } st.startedAt = Date.now(); hDeal(st); },
+  opts: hOpts, level: hLevel, blinds: BLINDS,
   turnSeat(st){ return ['pre', 'flop', 'turn', 'river'].includes(st.phase) ? st.turn : -1; },
   status(st, me){
     if (st.phase === 'wait') return st.hand ? esc(st.note || 'Waiting for players…') : 'Waiting for players. Start when everyone is sitting down.';
     if (st.phase === 'show') return '🏆 ' + esc(st.note);
+    if (st.phase === 'over') return st.champ === me ? '🏆 You won all the chips! Great game!' : `🏆 ${esc(seatName(st, st.champ))} won the game!`;
     const ts = st.turn; if (ts < 0) return 'Dealing…';
     const toCall = st.curBet - st.bet[ts];
     return ts === me ? `Your turn. ${toCall > 0 ? `${toCall} to call.` : 'You can check.'}` : `${esc(seatName(st, ts))} is thinking…`;
   },
   view(st, me, ui){
     const n = st.seats.length, board = st.board ? st.board.split(',') : [], pot = st.put.reduce((a, b) => a + b, 0);
-    let h = `<div class="ptable"><div class="pboard">${[0, 1, 2, 3, 4].map(k => board[k] ? cardHTML(board[k]) : '<span class="card slot"></span>').join('')}</div><div class="ppot">Pot: <b>${pot}</b></div></div><div class="pseats">`;
+    const o = hOpts(st), lv = hLevel(st), nextIn = o.mins && st.startedAt && lv < BLINDS.length - 1 ? st.startedAt + (lv + 1) * o.mins * 60000 - Date.now() : 0;
+    const clock = ms => { const t = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+    let h = `<div class="pinfo"><span>Blinds <b>${hBB(st) / 2}/${hBB(st)}</b></span>${nextIn > 0 ? `<span>⬆️ Go up in <b class="bclock" data-until="${Date.now() + nextIn}">${clock(nextIn)}</b></span>` : ''}<span>${o.rebuy ? '🪙 Buy back in: on' : '🚫 No buying back in'}</span></div>`;
+    if (st.phase === 'over' && st.champ != null) h += `<div class="pchamp">🏆 ${esc(seatName(st, st.champ))} won all the chips!</div>`;
+    h += `<div class="ptable"><div class="pboard">${[0, 1, 2, 3, 4].map(k => board[k] ? cardHTML(board[k]) : '<span class="card slot"></span>').join('')}</div><div class="ppot">Pot: <b>${pot}</b></div></div><div class="pseats">`;
     for (let k = 0; k < n; k++) {
       const i = (Math.max(me, 0) + k) % n, s = st.seats[i]; if (!s) continue;
       const showCards = i === me || (st.shown && st.shown.includes(i));
@@ -619,7 +633,7 @@ G.holdem = {
       if (maxTo > st.curBet) h += maxTo > minTo ? `<span class="rz"><button type="button" data-rz="-1">−</button><b>${r}</b><button type="button" data-rz="1">+</button></span><button type="button" class="go raise" data-act="raise">${st.curBet ? `Raise to ${r}` : `Bet ${r}`}</button><button type="button" class="allin" data-act="allin">All in (${maxTo})</button>` : `<button type="button" class="allin" data-act="allin">All in (${maxTo})</button>`;
       h += '</div>';
     }
-    if (me >= 0 && st.seats[me] && st.chips[me] <= 0 && ['wait', 'show'].includes(st.phase)) h += '<div class="acts"><button type="button" class="go" data-act="rebuy">🪙 Get 1,000 more chips</button></div>';
+    if (me >= 0 && st.seats[me] && st.chips[me] <= 0 && ['wait', 'show'].includes(st.phase)) h += hOpts(st).rebuy ? '<div class="acts"><button type="button" class="go" data-act="rebuy">🪙 Buy back in: 1,000 more chips</button></div>' : '<p class="gnote">You\'re out of chips. No buying back in this game, so you can watch the rest!</p>';
     h += `<div class="cztools"><button type="button" class="czhelp${ui.guide ? ' on' : ''}" data-guide="1"><span>📖 Poker rules</span><i></i></button></div>`;
     return h;
   },
@@ -627,7 +641,7 @@ G.holdem = {
     if (el.dataset.guide) { ui.guide = !ui.guide; ui.redraw(); return null; }
     if (el.dataset.rz) { const minTo = st.curBet + st.minRaise, maxTo = st.bet[me] + st.chips[me]; ui.raise = Math.min(maxTo, Math.max(minTo, (ui.raise || minTo) + (+el.dataset.rz) * (st.curBet >= 200 ? 50 : 20))); ui.redraw(); return null; }
     const a = el.dataset.act; if (!a) return null;
-    if (a === 'rebuy') return s => { s.chips[me] = START; s.note = `${seatName(s, me)} got 1,000 more chips.`; };
+    if (a === 'rebuy') { if (!hOpts(st).rebuy) return null; } if (a === 'rebuy') return s => { s.chips[me] = START; s.note = `${seatName(s, me)} got 1,000 more chips.`; };
     if (this.turnSeat(st) !== me) return null;
     const amt = ui.raise; ui.raise = 0;
     return s => hAct(s, me, a, Math.max(amt || 0, s.curBet + s.minRaise));
@@ -639,7 +653,7 @@ G.holdem = {
     ${HAND_EX.map(([n, d, c]) => `<div class="hrank"><b>${n}</b><small>${d}</small><span>${c.split(',').map(x => cardHTML(x, 'tiny')).join('')}</span></div>`).join('')}`; },
   between(st){
     if (st.runout && st.phase !== 'show') return s => { hAdvance(s); };
-    if (st.phase === 'show' && Date.now() - (st.showAt || 0) > 5000) return s => { if (s.seats.some((x, i) => x && x.bot && s.chips[i] <= 0)) s.seats.forEach((x, i) => { if (x && x.bot && s.chips[i] <= 0) s.chips[i] = START; }); hDeal(s); };
+    if (st.phase === 'show' && Date.now() - (st.showAt || 0) > 5000) return s => { if (hOpts(s).rebuy) s.seats.forEach((x, i) => { if (x && x.bot && s.chips[i] <= 0) s.chips[i] = START; }); hDeal(s); };
     return null;
   },
   info(st){ return {board: st.board ? st.board.split(',').length : 0}; }
@@ -661,6 +675,7 @@ window.gameSeats = (kind, table) => {
 window.openSeat = st => {
   const gm = G[st.kind];
   if (st.phase === 'over') return -1;
+  if (st.kind === 'holdem' && st.phase !== 'wait' && !hOpts(st).late) return -1;   // the table chose: nobody joins after it starts
   for (let i = 0; i < st.seats.length; i++) if (!st.seats[i]) { if (gm.max === 2 && st.phase !== 'wait') return -1; return i; }
   if (gm.bots) for (let i = 0; i < st.seats.length; i++) if (st.seats[i] && st.seats[i].bot) return i;   // a person can take a computer player's seat
   return -1;
