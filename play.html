@@ -17459,8 +17459,10 @@ const ownsOK = id => owns(id) && !billBlocked(id);
 function billNag(id){
   const b = BILLS[id]; if (!b) return;
   if (id === 'robot') { leaveTucked(); if (inside) closeInside(); openRobot(); return; }   // the robot charges right in its own window
-  toast(`${b.e} Your ${BILL_OF[id]} needs ${b.n.toLowerCase()} (${fmt(b.c, true)}). Pay the bill in Budget!`, 'warn');
-  setTimeout(() => { leaveTucked(); if (inside) closeInside(); if (typeof openPay === 'function') openPay(); }, 400);
+  leaveTucked(); if (inside) closeInside();   // pay it right here (it used to send you to Budget)
+  hsPop(`<div class="hsbig">${b.e}</div><h2>Bill due: ${esc(b.n)}</h2><p class="hssub">Your ${esc(BILL_OF[id])} can't be used until it's paid.</p><p>It costs <b>${fmt(b.c, true)}</b> from Checking and lasts <b>7 days</b>. Checking has ${fmt(S.spending || 0, true)}.</p>
+    <div class="hsbtns"><button type="button" class="hslater">Not now</button><button type="button" class="hsgo">${b.e} Pay ${fmt(b.c, true)}</button></div>`,
+    () => { const p = $('hsPopBody'); p.querySelector('.hslater').onclick = hsPopClose; p.querySelector('.hsgo').onclick = () => { hsPopClose(); payBill(id); }; });
 }
 function payBill(id){
   const b = BILLS[id]; if (!b || !billBlocked(id)) return;
@@ -17637,7 +17639,7 @@ function hudUpdate(){
   billsSync(); const bt = billsTotal();
   const html = `<span class="ic" aria-hidden="true">${BUDGET_IC}</span><span class="lb">Budget${due > 0 ? ` <b>${fmt(due, true)}</b>` : bt > 0 ? ` <b class="billdue">🧾 ${fmt(bt, true)}</b>` : ''}</span>`;
   if (b.dataset.h !== html) { b.dataset.h = html; b.innerHTML = html; }
-  if (!due && !$('paySheet').hidden && S.wk && S.wk.paid && allPaid(S.wk) && !hudUpdate.closing) { hudUpdate.closing = true; setTimeout(() => { closePay(); hudUpdate.closing = false; }, 1400); }
+  if (!due && !bt && !$('paySheet').hidden && S.wk && S.wk.paid && allPaid(S.wk) && !hudUpdate.closing) { hudUpdate.closing = true; setTimeout(() => { closePay(); hudUpdate.closing = false; }, 1400); }
 }
 for (const [id, e] of [['hSpend', '🛍️'], ['hSave', '🏦'], ['hInv', '📈'], ['hChurch', '⛪'], ['hTax', '🏛️']]) $(id).dataset.e = e;
 const _evUi = ui;
