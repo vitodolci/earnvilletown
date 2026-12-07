@@ -5,6 +5,7 @@ const TW = 64, TH = 32, W = 21, D = 16, WH = 150, SLAB = 18;
 const P = (x, y, z = 0) => [(x - y) * TW / 2, (x + y) * TH / 2 - z];
 const toFloor = (X, Y) => [(X / 32 + Y / 16) / 2, (Y / 16 - X / 32) / 2];
 const shade = window.shade;
+const DOLCI = new Image(); DOLCI.src = '/hall/dolci-red.png';
 let c = null;   // the canvas context while drawing
 function poly(pts, fill, stroke, lw){ c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw || 1; c.stroke(); } }
 function box(x0, y0, x1, y1, z0, z1, col, top = 1.1){
@@ -177,21 +178,22 @@ function drawWalls(t){
 
   // ---- wall A: windows, the stage backdrop, the eagle and the sign
   windowA(1.6, 3.0, 62, 112); windowA(3.9, 5.3, 62, 112);
-  windowA(15.0, 16.4, 66, 116);
-  frameA(18.2, 20.2, 70, 112, () => onWallA(18.2, 112, () => { c.fillStyle = '#7fb7d8'; c.fillRect(0, 0, 64, 42); c.fillStyle = '#e9eef2'; c.beginPath(); c.moveTo(0, 42); c.lineTo(18, 14); c.lineTo(28, 26); c.lineTo(42, 6); c.lineTo(64, 42); c.fill(); c.fillStyle = '#5c8f4b'; c.fillRect(0, 34, 64, 8); text('TATRY', 32, 38, '700 7px Fredoka, sans-serif', '#fff'); }));
+  frameA(.35, 1.3, 70, 100, () => onWallA(.35, 100, () => { c.save(); c.scale(30.4 / 64, 30 / 42); c.fillStyle = '#7fb7d8'; c.fillRect(0, 0, 64, 42); c.fillStyle = '#e9eef2'; c.beginPath(); c.moveTo(0, 42); c.lineTo(18, 14); c.lineTo(28, 26); c.lineTo(42, 6); c.lineTo(64, 42); c.fill(); c.fillStyle = '#5c8f4b'; c.fillRect(0, 34, 64, 8); text('TATRY', 32, 38, '700 7px Fredoka, sans-serif', '#fff'); c.restore(); }));
+  // the Dolci Group logo, in red, over the trophy case
+  if (DOLCI.complete && DOLCI.naturalWidth) onWallA(14.75, 112, () => { const w = 3.0 * 32, h = w * 95 / 300; c.fillStyle = '#fffaf0'; window.rrect(c, -6, -5, w + 12, h + 10, 6); c.fill(); c.strokeStyle = '#c9a24a'; c.lineWidth = 2; c.stroke(); c.drawImage(DOLCI, 0, 0, w, h); });
   curtainA(STAGE.x0, STAGE.x1, STAGE.z, 128);
   // big white and red stripes behind the band, like the flag
   poly(qA(8.4, 11.8, 60, 104, .035), '#ffffff'); poly(qA(8.4, 11.8, 60, 82, .036), '#d4213d');
   onWallA(8.4, 104, () => { text('POLKA', 54.4, 11, '700 15px Fredoka, sans-serif', '#c8202f'); text('NIGHT', 54.4, 33, '700 15px Fredoka, sans-serif', '#ffffff'); });
   // the sign over the stage
   poly(qA(7.6, 12.6, 129, 146, .05), '#1f3550'); poly(qA(7.7, 12.5, 131, 144, .055), '#f4c430');
-  onWallA(7.6, 146, () => { text('POLISH HALL  ★  DOM POLSKI', 80, 8.5, '700 11px Fredoka, sans-serif', '#1f3550'); });
+  onWallA(7.6, 146, () => { text('DOLSKI HALL  ★  DOM POLSKI', 80, 8.5, '700 11px Fredoka, sans-serif', '#1f3550'); });
   const ep = P(10.1, 0, 118); c.save(); c.translate(ep[0], ep[1]); c.transform(1, .5, 0, 1, 0, 0); eagle(0, 0, .42); c.restore();
   const epw = P(6.0, 0, 100); c.save(); c.translate(epw[0], epw[1]); c.transform(1, .5, 0, 1, 0, 0); wycinanka(0, 0, 16, ['#d9381e', '#ffffff', '#1f9a5a', '#f4b400']); c.restore();
   const ep2 = P(14.1, 0, 120); c.save(); c.translate(ep2[0], ep2[1]); c.transform(1, .5, 0, 1, 0, 0); wycinanka(0, 0, 20, ['#1f9a5a', '#f4b400', '#d9381e', '#2f6fd0']); c.restore();
-  const ep3 = P(17.2, 0, 125); c.save(); c.translate(ep3[0], ep3[1]); c.transform(1, .5, 0, 1, 0, 0); wycinanka(0, 0, 14, ['#d9381e', '#f4b400', '#2f6fd0']); c.restore();
+  const ep3 = P(20.5, 0, 122); c.save(); c.translate(ep3[0], ep3[1]); c.transform(1, .5, 0, 1, 0, 0); wycinanka(0, 0, 14, ['#d9381e', '#f4b400', '#2f6fd0']); c.restore();
   // a clock
-  const cp = P(20.6, 0, 125); c.save(); c.translate(cp[0], cp[1]); c.transform(1, .5, 0, 1, 0, 0); c.fillStyle = '#fff'; c.strokeStyle = '#6b4422'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 11, 0, 7); c.fill(); c.stroke();
+  const cp = P(19.25, 0, 116); c.save(); c.translate(cp[0], cp[1]); c.transform(1, .5, 0, 1, 0, 0); c.fillStyle = '#fff'; c.strokeStyle = '#6b4422'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 11, 0, 7); c.fill(); c.stroke();
   const now = new Date(), hA = (now.getHours() % 12 + now.getMinutes() / 60) * Math.PI / 6 - Math.PI / 2, mA = now.getMinutes() * Math.PI / 30 - Math.PI / 2;
   c.strokeStyle = '#1f3550'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(hA) * 6, Math.sin(hA) * 6); c.moveTo(0, 0); c.lineTo(Math.cos(mA) * 9, Math.sin(mA) * 9); c.stroke(); c.restore();
 

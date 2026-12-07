@@ -1,4 +1,4 @@
-/* EarnVille Hall: the game. Walk around the Polish Hall with your friends, chat, and play games at the card tables. */
+/* EarnVille Hall: the game. Walk around the Dolski Hall with your friends, chat, and play games at the card tables. */
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
@@ -26,10 +26,10 @@ function chime(kind = 'pop'){
 let titleT = 0;
 function notifyAway(title, body){
   if (!document.hidden) return;
-  clearInterval(titleT); let on = false; titleT = setInterval(() => { document.title = (on = !on) ? '🔔 ' + title : 'EarnVille Hall'; }, 1000);
+  clearInterval(titleT); let on = false; titleT = setInterval(() => { document.title = (on = !on) ? '🔔 ' + title : 'Dolski Hall · EarnVille'; }, 1000);
   try { if (window.Notification && Notification.permission === 'granted') new Notification(title, {body, icon: '/icons/icon-192.png', tag: 'evhall'}); } catch (e) {}
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { clearInterval(titleT); document.title = 'EarnVille Hall'; } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { clearInterval(titleT); document.title = 'Dolski Hall · EarnVille'; } });
 const fresh = d => d && Date.now() - (d.at || 0) < FRESH;
 const short = email => String(email || '').split('@')[0];
 
@@ -78,7 +78,7 @@ async function enterAs(k){
   if (innerWidth < 700) { cam.zoom = 2.2; centerOn(me.x, me.y); }
   localStorage.setItem('evhall-kid:' + NET.user.uid, k.id);
   $('gate').hidden = true; $('app').hidden = false;
-  if (!looks[k.id]) { looks[k.id] = me.look; NET.saveHallLook(k.id, me.look); setTimeout(() => { toast(`👋 Welcome to the Polish Hall, ${esc(me.name)}! Tap <b>Me</b> to change how you look.`, 'good'); }, 900); }
+  if (!looks[k.id]) { looks[k.id] = me.look; NET.saveHallLook(k.id, me.look); setTimeout(() => { toast(`👋 Welcome to the Dolski Hall, ${esc(me.name)}! Tap <b>Me</b> to change how you look.`, 'good'); }, 900); }
   // go to the hall where friends are; if nobody is around, your own
   let best = NET.hostFor(), most = 0;
   if (!NET.mock) for (const f of friends) { const list = await NET.hallPeek(f.uid); const n = list.length; if (n > most) { most = n; best = f.uid; } }
@@ -94,7 +94,7 @@ function joinHall(h){
   if (hallUnsub) { try { hallUnsub(); } catch (e) {} NET.hallLeave(host, me.pid); }
   host = h; docs = {}; view = {}; seenAct = {}; seenMsg = {}; firstLoad = true; me.game = null; me.score = null; me.act = null; me.path = []; me.x = H.SPAWN[0] + Math.random() * .6; me.y = H.SPAWN[1] - Math.random() * .6;
   closeGame();
-  $('hallName').textContent = (HOSTNAME[h] || (NET.mock ? 'The' : 'A friend\'s')) + ' Polish Hall';
+  $('hallName').textContent = (HOSTNAME[h] || (NET.mock ? 'The' : 'A friend\'s')) + ' Dolski Hall';
   hallUnsub = NET.hallListen(host, gotDocs, e => { toast('The hall could not load' + (e && e.code ? ` (${String(e.code).replace(/^.*\//, '')})` : '') + '. Check your internet and try again.', 'warn'); });
   send(true);
 }
@@ -547,7 +547,7 @@ function startNew(kind){
 }
 function gotInvite(id, d){
   const a = d.act, gm = GAMES[a.kind]; if (!gm) return;
-  chime('invite'); notifyAway(`${gm.icon} ${d.name} wants to play ${gm.name}!`, 'Come to the Polish Hall to join or watch.');
+  chime('invite'); notifyAway(`${gm.icon} ${d.name} wants to play ${gm.name}!`, 'Come to the Dolski Hall to join or watch.');
   if (me.game && me.game.s >= 0) { const T = tableGames[me.game.t]; if (T && !['wait', 'over'].includes(T.st.phase)) { toast(`${gm.icon} ${esc(d.name)} started ${gm.name} at Table ${a.t.slice(1)}.`); return; } }
   pop(`<div class="bigic">${gm.icon}</div><h2>${esc(d.name)} wants to play ${gm.name}!</h2><p>${esc(gm.blurb)} It's at Table ${esc(a.t.slice(1))}.</p>
     <div class="btns"><button type="button" class="go" data-i="join">🙋 Join the game</button><button type="button" class="alt" data-i="watch">👀 Sit and watch</button><button type="button" data-i="no">No thanks</button></div>`, b => {
@@ -838,7 +838,7 @@ async function openFriends(){
   const counts = {}; await Promise.all(friends.map(async f => { counts[f.uid] = (await NET.hallPeek(f.uid)).length; }));
   const status = s => s.status === 'accepted' ? '✓ Said yes' : s.status === 'declined' ? 'Said no' : 'Waiting';
   $('frBody').innerHTML = `
-    ${inv.got.length ? `<section class="hi"><h4>📨 Invites for you</h4>${inv.got.map(g => `<div class="row"><span><b>${esc(g.fromEmail)}</b> wants to be friends (play together in EarnVille Town and the Polish Hall)</span><span class="rb"><button type="button" class="go" data-yes="${esc(g.id)}">Yes</button><button type="button" data-no="${esc(g.id)}">No thanks</button></span></div>`).join('')}</section>` : ''}
+    ${inv.got.length ? `<section class="hi"><h4>📨 Invites for you</h4>${inv.got.map(g => `<div class="row"><span><b>${esc(g.fromEmail)}</b> wants to be friends (play together in EarnVille Town and the Dolski Hall)</span><span class="rb"><button type="button" class="go" data-yes="${esc(g.id)}">Yes</button><button type="button" data-no="${esc(g.id)}">No thanks</button></span></div>`).join('')}</section>` : ''}
     ${NET.mock ? '' : `<section><h4>🏛️ Halls</h4>
       <div class="row"><span><b>Your family's hall</b>${host === NET.user.uid ? ' <i>· you are here</i>' : ''}</span>${host !== NET.user.uid ? '<button type="button" class="go" data-hall="me">Go</button>' : ''}</div>
       ${friends.map(f => `<div class="row"><span><b>${esc(short(f.email))}'s hall</b> <small>${counts[f.uid] ? `${counts[f.uid]} here now` : 'empty'}</small>${host === f.uid ? ' <i>· you are here</i>' : ''}</span>${host !== f.uid ? `<button type="button" class="${counts[f.uid] ? 'go' : ''}" data-hall="${esc(f.uid)}">Go</button>` : ''}</div>`).join('')}</section>`}

@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>EarnVille Hall</title>
-<meta name="description" content="The Polish Hall: walk around with your EarnVille friends, chat, and play Chess, Checkers, Euchre and Texas Hold'em at the card tables.">
+<title>Dolski Hall · EarnVille</title>
+<meta name="description" content="The Dolski Hall: walk around with your EarnVille friends, chat, and play Chess, Checkers, Euchre and Texas Hold'em at the card tables.">
 <meta name="theme-color" content="#4fb6d8">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -262,19 +262,19 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 .inv{display:flex;gap:6px}.inv input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:999px}
 </style></head><body>
 <div id="gate">
-  <div class="gcard" id="scr-load"><div class="logo"><span class="flagbar"></span>EarnVille Hall</div><div class="spin"></div><p class="sub">Opening the Polish Hall…</p></div>
-  <div class="gcard" id="scr-sign" hidden><div class="logo"><span class="flagbar"></span>EarnVille Hall</div>
-    <p class="sub">Sign in with your EarnVille account to walk into the Polish Hall with your friends.</p>
+  <div class="gcard" id="scr-load"><div class="logo"><span class="flagbar"></span>Dolski Hall</div><div class="spin"></div><p class="sub">Opening the Dolski Hall…</p></div>
+  <div class="gcard" id="scr-sign" hidden><div class="logo"><span class="flagbar"></span>Dolski Hall</div>
+    <p class="sub">Sign in with your EarnVille account to walk into the Dolski Hall with your friends.</p>
     <form id="signForm"><input id="signEmail" type="email" placeholder="Parent's email" autocomplete="email" required><input id="signPass" type="password" placeholder="Password" autocomplete="current-password" required><button class="go" type="submit">Sign in</button><p class="msg" id="signMsg"></p></form>
     <p class="sub">New to EarnVille? <a href="/play.html">Make an account in EarnVille Town</a>, then come back.</p></div>
-  <div class="gcard" id="scr-verify" hidden><div class="logo"><span class="flagbar"></span>EarnVille Hall</div><p>We sent a link to <b id="verifyEmail"></b>. Tap it to check your email, then come back.</p><div class="btns"><button class="go" type="button" id="verifyDone">I did it</button><button type="button" id="verifyAgain">Send again</button></div><p class="msg" id="verifyMsg"></p></div>
+  <div class="gcard" id="scr-verify" hidden><div class="logo"><span class="flagbar"></span>Dolski Hall</div><p>We sent a link to <b id="verifyEmail"></b>. Tap it to check your email, then come back.</p><div class="btns"><button class="go" type="button" id="verifyDone">I did it</button><button type="button" id="verifyAgain">Send again</button></div><p class="msg" id="verifyMsg"></p></div>
   <div class="gcard" id="scr-kids" hidden><div class="logo"><span class="flagbar"></span>Who's playing?</div><p class="sub" id="who"></p><div class="kidlist" id="kidList"></div></div>
 </div>
 
 <div id="app" hidden>
-  <div id="stage"><canvas id="cv" aria-label="The Polish Hall. Tap the floor to walk there, tap a table to see its game."></canvas></div>
+  <div id="stage"><canvas id="cv" aria-label="The Dolski Hall. Tap the floor to walk there, tap a table to see its game."></canvas></div>
   <div class="topbar">
-    <div class="brand"><span class="flagbar"></span><b id="hallName">Polish Hall</b></div>
+    <div class="brand"><span class="flagbar"></span><b id="hallName">Dolski Hall</b></div>
     <div class="spacer"></div>
     <button type="button" class="pill" id="kidSwitch" title="Switch player">🔁 Switch player</button>
     <button type="button" class="pill" id="bellBtn" title="Notifications">🔔</button>
@@ -312,9 +312,9 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js"></script>
-<script src="/hall/net.js?v=13"></script>
-<script src="/hall/person.js?v=13"></script>
-<script src="/hall/world.js?v=13"></script>
-<script src="/hall/games.js?v=13"></script>
-<script src="/hall/app.js?v=13"></script>
+<script src="/hall/net.js?v=14"></script>
+<script src="/hall/person.js?v=14"></script>
+<script src="/hall/world.js?v=14"></script>
+<script src="/hall/games.js?v=14"></script>
+<script src="/hall/app.js?v=14"></script>
 </body></html>
