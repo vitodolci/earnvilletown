@@ -124,6 +124,8 @@ body.nosb .hudmenu,body.nosb .hud{scroll-margin-top:env(safe-area-inset-top,0px)
 .fdlist{max-height:46vh;overflow-y:auto;text-align:left;margin:8px 0;-webkit-overflow-scrolling:touch}
 .fdrow{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:12px;margin:4px 0;background:#f5f8fb}.fdrow.new{background:#fff6cc;box-shadow:inset 0 0 0 2px #f4b400}
 .fde{font-size:22px;line-height:1}.fdt{font-weight:800;color:#1f3550;font-size:15px}.fdt small{display:block;font-weight:700;color:#7a8a99;font-size:12px}
+.fdhrow{display:flex;align-items:center;gap:8px;margin-top:4px}.fdwatch{margin-left:auto;border:0;border-radius:10px;padding:6px 10px;background:#7b4bb8;color:#fff;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+.ptgo{border:0;border-radius:10px;padding:8px 10px;background:#7b4bb8;color:#fff;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}
 .fdhide{background:#ffe6f1;border:2px solid #e5487f;border-radius:14px;padding:8px 12px;text-align:left;font-weight:700;color:#7a2a4f;font-size:14px}.fdhide b{display:block;margin-bottom:2px}
 .playbar .paybtn{background:#eef3f7;color:#5a6b7c}
 .playbar .paybtn.due{background:#1f9a5a;color:#fff;font-size:17px;animation:evglow 1.4s ease-in-out infinite}
@@ -14069,11 +14071,20 @@ async function hsCheckSeek(){
     } catch (e) {}
   }
 }
+/* 👀 Watch the town you're hiding in: you go there as a watcher (nobody sees you, you stay hidden in your spot)
+   and your screen follows the seeker's screen. */
+function hideWatch(o){
+  const fam = String(o.path || '').split('/')[1]; if (!fam || !o.townUid) return;
+  const go = () => liveJoin({fam, uid: o.townUid, name: o.townName || 'their town'}, 'watch');
+  if (hsVisit) { endVisit(); setTimeout(go, 700); } else go();
+  toast(`👀 Watching ${o.townName || 'their town'}. Your screen follows whoever is looking for you!`, 'good');
+}
 function hsSeekNote(o, first){
   try { playSound('door'); } catch (e) {}
   const b = $('hsBtn'); let el = $('ptPing');
   if (!el) { el = document.createElement('div'); el.id = 'ptPing'; el.className = 'ptping'; document.body.appendChild(el); }
-  el.innerHTML = `<span class="ptpd" style="background:#f59e0b;box-shadow:0 0 0 4px #f59e0b33"></span><span class="ptpt"><b>🔎 Someone in ${esc(o.townName || 'their town')}</b> ${first ? 'is looking for you!' : 'is looking for you again!'}<small>Stay hidden 🤫${o.fromName ? ` · ${esc(o.fromName)}` : ''}</small></span><button type="button" class="ptx" id="ptX" aria-label="Close">✕</button>`;
+  el.innerHTML = `<span class="ptpd" style="background:#f59e0b;box-shadow:0 0 0 4px #f59e0b33"></span><span class="ptpt"><b>🔎 Someone in ${esc(o.townName || 'their town')}</b> ${first ? 'is looking for you!' : 'is looking for you again!'}<small>Stay hidden 🤫${o.fromName ? ` · ${esc(o.fromName)}` : ''}</small></span>${o.path && o.townUid ? '<button type="button" class="ptgo" id="ptWatch">👀 Watch</button>' : ''}<button type="button" class="ptx" id="ptX" aria-label="Close">✕</button>`;
+  const w = $('ptWatch'); if (w) w.onclick = () => { el.hidden = true; hideWatch(o); };
   const r = b ? b.getBoundingClientRect() : null, side = r && r.left < innerWidth / 3 && r.height > 0 && r.top < innerHeight - 120;
   el.classList.toggle('below', !side);
   if (r && r.width) { if (side) { el.style.left = (r.right + 12) + 'px'; el.style.top = (r.top + r.height / 2) + 'px'; el.style.bottom = ''; } else { el.style.left = Math.max(10, Math.min(innerWidth - 330, r.left + r.width / 2 - 160)) + 'px'; el.style.top = ''; el.style.bottom = (innerHeight - r.top + 12) + 'px'; } }
@@ -14405,7 +14416,7 @@ function openFeed(){
   const when = at => { const m = Math.round((now - at) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(at).toLocaleDateString(undefined, {month: 'short', day: 'numeric'}); };
   const row = f => `<div class="fdrow${f.at > seen ? ' new' : ''}"><span class="fde">${f.e}</span><span class="fdt">${esc(f.t)}<small>${when(f.at)}</small></span></div>`;
   hsPop(`<h2>🔔 Updates</h2>
-    ${hiding.length ? `<div class="fdhide"><b>🙈 You're hiding in ${hiding.length} town${hiding.length === 1 ? '' : 's'} right now</b>${hiding.map(h => `<div>🏘️ ${esc(h.townName || 'a town')} · ${durText(Math.max(0, Math.round((now - (h.at || now)) / 1000)))}</div>`).join('')}</div>` : ''}
+    ${hiding.length ? `<div class="fdhide"><b>🙈 You're hiding in ${hiding.length} town${hiding.length === 1 ? '' : 's'} right now</b>${hiding.map((h, i) => `<div class="fdhrow">🏘️ ${esc(h.townName || 'a town')} · ${durText(Math.max(0, Math.round((now - (h.at || now)) / 1000)))}<button type="button" class="fdwatch" data-fw="${i}">👀 Watch</button></div>`).join('')}</div>` : ''}
     <div class="fdlist" id="fdList">${items.length ? '' : '<p class="evnote">Nothing yet! Hide in a friend\'s town, find someone, or play checkers, chess or a yo-yo race, and it shows up here.</p>'}</div>
     <div class="hsbtns"><button type="button" class="hslater" id="fdStmt">📄 Statement</button><button type="button" class="hsgo">Close</button></div>`,
     () => { const b = $('hsPopBody'), list = $('fdList');
@@ -14413,7 +14424,8 @@ function openFeed(){
         const old = $('fdMore'); if (old) old.remove(); if (shown < items.length) list.insertAdjacentHTML('beforeend', '<p class="evnote" id="fdMore">Scroll for more…</p>'); };
       more();
       list.onscroll = () => { if (list.scrollTop + list.clientHeight > list.scrollHeight - 40) more(); };
-      b.querySelector('.hsgo').onclick = hsPopClose; $('fdStmt').onclick = () => { hsPopClose(); openStatement(); }; });
+      b.querySelector('.hsgo').onclick = hsPopClose; $('fdStmt').onclick = () => { hsPopClose(); openStatement(); };
+      b.querySelectorAll('[data-fw]').forEach(x => x.onclick = () => { hsPopClose(); hideWatch(hiding[+x.dataset.fw]); }); });
   H.feedSeen = now; if (H === S) save(); feedBadge();
 }
 function foundHider(h){
@@ -14808,11 +14820,15 @@ function liveSend(force){
   const r2c = v => Math.round(v * 100) / 100, tgt = !sneak && me.moving && me.tx != null ? [r2c(me.tx), r2c(me.ty)] : null;
   // sent inside 'moving' as one flat list of numbers: the Firebase rules only allow the fields they list, and Firestore can't store lists inside lists
   if (tgt) d.moving = {r: [...(me.path || []).slice(0, 8).map(q => [r2c(q[0]), r2c(q[1])]), tgt].flat(), sp: r2c(mowT && ownsOK('rider') ? 5.5 : RIDES[curRide()].speed * (Date.now() < sugarUntil ? 1.8 : 1))};
+  if (!sneak && !hsVisit && hidesHere().some(seeking)) {   // you're looking for someone: share what your screen shows, so they can watch over your shoulder
+    updateCam(); const c = screenToWorldTile(cw / 2, ch / 2); d.moving = Object.assign(d.moving && typeof d.moving === 'object' ? d.moving : {}, {v: [r2c(c.x), r2c(c.y), r2c(cam.zoom)]});
+  }
   const tKey = tgt ? tgt.join(',') : '';
   if (tKey !== liveLastTgt) { liveLastTgt = tKey; force = true; }   // a new place to go: send it right now
-  const str = JSON.stringify({...d, at: 0, moving: !!d.moving, ...(me.moving ? {x: 0, y: 0} : {})});   // while walking the route says where you're going; standing still, your spot counts
+  const str = JSON.stringify({...d, at: 0, moving: !!d.moving, view: d.moving && d.moving.v ? d.moving.v.join(',') : '', ...(me.moving ? {x: 0, y: 0} : {})});   // while walking the route says where you're going; standing still, your spot counts
   const now = Date.now();
-  if (!force && str === liveLastStr && now - liveLastSend < (me.moving ? 1200 : 10000)) return;   // while walking, a quick position check now and then keeps everyone lined up
+  if (!force && str === liveLastStr && now - liveLastSend < (me.moving ? 1200 : 10000)) return;
+  if (!force && d.moving && d.moving.v && !me.moving && now - liveLastSend < 600) return;   // a moving screen: about twice a second is plenty   // while walking, a quick position check now and then keeps everyone lined up
   if (!force && now - liveLastSend < 300) return;
   liveLastStr = str; liveLastSend = now; d.at = now;
   liveCol(liveAt.fam, liveAt.town).doc(liveMyId()).set(d).catch(e => liveErr(e));
@@ -15058,9 +15074,11 @@ function liveFollow(){
   const tNow = performance.now(), dt = Math.min(.1, ((tNow - (liveFollowT || tNow)) / 1000) || 0); liveFollowT = tNow;
   const watching = liveMine.hide || (hsVisit && hsVisit.live === 'watch');
   const p = liveFollowP; if (!watching || !p || p.rx == null || Date.now() - liveFollowPause < 5000 || !p.d || !liveFresh(p.d)) return;
-  const s0 = toScreen(P(p.rx, p.ry)); cam.px += 1; cam.py += 1; const s1 = toScreen(P(p.rx, p.ry)); cam.px -= 1; cam.py -= 1;
-  const fx = (s1[0] - s0[0]) || 1, fy = (s1[1] - s0[1]) || 1, k = 1 - Math.exp(-dt * 2.5);
-  cam.px += (cw / 2 - s0[0]) * k / fx; cam.py += (ch / 2 - s0[1]) * k / fy;
+  const v = p.d.moving && typeof p.d.moving === 'object' && Array.isArray(p.d.moving.v) ? p.d.moving.v : null;
+  const tx = v ? v[0] : p.rx, ty = v ? v[1] : p.ry;
+  if (v && v[2] > 0) { const k2 = 1 - Math.exp(-dt * 3), z = cam.zoom * Math.pow(v[2] / cam.zoom, k2); if (Math.abs(z / cam.zoom - 1) > .002) zoomBy(z / cam.zoom, cw / 2, ch / 2); }   // their zoom too
+  updateCam(); const s0 = toScreen(P(tx, ty)), k = 1 - Math.exp(-dt * 3);   // one camera step = one screen pixel
+  cam.px += (cw / 2 - s0[0]) * k; cam.py += (ch / 2 - s0[1]) * k;
 }
 function liveOthers(objs, now){
   for (const p of Object.values(livePl)) {
@@ -15079,7 +15097,8 @@ function liveOthers(objs, now){
       moving = dist > .02;
     }
     if (d.act === '__sneak') continue;   // they're finding a hiding spot: no peeking!
-    if (moving && !d.hide) liveFollowP = p;   // the one walking around (the seeker): the camera follows them while you hide or watch
+    if (!d.hide && d.moving && typeof d.moving === 'object' && Array.isArray(d.moving.v)) liveFollowP = p;   // the seeker shares their screen: follow that
+    else if (moving && !d.hide && !(liveFollowP && liveFollowP.d && liveFollowP.d.moving && liveFollowP.d.moving.v && liveFresh(liveFollowP.d))) liveFollowP = p;   // otherwise follow whoever is walking
     if (d.hide && hidesHere().some(h => h.fromUid === d.uid)) continue;   // shown by the saved hide instead
     if (d.hide) { p.rx = d.x; p.ry = d.y; objs.push([p.rx + p.ry + .02, () => drawTiny({x: p.rx, y: p.ry, look: d.look}, now, 'seek')]); continue; }
     objs.push([p.rx + p.ry + .02, () => {
