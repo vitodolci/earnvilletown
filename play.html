@@ -3150,6 +3150,7 @@ const TIPS = [
 /* The original town layout, used to build a new town's map */
 /* Most buildings take 2 x 2 squares. The park is 2 blocks wide: 5 x 2 squares, with the road between them turned into park. */
 const PARK_W = 5;
+const mod = (a, n) => ((a % n) + n) % n;
 const bldSize = name => name === 'park' ? [(S && S.map && S.map.parkW) || 2, 2] : [2, 2];
 const DEFAULT_SPOT = {bank: [4, 4]};   // where the tower used to be, so the park can spread over the bank's old block
 /* Old towns: take the tower away and spread the park over 2 blocks if there's room */
@@ -3177,18 +3178,18 @@ function fixParkSpot(){
   const M = S.map, b = M.bld && M.bld.park; if (!b || !M.parkW || M.parkW < 3) return false;
   const [px, py] = b, W = M.parkW, mid = Math.floor(W / 2);
   if (Array.isArray(M.setup) && M.setup.includes('park')) return false;   // not put down yet
-  const bad = px % 3 !== 1 || py % 3 !== 1;   // a block starts 1 square after each road
+  const bad = mod(px, 3) !== 1 || mod(py, 3) !== 1;   // a block starts 1 square after each road (mod: land added past the top or left edge has minus squares)
   if (!bad) return false;
   for (let dx = 0; dx < W; dx++) for (let dy = 0; dy < 2; dy++) { const k = K(px + dx, py + dy); if (M.land[k] && isGridRoad(px + dx, py + dy)) M.road[k] = 1; }
   buildOcc();
   let best = null, bd = 1e9;
-  for (const k of Object.keys(M.land)) { const [x, y] = unK(k); if (x % 3 !== 1 || y % 3 !== 1) continue; if (!canPlaceAt({type: 'bld', name: 'park'}, x, y)) continue; const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = [x, y]; } }
+  for (const k of Object.keys(M.land)) { const [x, y] = unK(k); if (mod(x, 3) !== 1 || mod(y, 3) !== 1) continue; if (!canPlaceAt({type: 'bld', name: 'park'}, x, y)) continue; const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = [x, y]; } }
   if (best) { M.bld.park = best; for (let dy = 0; dy < 2; dy++) { delete M.road[K(best[0] + mid, best[1] + dy)]; for (let dx = 0; dx < W; dx++) delete M.trees[K(best[0] + dx, best[1] + dy)]; } }
   else { delete M.bld.park; M.setup = ['park']; }   // no room: ask to place it again
   cars = [];
   return true;
 }
-const isGridRoad = (x, y) => x % 3 === 0 || y % 3 === 0;
+const isGridRoad = (x, y) => mod(x, 3) === 0 || mod(y, 3) === 0;
 const inBlock = (x, y, b) => x >= b[0] && x <= b[0] + 1 && y >= b[1] && y <= b[1] + 1;
 const LOTS = [];
 for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)
@@ -3196,7 +3197,6 @@ for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)
 
 const K = (x, y) => x + ',' + y;
 const unK = k => k.split(',').map(Number);
-const mod = (a, n) => ((a % n) + n) % n;
 const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
 function fmt(n, cents){
   const neg = n < -0.004; n = Math.abs(n);
