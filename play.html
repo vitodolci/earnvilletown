@@ -1034,6 +1034,10 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 .ckagainbox{margin:10px 0 0;background:#fff6cc;border:3px solid #f4b400;border-radius:16px;padding:10px 12px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}.ckagainbox[hidden]{display:none}
 .ckagainbox b{font:700 22px Fredoka,system-ui,sans-serif;color:#3d2a00}.ckagainbox span{font-weight:800;color:#5a4400}.ckagainbox div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .ckagainbox button{border:0;border-radius:12px;padding:10px 16px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}.ckagainbox .y{background:#1f9a5a;color:#fff}.ckagainbox .n{background:#eef3f8;color:#1f3550}
+.ttboard{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;aspect-ratio:1;width:100%;max-width:min(380px,calc(100vh - 240px));margin:0 auto;background:#2b3a55;border-radius:18px;padding:8px;box-sizing:border-box}
+.ttboard>button{border:0;border-radius:12px;background:#fff8e8;display:grid;place-items:center;aspect-ratio:1;font:900 clamp(40px,11vw,84px)/1 system-ui,sans-serif;cursor:default;padding:0;min-width:0;min-height:0}
+.ttboard>button.can{cursor:pointer;background:#fffbe0;box-shadow:inset 0 0 0 3px #ffd23f}.ttboard>button.won{background:#c9f2d8}.ttboard>button.last{box-shadow:inset 0 0 0 3px #7fb8ff}
+.ttboard .tx{color:#d9381e}.ttboard .to{color:#2f6fd0}.ckcard.myturn .ttboard{box-shadow:0 0 0 4px #4cd28a,0 0 26px #4cd28acc}
 .ckcard.myturn .ckboard{border-color:#1f9a5a;box-shadow:0 0 0 4px #4cd28a,0 0 26px #4cd28acc}
 .ckcard.wait .ckmsg{background:#eef3f8;border-radius:16px;padding:10px;color:#5a6670}
 @keyframes ckturn{50%{transform:scale(1.04)}}
@@ -2061,6 +2065,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <div id="toasts" class="toasts" aria-live="polite"></div>
       <div id="evTip" class="evtip" hidden role="status"><span id="evTipText"></span><button type="button" id="evTipOk">Got it</button></div>
       <div id="ckDlg" class="ckdlg" hidden role="dialog" aria-label="Checkers"><div class="ckcard"><div class="ckhead"><b id="ckTitle">🔴 Checkers</b><button id="ckQuit" type="button">Leave game</button></div><p id="ckMsg" class="ckmsg"></p><div id="ckBoard" class="ckboard"></div><div id="ckAgainBox" class="ckagainbox" hidden></div><p id="ckCount" class="ckcount"></p><p id="ckChat" class="ckchat" aria-live="polite"></p><div id="ckSay" class="cksay"></div></div></div>
+      <div id="ttDlg" class="ckdlg" hidden role="dialog" aria-label="Tic-Tac-Toe"><div class="ckcard ttcard"><div class="ckhead"><b id="ttTitle">❌ Tic-Tac-Toe</b><button id="ttQuit" type="button">Leave game</button></div><p id="ttMsg" class="ckmsg"></p><div id="ttBoard" class="ttboard"></div><div id="ttAgainBox" class="ckagainbox" hidden></div><p id="ttCount" class="ckcount"></p><p id="ttChat" class="ckchat" aria-live="polite"></p></div></div>
       <div id="chsDlg" class="ckdlg" hidden role="dialog" aria-label="Chess"><aside id="chsGuide" class="czside" hidden aria-label="How pieces move"></aside><div class="ckcard czcard"><div class="ckhead"><b id="chsTitle">♟️ Chess</b><button id="chsQuit" type="button">Leave game</button></div><p id="chsMsg" class="ckmsg"></p><div id="chsTop" class="cztray"></div><div class="czwrap"><div id="chsBoard" class="czboard"></div><div id="chsPromo" class="czpromobox" hidden><b>🎉 Your pawn made it across!</b><small>Pick what it turns into:</small><div class="czpromo"></div><button type="button" data-pr="" class="czpcancel">✖ Pick a different move</button></div></div><div id="chsBot" class="cztray"></div><div id="chsAgainBox" class="ckagainbox" hidden></div><p id="chsHint" class="czhint off"></p><div class="cztools"><button type="button" id="chsHelp" class="czhelp"><span>🔰 Show where I can move</span><i></i></button><button type="button" id="chsHow" class="czhelp czhow"><span>📖 How pieces move</span><i></i></button><button type="button" id="chsAgain" class="czagain" hidden>🔁 Play again</button></div><div id="chsGuideIn" class="czin" hidden></div><p id="chsChat" class="ckchat" aria-live="polite"></p><div id="chsSay" class="cksay"></div></div></div>
     </section>
 
@@ -11735,6 +11740,7 @@ function myDoing(){
     if (typeof job !== 'undefined' && job && job.o && !$('evJobDlg').hidden) return `${job.o.e} Playing ${job.o.name}`;
     if (typeof ck !== 'undefined' && ck && !$('ckDlg').hidden) return '🔴 Playing Checkers';
     if (typeof chess !== 'undefined' && chess && !$('chsDlg').hidden) return '♟️ Playing Chess';
+    if (typeof tt !== 'undefined' && tt && !$('ttDlg').hidden) return '❌ Playing Tic-Tac-Toe';
     if (typeof inside !== 'undefined' && inside) return `🏠 In the ${(BLD[inside] && BLD[inside].name) || 'house'}`;
     if (typeof buildOpen !== 'undefined' && buildOpen) return '🛠️ Building';
   } catch (e) {}
@@ -13898,6 +13904,7 @@ function renderInside(){
     else if (f === 'kart') { funStart('kart', 'Go-Kart Race', '🏎️', kartStart); }
     else if (f === 'botchess') openBotPicker('chess');
     else if (f === 'botck') openBotPicker('checkers');
+    else if (f === 'bottt') openBotPicker('tictac');
   });
   if ($('evThMove')) $('evThMove').onclick = () => openThBuilder(true);
   if (n === 'bank') {   // tap an account to pick it, tap + / − or a chip for how much
@@ -14822,8 +14829,8 @@ function liveSubscribe(fam, town){
         const was = p.d; p.d = d; if (liveFresh(d) && (!was || !liveFresh(was))) arrived = true;
         if (!liveFresh(d)) return;
         if (!was || !liveFresh(was)) { if (d.role === 'watch') toast(`👀 ${d.name} is watching!`, 'good'); else if (!hsVisit || hsVisit.live) { toast(`👫 ${d.name} is here!`, 'good'); evNotify(`👫 ${d.name} is here!`, 'Come say hi in EarnVille.', 'evhere'); } try { playSound('stars'); } catch (e) {} }
-        if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${d.msg}`); else if (chess && !$('chsDlg').hidden) chessChat(`💬 ${d.name}: ${d.msg}`); else sayHeard(d.name, d.msg, {id: doc.id, home: {fam: d.uid, uid: doc.id, name: d.name}}); } }
-        ckSeen(doc.id, d); chessSeen(doc.id, d);
+        if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${d.msg}`); else if (typeof tt !== 'undefined' && tt && !$('ttDlg').hidden) ttChat(`💬 ${d.name}: ${d.msg}`); else if (chess && !$('chsDlg').hidden) chessChat(`💬 ${d.name}: ${d.msg}`); else sayHeard(d.name, d.msg, {id: doc.id, home: {fam: d.uid, uid: doc.id, name: d.name}}); } }
+        ckSeen(doc.id, d); chessSeen(doc.id, d); ttSeen(doc.id, d);
         if (liveGame(d) === 'yoyo' && liveForMe(d) && d.gameAt && d.gameAt !== liveSeen[doc.id + 'g'] && Date.now() - d.gameAt < 60000) { liveSeen[doc.id + 'g'] = d.gameAt; if (!liveRace || liveRace.at !== d.gameAt) liveRaceInvite(doc.id, d); }
         if (d.hide && d.hideAt !== liveSeen[doc.id + 'h'] && !hidesHere().some(h => h.fromUid === d.uid)) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running!</p><div class="hsbtns"><button type="button" class="hslater">Find them later</button><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; }); }
         if (d.found && d.found.id === me && d.found.at !== liveSeen[doc.id + 'f']) { liveSeen[doc.id + 'f'] = d.found.at; if (liveMine.hide) { liveMine.hide = false; liveMine.hidePos = null; liveMine.hideDoc = null; liveSend(true); renderLiveBar(); } hsPop(`<div class="hsbig">👀</div><h2>${esc(d.name)} found you!</h2>${seekClock(d.found.secs || 1)}${(d.found.secs || 0) >= 120 ? '<p>Great hiding spot!</p>' : ''}<div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); playSound('stars'); }
@@ -15240,7 +15247,9 @@ const LIVE_GAMES = [
     return `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#ffe1dc"/><rect x="3" y="7" width="114" height="60" rx="4" fill="#7a4a24"/>${r}${pc}</svg>`; })()},
   {k: 'chess', n: 'Chess', sub: 'Take turns', c: '#3d4a5c', art: (() => { let r = ''; for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) r += `<rect x="${6 + x * 18}" y="${10 + y * 18}" width="18" height="18" fill="${(x + y) % 2 ? '#8f5a33' : '#f1dcb4'}"/>`;
     const pc = [[0, 0, '♜', 'b'], [2, 0, '♛', 'b'], [4, 0, '♚', 'b'], [3, 1, '♟', 'b'], [1, 2, '♞', 'w'], [3, 2, '♔', 'w'], [5, 2, '♙', 'w']].map(([x, y, g, c]) => `<text x="${15 + x * 18}" y="${25 + y * 18}" font-size="15" text-anchor="middle" fill="${c === 'b' ? '#20242b' : '#fff'}" stroke="${c === 'b' ? '#000' : '#2a2f36'}" stroke-width="${c === 'b' ? .4 : .9}" font-family="Segoe UI Symbol,Apple Symbols,DejaVu Sans,sans-serif">${g === '♔' ? '♚' : g === '♙' ? '♟' : g}\uFE0E</text>`).join('');
-    return `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#e3e8ef"/><rect x="3" y="7" width="114" height="60" rx="4" fill="#7a4a24"/>${r}${pc}</svg>`; })()}
+    return `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#e3e8ef"/><rect x="3" y="7" width="114" height="60" rx="4" fill="#7a4a24"/>${r}${pc}</svg>`; })()},
+  {k: 'tictac', n: 'Tic-Tac-Toe', sub: 'Take turns', c: '#2f6fd0', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#dcebff"/><rect x="33" y="6" width="54" height="64" rx="8" fill="#2b3a55"/>${[0, 1, 2].map(r => [0, 1, 2].map(c => `<rect x="${36 + c * 17}" y="${9 + r * 20}" width="15" height="18" rx="3" fill="#fff8e8"/>`).join('')).join('')}
+    <g stroke="#d9381e" stroke-width="3.5" stroke-linecap="round"><path d="M39 13l9 10M48 13l-9 10M56 33l9 10M65 33l-9 10M73 53l9 10M82 53l-9 10"/></g><g fill="none" stroke="#2f6fd0" stroke-width="3.5"><circle cx="77.5" cy="18" r="5"/><circle cx="43.5" cy="58" r="5"/></g></svg>`}
 ];
 /* How to play Hide & Seek */
 /* Tapping Hide & Seek: the directions show the first 2 times. After that a pop-up says you're hiding; OK starts it
@@ -15301,7 +15310,8 @@ function liveBtn(k, id){
               $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; });
     return;
   }
-  if ((k === 'chess' || k === 'checkers') && !liveOthersIds().length) { openBotPicker(k); return; }   // nobody else here: play the computer
+  if ((k === 'chess' || k === 'checkers' || k === 'tictac') && !liveOthersIds().length) { openBotPicker(k); return; }
+  if (k === 'tictac') { livePickPlayer('❌ Tic-Tac-Toe', to => ttInvite(to)); return; }   // nobody else here: play the computer
   if (k === 'chess') { livePickPlayer('♟️ Chess', to => chessInvite(to)); return; }
   if (k === 'checkers' || k === 'race') { livePickPlayer(k === 'checkers' ? '🔴 Checkers' : '🏁 Yo-yo race', to => k === 'checkers' ? ckInvite(to) : liveRaceSend(to)); return; }
 }
@@ -15691,6 +15701,115 @@ window.__evChess = {get: () => chess, edit: f => { f(chess); chessSend(); chessS
 setInterval(() => { if (chess && !chess.partner && chess.waitT && Date.now() - chess.waitT > 90000) { toast('Nobody said yes to chess this time.', 'warn'); chessEnd(); } }, 3000);
 /* 🤖 Play the computer: chess and checkers against three robots. You play in your own room (🎉 Play) or from Play Together when nobody's around.
    Beat a robot to unlock the next one. Wins pay a small prize to Investments, up to 3 prizes a day. */
+/* ❌⭕ Tic-Tac-Toe: with a friend here (live, like checkers) or against the robots */
+let tt = null, ttBotT = 0, ttChatT = 0;
+const TT_LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+function ttWinOf(b){ for (const [a, c, d] of TT_LINES) if (b[a] !== '.' && b[a] === b[c] && b[a] === b[d]) return {w: b[a], line: [a, c, d]}; return b.includes('.') ? null : {w: 'd', line: []}; }
+function ttBest(b, me, lvl){   // 0: mostly random, 1: wins and blocks, 2: never loses
+  const free = [...b].map((v, i) => v === '.' ? i : -1).filter(i => i >= 0), them = me === 'x' ? 'o' : 'x', rnd = n => Math.floor(Math.random() * n);
+  const put = (bb, i, v) => bb.slice(0, i) + v + bb.slice(i + 1);
+  if (lvl === 0 && rnd(3)) return free[rnd(free.length)];
+  for (const v of [me, them]) for (const i of free) { const w = ttWinOf(put(b, i, v)); if (w && w.w === v) return i; }
+  if (lvl < 2) return free.includes(4) && rnd(2) ? 4 : free[rnd(free.length)];
+  const mm = (bb, turn) => { const w = ttWinOf(bb); if (w) return w.w === me ? 1 : w.w === 'd' ? 0 : -1;
+    let best = turn === me ? -2 : 2; for (let i = 0; i < 9; i++) if (bb[i] === '.') { const v = mm(put(bb, i, turn), turn === 'x' ? 'o' : 'x'); best = turn === me ? Math.max(best, v) : Math.min(best, v); } return best; };
+  let bi = free[0], bv = -3; for (const i of free) { const v = mm(put(b, i, me), them); if (v > bv || (v === bv && rnd(2))) { bv = v; bi = i; } } return bi;
+}
+function ttMove(i){   // put the mark for whoever's turn it is
+  if (!tt || tt.win || tt.b[i] !== '.') return;
+  tt.b = tt.b.slice(0, i) + tt.turn + tt.b.slice(i + 1); tt.last = i; tt.n++;
+  const w = ttWinOf(tt.b); if (w) { tt.win = w.w; tt.line = w.line; } else tt.turn = tt.turn === 'x' ? 'o' : 'x';
+}
+function ttSend(){ if (!tt || tt.bot) return; liveMine.score = {n: tt.n, b: tt.b, t: tt.turn, w: tt.win || '', l: tt.line || []}; liveSend(true); }
+function ttChat(t){ const el = $('ttChat'); if (!el) return; el.textContent = t; el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); clearTimeout(ttChatT); ttChatT = setTimeout(() => { el.textContent = ''; }, 5000); }
+function ttFresh(at, me, partner, inviteTo){ return {at, me, partner, inviteTo: inviteTo || null, n: 0, b: '.........', turn: 'x', last: -1, win: '', line: [], waitT: Date.now()}; }
+function ttInvite(to){
+  if (tt && !tt.win) { ttShow(); return; }
+  if ((typeof ck !== 'undefined' && ck && !ck.win) || (typeof chess !== 'undefined' && chess && !chess.win)) { toast('Finish your other game first!', 'warn'); return; }
+  const at = Date.now(), who = to && livePl[to] ? livePl[to].d.name : '';
+  tt = ttFresh(at, 'x', null, to);
+  liveMine.game = 'tictac' + (to ? '>' + to : ''); liveMine.gameAt = at; liveMine.done = false; ttSend();
+  toast(who ? `❌ Tic-Tac-Toe invite sent to ${who}! Waiting for them to say yes…` : '❌ Tic-Tac-Toe invite sent!', 'good'); ttShow();
+}
+function ttAccept(id, d){
+  { const t = liveTaken(id, 'tictac', d.gameAt); if (t) { toast(`${t} already said yes to ${d.name}'s tic-tac-toe game.`, 'warn'); return; } }
+  if (typeof ck !== 'undefined' && ck) ckEnd(); if (typeof chess !== 'undefined' && chess) chessEnd();
+  tt = ttFresh(d.gameAt, 'o', id);
+  liveMine.game = 'tictac>' + id; liveMine.gameAt = d.gameAt; liveMine.done = false; ttSend(); toast(`⭕ You're O. ${d.name} goes first!`, 'good'); ttShow();
+}
+function ttSeen(id, d){
+  if (liveGame(d) === 'tictac' && liveForMe(d) && d.gameAt && d.gameAt !== liveSeen[id + 'tt'] && Date.now() - d.gameAt < 90000 && (!tt || (tt.win && tt.at !== d.gameAt))) {   // a new invite (or a rematch)
+    liveSeen[id + 'tt'] = d.gameAt; if (d.score && d.score.n) return;
+    if (tt && tt.win && tt.partner === id) { tt.againFrom = {id, d, name: d.name}; try { playSound('tap'); } catch (e) {} ttShow(); return; }
+    hsPop(`<div class="hsbig">❌⭕</div><h2>${esc(d.name)} wants to play Tic-Tac-Toe!</h2><p>Take turns. Get 3 in a row to win!</p><div class="hsbtns"><button type="button" class="hslater">No thanks</button><button type="button" class="hsgo">❌ Play!</button></div>`,
+      () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); ttAccept(id, d); }; });
+    return;
+  }
+  if (!tt || tt.bot) return;
+  if (tt.partner && id !== tt.partner) return;
+  if (liveGame(d) === 'tictac' && d.gameAt === tt.at) {
+    if (!tt.partner) { tt.partner = id; toast(`❌ ${d.name} said yes! You're X, so you go first.`, 'good'); try { playSound('stars'); } catch (e) {} ttShow(); }
+    const sc = d.score; if (sc && typeof sc === 'object' && sc.n > tt.n) {
+      if (sc.t === tt.me && !sc.w) { evNotify('❌ Your turn in Tic-Tac-Toe!', 'Your friend made their move.', 'evtt'); try { navigator.vibrate && navigator.vibrate(120); } catch (e) {} }
+      let last = -1; for (let i = 0; i < 9; i++) if (sc.b[i] !== tt.b[i]) last = i;
+      tt.n = sc.n; tt.b = sc.b; tt.turn = sc.t; tt.win = sc.w || ''; tt.line = sc.l || []; tt.last = last; try { playSound('tap'); } catch (e) {} ttShow(); }
+  } else if (tt.partner && id === tt.partner && !tt.win) { toast(`👋 ${d.name} left the tic-tac-toe game.`, 'warn'); ttEnd(); }
+}
+function ttEnd(){ const bot = tt && tt.bot; tt = null; clearTimeout(ttBotT); if (!bot) { liveMine.game = ''; liveMine.score = 0; liveSend(true); } $('ttDlg').hidden = true; }
+function ttBotSoon(){
+  clearTimeout(ttBotT);
+  ttBotT = setTimeout(() => { if (!tt || !tt.bot || tt.win || tt.turn === tt.me) return;
+    const i = ttBest(tt.b, tt.turn, tt.bot.lvl); ttMove(i); try { playSound('tap'); } catch (e) {} ttShow();
+    if (tt.win) botResult('tictac', tt.win === 'd' ? 'tie' : 'lose', tt.bot); }, 650 + Math.random() * 500);
+}
+function ttAgain(){
+  const box = $('ttAgainBox'); if (!tt || !tt.win) { box.hidden = true; return; }
+  const pn = tt.bot ? tt.bot.name : tt.partner && livePl[tt.partner] && livePl[tt.partner].d ? livePl[tt.partner].d.name : 'your friend';
+  const there = tt.bot || (tt.partner && livePl[tt.partner] && liveFresh(livePl[tt.partner].d));
+  const head = tt.win === 'd' ? "🤝 It's a tie!" : tt.win === tt.me ? '🏆 You win!' : `🎉 ${esc(pn)} wins!`;
+  if (!tt.cheered && !tt.bot) { tt.cheered = 1; try { if (tt.win === tt.me) { playSound('stars'); burst(); } } catch (e) {}
+    const line = tt.win === 'd' ? {e: '🤝', t: `Tie at Tic-Tac-Toe with ${pn}`} : tt.win === tt.me ? {e: '🏆', t: `You beat ${pn} at Tic-Tac-Toe`} : {e: '❌', t: `${pn} won at Tic-Tac-Toe`};
+    const home = hsVisit && hsVisit.home; if (home) { home.feed = Array.isArray(home.feed) ? home.feed : []; home.feed.unshift({...line, at: Date.now()}); } else feedLog(line.e, line.t); }
+  box.hidden = false;
+  box.innerHTML = tt.againFrom
+    ? `<b>${head}</b><span>🔁 ${esc(tt.againFrom.name)} wants to play again!</span><div><button type="button" class="y" data-ag="yes">🔁 Yes, play again</button><button type="button" class="n" data-ag="done">No thanks</button></div>`
+    : `<b>${head}</b><span>${there ? 'Want to play again?' : `${esc(pn)} left the game.`}</span><div>${there ? '<button type="button" class="y" data-ag="again">🔁 Play again</button>' : ''}<button type="button" class="n" data-ag="done">Done</button></div>`;
+  box.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => {
+    const a = b.dataset.ag; if (!tt) return;
+    if (a === 'done') { ttEnd(); return; }
+    if (a === 'yes' && tt.againFrom) { const f = tt.againFrom; ttAccept(f.id, f.d); return; }
+    if (tt.bot) { const bot = BOTS.find(x => x.id === tt.bot.id) || tt.bot; botPickSide.tictac = tt.me === 'x' ? 'o' : 'x'; botStart('tictac', bot); toast(botPickSide.tictac === 'x' ? '❌ You go first this time!' : `⭕ ${bot.name} goes first this time!`); return; }
+    const p = tt.partner, at = Date.now(); tt = ttFresh(at, 'x', null, p);
+    liveMine.game = 'tictac>' + p; liveMine.gameAt = at; liveMine.done = false; ttSend(); ttShow(); toast(`🔁 Asked ${pn} to play again!`, 'good');
+  });
+}
+function ttShow(){
+  const dlg = $('ttDlg'); if (!tt) { dlg.hidden = true; return; }
+  dlg.hidden = false; ttAgain();
+  const pid = tt.partner || tt.inviteTo, pn = tt.bot ? tt.bot.name : pid && livePl[pid] && livePl[pid].d ? livePl[pid].d.name : 'your friend';
+  const myTurn = !!tt.partner && !tt.win && tt.turn === tt.me;
+  dlg.querySelector('.ckcard').className = 'ckcard ttcard' + (myTurn ? ' myturn' : '');
+  const msg = $('ttMsg'); msg.className = 'ckmsg' + (myTurn ? ' my' : '');
+  msg.textContent = !tt.partner ? `⏳ Waiting for ${pn} to say yes…` : tt.win ? (tt.win === 'd' ? "🤝 It's a tie! Nobody got 3 in a row." : tt.win === tt.me ? '🏆 You got 3 in a row! You win!' : `🎉 ${pn} got 3 in a row. Good game!`)
+    : myTurn ? `👉 Your turn! You're ${tt.me === 'x' ? '❌' : '⭕'}` : tt.bot ? `🤔 ${pn} is thinking…` : `⏳ Waiting for ${pn}…`;
+  $('ttTitle').textContent = tt.bot ? `❌ Tic-Tac-Toe vs ${tt.bot.face} ${tt.bot.name}` : `❌ Tic-Tac-Toe · you're ${tt.me === 'x' ? 'X' : 'O'}`;
+  $('ttCount').textContent = `❌ ${tt.me === 'x' ? 'You' : pn} · ⭕ ${tt.me === 'o' ? 'You' : pn}`;
+  $('ttQuit').textContent = tt.win ? 'Done' : !tt.partner ? 'Cancel' : 'Leave game';
+  let h = '';
+  for (let i = 0; i < 9; i++) { const v = tt.b[i];
+    h += `<button type="button" data-i="${i}" class="${v === '.' && myTurn ? 'can' : ''}${tt.line && tt.line.includes(i) ? ' won' : ''}${tt.last === i && !tt.win ? ' last' : ''}" aria-label="square ${i + 1}">${v === 'x' ? '<span class="tx">✕</span>' : v === 'o' ? '<span class="to">◯</span>' : ''}</button>`; }
+  $('ttBoard').innerHTML = h;
+}
+$('ttBoard').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-i]'); if (!btn || !tt || !tt.partner || tt.win) return;
+  if (tt.turn !== tt.me) { toast('Wait for your turn!'); return; }
+  const i = +btn.dataset.i; if (tt.b[i] !== '.') return;
+  ttMove(i); try { playSound('tap'); } catch (e) {}
+  if (tt.win === tt.me && tt.bot) { /* botResult cheers */ } else if (tt.win === tt.me) { burst(); try { playSound('stars'); } catch (e) {} }
+  ttSend(); ttShow();
+  if (tt.bot) { if (tt.win) botResult('tictac', tt.win === 'd' ? 'tie' : 'win', tt.bot); else ttBotSoon(); }
+});
+$('ttQuit').onclick = () => { if (tt && tt.partner && !tt.win && !tt.bot) toast('You left the tic-tac-toe game.', 'warn'); ttEnd(); };
 const BOTS = [
   {id: 'rookie', name: 'Rookie Robo', face: '🐣', lvl: 0, prize: .10, d: 'Just learning', st: '★☆☆'},
   {id: 'buddy', name: 'Buddy Bot', face: '🤖', lvl: 1, prize: .25, d: 'Pretty good', st: '★★☆'},
@@ -15698,7 +15817,7 @@ const BOTS = [
 const BOT_DAY_MAX = 3;
 const botWon = (game, id) => !!(S.botWon && S.botWon[game] && S.botWon[game][id]);
 const botOpen = (game, i) => i === 0 || botWon(game, BOTS[i - 1].id);
-let botPickSide = {chess: 'w', checkers: 'r'};
+let botPickSide = {chess: 'w', checkers: 'r', tictac: 'x'};
 /* 💾 games against the computer save as you play (in your town, so they follow you to other devices). Leave any time and finish later. */
 function botSync(game){
   if (typeof S === 'undefined' || !S) return;
@@ -15721,18 +15840,19 @@ function botResume(game){
     ckShow(); ckChat(`${bot.face} ${bot.name}: Welcome back! Let's finish 😊`); if (ck.turn !== ck.me) botCkSoon(); }
 }
 function openBotPicker(game){
-  if ((typeof chess !== 'undefined' && chess && !chess.win && !chess.bot) || (typeof ck !== 'undefined' && ck && !ck.win && !ck.bot)) { toast('Finish the game you\'re playing first!', 'warn'); return; }
+  if ((typeof chess !== 'undefined' && chess && !chess.win && !chess.bot) || (typeof ck !== 'undefined' && ck && !ck.win && !ck.bot) || (tt && !tt.win && !tt.bot)) { toast('Finish the game you\'re playing first!', 'warn'); return; }
   if (inside) closeInside();   // the room window sits above pop-ups, so step out to pick
   const isC = game === 'chess', firstOpen = BOTS.reduce((a, b, i) => botOpen(game, i) ? i : a, 0);
   let pick = Math.min(firstOpen, BOTS.length - 1);
   const sv = S.botSave && S.botSave[game], svBot = sv && BOTS.find(b => b.id === sv.bot);
   const saved = sv && svBot ? `<div class="botsave"><span class="botf">${svBot.face}</span><span><b>💾 Your saved game</b><small>vs ${svBot.name} · move ${Math.ceil((sv.n || 0) / 2) || 1} · saved ${new Date(sv.at).toLocaleDateString([], {month: 'short', day: 'numeric'})}</small></span><button type="button" id="botLoad">▶ Keep playing</button></div><p class="hssub">Or start a new game (it replaces your saved one):</p>` : '';
-  const draw = () => hsPop(`<div class="hsbig">🤖</div><h2>${isC ? '♟️ Chess' : '🔴 Checkers'}: ${saved ? 'pick up where you left off?' : 'who do you want to play?'}</h2>${saved || '<p class="hssub">Each robot plays a little smarter. Beat one to unlock the next!</p>'}
+  const draw = () => hsPop(`<div class="hsbig">🤖</div><h2>${isC ? '♟️ Chess' : game === 'tictac' ? '❌ Tic-Tac-Toe' : '🔴 Checkers'}: ${saved ? 'pick up where you left off?' : 'who do you want to play?'}</h2>${saved || '<p class="hssub">Each robot plays a little smarter. Beat one to unlock the next!</p>'}
     <div class="botpick">${BOTS.map((b, i) => { const open = botOpen(game, i);
       return `<button type="button" class="botc${i === pick ? ' sel' : ''}${open ? '' : ' lock'}" data-bot="${i}"${open ? '' : ' disabled'}><span class="botf">${open ? b.face : '🔒'}</span><b>${b.name}</b><small>${open ? b.d : 'Beat ' + BOTS[i - 1].name + ' first'}</small><span class="botst">${b.st}</span><span class="botpz">Win: +${Math.round(b.prize * 100)}¢${botWon(game, b.id) ? ' · 🏆' : ''}</span></button>`; }).join('')}</div>
     <div class="botside"><span>You play:</span>${isC ? `<button type="button" data-side="w" class="${botPickSide.chess === 'w' ? 'on' : ''}">⚪ White (go first)</button><button type="button" data-side="b" class="${botPickSide.chess === 'b' ? 'on' : ''}">⚫ Black</button>`
+      : game === 'tictac' ? `<button type="button" data-side="x" class="${botPickSide.tictac === 'x' ? 'on' : ''}">❌ X (go first)</button><button type="button" data-side="o" class="${botPickSide.tictac === 'o' ? 'on' : ''}">⭕ O</button>`
       : `<button type="button" data-side="r" class="${botPickSide.checkers === 'r' ? 'on' : ''}">🔴 Red (go first)</button><button type="button" data-side="b" class="${botPickSide.checkers === 'b' ? 'on' : ''}">⚫ Black</button>`}</div>
-    <div class="hsbtns"><button type="button" class="hslater">Cancel</button><button type="button" class="hsgo" id="botGo">${isC ? '♞' : '🔴'} Play ${BOTS[pick].name}</button></div>`,
+    <div class="hsbtns"><button type="button" class="hslater">Cancel</button><button type="button" class="hsgo" id="botGo">${isC ? '♞' : game === 'tictac' ? '❌' : '🔴'} Play ${BOTS[pick].name}</button></div>`,
     () => { const p = $('hsPopBody'); p.querySelector('.hslater').onclick = hsPopClose;
       p.querySelectorAll('[data-bot]').forEach(x => x.onclick = () => { pick = +x.dataset.bot; draw(); });
       p.querySelectorAll('[data-side]').forEach(x => x.onclick = () => { botPickSide[game] = x.dataset.side; draw(); });
@@ -15743,6 +15863,10 @@ function openBotPicker(game){
 function botStart(game, bot){
   if (inside) closeInside();
   const b = {...bot};
+  if (game === 'tictac') { if (typeof ck !== 'undefined' && ck) ckEnd(); if (typeof chess !== 'undefined' && chess) chessEnd();
+    const me = botPickSide.tictac; tt = {at: Date.now(), me, partner: 'bot', bot: b, n: 0, b: '.........', turn: 'x', last: -1, win: '', line: []};
+    ttShow(); ttChat(`${b.face} ${b.name}: Good luck! 🍀`); if (me !== 'x') ttBotSoon(); return; }
+  if (tt) ttEnd();
   if (game === 'chess') {
     if (typeof ck !== 'undefined' && ck) ckEnd(); chess = null;
     const me = botPickSide.chess;
@@ -15853,7 +15977,7 @@ function botCkSoon(){
 function botCkEnd(){ if (!ck || !ck.bot || ck.prized) return; ck.prized = 1; botResult('checkers', ck.win === ck.me ? 'win' : 'lose', ck.bot); }
 /* ---- after the game: a prize and a trophy, then play again ---- */
 function botResult(game, how, bot){
-  try { const gn = game === 'chess' ? 'Chess' : 'Checkers'; feedLog(how === 'win' ? '🏆' : how === 'draw' ? '🤝' : '🤖', how === 'win' ? `You beat ${bot.name} at ${gn}` : how === 'draw' ? `Tie at ${gn} with ${bot.name}` : `${bot.name} won at ${gn}`); } catch (e) {}
+  try { const gn = game === 'chess' ? 'Chess' : game === 'tictac' ? 'Tic-Tac-Toe' : 'Checkers'; feedLog(how === 'win' ? '🏆' : how === 'draw' || how === 'tie' ? '🤝' : '🤖', how === 'win' ? `You beat ${bot.name} at ${gn}` : how === 'draw' || how === 'tie' ? `Tie at ${gn} with ${bot.name}` : `${bot.name} won at ${gn}`); } catch (e) {}
   if (S.botSave && S.botSave[game]) delete S.botSave[game];   // the game is over: nothing to finish later
   const t = todayISO(); if (!S.botDay || S.botDay.d !== t) S.botDay = {d: t, n: 0};
   let got = 0, firstBeat = false, unlocked = null;
@@ -15861,12 +15985,12 @@ function botResult(game, how, bot){
     S.botWon = S.botWon || {}; S.botWon[game] = S.botWon[game] || {};
     firstBeat = !S.botWon[game][bot.id]; S.botWon[game][bot.id] = 1;
     const i = BOTS.findIndex(b => b.id === bot.id); if (firstBeat && BOTS[i + 1]) unlocked = BOTS[i + 1];
-    if (S.botDay.n < BOT_DAY_MAX) { got = bot.prize; S.botDay.n++; S.cash = r2((S.cash || 0) + got); act('fun', `Beat ${bot.name} at ${game === 'chess' ? 'chess' : 'checkers'}`, got); }
+    if (S.botDay.n < BOT_DAY_MAX) { got = bot.prize; S.botDay.n++; S.cash = r2((S.cash || 0) + got); act('fun', `Beat ${bot.name} at ${game === 'chess' ? 'chess' : game === 'tictac' ? 'tic-tac-toe' : 'checkers'}`, got); }
     try { burst(); playSound('stars'); } catch (e) {}
   }
   save(); ui();
   const say = how === 'win' ? 'You beat me! 🏆' : how === 'tie' ? 'A tie! Good game 🤝' : 'Good game! 🤝';
-  (game === 'chess' ? chessChat : ckChat)(`${bot.face} ${bot.name}: ${say}`);
+  (game === 'chess' ? chessChat : game === 'tictac' ? ttChat : ckChat)(`${bot.face} ${bot.name}: ${say}`);
   setTimeout(() => hsPop(`<div class="hsbig">${how === 'win' ? '🏆' : how === 'tie' ? '🤝' : bot.face}</div><h2>${how === 'win' ? `You beat ${esc(bot.name)}!` : how === 'tie' ? 'It\'s a tie!' : `${esc(bot.name)} wins this time`}</h2>
     ${got ? `<div class="botwon">+${Math.round(got * 100)}¢</div><p>Your prize went to Investments.</p>` : how === 'win' ? `<p>No prize this time: you already won ${BOT_DAY_MAX} prizes today. Come back tomorrow!</p>` : `<p>Good try! Every game makes you better.</p>`}
     ${unlocked ? `<p class="botnew">🔓 New robot unlocked: <b>${unlocked.face} ${unlocked.name}</b></p>` : ''}
@@ -17680,7 +17804,8 @@ function lgRoundCtx(x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.a
 
 function funButtons(){
   const b = [`<button type="button" data-fun="botchess"><span>♟️</span><div>Chess vs the computer<small>${BOTS.filter(x => botWon('chess', x.id)).length} of 3 robots beaten</small></div></button>`,
-    `<button type="button" data-fun="botck"><span>🔴</span><div>Checkers vs the computer<small>${BOTS.filter(x => botWon('checkers', x.id)).length} of 3 robots beaten</small></div></button>`];   // the game table: always here
+    `<button type="button" data-fun="botck"><span>🔴</span><div>Checkers vs the computer<small>${BOTS.filter(x => botWon('checkers', x.id)).length} of 3 robots beaten</small></div></button>`,
+    `<button type="button" data-fun="bottt"><span>❌</span><div>Tic-Tac-Toe vs the computer<small>${BOTS.filter(x => botWon('tictac', x.id)).length} of 3 robots beaten</small></div></button>`];   // the game table: always here
   if (['bike', 'scooter', 'skate'].some(owns)) b.push(`<button type="button" data-fun="ride"><span>${RIDES[curRide()].e}</span><div>Ride around<small>Pick: ${['bike', 'scooter', 'skate'].filter(owns).map(k => RIDES[k].n).join(', ')}${owns('skate') ? ' · do tricks' : ''}</small></div></button>`);
   if (owns('game')) b.push(`<button type="button" data-fun="game"><span>🎮</span><div>Play Coin Catcher<small>${S.arcadeBest ? 'Best: ' + S.arcadeBest + (S.arcadeStreak ? ' · 🔥 ' + S.arcadeStreak + ' in a row' : '') : 'Just for fun'}</small></div></button>`);
   if (owns('scope')) b.push(`<button type="button" data-fun="scope"><span>🔭</span><div>Look at the stars<small>${(S.consts || []).length} of ${CONSTS.length} found</small></div></button>`);
@@ -19263,17 +19388,21 @@ const CHESSBOX_SVG = `<svg viewBox="0 0 60 50" width="1em" height="0.84em" aria-
 const CKBOX_SVG = `<svg viewBox="0 0 60 50" width="1em" height="0.84em" aria-hidden="true"><rect x="3" y="14" width="54" height="33" rx="3" fill="#c63f32"/><rect x="3" y="14" width="54" height="8" fill="#a83325"/>
   <rect x="1" y="6" width="58" height="12" rx="3" fill="#e5533f"/>${[0, 1, 2, 3, 4, 5, 6].map(i => `<rect x="${4 + i * 7.5}" y="8" width="3.75" height="4" fill="#fff" opacity=".9"/><rect x="${7.75 + i * 7.5}" y="12" width="3.75" height="4" fill="#fff" opacity=".9"/>`).join('')}
   <circle cx="21" cy="34" r="7.5" fill="#fff"/><circle cx="21" cy="34" r="5.5" fill="#24272c"/><circle cx="39" cy="34" r="7.5" fill="#fff"/><circle cx="39" cy="34" r="5.5" fill="#e5533f"/></svg>`;
+const TTTBOX_SVG = `<svg viewBox="0 0 60 50" width="1em" height="0.84em" aria-hidden="true"><rect x="3" y="14" width="54" height="33" rx="3" fill="#2f6fd0"/><rect x="3" y="14" width="54" height="8" fill="#2558a8"/><rect x="1" y="6" width="58" height="12" rx="3" fill="#4a86e8"/>
+  <g stroke="#fff" stroke-width="2" opacity=".9"><path d="M25 24v20M35 24v20M17 31h26M17 38h26"/></g><g stroke="#ff6b4a" stroke-width="2.6" stroke-linecap="round"><path d="M18 25l5 5M23 25l-5 5M37 39l5 5M42 39l-5 5"/></g><circle cx="30" cy="34.5" r="3" fill="none" stroke="#ffd34d" stroke-width="2.4"/></svg>`;
 function gameBoxOpen(){
   closeInside();
   hsPop(`<div class="hsbig">🎲</div><h2>Game Box</h2><p>Play a game against the computer!</p>
     <div class="gbox"><button type="button" data-gb="chess"><span>♟️</span><b>Chess</b><small>${BOTS.filter(x => botWon('chess', x.id)).length} of 3 robots beaten</small></button>
-    <button type="button" data-gb="checkers"><span>🔴</span><b>Checkers</b><small>${BOTS.filter(x => botWon('checkers', x.id)).length} of 3 robots beaten</small></button></div>
+    <button type="button" data-gb="checkers"><span>🔴</span><b>Checkers</b><small>${BOTS.filter(x => botWon('checkers', x.id)).length} of 3 robots beaten</small></button>
+    <button type="button" data-gb="tictac"><span>❌</span><b>Tic-Tac-Toe</b><small>${BOTS.filter(x => botWon('tictac', x.id)).length} of 3 robots beaten</small></button></div>
     <div class="hsbtns"><button type="button" class="hslater">Close</button></div>`,
     () => { const p = $('hsPopBody'); p.querySelector('.hslater').onclick = hsPopClose; p.querySelectorAll('[data-gb]').forEach(b => b.onclick = () => { hsPopClose(); openBotPicker(b.dataset.gb); }); });
 }
 function itemAct(id){
   if (id === 'chessbox') { openBotPicker('chess'); return; }
   if (id === 'ckbox') { openBotPicker('checkers'); return; }
+  if (id === 'tttbox') { openBotPicker('tictac'); return; }
   if (billBlocked(id)) { billNag(id); return; }
   if (id === 'dog') { closeInside(); toast('🐶 Your dog follows you around town! Tap it to play.', 'good'); return; }
   if (id === 'pony') { closeInside(); S.ride = 'pony'; save(); toast('🐴 Giddy-up! You\'re riding your pony. Switch rides in Me → Ride.', 'good'); return; }
@@ -19309,7 +19438,7 @@ function houseRoom(){
   const items = hroomItems();
   let toys = items.map(({id, n, it}, i) => { const [x, y] = hroomSpot(id, i), sz = (HOUSE_SPOTS[id] || [0, 0, BIG.some(b => b.id === id) ? 70 : 42])[2];
     return `<button type="button" class="htoy" data-hid="${id}" style="left:${x}%;top:${y}%;z-index:${Math.round(y * 5)};--s:${sz}">${n > 1 ? `<span class="hn">×${n}</span>` : ''}<span class="he">${it.e}</span><span class="hl">${esc(HROOM_NAMES[id] || it.n)}</span></button>`; }).join('');
-  for (const [id, svg, label, at] of [['chessbox', CHESSBOX_SVG, 'Chess', [40.5, 35]], ['ckbox', CKBOX_SVG, 'Checkers', [51, 35]]]) {   // two game boxes on the shelf: play the computer
+  for (const [id, svg, label, at] of [['chessbox', CHESSBOX_SVG, 'Chess', [40.5, 35]], ['ckbox', CKBOX_SVG, 'Checkers', [51, 35]], ['tttbox', TTTBOX_SVG, 'Tic-Tac-Toe', [61.5, 35]]]) {   // game boxes on the shelf: play the computer
     const gp = (S.housePos2 && S.housePos2[id]) || at;
     toys += `<button type="button" class="htoy" data-hid="${id}" style="left:${gp[0]}%;top:${gp[1]}%;z-index:${Math.round(gp[1] * 5)};--s:52"><span class="he hbox">${svg}</span><span class="hl">${label}</span></button>`; }
   return `<div class="hwrap"><div class="hroom${hMoving ? ' moving' : ''}" id="hRoom">${houseScene(true)}
