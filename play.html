@@ -392,6 +392,7 @@ body:not(.evvisit) .evhsbar{top:64px}
 .evbal div{border-left:5px solid #dbe4ec}.evbal div:nth-child(1){border-color:#e5487f}.evbal div:nth-child(2){border-color:#2f6fd0}.evbal div:nth-child(3){border-color:#1f9a5a}
 .evnw{display:flex;justify-content:space-between;font-weight:800;background:#eef7f1;border-radius:12px;padding:8px 10px}
 .evh{margin:12px 0 6px}
+.evrides button.off{opacity:.55}
 .evrides{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.evrides button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px;border-radius:16px;border:2px solid #e3dccf;background:#fff;font:600 16px Fredoka,Trebuchet MS,sans-serif;color:#1f3550;min-height:96px}.evrides button span{font-size:40px}.evrides button.on{border-color:#1f9a5a;background:#e8f7ee}
 .evart{display:flex;gap:8px;flex-wrap:wrap}.evart img{width:132px;height:69px;border-radius:8px;border:5px solid #c98b4f;box-shadow:0 2px 6px #0003;background:#fff}
 .evhspct{font-weight:800;background:#1f9a5a;color:#fff;border-radius:999px;padding:4px 10px;white-space:nowrap}.evhspct:empty{display:none}.evhspct.low{background:#d9381e}
@@ -16601,8 +16602,8 @@ function evStep(dt){
   else {
     r.moving = false;
     if (r.task && r.task.stage === 'go') { r.task.stage = 'work'; r.task.left = 3; }
-    else if (r.task && r.task.stage === 'back' && Math.hypot(me.x + .35 - r.x, me.y + .5 - r.y) < .1) {
-      const got = earnJob(.5, 'Robot helper'); r.task = null;
+    else if (r.task && r.task.stage === 'back') {   // back behind you: the job is done (it used to wait for a spot it never walked to)
+      const got = earnJob(.5, 'Robot helper'); r.task = null; S.robotDay = todayISO(); save(); try { playSound('cash'); } catch (e) {}
       toast(got > 0 ? `🤖 Your robot finished its job and earned ${fmt(got, true)}!` : `🤖 Your robot finished its job, but the job limit is reached. More at ${resetTxt()}.`, 'good');
     }
   }
@@ -16688,14 +16689,14 @@ function openRobot(){
     <div class="evrides">
       <button type="button" data-rob="follow" class="${!home && !busy ? 'on' : ''}"><span>🚶</span>Follow me</button>
       <button type="button" data-rob="home" class="${home && !busy ? 'on' : ''}"><span>🚫</span>Unfollow me</button>
-      <button type="button" data-rob="job"${busy || done ? ' disabled' : ''}><span>💼</span>Do a job<small style="display:block;font-size:10px">${done ? 'Again tomorrow' : 'Earns 50¢'}</small></button>
+      <button type="button" data-rob="job" class="${busy || done ? 'off' : ''}"><span>💼</span>Do a job<small style="display:block;font-size:10px">${busy ? 'Working now…' : done ? 'Again tomorrow' : 'Earns 50¢'}</small></button>
     </div>`;
   $('evRideDlg').hidden = false;
   $('evRideBody').querySelectorAll('[data-rob]').forEach(b => b.onclick = () => {
     const w = b.dataset.rob; $('evRideDlg').hidden = true;
     if (w === 'follow') { S.robotHome = false; save(); toast('🤖 Beep! Right behind you!', 'good'); }
     else if (w === 'home') { S.robotHome = true; save(); toast('🤖 Going home to rest. Tap it any time to call it back!', 'good'); }
-    else { S.robotHome = false; save(); robotJob(); }
+    else { if (!busy && !done) { S.robotHome = false; save(); } robotJob(); }
   });
 }
 function robotJob(){
@@ -16703,10 +16704,12 @@ function robotJob(){
   if (r.task) { toast('🤖 Your robot is already busy working!', 'warn'); return; }
   if (S.robotDay === today) { toast('🤖 Your robot already did a job today. It needs to recharge until tomorrow! 🔋', 'warn'); return; }
   const places = ['shop', 'park', 'bank', 'church'].filter(n => S.map.bld && S.map.bld[n]);
+  if (!places.length) { toast('🤖 There\'s no place in town for your robot to work yet. Build a shop, park, bank or church!', 'warn'); return; }
   const n = pickOf(places), b = S.map.bld[n], dd = DOOR[n] || [1, 2];
   r.task = {stage: 'go', x: b[0] + dd[0] + .5, y: b[1] + dd[1] + .5, what: {shop: 'stocking shelves at the Shopping Center', park: 'raking leaves in the park', bank: 'counting coins at the bank', church: 'sweeping at the church'}[n]};
-  S.robotDay = today; save();
-  toast(`🤖 Beep boop! Your robot is off ${r.task.what}.`, 'good');
+  if (!landAt(r.task.x, r.task.y)) { r.task.x = b[0] + .5; r.task.y = b[1] + .5; }   // the door spot is off the land: go to the building itself
+  save();
+  toast(`🤖 Beep boop! Your robot is off ${r.task.what}. It comes back to you with 50¢ when it's done.`, 'good');
 }
 function thFree(x, y){ buildOcc(); const k = K(x, y); return landAt(x, y) && !occ[k] && !(S.map.road && S.map.road[k]) && !(S.map.lake && S.map.lake[k]) && !(S.map.play && S.map.play[k]); }
 function thNear(x, y){ const mh = S.map.bld.myhouse, [w, d] = bldSize('myhouse'); return x >= mh[0] - 4 && x <= mh[0] + w + 3 && y >= mh[1] - 4 && y <= mh[1] + d + 3; }
