@@ -920,7 +920,7 @@ body.evvisit .hstab{display:none}
 body.evvisit #hud .hudgrp,body.evvisit #hcHol,body.evvisit #hudUndo{visibility:hidden}
 body.evvisit .livebar{top:calc(var(--hudh,84px) + 6px)}
 .hspop{max-width:420px;text-align:center;padding:22px 22px 18px}.hspop h2{margin:4px 0 8px;font-family:var(--display);font-size:24px}.hspop p{margin:0 0 14px;color:#4a5a6a;font-weight:600}
-.hsbig{font-size:54px;line-height:1}.hsclock{margin:10px auto 6px;padding:10px 18px 12px;background:#fff6dc;border:2px solid #f5c84b;border-radius:16px;display:inline-flex;flex-direction:column;align-items:center;min-width:170px}.hsclock span{font-size:13px;font-weight:800;color:#8a5a00}.hsclock b{font-size:40px;line-height:1.1;font-variant-numeric:tabular-nums;color:#17283a}.hsclock small{font-size:13px;color:#53677b;font-weight:700}.livebar .livepct{display:inline-block;width:150px;box-sizing:border-box;overflow:hidden;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:800;font-size:13px;color:#1f9a5a;background:#e8f7ee;border-radius:10px;padding:6px 10px}.livebar .livepct.low{color:#c63f32;background:#fde8e6}
+.hsbig{font-size:54px;line-height:1}.hspics{display:flex;justify-content:center;gap:10px}.hsclock{margin:10px auto 6px;padding:10px 18px 12px;background:#fff6dc;border:2px solid #f5c84b;border-radius:16px;display:inline-flex;flex-direction:column;align-items:center;min-width:170px}.hsclock span{font-size:13px;font-weight:800;color:#8a5a00}.hsclock b{font-size:40px;line-height:1.1;font-variant-numeric:tabular-nums;color:#17283a}.hsclock small{font-size:13px;color:#53677b;font-weight:700}.livebar .livepct{display:inline-block;width:150px;box-sizing:border-box;overflow:hidden;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:800;font-size:13px;color:#1f9a5a;background:#e8f7ee;border-radius:10px;padding:6px 10px}.livebar .livepct.low{color:#c63f32;background:#fde8e6}
 .livebar .hsfirst{background:#e5487f!important;color:#fff!important;font-weight:800}.livebar .hsfirst.go{background:#1f9a5a!important}
 body.evdemo #hudMenu,body.evdemo #hudHow,body.evdemo #hudUndo,body.evdemo #stmtBtn,body.evdemo #evHint,body.evdemo .bldpop,body.evdemo #hsTab,body.evdemo #liveBar,body.evdemo #setupBar{display:none!important}body.evdemo .hudgrp{pointer-events:none}body.evdemo #evMeDlg{display:none!important}body.evadminview #playbar,body.evadminview .playbar{display:none!important}
 .demobar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;background:#17283a;color:#fff;border-radius:18px;padding:10px 12px 10px 18px;font:700 15px Nunito,system-ui,sans-serif;box-shadow:0 8px 24px #0004;max-width:calc(100% - 24px)}
@@ -13901,7 +13901,7 @@ function hsBadge(){
   const h = hidesHere()[0];
   t.hidden = !h || !!hsVisit;
   if (h) { const st = store.seekStart && store.seekStart[h.id];
-    t.innerHTML = `${h.look ? hiderPic(h, 30, 40) : '🔎'} <b>${esc(h.fromName)}</b> ${st ? `· ⏱ <b class="hstime">${clockText(Math.round((Date.now() - st) / 1000))}</b>` : 'is hiding in your town!'}${n > 1 ? ` (+${n - 1} more)` : ''} <span>${st ? (Date.now() - st >= HS_GIVEUP * 1000 ? 'Need help? ▸' : 'Keep looking') : 'Find them ▸'}</span>`; }
+    t.innerHTML = `${h.look ? hiderPic(h, 30, 40) : '🔎'} <b>${esc(h.fromName)}</b> ${st ? `· ⏱ <b class="hstime">${clockText(Math.round((Date.now() - st) / 1000))}</b>` : (n > 1 ? `and ${n === 2 ? `<b>${esc(hidesHere()[1].fromName)}</b>` : `${n - 1} more`} are hiding in your town!` : 'is hiding in your town!')} <span>${st ? (Date.now() - st >= HS_GIVEUP * 1000 ? 'Need help? ▸' : 'Keep looking') : 'Find them ▸'}</span>`; }
 }
 /* Open a town where someone is hiding: tell them right away (once per town each time the game opens) */
 const hsAlerted = new Set();
@@ -13982,17 +13982,20 @@ $('wnDlg').addEventListener('click', e => { if (e.target === $('wnDlg')) $('wnDl
 setTimeout(wnShow, 1500); setInterval(wnShow, 5000);
 function hsPop(html, wire){ $('hsPopBody').innerHTML = html; $('hsPopDlg').hidden = false; wire && wire();
   try { const b = $('hsPopBody'), h = b.querySelector('h2'), p = b.querySelector('p'); if (h) evNotify(h.textContent, p ? p.textContent : '', 'evpop'); } catch (e) {} }
-function hsPopClose(){ $('hsPopDlg').hidden = true; }
+let hsPopClosedAt = 0;
+function hsPopClose(){ $('hsPopDlg').hidden = true; hsPopClosedAt = Date.now(); }   // remembered so the same tap can't fall through to what's under the pop-up
 function hsHereAlert(){
   if (hsVisit || !S) return;
   const here = hidesHere().filter(h => !hsAlerted.has(h.id) && !seeking(h)); if (!here.length) return;
   if (!$('hsPopDlg').hidden || !$('tour').hidden || firstMe) { clearTimeout(hsHereAlert.t); hsHereAlert.t = setTimeout(hsHereAlert, 3000); return; }   // busy: ask again in a moment
   here.forEach(h => hsAlerted.add(h.id));
-  const h = here[0];
-  hsPop(`${h.look ? hiderPic(h) : '<div class="hsbig">🙈</div>'}<h2>${esc(h.fromName)} is hiding in ${esc(S.name)}!</h2><p>${h.look ? 'This is who you\'re looking for! ' : 'Someone sneaked into your town. '}Tap Go find them to start the timer, then look for a tiny person peeking out and tap them. They stay hidden until you start!${here.length > 1 ? ` ${here.length} people are hiding here!` : ''}</p>
-    <div class="hsbtns"><button type="button" class="hslater">Find them later</button><button type="button" class="hsgo">🔎 Go find them!</button></div>`,
-    () => { $('hsPopBody').querySelector('.hslater').onclick = () => { hsPopClose(); toast(`🙈 ${h.fromName} will stay hidden until you start looking. Find them any time from 👫 Play Together.`); };
-            $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); startSeek(h); }; });
+  const h = here[0], many = here.length > 1, names = here.map(x => esc(x.fromName)).join(' and ');
+  hsPop((many
+    ? `${here.some(x => x.look) ? '' : '<div class="hsbig">🙈</div>'}<div class="hspics">${here.map(x => x.look ? hiderPic(x, 60, 80) : '').join('')}</div><h2>${names} are hiding in ${esc(S.name)}!</h2><p>Look for all of them at the same time: tap Go find them all, then look for tiny people peeking out and tap each one you spot. Each one has their own timer. They stay hidden until you start!</p>`
+    : `${h.look ? hiderPic(h) : '<div class="hsbig">🙈</div>'}<h2>${esc(h.fromName)} is hiding in ${esc(S.name)}!</h2><p>${h.look ? 'This is who you\'re looking for! ' : 'Someone sneaked into your town. '}Tap Go find them to start the timer, then look for a tiny person peeking out and tap them. They stay hidden until you start!</p>`)
+    + `<div class="hsbtns"><button type="button" class="hslater">Find them later</button><button type="button" class="hsgo">🔎 Go find ${many ? 'them all' : 'them'}!</button></div>`,
+    () => { $('hsPopBody').querySelector('.hslater').onclick = () => { hsPopClose(); toast(`🙈 ${many ? 'They' : h.fromName} will stay hidden until you start looking. Tap the 🔎 bar at the top when you're ready.`); };
+            $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); startSeekAll(here); }; });
 }
 /* After you find someone: send them a message */
 function hsSendMsg(h){
@@ -14060,7 +14063,12 @@ async function hsCheckFound(){
     } catch (e) { console.warn('found check', e); }
   }
 }
-$('hsTab').onclick = () => { const h = hidesHere()[0]; if (!h) return; if (seeking(h) && seekSecs(h) >= HS_GIVEUP) hsHelpPop(h); else startSeek(h); };
+$('hsTab').onclick = () => {
+  if (Date.now() - hsPopClosedAt < 800) return;   // the tap that closed a pop-up (like Find them later) doesn't also start the timer
+  const all = hidesHere(), h = all[0]; if (!h) return;
+  const notYet = all.filter(x => !seeking(x));
+  if (notYet.length) startSeekAll(notYet); else if (seekSecs(h) >= HS_GIVEUP) hsHelpPop(h); else toast(`🔎 Keep looking! ${all.length > 1 ? `${all.length} people are hiding.` : ''}`);
+};
 /* 🪀 Yo-yo challenges: send your score to one of your towns or a friend's town. They see a 🪀 tab, play it, and send back their score and a message. */
 const CHAL_MSGS = ['🎉 That was fun!', '🌟 Great score!', '🔁 Let\'s play again!', '👏 Good game!'];
 const CHAL_NOYO = ['😅 I don\'t have a yo-yo yet!', '🛍️ Saving up for one!', '🔁 Ask me later!', '👏 Nice score!'];
@@ -14291,6 +14299,14 @@ function hsTap(x, y){
   return false;
 }
 const SEEK_T0 = 3e6;   // tries = SEEK_T0 + a stamp, while not found yet: "someone just started looking for you"
+function startSeekAll(list){   // look for everyone hiding here at once: each gets their own timer
+  list = (list || []).filter(Boolean); if (!list.length) return;
+  if (list.length === 1) return startSeek(list[0]);
+  closeHS(); const u = meUser();
+  for (const h of list) { seekStarted(h); try { if (u && h.id && !h.found) fdb().collection('hides/' + u.uid + '/items').doc(h.id).update({tries: SEEK_T0 + (Math.floor(Date.now() / 1000) % 999999)}).catch(e => console.warn(e)); } catch (e) {} }
+  hsBadge(); if (buildOpen) setBuild(false); showPhone('town');
+  toast(`👀 ${list.map(h => h.fromName).join(' and ')} are hiding somewhere in your town. Look closely for tiny people (zoom in with + if you need to) and tap each one!`, 'good');
+}
 function startSeek(h){
   closeHS(); if (!h) return;
   seekStarted(h); hsBadge();
