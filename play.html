@@ -3538,10 +3538,34 @@ async function hidesOutPull(){   // bring in hides made on the account's other d
     const g = await r.get(); const list = g.exists && Array.isArray(g.data().list) ? g.data().list : [];
     const mine = Array.isArray(store.hidesOut) ? store.hidesOut : [], have = new Set(mine.map(h => h.path));
     const add = list.filter(h => h && h.path && !have.has(h.path));
-    if (!add.length) return;
-    store.hidesOut = trimHidesOut([...mine, ...add].sort((a, b) => (b.at || 0) - (a.at || 0)));
-    try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
+    if (add.length) {
+      store.hidesOut = trimHidesOut([...mine, ...add].sort((a, b) => (b.at || 0) - (a.at || 0)));
+      try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
+    }
   } catch (e) {}
+  await hidesDedupe();
+}
+/* Hid in the same friend's town from two devices (before devices shared hides)? Keep only the newest spot there; the older one is taken away.
+   Spots that were already found are left alone, so their results still show. Runs once each time the game opens. */
+let hidesDeduped = false;
+async function hidesDedupe(){
+  if (hidesDeduped) return; hidesDeduped = true;
+  const list = (store.hidesOut || []).filter(h => h && h.path && h.townUid);
+  const groups = {};
+  for (const h of list) (groups[h.townUid + '|' + (h.fromTown || '')] = groups[h.townUid + '|' + (h.fromTown || '')] || []).push(h);
+  const gone = [];
+  for (const g of Object.values(groups)) {
+    if (g.length < 2) continue;
+    g.sort((a, b) => (b.at || 0) - (a.at || 0));
+    for (const h of g.slice(1)) {
+      try { const d = await firebase.firestore().doc(h.path).get(); if (d.exists && d.data().found) continue; if (d.exists) await firebase.firestore().doc(h.path).delete(); gone.push(h.path); }
+      catch (e) { console.warn('hide cleanup', e); }
+    }
+  }
+  if (!gone.length) return;
+  store.hidesOut = (store.hidesOut || []).filter(h => !gone.includes(h.path));
+  try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
+  try { hidesOutLast = null; const r = hidesOutRef(); if (r) { hidesOutLast = JSON.stringify(store.hidesOut); await r.set({list: store.hidesOut, at: Date.now()}); } } catch (e) {}
 }
 /* ---------- Recently deleted: a deleted town is kept on this device for 30 days so it can be restored ---------- */
 const TRASH_DAYS = 30, TRASH_MAX = 6;
