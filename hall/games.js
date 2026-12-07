@@ -324,7 +324,7 @@ G.tictac = {
   view(st, me){
     const myTurn = me >= 0 && this.turnSeat(st) === me;
     let h = '<div class="ttboard">';
-    for (let i = 0; i < 9; i++) { const v = st.b[i]; h += `<button type="button" data-i="${i}" class="${v === '.' && myTurn ? 'can' : ''}${st.line && st.line.includes(i) ? ' won' : ''}${st.last === i ? ' last' : ''}" aria-label="square ${i + 1}">${v === 'x' ? '<span class="tx">✕</span>' : v === 'o' ? '<span class="to">◯</span>' : ''}</button>`; }
+    for (let i = 0; i < 9; i++) { const v = st.b[i]; h += `<button type="button" data-i="${i}" class="${v === '.' && myTurn ? 'can' : ''}${st.line && st.line.includes(i) ? ' won' : ''}${st.last === i ? ' last' : ''}" aria-label="square ${i + 1}">${v === 'x' ? '<svg class="tx" viewBox="0 0 100 100" aria-hidden="true"><path d="M24 24L76 76M76 24L24 76" stroke="currentColor" stroke-width="13" stroke-linecap="round"/></svg>' : v === 'o' ? '<svg class="to" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="27" fill="none" stroke="currentColor" stroke-width="13"/></svg>' : ''}</button>`; }
     return h + `</div><p class="ckcount">❌ ${esc(seatName(st, 0))} · ⭕ ${esc(seatName(st, 1))}</p>`;
   },
   click(st, me, ui, el){

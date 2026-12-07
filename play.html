@@ -1037,7 +1037,7 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 .ttboard{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;aspect-ratio:1;width:100%;max-width:min(380px,calc(100vh - 240px));margin:0 auto;background:#2b3a55;border-radius:18px;padding:8px;box-sizing:border-box}
 .ttboard>button{border:0;border-radius:12px;background:#fff8e8;display:grid;place-items:center;aspect-ratio:1;font:900 clamp(40px,11vw,84px)/1 system-ui,sans-serif;cursor:default;padding:0;min-width:0;min-height:0}
 .ttboard>button.can{cursor:pointer;background:#fffbe0;box-shadow:inset 0 0 0 3px #ffd23f}.ttboard>button.won{background:#c9f2d8}.ttboard>button.last{box-shadow:inset 0 0 0 3px #7fb8ff}
-.ttboard .tx{color:#d9381e}.ttboard .to{color:#2f6fd0}.ckcard.myturn .ttboard{box-shadow:0 0 0 4px #4cd28a,0 0 26px #4cd28acc}
+.ttboard .tx{color:#d9381e}.ttboard .to{color:#2f6fd0}.ttboard svg{width:72%;height:72%;display:block;filter:drop-shadow(0 2px 0 #0000001f)}.ckcard.myturn .ttboard{box-shadow:0 0 0 4px #4cd28a,0 0 26px #4cd28acc}
 .ckcard.myturn .ckboard{border-color:#1f9a5a;box-shadow:0 0 0 4px #4cd28a,0 0 26px #4cd28acc}
 .ckcard.wait .ckmsg{background:#eef3f8;border-radius:16px;padding:10px;color:#5a6670}
 @keyframes ckturn{50%{transform:scale(1.04)}}
@@ -15797,7 +15797,7 @@ function ttShow(){
   $('ttQuit').textContent = tt.win ? 'Done' : !tt.partner ? 'Cancel' : 'Leave game';
   let h = '';
   for (let i = 0; i < 9; i++) { const v = tt.b[i];
-    h += `<button type="button" data-i="${i}" class="${v === '.' && myTurn ? 'can' : ''}${tt.line && tt.line.includes(i) ? ' won' : ''}${tt.last === i && !tt.win ? ' last' : ''}" aria-label="square ${i + 1}">${v === 'x' ? '<span class="tx">✕</span>' : v === 'o' ? '<span class="to">◯</span>' : ''}</button>`; }
+    h += `<button type="button" data-i="${i}" class="${v === '.' && myTurn ? 'can' : ''}${tt.line && tt.line.includes(i) ? ' won' : ''}${tt.last === i && !tt.win ? ' last' : ''}" aria-label="square ${i + 1}">${v === 'x' ? '<svg class="tx" viewBox="0 0 100 100" aria-hidden="true"><path d="M24 24L76 76M76 24L24 76" stroke="currentColor" stroke-width="13" stroke-linecap="round"/></svg>' : v === 'o' ? '<svg class="to" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="27" fill="none" stroke="currentColor" stroke-width="13"/></svg>' : ''}</button>`; }
   $('ttBoard').innerHTML = h;
 }
 $('ttBoard').addEventListener('click', e => {
