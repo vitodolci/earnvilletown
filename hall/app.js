@@ -391,7 +391,7 @@ function drawTableSigns(){
   for (const t of H.TABLES) {
     const T = tableGames[t.id], p = H.P(t.x, t.y, 95), [sx, sy] = toScreen(p[0], p[1]);
     ctx.font = '700 12px Fredoka, "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (!T) { const lbl = `Table ${t.n}`; const w = ctx.measureText(lbl).width + 16; ctx.fillStyle = '#17283a55'; rrect(ctx, sx - w / 2, sy - 10, w, 20, 10); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(lbl, sx, sy); signBoxes.push({t: t.id, x0: sx - w / 2, x1: sx + w / 2, y0: sy - 12, y1: sy + 12}); continue; }
+    if (!T) continue;
     const gm = GAMES[T.kind], st = T.st, names = st.seats.filter(Boolean).map(s => s.name), open = openSeat(st);
     const l1 = `${gm.icon} ${gm.name}`, l2 = names.length ? (gm.max === 2 ? names.join(' vs ') : names.slice(0, 3).join(', ') + (names.length > 3 ? ` +${names.length - 3}` : '')) : '';
     const l3 = [T.watchers.length ? `👀 ${T.watchers.length} watching` : '', st.phase === 'wait' ? 'Getting ready' : st.phase === 'over' ? 'Game over' : 'Playing'].filter(Boolean).join(' · ');
@@ -413,7 +413,7 @@ function renderPeople(){
   $('count').textContent = list.length + 1;
   $('peopleList').innerHTML = [{id: me.pid, d: {name: me.name, game: me.game}}].concat(list).map(({id, d}) => {
     const T = d.game && tableGames[d.game.t], gm = T && GAMES[T.kind];
-    return `<li${id === me.pid ? ' class="me"' : ''}><b>${esc(d.name)}${id === me.pid ? ' (you)' : ''}</b><small>${T && T.gid === d.game.g ? `${d.game.s >= 0 ? 'Playing' : 'Watching'} ${gm.icon} ${gm.name} at Table ${T.st.table.slice(1)}` : 'Walking around'}</small></li>`; }).join('');
+    return `<li${id === me.pid ? ' class="me"' : ''}><b>${esc(d.name)}${id === me.pid ? ' (you)' : ''}</b><small>${T && T.gid === d.game.g ? `${d.game.s >= 0 ? 'Playing' : 'Watching'} ${gm.icon} ${gm.name}` : 'Walking around'}</small></li>`; }).join('');
 }
 
 /* ---------- tapping the hall ---------- */
@@ -467,7 +467,7 @@ window.addEventListener('keydown', e => {
 function tapPerson(id){
   const d = docs[id]; if (!d) return;
   const T = d.game && tableGames[d.game.t];
-  pop(`<div class="pophead"><canvas id="popCv" width="120" height="150"></canvas><div><h2>${esc(d.name)}</h2><p>${T && T.gid === d.game.g ? `${d.game.s >= 0 ? 'Playing' : 'Watching'} ${GAMES[T.kind].icon} ${GAMES[T.kind].name} at Table ${T.st.table.slice(1)}` : 'Walking around the hall'}</p></div></div>
+  pop(`<div class="pophead"><canvas id="popCv" width="120" height="150"></canvas><div><h2>${esc(d.name)}</h2><p>${T && T.gid === d.game.g ? `${d.game.s >= 0 ? 'Playing' : 'Watching'} ${GAMES[T.kind].icon} ${GAMES[T.kind].name}` : 'Walking around the hall'}</p></div></div>
     <div class="btns"><button type="button" class="go" data-p="hi">👋 Say hi</button>${T && T.gid === d.game.g ? '<button type="button" class="go" data-p="go">Go to their table</button>' : '<button type="button" class="go" data-p="walk">Walk over</button>'}<button type="button" data-p="x">Close</button></div>`, b => {
     const c = $('popCv').getContext('2d'); drawPerson(c, 60, 140, cleanLook(d.look), {s: .95});
     b.querySelectorAll('[data-p]').forEach(x => x.onclick = () => { closePop(); const a = x.dataset.p;
@@ -543,13 +543,13 @@ function startNew(kind){
   const ch = t.seats[st.chairs[0]];
   me.path = H.path(me.x, me.y, ch.x, ch.y); me.onArrive = null;
   send(true); updateTables(); openGame();
-  toast(`${gm.icon} You started ${gm.name} at Table ${t.n}. Everyone in the hall got an invite!`, 'good');
+  toast(`${gm.icon} You started ${gm.name}. Everyone in the hall got an invite!`, 'good');
 }
 function gotInvite(id, d){
   const a = d.act, gm = GAMES[a.kind]; if (!gm) return;
   chime('invite'); notifyAway(`${gm.icon} ${d.name} wants to play ${gm.name}!`, 'Come to the Dolski Hall to join or watch.');
-  if (me.game && me.game.s >= 0) { const T = tableGames[me.game.t]; if (T && !['wait', 'over'].includes(T.st.phase)) { toast(`${gm.icon} ${esc(d.name)} started ${gm.name} at Table ${a.t.slice(1)}.`); return; } }
-  pop(`<div class="bigic">${gm.icon}</div><h2>${esc(d.name)} wants to play ${gm.name}!</h2><p>${esc(gm.blurb)} It's at Table ${esc(a.t.slice(1))}.</p>
+  if (me.game && me.game.s >= 0) { const T = tableGames[me.game.t]; if (T && !['wait', 'over'].includes(T.st.phase)) { toast(`${gm.icon} ${esc(d.name)} started ${gm.name}.`); return; } }
+  pop(`<div class="bigic">${gm.icon}</div><h2>${esc(d.name)} wants to play ${gm.name}!</h2><p>${esc(gm.blurb)}</p>
     <div class="btns"><button type="button" class="go" data-i="join">🙋 Join the game</button><button type="button" class="alt" data-i="watch">👀 Sit and watch</button><button type="button" data-i="no">No thanks</button></div>`, b => {
     b.querySelectorAll('[data-i]').forEach(x => x.onclick = () => { closePop(); const k = x.dataset.i;
       const T = tableGames[a.t]; if (k === 'no') return;
@@ -566,12 +566,12 @@ function tapTable(tid){
 function renderTableCard(tid){
   const t = H.TABLES.find(x => x.id === tid), T = tableGames[tid];
   if (!T) {
-    $('tblBody').innerHTML = `<h2>Table ${t.n}</h2><p>Nobody is playing here. Start a game and everyone in the hall gets an invite!</p>
+    $('tblBody').innerHTML = `<h2>Empty table</h2><p>Nobody is playing here. Start a game and everyone in the hall gets an invite!</p>
       <div class="gpick small">${GAME_KINDS.map(k => `<button type="button" data-g="${k}"><span>${GAMES[k].icon}</span><b>${GAMES[k].name}</b></button>`).join('')}</div><div class="btns"><button type="button" data-x>Close</button></div>`;
     $('tblBody').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { $('tblDlg').hidden = true; startNewAt(b.dataset.g, t); });
   } else {
     const gm = GAMES[T.kind], st = T.st, open = openSeat(st), mineHere = me.game && me.game.g === T.gid;
-    $('tblBody').innerHTML = `<h2>${gm.icon} ${gm.name} <small>Table ${t.n}</small></h2>
+    $('tblBody').innerHTML = `<h2>${gm.icon} ${gm.name}</h2>
       <ul class="tplayers">${st.seats.map((s, i) => `<li>${s ? `${s.bot ? '🤖' : '🙂'} <b>${esc(s.name)}</b>${T.kind === 'euchre' ? ` <small>Team ${i % 2 + 1}</small>` : ''}${T.kind === 'holdem' ? ` <small>🪙 ${st.chips[i]}</small>` : ''}` : '<i>Open seat</i>'}</li>`).join('')}</ul>
       ${T.watchers.length ? `<p>👀 Watching: ${T.watchers.map(id => esc(nameOf(id))).join(', ')}</p>` : ''}
       <p class="tstatus">${gm.status.call(gm, st, -1)}</p>
@@ -590,7 +590,7 @@ function startNewAt(kind, t){
   me.act = {k: 'inv', g: gid, kind, t: t.id, at: Date.now()};
   const ch = t.seats[st.chairs[0]]; me.path = H.path(me.x, me.y, ch.x, ch.y); me.onArrive = null;
   send(true); updateTables(); openGame();
-  toast(`${gm.icon} You started ${gm.name} at Table ${t.n}. Everyone in the hall got an invite!`, 'good');
+  toast(`${gm.icon} You started ${gm.name}. Everyone in the hall got an invite!`, 'good');
 }
 function joinTable(tid){
   if (playingNow() && me.game.t !== tid) { askQuit(() => joinTable(tid)); return; }
@@ -650,7 +650,7 @@ function renderGame(){
   const T = tableGames[me.game.t];
   if (!T || T.gid !== me.game.g) { $('gameBody').innerHTML = '<p class="gwait">Getting the table ready…</p>'; $('gameTitle').textContent = 'Table'; return; }
   const gm = GAMES[T.kind], st = T.st, seat = me.game.s >= 0 && st.seats[me.game.s] && st.seats[me.game.s].pid === me.pid ? me.game.s : -1;
-  $('gameTitle').innerHTML = `${gm.icon} ${gm.name} <small>Table ${st.table.slice(1)}${seat < 0 ? ' · watching' : ''}</small>`;
+  $('gameTitle').innerHTML = `${gm.icon} ${gm.name} ${seat < 0 ? '<small>watching</small>' : ''}`;
   const humans = st.seats.filter(s => s && !s.bot).length, filled = st.seats.filter(Boolean).length, host = me.pid === hostPid(st);
   let top = `<p class="gstatus${gm.turnSeat(st) === seat && seat >= 0 ? ' myturn' : ''}${gm.warn && gm.warn.call(gm, st, seat) ? ' warn' : ''}">${gm.status.call(gm, st, seat)}</p>`;
   if (st.phase === 'wait') {
