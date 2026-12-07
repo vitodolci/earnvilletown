@@ -187,7 +187,7 @@ function drawWalls(t){
   onWallA(8.4, 104, () => { text('POLKA', 54.4, 11, '700 15px Fredoka, sans-serif', '#c8202f'); text('NIGHT', 54.4, 33, '700 15px Fredoka, sans-serif', '#ffffff'); });
   // the sign over the stage
   poly(qA(7.6, 12.6, 129, 146, .05), '#1f3550'); poly(qA(7.7, 12.5, 131, 144, .055), '#f4c430');
-  onWallA(7.6, 146, () => { text('DOLSKI HALL  ★  DOM POLSKI', 80, 8.5, '700 11px Fredoka, sans-serif', '#1f3550'); });
+  onWallA(7.6, 146, () => { text('★  DOLSKI HALL  ★', 80, 8.5, '700 12px Fredoka, sans-serif', '#1f3550'); });
   const ep = P(10.1, 0, 118); c.save(); c.translate(ep[0], ep[1]); c.transform(1, .5, 0, 1, 0, 0); eagle(0, 0, .42); c.restore();
   const epw = P(6.0, 0, 100); c.save(); c.translate(epw[0], epw[1]); c.transform(1, .5, 0, 1, 0, 0); wycinanka(0, 0, 16, ['#d9381e', '#ffffff', '#1f9a5a', '#f4b400']); c.restore();
   const ep2 = P(14.1, 0, 120); c.save(); c.translate(ep2[0], ep2[1]); c.transform(1, .5, 0, 1, 0, 0); wycinanka(0, 0, 20, ['#1f9a5a', '#f4b400', '#d9381e', '#2f6fd0']); c.restore();
