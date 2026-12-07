@@ -79,9 +79,9 @@ NET.kidLook = async kid => {
     return {person: t.person || 'boy', look: t.look || null};
   } catch (e) { console.warn('kid look', e); return null; }
 };
-const looksRef = () => db.doc('data/users/' + NET.user.uid + '/hall/looks');
+const looksRef = () => db.doc('data/users/' + NET.user.uid + '/hall/looks/all');
 NET.hallLooks = async () => { try { const s = await looksRef().get(); return s.exists ? s.data() : {}; } catch (e) { console.warn(e); return {}; } };
-NET.saveHallLook = (kid, look) => looksRef().set({[kid]: look}, {merge: true}).catch(e => console.warn('save look', e));
+NET.saveHallLook = async (kid, look) => { try { await looksRef().set({[kid]: look}, {merge: true}); } catch (e) { console.warn('save look', e); } };
 
 /* Friends: exactly the same invites and friend lines as EarnVille Town */
 NET.friends = async () => { const s = await db.collection('friends/' + NET.user.uid + '/with').get(); return s.docs.map(d => ({uid: d.id, email: d.data().email || 'Friend'})); };
