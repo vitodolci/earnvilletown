@@ -3512,6 +3512,11 @@ function save(){
 /* Where you're hiding is kept in the account too, so every device on the same account knows (not just the one you hid from) */
 let hidesOutLast = null, hidesOutT = 0;
 const hidesOutRef = () => { try { const u = firebase.auth().currentUser; return u ? firebase.firestore().doc('data/users/' + u.uid + '/hides/out') : null; } catch (e) { return null; } };
+/* No limit on hiding spots: every spot nobody has found yet is kept. Only spots already found get tidied (the 10 newest stay to show in "Where you hid"). */
+function trimHidesOut(list){
+  const seen = new Set(Array.isArray(store.hidesSeen) ? store.hidesSeen : []); let keptFound = 0;
+  return (list || []).filter(o => !seen.has(o.path) || keptFound++ < 10);
+}
 function hidesOutPush(){
   const j = JSON.stringify(store.hidesOut || []); if (j === hidesOutLast) return;
   clearTimeout(hidesOutT); hidesOutT = setTimeout(() => { const r = hidesOutRef(); if (!r) return; hidesOutLast = j; r.set({list: JSON.parse(j), at: Date.now()}).catch(() => { hidesOutLast = null; }); }, 1500);
@@ -3523,7 +3528,7 @@ async function hidesOutPull(){   // bring in hides made on the account's other d
     const mine = Array.isArray(store.hidesOut) ? store.hidesOut : [], have = new Set(mine.map(h => h.path));
     const add = list.filter(h => h && h.path && !have.has(h.path));
     if (!add.length) return;
-    store.hidesOut = [...mine, ...add].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 20);
+    store.hidesOut = trimHidesOut([...mine, ...add].sort((a, b) => (b.at || 0) - (a.at || 0)));
     try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
   } catch (e) {}
 }
@@ -14010,7 +14015,7 @@ function hsSendMsg(h){
 }
 /* The hider's side: "they're looking for you!" each time someone taps Go find them (now or later) */
 async function hsCheckSeek(){
-  const out = (store.hidesOut || []).slice(0, 6), u = meUser(); if (!u || !out.length || document.visibilityState !== 'visible') return;
+  const out = store.hidesOut || [], u = meUser(); if (!u || !out.length || document.visibilityState !== 'visible') return;
   if (!store.seekSeen || typeof store.seekSeen !== 'object') store.seekSeen = {};
   for (const o of out) {
     if ((store.hidesSeen || []).includes(o.path)) continue;
@@ -14052,7 +14057,7 @@ async function hsCheckFound(){
       const out5 = nw && code === HS_COMEOUT;
       const msg = out5 ? '🙈 Good hiding spot! I couldn\'t find you.' : nw ? (code ? HS_MSGS[code - 1] : null) : v.tries >= 10 && v.tries <= 13 ? HS_MSGS[v.tries - 10] : null;
       if (!msg && v.foundAt && Date.now() - v.foundAt < 60e3) continue;   // give them a minute to pick a message
-      store.hidesSeen.push(o.path); store.hidesSeen = store.hidesSeen.slice(-40); save();
+      store.hidesSeen.push(o.path); store.hidesSeen = store.hidesSeen.slice(-500); store.hidesOut = trimHidesOut(store.hidesOut); save();
       if (!$('hsPopDlg').hidden) { setTimeout(hsCheckFound, 8000); return; }
       if (out5) { hsPop(`<div class="hsbig">🏆</div><h2>${esc(o.townName || 'They')} couldn't find you!</h2><p>${o.fromName ? `<b>${esc(o.fromName)}</b>, you` : 'You'} were hiding in <b>${esc(o.townName || 'their town')}</b> for <b>${durText(secs)}</b> and they asked you to come out. You win this round!</p><div class="hsgot">💬 They said: <b>${esc(msg)}</b></div>
         <div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); playSound('stars'); return; }
@@ -14409,7 +14414,7 @@ async function liveSaveHide(){
     const path = 'hides/' + v.info.familyUid + '/items/' + (ref.id || String(ref.path).split('/').pop());
     liveMine.hideDoc = path;
     if (!Array.isArray(store.hidesOut)) store.hidesOut = [];
-    store.hidesOut.unshift({path, townName: doc.townName, townUid: doc.townUid, x: doc.x, y: doc.y, who: v.info.who || '', at: doc.at, fromTown: v.home.uid || null, fromName: doc.fromName}); store.hidesOut = store.hidesOut.slice(0, 20);
+    store.hidesOut.unshift({path, townName: doc.townName, townUid: doc.townUid, x: doc.x, y: doc.y, who: v.info.who || '', at: doc.at, fromTown: v.home.uid || null, fromName: doc.fromName}); store.hidesOut = trimHidesOut(store.hidesOut);
     _evSave();
   } catch (e) { console.warn(e); }
 }
@@ -14429,7 +14434,7 @@ async function saveHide(sp){
     const ref = await fdb().collection('hides/' + v.info.familyUid + '/items').add(doc);
     if (!Array.isArray(store.hidesOut)) store.hidesOut = [];
     store.hidesOut.unshift({path: 'hides/' + v.info.familyUid + '/items/' + ref.id, townName: doc.townName, townUid: doc.townUid, x: doc.x, y: doc.y, who: v.info.who || '', at: doc.at, fromTown: v.home.uid || null, fromName: doc.fromName});
-    store.hidesOut = store.hidesOut.slice(0, 20);
+    store.hidesOut = trimHidesOut(store.hidesOut);
     playSound('stars');
     setTimeout(() => { endVisit(`You're hidden in ${doc.townName}! When they play, they'll have to find you.`); if (v.info.familyUid === u.uid) loadInbox(); }, 900);
   } catch (e) {
@@ -14464,7 +14469,7 @@ function renderHS(){
   h += `<section class="evsec2"><h4>🫂 Hide in a friend's town</h4>${hsLoading ? '<p class="evnote">Loading…</p>' : hsFriends.length ? hsFriends.map(f => `<div class="evrow"><span>${esc(f.email || 'Friend')}</span><button class="evsec" type="button" data-hidefr="${esc(f.uid)}">Pick a town</button></div>`).join('')
     : '<p class="evnote">No friends yet. A parent can invite a friend\'s family by email.</p>'}
     <div id="evFrTowns"></div><button class="evlink" type="button" id="evFriendsBtn">👪 Parents: invite and manage friends</button></section>`;
-  const out = (store.hidesOut || []).slice(0, 5);
+  const out = store.hidesOut || [];
   if (out.length) h += `<section class="evsec2"><h4>📋 Where you hid</h4><div id="evOut">${out.map((o, i) => `<div class="evrow"><span>${esc(o.townName)}${o.who ? ` · ${esc(o.who)}` : ''}</span><i id="evOut${i}">…</i></div>`).join('')}</div></section>`;
   $('evHsBody').innerHTML = h;
   $('evHsBody').querySelectorAll('[data-seek]').forEach(b => b.onclick = () => startSeek(hsInbox.find(x => x.id === b.dataset.seek)));
