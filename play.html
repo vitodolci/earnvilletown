@@ -1020,6 +1020,7 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 @keyframes ckturn{50%{transform:scale(1.04)}}
 .hsbtns{display:flex;gap:10px;justify-content:center}.hsbtns button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
 .hsbtns .hslater{background:#eef3f8;color:#1f3550}.hsbtns .hsgo{background:#7b4bb8;color:#fff}
+.hsbtns.ssch{flex-direction:column}.hsbtns.ssch .hsgo{background:#1f9a5a;font-size:19px;padding:14px}.hsbtns.ssch .hsalt{background:#fff6d6;color:#6b4b00;box-shadow:inset 0 0 0 2px #f4b400}.hspop .sssmall{font-size:13px!important;color:#6b7b8b!important;margin:10px 0 0!important}
 .hsmsgs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.hsmsgs button{border:2px solid #e2d6f3;background:#f6f0ff;border-radius:14px;padding:12px 8px;font:inherit;font-weight:800;font-size:15px;color:#4a2a7a;cursor:pointer}
 .hsgot{background:#f6f0ff;border-radius:12px;padding:10px;margin-bottom:14px;font-size:16px;color:#4a2a7a}
 .bldpop{position:absolute;z-index:6;transform:translate(-50%,-100%);width:250px;background:#fff;border-radius:18px;padding:12px 14px 14px;box-shadow:0 10px 28px rgba(10,40,70,.3);text-align:center}
@@ -1978,7 +1979,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       </div>
       <div id="setupBar" class="placebar setupbar" hidden>
         <span id="setupText">Place your buildings</span>
-        <button id="setupSkip" type="button">Use the usual spots</button>
+        <button id="setupSkip" type="button">✨ Place the rest for me</button>
       </div>
       <div id="bizBar" class="placebar bizbar" hidden>
         <span id="bizBarText">Tap a glowing square to place your business</span>
@@ -8890,7 +8891,7 @@ function showSetup(){
   $('setupBar').hidden = !n || tourI >= 0 || !$('codeDlg').hidden || firstMe;
   if (!n) return;
   const done = SETUP_ORDER.length - S.map.setup.length;
-  $('setupText').innerHTML = `<b>👆 Tap anywhere to place your ${n === 'myhouse' ? 'house' : esc(BLD[n].name)}</b><small>${done + 1} of ${SETUP_ORDER.length} · it goes on one of the glowing spots</small>`;
+  $('setupText').innerHTML = `<b>👆 Tap anywhere in the yellow to place your ${n === 'myhouse' ? 'house' : esc(BLD[n].name)}</b><small>${done + 1} of ${SETUP_ORDER.length}</small>`;
 }
 /* Setting up a town: the park has its own spot waiting for it (the 2 blocks with no road between them) */
 function parkHomeSpot(){
@@ -8972,7 +8973,14 @@ function setupTap(x, y){
   buildOcc(); save(); showSetup(); ui();
   return true;
 }
-$('setupSkip').onclick = () => { if (!S.map.setup) return; delete S.map.setup; buildOcc(); save(); showSetup(); ui(); setTimeout(learnPrompt, 300); };
+function placeRestForMe(){   // the buildings not placed yet go on good spots near the middle, around the ones the kid already placed
+  if (!S.map.setup) return;
+  const rest = S.map.setup.slice(); for (const n of rest) delete S.map.bld[n];
+  delete S.map.setup;
+  for (const n of rest) { placeBld(S.map, n, S.homes || []); const b = S.map.bld[n]; if (b) for (const [a, c] of footprint({type: 'bld', name: n}, b[0], b[1])) delete S.map.trees[K(a, c)]; }
+  S.map.setupDone = 1; buildOcc(); save(); showSetup(); ui(); playSound('home'); makeRain('home'); setTimeout(learnPrompt, 600);
+}
+$('setupSkip').onclick = placeRestForMe;
 
 function infoTap(sx, sy){
   buildOcc();
@@ -11810,7 +11818,7 @@ $('newTownForm').addEventListener('submit', e => {
   const picked = todayISO();   // every new town starts today
   const id = 't' + Date.now().toString(36);
   store.list[id] = newState(name, null, null, null, $('newPerson').value, picked);
-  store.list[id].map.setup = SETUP_ORDER.slice();   // the new town starts empty: place the buildings yourself
+  store.list[id].map.askSetup = 1;   // a new town comes already built; after making your person you can choose to arrange the buildings yourself
   const sd = parseISO(picked);
   $('newTownName').value = '';
   store.list[id].savedAt = Date.now();
@@ -16837,11 +16845,15 @@ function firstRun(n = 0){
 }
 function firstMeDone(){
   firstMe = false; store.meDone = true;
-  if (!store.tourDone && S.map && !S.map.setup && !S.map.setupDone) { S.map.setup = SETUP_ORDER.slice(); buildOcc(); ui(); }   // the first town: place your own buildings too
+  const ask = S.map && !S.map.setup && (S.map.askSetup || (!store.tourDone && !S.map.setupDone));
+  if (S.map) delete S.map.askSetup;
   save();
-  if (setupName()) {   // a clear pop-up first, so nobody misses that it's time to place the town
-    hsPop(`<div class="hsbig">🏗️</div><h2>Now let's build your town!</h2><p>Put your house, the bank, the shops, the church, City Hall and the school wherever you like. Tap a grass spot for each one, or use the usual spots.</p><div class="hsbtns"><button type="button" class="hsgo">🏗️ Place my town</button></div>`,
-      () => { $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); showSetup(); }; });
+  if (setupName()) { showSetup(); return; }
+  if (ask) {   // the town is already built: start playing, or move the starting buildings yourself
+    hsPop(`<div class="hsbig">🏙️</div><h2>Your town is built!</h2><p>Your house, the bank, the shops, the church, City Hall and the school are all ready. Start playing, or put them where you want first.</p><div class="hsbtns ssch"><button type="button" class="hsgo" data-ss="play">🏙️ Start playing!</button><button type="button" class="hsalt" data-ss="arrange">🏗️ Arrange my buildings</button></div><p class="sssmall">You can move buildings any time with Build, then Move.</p>`,
+      () => { $('hsPopBody').querySelectorAll('[data-ss]').forEach(b => b.onclick = () => { hsPopClose();
+        if (b.dataset.ss === 'arrange') { S.map.setup = SETUP_ORDER.slice(); buildOcc(); save(); ui(); showSetup(); }
+        else { S.map.setupDone = 1; save(); playSound('home'); makeRain('home'); setTimeout(learnPrompt, 600); } }); });
   }
   else setTimeout(learnPrompt, 300);
 }
