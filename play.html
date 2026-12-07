@@ -4984,8 +4984,13 @@ function farmThumb(c, i){
   if (c === 'fence') return '';
   return evThumb('f' + i, X, Y, () => drawFarmObj(X, Y, 0, i));
 }   // which silo, barn and tractor is picked
-function drawFarmObj(x, y, now, kind){
+function drawFarmObj(x, y, now, kind, rot){
   const cx = x + .5, cy = y + .5;
+  rot = ((rot || 0) % 4 + 4) % 4;
+  const tu = (u, w) => rot === 0 ? [u, w] : rot === 1 ? [1 - w, u] : rot === 2 ? [1 - u, 1 - w] : [w, 1 - u];   // turn a spot on the tile a quarter turn at a time
+  const RP = (u, w, z) => { const [a, b] = tu(u, w); return P(x + a, y + b, z); };
+  const RB = (u0, w0, u1, w1, z0, z1, col) => { const [a0, b0] = tu(u0, w0), [a1, b1] = tu(u1, w1); box(x + Math.min(a0, a1), y + Math.min(b0, b1), x + Math.max(a0, a1), y + Math.max(b0, b1), z0, z1, col); };
+  const depth = (u, w) => { const [a, b] = tu(u, w); return a + b; };
   const cyl = (u, w, r, h, col, top, roof) => {   // a round silo: r and h in pixels
     const g = P(u, w, 0), t = [g[0], g[1] - h];
     ctx.fillStyle = 'rgba(0,0,0,.14)'; ctx.beginPath(); ctx.ellipse(g[0] + 2, g[1] + 1, r + 2, (r + 2) * .5, 0, 0, 7); ctx.fill();
@@ -5047,30 +5052,38 @@ function drawFarmObj(x, y, now, kind){
       const pk = P(x + .88, y + .5, H + R * .45); ctx.fillStyle = C('#3a2a1e'); ctx.beginPath(); ctx.arc(pk[0], pk[1] + 2, 2.2, 0, 7); ctx.fill(); ctx.fillStyle = C('#f4c542'); ctx.fillRect(pk[0] - 2, pk[1] + 2.5, 4, 1.3);
     }
     if (Fy) { const w = faceRect(Fy, .2, .38, .35, .7); poly(w, C('#ffffff')); poly(faceRect(Fy, .23, .35, .4, .65), C(red ? '#8f2f22' : '#b5402f')); const w2 = faceRect(Fy, .62, .8, .35, .7); poly(w2, C('#ffffff')); poly(faceRect(Fy, .65, .77, .4, .65), C(red ? '#8f2f22' : '#b5402f')); }
-  } else if (kind === 5) {   // hay barn: open sides, a roof on posts, hay bales stacked
+  } else if (kind === 5) {   // hay barn: open sides, a roof on posts, hay bales stacked (turns with the farm tool)
     poly(tileDiamond(x, y, .08), C('#d8c48a'));
-    for (const [u, w] of [[.15, .2], [.85, .2], [.15, .8], [.85, .8]]) { const a = P(x + u, y + w, 0); line(a, [a[0], a[1] - 15], C('#7a5233'), 1.6); }
-    box(x + .25, y + .3, x + .55, y + .7, 0, 5, '#e2c35a'); box(x + .55, y + .3, x + .78, y + .7, 0, 5, '#d8b44a'); box(x + .35, y + .35, x + .65, y + .65, 5, 10, '#e9cc66');
-    const E = 15, Z = 20; poly([P(x + .08, y + .12, E), P(x + .92, y + .12, E), P(x + .92, y + .5, Z), P(x + .08, y + .5, Z)], C('#9b3b2c', .8)); poly([P(x + .08, y + .5, Z), P(x + .92, y + .5, Z), P(x + .92, y + .88, E), P(x + .08, y + .88, E)], C('#b5402f'));
+    for (const [u, w] of [[.15, .2], [.85, .2], [.15, .8], [.85, .8]].sort((p, q) => depth(...p) - depth(...q))) { const a = RP(u, w, 0); line(a, [a[0], a[1] - 15], C('#7a5233'), 1.6); }
+    const bales = [[.25, .3, .55, .7, 0, 5, '#e2c35a'], [.55, .3, .78, .7, 0, 5, '#d8b44a']].sort((p, q) => depth((p[0] + p[2]) / 2, (p[1] + p[3]) / 2) - depth((q[0] + q[2]) / 2, (q[1] + q[3]) / 2));
+    for (const b of bales) RB(...b); RB(.35, .35, .65, .65, 5, 10, '#e9cc66');
+    const E = 15, Z = 20, halves = [[[.08, .12, E], [.92, .12, E], [.92, .5, Z], [.08, .5, Z], .8], [[.08, .5, Z], [.92, .5, Z], [.92, .88, E], [.08, .88, E], 1]];
+    halves.sort((p, q) => depth(.5, (p[0][1] + p[2][1]) / 2) - depth(.5, (q[0][1] + q[2][1]) / 2));   // the far half of the roof first
+    for (const h of halves) poly(h.slice(0, 4).map(([u, w, z]) => RP(u, w, z)), C('#b5402f', depth(.5, (h[0][1] + h[2][1]) / 2) < 1 ? .8 : 1));
   } else {   // tractors
     const body = kind === 7 ? '#c63f32' : kind === 8 ? '#f4b400' : '#2f8f3a', trim = kind === 6 ? '#f4c542' : '#f3efe6';
     const bounce = reduce ? 0 : Math.max(0, Math.sin(now / 90)) * .5;
     ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.beginPath(); const sh = P(cx, cy, 0); ctx.ellipse(sh[0], sh[1] + 1, 16, 6, 0, 0, 7); ctx.fill();
-    if (kind === 8) {   // hay wagon behind
-      box(x + .02, y + .5, x + .42, y + .9, 3, 5, '#a86d36'); box(x + .07, y + .55, x + .37, y + .85, 5, 10, '#e9cc66');
-      for (const [u, w] of [[.08, .9], [.36, .9]]) { const a = P(x + u, y + w, 2); ctx.fillStyle = C('#2b2b2b'); ctx.beginPath(); ctx.ellipse(a[0], a[1], 2.2, 2.6, 0, 0, 7); ctx.fill(); }
-    }
-    const wheel = (u, w, r) => { const a = P(x + u, y + w, r * .9); ctx.fillStyle = C('#222'); ctx.beginPath(); ctx.ellipse(a[0], a[1], r * .62, r, 0, 0, 7); ctx.fill(); ctx.fillStyle = C(trim); ctx.beginPath(); ctx.ellipse(a[0], a[1], r * .3, r * .48, 0, 0, 7); ctx.fill(); };
-    wheel(.45, .4, 6.5); wheel(.8, .42, 3.6);   // far side
+    const wagon = () => {   // hay wagon behind
+      RB(.02, .5, .42, .9, 3, 5, '#a86d36'); RB(.07, .55, .37, .85, 5, 10, '#e9cc66');
+      for (const [u, w] of [[.08, .9], [.36, .9]]) { const a = RP(u, w, 2); ctx.fillStyle = C('#2b2b2b'); ctx.beginPath(); ctx.ellipse(a[0], a[1], 2.2, 2.6, 0, 0, 7); ctx.fill(); }
+    };
+    if (kind === 8 && depth(.22, .7) <= 1.15) wagon();
+    const wsk = rot % 2 ? -1 : 1;   // wheels face along the way the tractor points
+    const wheel = (u, w, r) => { const a = RP(u, w, r * .9); ctx.fillStyle = C('#222'); ctx.beginPath(); ctx.ellipse(a[0], a[1], r * .62, r, wsk * .35, 0, 7); ctx.fill(); ctx.fillStyle = C(trim); ctx.beginPath(); ctx.ellipse(a[0], a[1], r * .3, r * .48, wsk * .35, 0, 7); ctx.fill(); };
+    const wheels = [[.45, .4, 6.5], [.8, .42, 3.6], [.45, .7, 6.5], [.8, .7, 3.6]].sort((p, q) => depth(p[0], p[1]) - depth(q[0], q[1]));
+    wheels.slice(0, 2).forEach(q => wheel(...q));   // far side
     ctx.save(); ctx.translate(0, -bounce);
-    box(x + .45, y + .44, x + .9, y + .66, 3.5, 8.5, body);   // hood
-    box(x + .4, y + .42, x + .58, y + .68, 3.5, 15, body);   // cab
-    box(x + .41, y + .43, x + .57, y + .67, 15, 16.2, '#2b2b2b');
-    const wnd = [P(x + .58, y + .67, 9.5), P(x + .58, y + .45, 9.5), P(x + .58, y + .45, 14), P(x + .58, y + .67, 14)]; poly(wnd, C('#bfe3f5', 1, .9));
-    const ex = P(x + .8, y + .5, 8.5); line(ex, [ex[0], ex[1] - 6], C('#444'), 1.4);
+    const parts = [[.45, .44, .9, .66, 3.5, 8.5, body], [.4, .42, .58, .68, 3.5, 15, body]].sort((p, q) => depth((p[0] + p[2]) / 2, (p[1] + p[3]) / 2) - depth((q[0] + q[2]) / 2, (q[1] + q[3]) / 2));   // hood and cab, the far one first
+    for (const b of parts) RB(...b);
+    RB(.41, .43, .57, .67, 15, 16.2, '#2b2b2b');
+    if (depth(.58, .56) > depth(.4, .56)) { const wnd = [RP(.58, .67, 9.5), RP(.58, .45, 9.5), RP(.58, .45, 14), RP(.58, .67, 14)]; poly(wnd, C('#bfe3f5', 1, .9)); }   // the windshield shows when it faces you
+    else { const wnd = [RP(.4, .67, 9.5), RP(.4, .45, 9.5), RP(.4, .45, 14), RP(.4, .67, 14)]; poly(wnd, C('#bfe3f5', .8, .9)); }
+    const ex = RP(.8, .5, 8.5); line(ex, [ex[0], ex[1] - 6], C('#444'), 1.4);
     if (!reduce) { const ph = (now / 900) % 1; ctx.fillStyle = `rgba(200,200,200,${.5 * (1 - ph)})`; ctx.beginPath(); ctx.arc(ex[0] + ph * 3, ex[1] - 7 - ph * 7, 1.2 + ph * 2, 0, 7); ctx.fill(); }
     ctx.restore();
-    wheel(.45, .7, 6.5); wheel(.8, .7, 3.6);   // near side
+    wheels.slice(2).forEach(q => wheel(...q));   // near side
+    if (kind === 8 && depth(.22, .7) > 1.15) wagon();
   }
 }
 
@@ -5480,7 +5493,7 @@ const PLAY_LOOKS = [
 const playLook = v => typeof v === 'number' && v >= 2 && v < FUN_BASE ? Math.floor((v - 2) / 5) % 4 : 0;
 function drawPlayground(x, y, now, v){
   if (isCrop(v)) return drawCrop(x, y, now, cropKind(v), K(x, y));
-  if (isFarm(v)) return drawFarmObj(x, y, now, farmKind(v));
+  if (isFarm(v)) return drawFarmObj(x, y, now, farmKind(v), (S.map.frot && S.map.frot[K(x, y)]) || 0);
   if (isDrop(v)) return drawDrop(x, y, now, dropKind(v));
   if (isFun(v)) return drawFun(x, y, funTime(x, y, now), funKind(v), funVar(v));
   const look = playLook(v);
@@ -8848,7 +8861,7 @@ function tryPlace(it, x, y){
   else if (it.type === 'bld') S.map.bld[it.name] = [x, y];
   else if (it.type === 'flip') { const h = S.flips[it.i]; h.x = x; h.y = y; }
   else if (it.type === 'job') { S.jobPlaces = S.jobPlaces || {}; S.jobPlaces[it.id] = [x, y]; }
-  else { const v = S.map.play[it.key]; delete S.map.play[it.key]; S.map.play[K(x, y)] = v; if (isCrop(v) && S.map.cropT) { S.map.cropT[K(x, y)] = S.map.cropT[it.key]; delete S.map.cropT[it.key]; } }
+  else { const v = S.map.play[it.key]; delete S.map.play[it.key]; S.map.play[K(x, y)] = v; if (S.map.frot && S.map.frot[it.key] != null) { S.map.frot[K(x, y)] = S.map.frot[it.key]; delete S.map.frot[it.key]; } if (isCrop(v) && S.map.cropT) { S.map.cropT[K(x, y)] = S.map.cropT[it.key]; delete S.map.cropT[it.key]; } }
   buildOcc();
   return true;
 }
@@ -8915,6 +8928,7 @@ function applyTool(x, y, first){
       if (first) { playSound('tap'); toast(`🌱 Planted! Your ${CROPS[farmPick.crop].name.toLowerCase()} will be ready in 1 day. Come back tomorrow and tap it: you'll walk over, harvest it with your hoe and earn ${fmt(CROPS[farmPick.crop].pay, true)} a square.`, 'good'); }
       return true;
     case 'farmobj':
+      if (o && o.type === 'play' && isFarm(M.play[k]) && farmKind(M.play[k]) >= 5) { if (!first) return false; M.frot = M.frot || {}; M.frot[k] = ((M.frot[k] || 0) + 1) % 4; playSound('tap'); toast(`🔄 Turned the ${FARM_OBJ[farmKind(M.play[k])].name.toLowerCase()}! Tap it again to keep turning.`, 'good'); return true; }
       if (!land || road || lake || fence || o) { if (first) toast('Farm stuff goes on empty grass.', 'warn'); return false; }
       delete M.trees[k]; M.play[k] = FARM_BASE + farmPick[farmCat]; buildOcc();
       if (first) playSound('cash');
@@ -8968,7 +8982,7 @@ function applyTool(x, y, first){
       if (road) { delete M.road[k]; return true; }
       if (lake) { delete M.lake[k]; return true; }
       if (M.trees[k]) { delete M.trees[k]; return true; }
-      if (M.play[k]) { delete M.play[k]; buildOcc(); return true; }
+      if (M.play[k]) { delete M.play[k]; if (M.frot) delete M.frot[k]; buildOcc(); return true; }
       if (land && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => M.land[K(x + dx, y + dy)])) {   // land in the middle stays, so there are no holes in the town
         if (!strokeNote) { strokeNote = true; toast('🚜 You can only bulldoze land at the edge of your town, so there are no holes in it.', 'warn'); }
         return false;
@@ -16429,9 +16443,10 @@ function driveStart(key){
   if (drive) return;
   evMeInit(); actEnd && actEnd();
   const [hx, hy] = unK(key), v = S.map.play[key];
-  drive = {key, kind: farmKind(v), x: hx + .5, y: hy + .5, tx: hx + .5, ty: hy + .5, hx: hx + .5, hy: hy + .5, t0: performance.now(), phase: 'drive', last: performance.now(), face: 1};
+  drive = {key, kind: farmKind(v), x: hx + .5, y: hy + .5, tx: hx + .5, ty: hy + .5, hx: hx + .5, hy: hy + .5, t0: performance.now(), phase: 'drive', last: performance.now(), rot: (S.map.frot && S.map.frot[key]) || 0};
   evMe.arrive = null;
-  playSound('tap'); toast(`🚜 You hopped in! Tap anywhere to drive. You have ${DRIVE_SECS} seconds of gas. Tap the tractor to get out.`, 'good'); driveBtn();
+  playSound('tap'); const ripe = Object.keys(S.map.play || {}).filter(k => isCrop(S.map.play[k]) && cropGrow(k) >= 1).length;
+  toast(`🚜 You hopped in! Tap anywhere to drive. You have ${DRIVE_SECS} seconds of gas.${ripe ? ` Drive over your ${ripe} ready ${ripe === 1 ? 'crop' : 'crops'} to harvest ${ripe === 1 ? 'it' : 'them'}!` : ''} Tap the tractor to get out.`, 'good'); driveBtn();
 }
 function driveExit(gas){   // hop off; the tractor drives itself back to the farm
   const d = drive; if (!d || d.phase !== 'drive') return;
@@ -16450,14 +16465,15 @@ function driveObjs(objs, now){
   const left = DRIVE_SECS - (now - d.t0) / 1000;
   if (d.phase === 'drive' && left <= 0) driveExit(true);   // out of gas: you hop off and it drives home
   const dx = d.tx - d.x, dy = d.ty - d.y, dist = Math.hypot(dx, dy), sp = d.phase === 'back' ? 1.4 : 2.2;
-  if (dist > .02) { const m = Math.min(dist, sp * dt); d.x += dx / dist * m; d.y += dy / dist * m; const sx = dx - dy; if (Math.abs(sx) > .01) d.face = sx > 0 ? 1 : -1; d.moving = true; } else d.moving = false;
+  if (dist > .02) { const m = Math.min(dist, sp * dt); d.x += dx / dist * m; d.y += dy / dist * m; d.rot = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); d.moving = true; } else d.moving = false;   // turn to face the way it drives
+  if (d.phase === 'drive') { const ck = K(Math.floor(d.x), Math.floor(d.y)); if (isCrop(S.map.play && S.map.play[ck]) && cropGrow(ck) >= 1) { cropHarvest(ck); try { playSound('cash'); } catch (e) {} } }   // plow through ready crops to harvest them
   if (d.phase === 'drive') { evMe.x = evMe.tx = d.x; evMe.y = evMe.ty = d.y; evMe.path = null; evMe.moving = false; }
   else if (dist <= .02) { drive = null; driveBtn(); save(); return; }
-  if (d.moving && Math.random() < .25) funFx.push({k: 'leaf', x: d.x - .2 * d.face, y: d.y + .1, z: 1, col: '#c9b48a', t0: now, life: 600});
+  if (d.moving && Math.random() < .25) { const bx = [-.3, 0, .3, 0][d.rot], by = [0, -.3, 0, .3][d.rot]; funFx.push({k: 'leaf', x: d.x + bx, y: d.y + by, z: 1, col: '#c9b48a', t0: now, life: 600}); }
   objs.push([d.x + d.y + .05, () => {
     const g = P(d.x, d.y, 0);
-    ctx.save(); if (d.face < 0) { ctx.translate(g[0], 0); ctx.scale(-1, 1); ctx.translate(-g[0], 0); }
-    drawFarmObj(d.x - .5, d.y - .5, d.moving ? now : 0, d.kind);
+    ctx.save();
+    drawFarmObj(d.x - .5, d.y - .5, d.moving ? now : 0, d.kind, d.rot);
     if (d.phase === 'drive') {   // you, in the seat
       const h = P(d.x + .0, d.y + .05, 14.5), lk = myLook ? myLook() : {}; ctx.fillStyle = C((lk && lk.shirt) || '#2f6fd0'); ctx.fillRect(h[0] - 2.2, h[1] - 1, 4.4, 4);
       ctx.fillStyle = C((lk && lk.skin) || '#e3a982'); ctx.beginPath(); ctx.arc(h[0], h[1] - 3, 2.6, 0, 7); ctx.fill();
