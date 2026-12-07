@@ -8759,12 +8759,9 @@ function applyTool(x, y, first){
       // tapping a road that's already there does nothing (use Bulldoze to remove roads)
       if (first) paintMode = 'add';
       if (road && M.road[k] === want) return false;   // a different kind of road (like dirt) just gets replaced
-      if (!land) {   // a road over water (like where you bulldozed land) puts the land back under it automatically
-        const next = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => M.land[K(x + dx, y + dy)]);
-        if (!next) { if (first) toast('Roads have to connect to your land.', 'warn'); return false; }
-        const used = landToday(S);
-        if (used >= LAND_DAY) { if (!strokeNote) { strokeNote = true; toast(`You can add ${LAND_DAY} land squares a day. Come back tomorrow for more!`, 'warn'); } return false; }
-        S.landDay = {d: todayISO(), n: used + 1}; M.land[k] = 1; strokeLand++;
+      if (!land) {   // roads only go on land: add the land first with the Land tool
+        if (!strokeNote) { strokeNote = true; toast('🏝️ You need to add land first. Use the Land tool, then build the road on it.', 'warn'); }
+        return false;
       }
       if (o || fence) return false;
       if (road && M.road[k] === want) return false;
@@ -8862,6 +8859,10 @@ function applyTool(x, y, first){
       if (lake) { delete M.lake[k]; return true; }
       if (M.trees[k]) { delete M.trees[k]; return true; }
       if (M.play[k]) { delete M.play[k]; buildOcc(); return true; }
+      if (land && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => M.land[K(x + dx, y + dy)])) {   // land in the middle stays, so there are no holes in the town
+        if (!strokeNote) { strokeNote = true; toast('🚜 You can only bulldoze land at the edge of your town, so there are no holes in it.', 'warn'); }
+        return false;
+      }
       if (land && Object.keys(M.land).length > 1) {
         if (M.lp && M.lp[k]) { giveLandBack(k); if (LAND_PRICE > 0) popText(x + .5, y + .5, 30, '+' + fmt(LAND_PRICE, true), '#138552'); }
         delete M.land[k];
