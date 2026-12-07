@@ -3622,6 +3622,34 @@ const isLake = (x, y) => !!(S.map.lake && S.map.lake[K(x, y)]);
 const isFence = (x, y) => !!(S.map.fence && S.map.fence[K(x, y)]);
 const isFree = (x, y) => isLand(x, y) && !isRoad(x, y) && !isLake(x, y) && !isFence(x, y) && !occ[K(x, y)];
 /* The very first business: a bouncing arrow on every yellow square shows where it can go. After that, just the yellow. */
+/* Move: where the picked-up thing sits right now */
+function heldAt(){
+  const h = held; if (!h) return null;
+  if (h.type === 'home') { const v = S.homes[h.i]; return v && v.x != null ? [v.x, v.y] : null; }
+  if (h.type === 'biz') { const v = S.biz[h.i]; return v && v.x != null ? [v.x, v.y] : null; }
+  if (h.type === 'flip') { const v = (S.flips || [])[h.i]; return v && v.x != null ? [v.x, v.y] : null; }
+  if (h.type === 'bld') return S.map.bld[h.name] || null;
+  if (h.type === 'job') return (S.jobPlaces || {})[h.id] || null;
+  if (h.type === 'animal') return h.a ? [Math.floor(h.a.x), Math.floor(h.a.y)] : null;
+  if (h.key) return unK(h.key);
+  return null;
+}
+function drawHeldArrow(now){   // a bouncing arrow over what you picked up, with "Picked up!"
+  if (tool !== 'move' || !held) return;
+  const at = heldAt(); if (!at) return;
+  const fp = held.type === 'animal' ? [at] : footprint(held, at[0], at[1]);
+  const cx0 = fp.reduce((s, p) => s + p[0], 0) / fp.length + .5, cy0 = fp.reduce((s, p) => s + p[1], 0) / fp.length + .5;
+  const tall = held.type === 'bld' ? 70 : held.type === 'home' || held.type === 'flip' || held.type === 'job' ? 45 : held.type === 'biz' ? 30 : 18;
+  const bob = reduce ? 0 : Math.abs(Math.sin(now / 260)) * 8, [cx, cy] = P(cx0, cy0, tall + bob);
+  ctx.save(); ctx.translate(cx, cy);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-13, -14); ctx.lineTo(-6, -14); ctx.lineTo(-6, -32); ctx.lineTo(6, -32); ctx.lineTo(6, -14); ctx.lineTo(13, -14); ctx.closePath();
+  ctx.fillStyle = '#ff8a00'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke(); ctx.fill();
+  ctx.font = '800 14px Nunito, system-ui, sans-serif'; ctx.textAlign = 'center';
+  const w = ctx.measureText('Picked up!').width + 16; ctx.fillStyle = '#fff6cc'; ctx.strokeStyle = '#f4b400'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-w / 2, -58, w, 22, 11) : ctx.rect(-w / 2, -58, w, 22); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#3d2a00'; ctx.fillText('Picked up!', 0, -42);
+  ctx.restore();
+}
 function drawPlaceArrows(now){
   if ((!placingBiz && !jobPlacing) || store.arrowBiz || store.arrowJob) return;
   const tiles = placingBiz ? freeTiles() : freeTiles().filter(([x, y]) => !(S.map.trees && S.map.trees[K(x, y)]));
@@ -6905,6 +6933,10 @@ function drawFrame(now){
       poly(tileDiamond(x, y, .06), isH ? 'rgba(255,170,0,.95)' : `rgba(255,200,0,${.5 + pulse * .3})`, isH ? '#ffffff' : '#e0a000', isH ? 2 : 1.4);
     }
   }
+  if (tool === 'move' && held) {   // what you picked up glows where it is now, so you can see it was picked (iPads have no hover)
+    const at = heldAt();
+    if (at) { const pulse = (Math.sin(now / 220) + 1) / 2; for (const [a, b] of (held.type === 'animal' ? [at] : footprint(held, at[0], at[1]))) poly(tileDiamond(a, b, .02), `rgba(255,170,0,${.45 + pulse * .35})`, '#ffffff', 2.4); }
+  }
   if (hover && !placing && !placingBiz && !selling) {
     if (tool === 'move' && held) {
       const tiles = footprint(held, 0, 0), fit = nearFit(held, hover[0], hover[1]), at = fit || hover;   // show where it will really go
@@ -6971,6 +7003,7 @@ function drawFrame(now){
   // setting up a new town: show the building you're about to place
   if (setupName()) drawSetupGhost(now);
   drawPlaceArrows(now);
+  drawHeldArrow(now);
   drawStickers(now);
   drawFunFx(now);
   drawHs(now);
