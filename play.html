@@ -14540,6 +14540,8 @@ const liveOthersList = () => Object.values(livePl).filter(p => liveFresh(p.d));
 const liveOthersIds = () => Object.entries(livePl).filter(([, p]) => liveFresh(p.d)).map(([id, p]) => ({id, p}));
 /* An invite can be for one person: the game field is 'checkers' (anyone) or 'checkers>THEIR-ID' */
 const liveGame = d => String((d && d.game) || '').split('>')[0];
+// someone else in town already said yes to this 2-player invite (their answer is addressed back to the person who asked)
+const liveTaken = (id, game, at) => { for (const [k, p] of Object.entries(livePl || {})) if (k !== String(id) && p && p.d && liveGame(p.d) === game && p.d.gameAt === at && String(p.d.game).split('>')[1] === String(id)) return p.d.name || 'Someone'; return ''; };
 const liveForMe = d => { const to = String((d && d.game) || '').split('>')[1]; return !to || to === String(liveMyId()); };
 function liveSubscribe(fam, town){
   if (liveSub) { try { liveSub(); } catch (e) {} liveSub = null; }
@@ -15072,9 +15074,10 @@ function ckSeen(id, d){
     liveSeen[id + 'ck'] = d.gameAt; if (d.score && d.score.n) return;   // that game already started without us
     hsPop(`<div class="hsbig">🔴</div><h2>${esc(d.name)} wants to play Checkers!</h2><p>You take turns. Jump over their pieces to win them!</p><div class="hsbtns"><button type="button" class="hslater">No thanks</button><button type="button" class="hsgo">🔴 Play!</button></div>`,
       () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose();
+        { const t = liveTaken(id, 'checkers', d.gameAt); if (t) { toast(`${t} already said yes to ${d.name}'s checkers game.`, 'warn'); return; } }
         if (typeof chess !== 'undefined' && chess) chessEnd();
         ck = {at: d.gameAt, me: 'b', partner: id, n: 0, b: CK_START, turn: 'r', last: null, win: '', sel: null, chain: null};
-        liveMine.game = 'checkers'; liveMine.gameAt = d.gameAt; liveMine.done = false; ckSend(); toast(`🔴 You're black. ${d.name} goes first!`, 'good'); ckShow(); }; });
+        liveMine.game = 'checkers>' + id; liveMine.gameAt = d.gameAt;  liveMine.done = false; ckSend(); toast(`🔴 You're black. ${d.name} goes first!`, 'good'); ckShow(); }; });
     return;
   }
   if (!ck) return;
@@ -15239,10 +15242,11 @@ function chessSeen(id, d){
     liveSeen[id + 'chs'] = d.gameAt; if (d.score && d.score.n) return;
     hsPop(`<div class="hsbig">♟️</div><h2>${esc(d.name)} wants to play Chess!</h2><p>You take turns. Trap their king to win!</p><div class="hsbtns"><button type="button" class="hslater">No thanks</button><button type="button" class="hsgo">♟️ Play!</button></div>`,
       () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose();
+        { const t = liveTaken(id, 'chess', d.gameAt); if (t) { toast(`${t} already said yes to ${d.name}'s chess game.`, 'warn'); return; } }
         if (typeof ck !== 'undefined' && ck) ckEnd();
         if (chess && chess.at !== d.gameAt) chess = null;
         chess = {at: d.gameAt, me: 'b', partner: id, n: 0, g: {b: CHESS_START, t: 'w', c: 'KQkq', e: -1}, last: null, win: '', sel: null, promo: null};
-        liveMine.game = 'chess'; liveMine.gameAt = d.gameAt; liveMine.done = false; chessSend(); toast(`♟️ You're black. ${d.name} goes first!`, 'good'); chessShow(); }; });
+        liveMine.game = 'chess>' + id; liveMine.gameAt = d.gameAt;  liveMine.done = false; chessSend(); toast(`♟️ You're black. ${d.name} goes first!`, 'good'); chessShow(); }; });
     return;
   }
   if (!chess) return;
