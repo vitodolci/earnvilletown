@@ -393,6 +393,8 @@ body:not(.evvisit) .evhsbar{top:64px}
 .evnw{display:flex;justify-content:space-between;font-weight:800;background:#eef7f1;border-radius:12px;padding:8px 10px}
 .evh{margin:12px 0 6px}
 .evrides button.off{opacity:.55}
+.robcharge{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:6px}.robbat{font-size:54px}.robcharge b{font-size:17px}.robcharge span{font-weight:600;color:#3b4a5a}
+.robcharge button{border:0;border-radius:14px;background:#1f9a5a;color:#fff;font:inherit;font-weight:800;font-size:17px;padding:12px 20px;cursor:pointer}.robcharge small{color:#5b6b7d;font-weight:700}
 .agneed{background:#fff6cc;border:3px solid #f4b400;border-radius:16px;padding:12px;margin:10px 0;display:flex;flex-direction:column;gap:6px;text-align:center}.agneed b{font-size:17px;color:#3d2a00}.agneed span{font-weight:700;color:#5a4400}
 .agneed div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.agneed button{border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:800;background:#1f9a5a;color:#fff;cursor:pointer}
 .evrides{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.evrides button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px;border-radius:16px;border:2px solid #e3dccf;background:#fff;font:600 16px Fredoka,Trebuchet MS,sans-serif;color:#1f3550;min-height:96px}.evrides button span{font-size:40px}.evrides button.on{border-color:#1f9a5a;background:#e8f7ee}
@@ -16713,10 +16715,17 @@ function dogPet(){
   funFx.push({k: 'txt', x: d.x, y: d.y, z: 22, t: pickOf(['🐶 Woof!', '🐾 Arf arf!', '🦴 Play with me!', '🐶 Good dog!']), col: '#a8743f', t0: now, life: 1500});
 }
 function openRobot(){
-  if (billBlocked('robot')) { billNag('robot'); return; }
+  if (billBlocked('robot')) {   // out of battery: charge it right here
+    $('evRideTitle').textContent = '🤖 My Robot';
+    $('evRideBody').innerHTML = `<div class="robcharge"><div class="robbat">🪫</div><b>Your robot's battery is empty!</b><span>It's resting at home until you charge it. Charging costs <b>${fmt(BILLS.robot.c, true)}</b> from Checking and lasts <b>7 days</b>.</span>
+      <button type="button" id="robCharge">🔋 Charge it · ${fmt(BILLS.robot.c, true)}</button><small>Checking has ${fmt(S.spending || 0, true)}</small></div>`;
+    $('evRideDlg').hidden = false;
+    $('robCharge').onclick = () => { payBill('robot'); if (!billBlocked('robot')) { playSound('stars'); openRobot(); } else { $('evRideDlg').hidden = true; } };
+    return;
+  }
   const r = evMe.rob, home = !!S.robotHome, busy = !!r.task, done = S.robotDay === todayISO(), grassN = lawnTiles().filter(k => grassAge(k) >= 1).length;
   $('evRideTitle').textContent = '🤖 My Robot';
-  $('evRideBody').innerHTML = `<p class="evnote">${busy ? 'Your robot is out working right now.' : home ? 'Your robot is resting at home.' : 'Your robot is following you around town.'}</p>
+  $('evRideBody').innerHTML = `<p class="evnote">${busy ? 'Your robot is out working right now.' : home ? 'Your robot is resting at home.' : 'Your robot is following you around town.'} 🔋 Charged until ${new Date(billGoodUntil('robot')).toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric'})}.</p>
     <div class="evrides">
       <button type="button" data-rob="follow" class="${!home && !busy ? 'on' : ''}"><span>🚶</span>Follow me</button>
       <button type="button" data-rob="home" class="${home && !busy ? 'on' : ''}"><span>🚫</span>Unfollow me</button>
@@ -17423,6 +17432,7 @@ const billBlocked = id => !!(BILLS[id] && owns(id) && S.bills && S.bills.at && D
 const ownsOK = id => owns(id) && !billBlocked(id);
 function billNag(id){
   const b = BILLS[id]; if (!b) return;
+  if (id === 'robot') { leaveTucked(); if (inside) closeInside(); openRobot(); return; }   // the robot charges right in its own window
   toast(`${b.e} Your ${BILL_OF[id]} needs ${b.n.toLowerCase()} (${fmt(b.c, true)}). Pay the bill in Budget!`, 'warn');
   setTimeout(() => { leaveTucked(); if (inside) closeInside(); if (typeof openPay === 'function') openPay(); }, 400);
 }
