@@ -532,6 +532,9 @@ body:not(.evvisit) .evhsbar{top:64px}
 .evsec2.seek{background:#fff4d6;border:2px solid #f4b400;border-radius:14px;padding:8px 10px}
 .evrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;font-weight:700}
 .evrow i{font-weight:700;color:var(--muted)}.evrb{display:flex;gap:6px}
+.frpick h5{margin:14px 0 6px;font-size:15px;color:#1f3550}.frtown{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #e3eaf1;border-radius:12px;padding:10px 12px;margin:6px 0;font-weight:700;cursor:pointer}
+.frneed{display:block;color:#b25a00;font-size:13px;font-weight:800}.evgo.glow{animation:evglow 1.2s ease-in-out infinite}
+.frtown input{width:22px;height:22px;accent-color:#1f9a5a}.frtown:has(input:checked){border-color:#1f9a5a;background:#f1fbf5}
 .evsub{background:#f3f6f9;border-radius:12px;padding:4px 10px;margin:6px 0}
 .evinv{display:flex;gap:8px}.evinv input{flex:1;font:inherit;padding:10px;border:2px solid #dbe4ec;border-radius:10px;min-width:0}
 .evcap{display:flex;align-items:center;gap:8px;padding:10px 12px;font-weight:700}
@@ -14127,7 +14130,7 @@ async function chalPick(score){
   await loadFriends();
   const fr = [];
   for (const f of hsFriends) {
-    try { const snap = await fdb().collection('data/users/' + f.uid + '/sync/towns').get(); snap.docs.forEach(d => { const t = d.data(); if (!t.deleted && !t.archived && t.parts > 0) fr.push({fam: f.uid, uid: d.id, name: t.name || 'Town', who: f.email || 'Friend'}); }); } catch (e) { console.warn(e); }
+    try { (await friendTownsOf(f)).forEach(t => { const d = {id: t.uid}; fr.push({fam: f.uid, uid: d.id, name: t.name || 'Town', who: f.email || 'Friend'}); }); } catch (e) { console.warn(e); }
   }
   if (!$('hsPopDlg').hidden) draw(fr, false);
 }
@@ -14457,6 +14460,67 @@ async function loadFriends(){
   const u = meUser(); if (!u) return;
   try { const snap = await fdb().collection('friends/' + u.uid + '/with').get(); hsFriends = snap.docs.map(d => ({uid: d.id, ...d.data()})); }
   catch (e) { console.warn('friends', e); }
+  await frPicksLoad();
+  // a friend made after town picking came in (by the other family saying yes) starts with no towns shared on your side either, until you pick
+  const fresh = hsFriends.filter(f => (f.at || 0) > FR_T0 && frPicks && !Array.isArray(frPicks[f.uid]));
+  if (fresh.length) { try {
+    for (const f of fresh) { frPicks[f.uid] = []; const sh = fdb().doc('data/users/' + u.uid + '/sync/towns/_share_' + f.uid); if (!(await sh.get()).exists) await sh.set({share: [], at: Date.now()}); }
+    await fdb().doc('data/users/' + u.uid + '/prefs/friends').set({pick: frPicks, at: Date.now()});
+  } catch (e) { console.warn(e); } }
+}
+const FR_T0 = 1796652000000;   // when picking towns for friends started
+const frNoTowns = f => frPicks && Array.isArray(frPicks[f.uid]) && !frPicks[f.uid].length;
+/* 🏘️ Pick which towns each friend family plays with.
+   Your side: data/users/<you>/sync/towns/_share_<friend> = {share: [your town ids they may see]} (they can read it; no file there = all, like before).
+   Their side for your kids: data/users/<you>/prefs/friends = {pick: {<friend>: [their town ids your kids may see]}} (private to you). */
+let frPicks = null;
+async function frPicksLoad(force){
+  const u = meUser(); if (!u || (frPicks && !force)) return;
+  try { const d = await fdb().doc('data/users/' + u.uid + '/prefs/friends').get(); frPicks = (d.exists && d.data().pick) || {}; } catch (e) { frPicks = frPicks || {}; }
+}
+async function frTownsRaw(f){   // all of a friend's towns, plus what they share with you
+  const u = meUser(), snap = await fdb().collection('data/users/' + f.uid + '/sync/towns').get();
+  const sh = snap.docs.find(d => d.id === '_share_' + (u && u.uid));
+  const towns = snap.docs.map(d => ({uid: d.id, ...d.data()})).filter(t => !t.deleted && !t.archived && t.parts > 0);
+  return {towns, share: sh && Array.isArray(sh.data().share) ? new Set(sh.data().share) : null};
+}
+async function friendTownsOf(f){   // the friend's towns your kids may see: ones they share with you AND ones you picked
+  const {towns, share} = await frTownsRaw(f); await frPicksLoad();
+  const mine = frPicks && Array.isArray(frPicks[f.uid]) ? new Set(frPicks[f.uid]) : null;
+  return towns.filter(t => (!share || share.has(t.uid)) && (!mine || mine.has(t.uid)));
+}
+async function frSaveChoice(f, mineIds, theirIds){
+  const u = meUser(); if (!u) return;
+  await fdb().doc('data/users/' + u.uid + '/sync/towns/_share_' + f.uid).set({share: mineIds, at: Date.now()});
+  await frPicksLoad(); frPicks[f.uid] = theirIds;
+  await fdb().doc('data/users/' + u.uid + '/prefs/friends').set({pick: frPicks, at: Date.now()});
+  ptTownsAt = 0; ptTowns = null;
+}
+async function frChooseTowns(f, fresh){   // the parent picks towns, both ways
+  const u = meUser(); if (!f || !u) return;
+  $('evFrDlg').hidden = false;
+  $('evFrBody').innerHTML = '<p class="evnote">Loading towns…</p>';
+  let raw = {towns: [], share: null}, myShare = null;
+  try { raw = await frTownsRaw(f); } catch (e) { console.warn(e); }
+  try { const d = await fdb().doc('data/users/' + u.uid + '/sync/towns/_share_' + f.uid).get(); myShare = d.exists && Array.isArray(d.data().share) ? new Set(d.data().share) : null; } catch (e) {}
+  await frPicksLoad();
+  const pick = frPicks && Array.isArray(frPicks[f.uid]) ? new Set(frPicks[f.uid]) : null;
+  const mine = Object.keys(store.list).filter(k => !store.list[k].archived && store.list[k].uid).map(k => ({uid: store.list[k].uid, name: store.list[k].name || 'Town'}));
+  const theirs = raw.towns.filter(t => !raw.share || raw.share.has(t.uid));
+  const on = (set, id) => fresh ? false : !set || set.has(id);
+  const row = (side, t, ck) => `<label class="frtown"><input type="checkbox" data-side="${side}" value="${esc(t.uid)}"${ck ? ' checked' : ''}><span>🏘️ ${esc(t.name || 'Town')}</span></label>`;
+  $('evFrBody').innerHTML = `<section class="evsec2 frpick"><h4>🏘️ Towns with ${esc(f.email || 'this family')}</h4>
+    <p class="evnote">${fresh ? 'You\'re friends now! ' : ''}Pick which towns play together. Only kids' towns you check here can visit, hide, chat and play games with each other. Leave a town unchecked to keep it away from this family (like a grown-up's town).</p>
+    <h5>Your towns they can see</h5>${mine.length ? mine.map(t => row('mine', t, on(myShare, t.uid))).join('') : '<p class="evnote">You don\'t have a town yet.</p>'}
+    <h5>Their towns your kids can see</h5>${theirs.length ? theirs.map(t => row('theirs', t, on(pick, t.uid))).join('') : `<p class="evnote">${raw.share ? 'They haven\'t shared any towns with you yet.' : 'They don\'t have a town saved yet.'} When they do, come back here to pick.</p>`}
+    <div class="evbtns"><button class="evgo" type="button" id="frTownsSave">Save</button><button class="evsec" type="button" id="frTownsBack">Back</button></div></section>`;
+  $('frTownsBack').onclick = () => renderFriends();
+  $('frTownsSave').onclick = async () => {
+    const ids = side => [...$('evFrBody').querySelectorAll(`input[data-side=${side}]:checked`)].map(i => i.value);
+    const b = $('frTownsSave'); b.disabled = true; b.textContent = 'Saving…';
+    try { await frSaveChoice(f, ids('mine'), ids('theirs')); toast('Saved! Only the towns you checked play together.', 'good'); renderFriends(); }
+    catch (e) { console.warn(e); b.disabled = false; b.textContent = 'Save'; toast('That did not save' + frWhy(e) + '. Try again.', 'warn'); }
+  };
 }
 function renderHS(){
   const here = hidesHere(), others = Object.keys(store.list).filter(k => k !== store.cur && !store.list[k].archived);
@@ -14489,8 +14553,7 @@ async function friendTowns(f){
   if (!f) return;
   const box = $('evFrTowns'); box.innerHTML = '<p class="evnote">Loading their towns…</p>';
   try {
-    const snap = await fdb().collection('data/users/' + f.uid + '/sync/towns').get();
-    const towns = snap.docs.map(d => ({uid: d.id, ...d.data()})).filter(t => !t.deleted && !t.archived && t.parts > 0);
+    const towns = await friendTownsOf(f);
     if (!towns.length) { box.innerHTML = '<p class="evnote">They don\'t have a town saved yet.</p>'; return; }
     box.innerHTML = `<div class="evsub">${towns.map(t => `<div class="evrow"><span>${esc(t.name || 'Town')}</span><button class="evgo" type="button" data-ft="${esc(t.uid)}">Hide here</button></div>`).join('')}</div>`;
     box.querySelectorAll('[data-ft]').forEach(b => b.onclick = async () => {
@@ -14708,7 +14771,7 @@ async function livePick(){
   await loadFriends();
   const fr = [];
   for (const f of hsFriends) {
-    try { const snap = await fdb().collection('data/users/' + f.uid + '/sync/towns').get(); snap.docs.forEach(d => { const t = d.data(); if (!t.deleted && !t.archived && t.parts > 0) fr.push({fam: f.uid, uid: d.id, name: t.name || 'Town', who: f.email || 'Friend', meta: t}); }); } catch (e) { console.warn(e); }
+    try { (await friendTownsOf(f)).forEach(t => { const d = {id: t.uid}; fr.push({fam: f.uid, uid: d.id, name: t.name || 'Town', who: f.email || 'Friend', meta: t}); }); } catch (e) { console.warn(e); }
   }
   if (!$('hsPopDlg').hidden) draw(fr, false);
   checkOnline(fr);
@@ -14729,7 +14792,7 @@ async function ptTownList(){
   const own = Object.keys(store.list).filter(k => k !== store.cur && !store.list[k].archived).map(k => ({fam: u.uid, uid: store.list[k].uid, name: store.list[k].name || 'Town', own: k}));
   const fr = [];
   try { await loadFriends();
-    for (const f of hsFriends) { try { const snap = await fdb().collection('data/users/' + f.uid + '/sync/towns').get(); snap.docs.forEach(d => { const t = d.data(); if (!t.deleted && !t.archived && t.parts > 0) fr.push({fam: f.uid, uid: d.id, name: t.name || 'Town', who: f.email || 'Friend'}); }); } catch (e) {} }
+    for (const f of hsFriends) { try { (await friendTownsOf(f)).forEach(t => { const d = {id: t.uid}; fr.push({fam: f.uid, uid: d.id, name: t.name || 'Town', who: f.email || 'Friend'}); }); } catch (e) {} }
   } catch (e) {}
   ptTowns = [...own, ...fr].filter(t => t.uid); ptTownsKey = store.cur; ptTownsAt = Date.now(); return ptTowns;
 }
@@ -15679,7 +15742,7 @@ async function renderFriends(){
     <section class="evsec2"><h4>✉️ Invite a friend's family</h4>
       <p class="evnote">Type their parent's email. When they sign in to EarnVille, they'll see your invite and can say yes. Until then it says Waiting. EarnVille never shows whether an email has an account.</p>
       <form id="evInvForm" class="evinv"><input id="evInvEmail" type="email" placeholder="parent@email.com" autocomplete="off" required><button class="evgo" type="submit">Send invite</button></form></section>
-    <section class="evsec2"><h4>🫂 Friends</h4>${hsFriends.length ? hsFriends.map(f => `<div class="evrow"><span>${esc(f.email || 'Friend')}</span><button class="evsec" type="button" data-unf="${esc(f.uid)}">Remove</button></div>`).join('') : '<p class="evnote">No friends yet.</p>'}</section>
+    <section class="evsec2"><h4>🫂 Friends</h4>${hsFriends.length ? hsFriends.map(f => `<div class="evrow"><span>${esc(f.email || 'Friend')}${frNoTowns(f) ? '<small class="frneed">⚠️ Pick which towns play together</small>' : ''}</span><span class="evrb"><button class="evgo${frNoTowns(f) ? ' glow' : ''}" type="button" data-frt="${esc(f.uid)}">🏘️ Towns</button><button class="evsec" type="button" data-unf="${esc(f.uid)}">Remove</button></span></div>`).join('') : '<p class="evnote">No friends yet.</p>'}</section>
     ${sent.length ? `<section class="evsec2"><h4>📤 Invites you sent</h4>${sent.map(s => `<div class="evrow"><span>${esc(s.toEmail)} · <i>${status(s)}</i></span>${s.status === 'accepted' && !friendUids.has(s.toUid) ? `<button class="evgo" type="button" data-link="${esc(s.id)}">Finish</button>` : `<button class="evsec" type="button" data-cancel="${esc(s.id)}">${s.status === 'pending' ? 'Cancel' : 'Clear'}</button>`}</div>`).join('')}</section>` : ''}`;
   $('evInvForm').onsubmit = async e => {
     e.preventDefault();
@@ -15699,6 +15762,7 @@ async function renderFriends(){
   $('evFrBody').querySelectorAll('[data-no]').forEach(b => b.onclick = () => answerInvite(got.find(g => g.id === b.dataset.no), false));
   $('evFrBody').querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => { try { await fdb().collection('invites').doc(b.dataset.cancel).delete(); } catch (e) {} renderFriends(); });
   $('evFrBody').querySelectorAll('[data-link]').forEach(b => b.onclick = () => linkFriend(sent.find(s => s.id === b.dataset.link), u));
+  $('evFrBody').querySelectorAll('[data-frt]').forEach(b => b.onclick = () => frChooseTowns(hsFriends.find(f => f.uid === b.dataset.frt)));
   $('evFrBody').querySelectorAll('[data-unf]').forEach(b => b.onclick = async () => {
     try { await Promise.all([fdb().collection('friends/' + u.uid + '/with').doc(b.dataset.unf).delete(), fdb().collection('friends/' + b.dataset.unf + '/with').doc(u.uid).delete()]); } catch (e) { console.warn(e); }
     toast('Friend removed.', 'good'); renderFriends();
@@ -15713,10 +15777,10 @@ async function answerInvite(inv, yes){
   try {
     await fdb().collection('invites').doc(inv.id).update({status: yes ? 'accepted' : 'declined', toUid: u.uid, answeredAt: Date.now()});
     if (yes) await linkFriend(inv, u, true);
-    toast(yes ? `You're friends with ${inv.fromEmail}! You can visit each other's towns and play together.` : 'Invite declined.', 'good');
-  } catch (e) { console.warn(e); toast('That did not work' + frWhy(e) + '. Try again in a moment.', 'warn'); }
-  friendsBusy = false; ptTownsAt = 0;
-  renderFriends(); hsInviteCheck();
+    toast(yes ? `You're friends with ${inv.fromEmail}! Now pick which towns play together.` : 'Invite declined.', 'good');
+  } catch (e) { console.warn(e); toast('That did not work' + frWhy(e) + '. Try again in a moment.', 'warn'); friendsBusy = false; renderFriends(); return; }
+  friendsBusy = false; ptTownsAt = 0; hsInviteCheck();
+  if (yes) { await loadFriends(); frChooseTowns(hsFriends.find(f => f.uid === inv.fromUid) || {uid: inv.fromUid, email: inv.fromEmail}, true); } else renderFriends();
 }
 /* Both families' friend lists get a line. The invite that was accepted is the proof, so nobody can add themselves. */
 async function linkFriend(inv, u){
@@ -15732,6 +15796,11 @@ async function linkFriend(inv, u){
   };
   await line(u.uid, other, otherEmail);
   await line(other, u.uid, myEmail).catch(e => { if (!(e && e.code === 'permission-denied')) throw e; });   // their side may already exist from an earlier invite
+  try {   // a brand-new friend starts with no towns shared either way, until a parent picks
+    const sh = fdb().doc('data/users/' + u.uid + '/sync/towns/_share_' + other);
+    if (!(await sh.get()).exists) await sh.set({share: [], at});
+    await frPicksLoad(); if (!Array.isArray(frPicks[other])) { frPicks[other] = []; await fdb().doc('data/users/' + u.uid + '/prefs/friends').set({pick: frPicks, at}); }
+  } catch (e) { console.warn(e); }
 }
 /* When the game opens: tell the parent if an invite is waiting, and the child if someone is hiding */
 async function hsInviteCheck(){

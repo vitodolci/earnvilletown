@@ -187,7 +187,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
       if (doFull || !prev) {
         const [dayDocs, towns] = await Promise.all([doc.ref.collection('days').get().catch(() => null), db.collection('data/users/' + uid + '/sync/towns').get().catch(() => null)]);
         byDay = {}; if (dayDocs) for (const d of dayDocs.docs) byDay[d.id] = d.data().seconds || 0;
-        townList = towns ? towns.docs.map(t => ({id: t.id, ...t.data()})).filter(t => !t.deleted) : [];
+        townList = towns ? towns.docs.map(t => ({id: t.id, ...t.data()})).filter(t => !t.deleted && !String(t.id).startsWith('_share_')) : [];   // _share_ notes say which towns a friend may see; they aren't towns
       }
       let week = 0, daysPlayed = 0; const me = (a.email || '').toLowerCase() === OWNER;   // the owner's own play isn't counted in the totals
       for (const [k, sec] of Object.entries(byDay)) { if (sec > 0) daysPlayed++; if (k >= weekK) week += sec; if (keys.has(k) && !me) { perDay[k] += sec; if (sec > 0) famDay[k]++; } }
