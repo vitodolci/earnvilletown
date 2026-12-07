@@ -244,7 +244,7 @@ let music = null;
 function polka(hold = 2.2){
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
-    const A = actx, q = 60 / 126 / 2, t0 = A.currentTime + .06;   // a polka: 2/4 time, quick eighth notes
+    const A = actx, q = 60 / 126 / 2, t0 = A.currentTime + .35;   // a polka: 2/4 time, quick eighth notes
     const out = A.createGain(); out.gain.value = .9; out.connect(A.destination);
     const f = n => 440 * Math.pow(2, (n - 69) / 12);   // note number to pitch
     // 🪗 accordion: two reeds a little out of tune with each other (that wobble is the accordion sound), softened
@@ -279,7 +279,7 @@ function polka(hold = 2.2){
 /* walking into the hall: the band plays the polka for about 5 seconds.
    Browsers only allow sound after a tap, so if the hall opened by itself it plays on your first tap. */
 function welcomeSong(){
-  const play = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const go = () => polka(4.4); if (actx.state === 'running') go(); else actx.resume().then(go).catch(() => {}); } catch (e) {} };
+  const play = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const go = () => setTimeout(() => polka(), 1500); if (actx.state === 'running') go(); else actx.resume().then(go).catch(() => {}); } catch (e) {} };
   let ok = false; try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); ok = actx.state === 'running' || (navigator.userActivation && navigator.userActivation.hasBeenActive); } catch (e) {}
   if (ok) play();
   else { const once = () => { removeEventListener('pointerdown', once, true); removeEventListener('keydown', once, true); play(); }; addEventListener('pointerdown', once, true); addEventListener('keydown', once, true); }
