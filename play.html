@@ -120,6 +120,11 @@ body.nosb .hudmenu,body.nosb .hud{scroll-margin-top:env(safe-area-inset-top,0px)
 .hc-spend b{color:#b23f78}.hc-save b{color:#2f63b8}.hc-inv b{color:#1f7a55}
 .hc-church{background:#f7f0fbf2}.hc-church b{color:#7a3f96}.hc-tax{background:#eef1f4f2}.hc-tax b{color:#4d5a66}
 .stmtbtn{display:none!important}.hc-worth{background:#17283a;color:#fff}.hc-worth small{color:#9fb3c8}
+.hc-feed.hasnew b{color:#e5487f}.hc-feed.hasnew{animation:evglow 1.6s ease-in-out infinite}
+.fdlist{max-height:46vh;overflow-y:auto;text-align:left;margin:8px 0;-webkit-overflow-scrolling:touch}
+.fdrow{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:12px;margin:4px 0;background:#f5f8fb}.fdrow.new{background:#fff6cc;box-shadow:inset 0 0 0 2px #f4b400}
+.fde{font-size:22px;line-height:1}.fdt{font-weight:800;color:#1f3550;font-size:15px}.fdt small{display:block;font-weight:700;color:#7a8a99;font-size:12px}
+.fdhide{background:#ffe6f1;border:2px solid #e5487f;border-radius:14px;padding:8px 12px;text-align:left;font-weight:700;color:#7a2a4f;font-size:14px}.fdhide b{display:block;margin-bottom:2px}
 .playbar .paybtn{background:#eef3f7;color:#5a6b7c}
 .playbar .paybtn.due{background:#1f9a5a;color:#fff;font-size:17px;animation:evglow 1.4s ease-in-out infinite}
 .paysheet{position:fixed;inset:0;z-index:60;background:#0b1a2a55;display:flex;align-items:flex-end;justify-content:center}.paysheet[hidden]{display:none}
@@ -1977,7 +1982,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
           <button type="button" class="hc hc-inv" id="hcInv"><small>Investments</small><b id="hInv">$0</b></button>
           <button type="button" class="hc hc-church" id="hcChurch" title="Church Account: build church things"><small>Church</small><b id="hChurch">$0</b></button>
           <button type="button" class="hc hc-tax" id="hcTax" title="Tax Account: build town things"><small>Tax</small><b id="hTax">$0</b></button>
-          <button type="button" class="hc hc-worth" id="hcWorth"><small>Statement</small><b id="hWorth">📄 View</b></button>
+          <button type="button" class="hc hc-worth hc-feed" id="hcWorth"><small>Updates</small><b id="hWorth">🔔 <span id="hFeedN">View</span></b></button>
         </div>
       </div>
       <div id="evHsBar" class="evhsbar" hidden></div>
@@ -9531,7 +9536,7 @@ function setVal(id, v){ const el = $(id); if (document.activeElement !== el) el.
 function hudTown(){ const el = $('hTown'); if (!el || !S) return; const n = S.name || 'My Town'; if (el.dataset.n !== n) { el.dataset.n = n; el.innerHTML = `<span class="hte">🏡 </span>${esc(n)}`; } $('hcTown').title = hsVisit ? `You're visiting ${S.name}` : 'Your town: tap to switch or rename'; }
 $('hcTown').onclick = () => { if (hsVisit || window.__evDemo || KIDS) return; openDlg(); $('townDlg').hidden = false; };   // tap: My Towns
 function ui(){
-  hudTown();
+  hudTown(); try { feedBadge(); } catch (e) {}
   if (S.map.bld.tower || S.map.parkW == null || S.map.bld.park) fixPark();
   if (S.schoolNew) { delete S.schoolNew; if (!window.__evDemo) { setTimeout(() => toast('🏫 Your town has a new School! Find it with the yellow school bus out front.', 'good'), 1500); save(); } }
   const ctrls = document.querySelectorAll('.panel button, .panel input, .panel select');
@@ -14074,6 +14079,7 @@ async function hsCheckFound(){
       const msg = out5 ? '🙈 Good hiding spot! I couldn\'t find you.' : nw ? (code ? HS_MSGS[code - 1] : null) : v.tries >= 10 && v.tries <= 13 ? HS_MSGS[v.tries - 10] : null;
       if (!msg && v.foundAt && Date.now() - v.foundAt < 60e3) continue;   // give them a minute to pick a message
       store.hidesSeen.push(o.path); store.hidesSeen = store.hidesSeen.slice(-500); store.hidesOut = trimHidesOut(store.hidesOut); save();
+      feedLog(out5 ? '🏆' : '👀', out5 ? `${o.townName || 'They'} couldn't find you! You hid for ${durText(secs)}` : `${o.townName || 'Someone'} found you${secs != null ? ` after ${durText(secs)}` : ''}`);
       if (!$('hsPopDlg').hidden) { setTimeout(hsCheckFound, 8000); return; }
       if (out5) { hsPop(`<div class="hsbig">🏆</div><h2>${esc(o.townName || 'They')} couldn't find you!</h2><p>${o.fromName ? `<b>${esc(o.fromName)}</b>, you` : 'You'} were hiding in <b>${esc(o.townName || 'their town')}</b> for <b>${durText(secs)}</b> and they asked you to come out. You win this round!</p><div class="hsgot">💬 They said: <b>${esc(msg)}</b></div>
         <div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); playSound('stars'); return; }
@@ -14357,6 +14363,39 @@ function hsComeOut(h){
   toast(`🙈 ${h.fromName} came out! That was a great hiding spot. We told them they won this round.`, 'good');
 }
 function stopSeek(){ hsSeek = null; $('evHsBar').hidden = true; }
+/* 🔔 Updates: a timeline of your game life with friends: where you're hiding, how long it took them to find you,
+   who you found, and who won checkers, chess and yo-yo races. Kept per town; shows 20 at a time and loads more as you scroll. */
+const FEED_MAX = 500;
+function feedLog(e, text, extra){
+  try { const T = hsVisit && hsVisit.home ? hsVisit.home : S; if (!T) return;   // while visiting, it goes in your own town's updates
+    T.feed = Array.isArray(T.feed) ? T.feed : [];
+    T.feed.unshift({e, t: String(text).slice(0, 160), at: Date.now(), ...(extra || {})}); if (T.feed.length > FEED_MAX) T.feed.length = FEED_MAX;
+    if (T === S) save(); feedBadge(); } catch (e2) { console.warn(e2); }
+}
+function feedBadge(){
+  if (!S || hsVisit) return;
+  const n = (Array.isArray(S.feed) ? S.feed : []).filter(f => f.at > (S.feedSeen || 0)).length, el = $('hFeedN'), b = $('hcWorth');
+  if (el) el.textContent = n ? n + ' new' : 'View'; if (b) b.classList.toggle('hasnew', n > 0);
+}
+function openFeed(){
+  const H = hsVisit && hsVisit.home ? hsVisit.home : S, now = Date.now(), seen = H.feedSeen || 0;
+  const hiding = (store.hidesOut || []).filter(h => h.path && h.fromTown === H.uid && !(store.hidesSeen || []).includes(h.path));   // where you're hiding right now
+  const items = Array.isArray(H.feed) ? H.feed : [];
+  let shown = 0;
+  const when = at => { const m = Math.round((now - at) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(at).toLocaleDateString(undefined, {month: 'short', day: 'numeric'}); };
+  const row = f => `<div class="fdrow${f.at > seen ? ' new' : ''}"><span class="fde">${f.e}</span><span class="fdt">${esc(f.t)}<small>${when(f.at)}</small></span></div>`;
+  hsPop(`<h2>🔔 Updates</h2>
+    ${hiding.length ? `<div class="fdhide"><b>🙈 You're hiding in ${hiding.length} town${hiding.length === 1 ? '' : 's'} right now</b>${hiding.map(h => `<div>🏘️ ${esc(h.townName || 'a town')} · ${durText(Math.max(0, Math.round((now - (h.at || now)) / 1000)))}</div>`).join('')}</div>` : ''}
+    <div class="fdlist" id="fdList">${items.length ? '' : '<p class="evnote">Nothing yet! Hide in a friend\'s town, find someone, or play checkers, chess or a yo-yo race, and it shows up here.</p>'}</div>
+    <div class="hsbtns"><button type="button" class="hslater" id="fdStmt">📄 Statement</button><button type="button" class="hsgo">Close</button></div>`,
+    () => { const b = $('hsPopBody'), list = $('fdList');
+      const more = () => { if (shown >= items.length) return; list.insertAdjacentHTML('beforeend', items.slice(shown, shown + 20).map(row).join('')); shown = Math.min(items.length, shown + 20);
+        const old = $('fdMore'); if (old) old.remove(); if (shown < items.length) list.insertAdjacentHTML('beforeend', '<p class="evnote" id="fdMore">Scroll for more…</p>'); };
+      more();
+      list.onscroll = () => { if (list.scrollTop + list.clientHeight > list.scrollHeight - 40) more(); };
+      b.querySelector('.hsgo').onclick = hsPopClose; $('fdStmt').onclick = () => { hsPopClose(); openStatement(); }; });
+  H.feedSeen = now; if (H === S) save(); feedBadge();
+}
 function foundHider(h){
   hsShow = {h, until: performance.now() + 4000, found: true};
   burst(); makeRain('home'); playSound('stars');
@@ -14370,6 +14409,7 @@ function foundHider(h){
   try { for (const [id, p] of Object.entries(livePl)) if (p.d && p.d.uid === h.fromUid && p.d.hide) { liveMine.found = {id, at: Date.now(), secs: h.secs}; liveSend(true); } } catch (e) {}
   const got = earnJob(.5, 'Hide & Seek');
   toast(`🎉 You found ${h.fromName} in ${durText(h.secs)}!${got > 0 ? ` You earned ${fmt(got, true)}.` : ''}`, 'good');
+  feedLog('🔎', `You found ${h.fromName} in ${durText(h.secs)}`);
   setTimeout(() => hsSendMsg(h), 2200);
 }
 function drawPeeker(h, now, full){
@@ -14431,6 +14471,7 @@ async function liveSaveHide(){
     liveMine.hideDoc = path;
     if (!Array.isArray(store.hidesOut)) store.hidesOut = [];
     store.hidesOut.unshift({path, townName: doc.townName, townUid: doc.townUid, x: doc.x, y: doc.y, who: v.info.who || '', at: doc.at, fromTown: v.home.uid || null, fromName: doc.fromName}); store.hidesOut = trimHidesOut(store.hidesOut);
+    try { if (v.home && v.home.feed !== undefined || v.home) { v.home.feed = Array.isArray(v.home.feed) ? v.home.feed : []; v.home.feed.unshift({e: '🙈', t: `You hid in ${doc.townName}`, at: Date.now()}); } } catch (e) {}
     _evSave();
   } catch (e) { console.warn(e); }
 }
@@ -14450,6 +14491,7 @@ async function saveHide(sp){
     const ref = await fdb().collection('hides/' + v.info.familyUid + '/items').add(doc);
     if (!Array.isArray(store.hidesOut)) store.hidesOut = [];
     store.hidesOut.unshift({path: 'hides/' + v.info.familyUid + '/items/' + ref.id, townName: doc.townName, townUid: doc.townUid, x: doc.x, y: doc.y, who: v.info.who || '', at: doc.at, fromTown: v.home.uid || null, fromName: doc.fromName});
+    try { v.home.feed = Array.isArray(v.home.feed) ? v.home.feed : []; v.home.feed.unshift({e: '🙈', t: `You hid in ${doc.townName}`, at: Date.now()}); } catch (e) {}
     store.hidesOut = trimHidesOut(store.hidesOut);
     playSound('stars');
     setTimeout(() => { endVisit(`You're hidden in ${doc.townName}! When they play, they'll have to find you.`); if (v.info.familyUid === u.uid) loadInbox(); }, 900);
@@ -15220,7 +15262,10 @@ function liveAgainBox(game){
   const pn = G.partner && livePl[G.partner] && livePl[G.partner].d ? livePl[G.partner].d.name : 'your friend';
   const there = G.partner && livePl[G.partner] && liveFresh(livePl[G.partner].d);
   const head = G.win === 'd' ? "🤝 It's a tie!" : G.win === G.me ? '🏆 You win!' : `🎉 ${esc(pn)} wins!`;
-  if (!G.cheered) { G.cheered = 1; try { if (G.win === G.me) { playSound('stars'); burst(); } } catch (e) {} }
+  if (!G.cheered) { G.cheered = 1; try { if (G.win === G.me) { playSound('stars'); burst(); } } catch (e) {}
+    const gn = isC ? 'Chess' : 'Checkers', home = hsVisit && hsVisit.home;
+    const line = G.win === 'd' ? {e: '🤝', t: `Tie at ${gn} with ${pn}`} : G.win === G.me ? {e: '🏆', t: `You beat ${pn} at ${gn}`} : {e: isC ? '♟️' : '🔴', t: `${pn} won at ${gn}`};
+    if (home) { home.feed = Array.isArray(home.feed) ? home.feed : []; home.feed.unshift({...line, at: Date.now()}); } else feedLog(line.e, line.t); }
   box.hidden = false;
   box.innerHTML = G.againFrom
     ? `<b>${head}</b><span>🔁 ${esc(G.againFrom.name)} wants to play again!</span><div><button type="button" class="y" data-ag="yes">🔁 Yes, play again</button><button type="button" class="n" data-ag="done">No thanks</button></div>`
@@ -15702,6 +15747,7 @@ function botCkSoon(){
 function botCkEnd(){ if (!ck || !ck.bot || ck.prized) return; ck.prized = 1; botResult('checkers', ck.win === ck.me ? 'win' : 'lose', ck.bot); }
 /* ---- after the game: a prize and a trophy, then play again ---- */
 function botResult(game, how, bot){
+  try { const gn = game === 'chess' ? 'Chess' : 'Checkers'; feedLog(how === 'win' ? '🏆' : how === 'draw' ? '🤝' : '🤖', how === 'win' ? `You beat ${bot.name} at ${gn}` : how === 'draw' ? `Tie at ${gn} with ${bot.name}` : `${bot.name} won at ${gn}`); } catch (e) {}
   if (S.botSave && S.botSave[game]) delete S.botSave[game];   // the game is over: nothing to finish later
   const t = todayISO(); if (!S.botDay || S.botDay.d !== t) S.botDay = {d: t, n: 0};
   let got = 0, firstBeat = false, unlocked = null;
@@ -17145,7 +17191,7 @@ $('hcTax').onclick = () => { closeDrawer(); openBuy('tax'); };
 $('hcSave').onclick = () => goInside('bank');
 $('hcSpend').onclick = () => goInside('shop');
 $('hcInv').onclick = () => { openDrawer(); const c = document.querySelector('.c-invest'); if (c) c.scrollIntoView({behavior: 'smooth', block: 'start'}); };
-$('hcWorth').onclick = () => openStatement();
+$('hcWorth').onclick = () => openFeed();
 const BUDGET_IC = '<svg class="budic" viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="4" width="36" height="30" rx="3" fill="#7fc96b" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(-10 32 20)"/><circle cx="32" cy="19" r="7" fill="#b9e3a8" stroke="#2f7a3a" stroke-width="2" transform="rotate(-10 32 20)"/><text x="32" y="24" text-anchor="middle" font-size="12" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(-10 32 20)">$</text><rect x="20" y="10" width="34" height="26" rx="3" fill="#a5dc8e" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(8 37 23)"/><text x="37" y="28" text-anchor="middle" font-size="13" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(8 37 23)">$</text><path d="M6 28 h52 v30 a3 3 0 0 1 -3 3 h-46 a3 3 0 0 1 -3 -3z" fill="#f6d9a6" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 30 L32 47 L58 30" fill="none" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 58 L25 42 M58 58 L39 42" stroke="#d6a868" stroke-width="2"/></svg>';
 function hudUpdate(){
   if (!S || hsVisit) return;
@@ -18172,6 +18218,8 @@ function yoyoStart(){
         const show = () => { const r = liveRivals(); tries++; const best = r.reduce((m, p) => Math.max(m, p.d.score || 0), 0), wait = r.some(p => !p.d.done);
           if (!$('raceRes')) return; $('raceRes').innerHTML = r.length ? r.map(p => `<p>${esc(p.d.name)}: <b>${p.d.score || 0}</b> tricks${p.d.done ? '' : ' (still playing…)'}</p>`).join('') + `<h3>${wait ? '⏳ Waiting for them to finish…' : sc > best ? '🏆 You did the most tricks!' : sc === best ? '🤝 It\'s a tie!' : '🌟 Great race! They did more this time.'}</h3>` : (tries < 12 ? '<h3>⏳ Waiting for your friend…</h3>' : '<p>Nobody else joined this race.</p>');
           if (!wait && r.length && !$('raceAgain')) {   // everyone finished: race again, right from here
+            { const who = r.map(p => p.d.name).join(', '), line = sc > best ? {e: '🏆', t: `You won the yo-yo race against ${who} (${sc} tricks)`} : sc === best ? {e: '🤝', t: `Yo-yo race tie with ${who} (${sc} tricks)`} : {e: '🪀', t: `${r.find(p => (p.d.score || 0) === best).d.name} won the yo-yo race (${best} to your ${sc})`};
+              const home = hsVisit && hsVisit.home; if (home) { home.feed = Array.isArray(home.feed) ? home.feed : []; home.feed.unshift({...line, at: Date.now()}); } else feedLog(line.e, line.t); }
             $('raceRes').insertAdjacentHTML('beforeend', '<div class="evbtns"><button class="evgo" type="button" id="raceAgain">🔁 Race again</button></div>');
             const ids = liveOthersIds().filter(({p}) => liveGame(p.d) === 'yoyo' && liveRace && p.d.gameAt === liveRace.at).map(x => x.id);
             $('raceAgain').onclick = () => liveRaceSend(ids.length === 1 ? ids[0] : null); }
