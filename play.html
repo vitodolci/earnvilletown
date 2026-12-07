@@ -452,6 +452,7 @@ body:not(.evvisit) .evhsbar{top:64px}
 .penv.none{opacity:.4;cursor:default}
 .penvall{margin-top:14px;width:100%;border:0;border-radius:999px;padding:16px;font-weight:800;font-size:22px;font-family:inherit;color:#fff;background:#1f9a5a;box-shadow:0 5px 0 #157246}
 .evme{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:start}.evme canvas{width:100%;height:auto;border-radius:18px}
+#evMeDlg .sheet{width:min(760px,96vw)}#evMeDlg .evme{grid-template-columns:minmax(150px,220px) minmax(0,1fr)}#evMeDlg .evme>div{min-width:0}#evMeDlg .evme canvas{position:sticky;top:0}
 .metabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;border-bottom:2px solid #eef2f6}.metabs button{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;border:0;border-radius:12px;padding:6px 10px;background:#f3f6f9;font-weight:800;font-size:12px;font-family:inherit;color:#5a6b7c;cursor:pointer}.metabs button span{font-size:20px}.metabs button.on{background:#1f3550;color:#fff}
 .mepane{min-height:96px}.mehats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.mehats button{display:flex;flex-direction:column;align-items:center;border:2px solid #e3eaf1;border-radius:12px;background:#fff;padding:4px 6px;font-size:11px;font-weight:800;font-family:inherit;color:#5a6b7c;cursor:pointer;min-width:54px}.mehats button span{font-size:20px}.mehats button.on{border-color:#1f3550;background:#eef3fb;color:#1f3550}.melbl{display:block;font-weight:800;color:#5a6b7c;margin:2px 0 4px}
 .evme h4{margin:12px 0 6px;font-size:16px}.mesw{display:flex;flex-wrap:wrap;gap:7px}.mesw button{width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #dbe4ec;cursor:pointer;background:#f3f6f9;font-size:16px}.mesw button.on{box-shadow:0 0 0 3px #1f3550}
@@ -460,6 +461,7 @@ body:not(.evvisit) .evhsbar{top:64px}
 .evarrow .eal{position:absolute;left:0;bottom:78px;transform:translateX(-50%);white-space:nowrap;background:#1f3550;color:#fff;font:700 15px Fredoka,system-ui,sans-serif;padding:7px 14px;border-radius:999px;box-shadow:0 0 0 3px #ffd23c,0 4px 12px #0004;animation:evarrowB .8s ease-in-out infinite}
 @keyframes evarrowB{0%,100%{translate:0 -14px}50%{translate:0 0}}
 @media (prefers-reduced-motion:reduce){.evarrow svg,.evarrow .eal{animation:none}}
+.mesurp{margin:0 0 8px!important}.mesurp button{width:100%}
 .mekid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}
 .mekid button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;border:3px solid #d4e2ec;border-radius:16px;background:#fff;color:#1f3550;font-family:Fredoka,inherit;font-weight:700;font-size:21px;cursor:pointer}
 .mekid button span{font-size:30px;line-height:1}
@@ -467,6 +469,7 @@ body:not(.evvisit) .evhsbar{top:64px}
 .mekid button.girl.on{border-color:#e5487f;background:#ffe6ef;color:#a8285a;box-shadow:0 3px 0 #e5487f}
 .metog{display:inline-flex;background:#eef2f6;border-radius:999px;padding:4px;gap:4px;margin:2px 0 6px}.metog button{border:0;border-radius:999px;padding:8px 14px;font-weight:800;font-size:15px;font-family:inherit;background:transparent;color:#5a6b7c;cursor:pointer}.metog button.on{background:#fff;color:#1f3550;box-shadow:0 2px 6px #0002}
 @media (max-width:620px){.evme{grid-template-columns:96px 1fr;gap:10px}.mesw button{width:30px;height:30px}}
+@media (max-width:620px){#evMeDlg .evme{grid-template-columns:110px minmax(0,1fr)}}
 .sheet.jobboard{background:#c98b4f;background-image:radial-gradient(#b5763c 1.2px,transparent 1.4px);background-size:14px 14px;border:8px solid #8a5a33;max-width:640px}
 .sheet.jobboard .sheet-head h2{color:#fff;text-shadow:0 2px 0 #0003}.sheet.jobboard .sheet-head .x{background:#ffffffd9}
 .jbtoday{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:15px;margin:0 0 14px}.jbtoday .bar{flex:1;height:10px;border-radius:5px;background:#ffffffaa;overflow:hidden}.jbtoday .bar span{display:block;height:100%;background:#1f9a5a}.jbtoday b{font-size:17px}
@@ -2720,6 +2723,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js"></script>
+<script>window.HALL_NS = 1;</script><script src="/hall/person.js?v=3"></script>
 <script>
 /* EarnVille accounts. Parents sign up with email and password (Firebase Authentication) and must confirm
    their email. Once signed in, the game boots and saves each town to the parent's account in Firestore,
@@ -12712,7 +12716,28 @@ let lookOverride = null, rideOverride = null;   // used to draw a friend's kid, 
 function myLook(){
   if (lookOverride) return {...lookOverride, kid: true};
   const girl = S && S.person === 'girl', L = Object.assign(lookDefault(girl), (S && S.look) || {});
+  if (S && S.hlook && window.HallPerson) return {...L, ...townFromHall(S.hlook), h: S.hlook, kid: S.hlook.size !== 'big'};
   return {...L, kid: true};
+}
+/* The full "Make your person" look (same as EarnVille Hall) → the simple colors the little town person uses */
+function townFromHall(H){
+  const longs = ['long', 'braid', 'pony', 'pigtails'], dress = H.top === 'dress';
+  return {skin: H.skin, hair: H.hair, shirt: H.top === 'suit' ? '#2b3a55' : H.tc, pants: dress ? (H.tc2 || H.tc) : H.bc, long: longs.includes(H.hs), dress, bow: !!H.bow,
+    hat: HATS.some(h => h[0] === H.hat) ? H.hat : null, cap: H.hc};
+}
+function myHallLook(){   // your full look (made from your old one the first time)
+  if (S.hlook) return S.hlook;
+  return window.HallPerson.lookFromTown(S.person === 'girl' ? 'girl' : 'boy', S.look || null);
+}
+/* EarnVille Hall keeps the same look: it's saved there too (data/users/<you>/hall/looks/all, one per town), and a look made in the Hall comes here */
+let hallLookT = 0;
+function hallLookSave(){
+  clearTimeout(hallLookT); hallLookT = setTimeout(() => { try { const u = meUser(); if (!u || !S.hlook || hsVisit) return;
+    fdb().doc('data/users/' + u.uid + '/hall/looks/all').set({[S.uid]: S.hlook}, {merge: true}).catch(() => {}); } catch (e) {} }, 800);
+}
+async function hallLookLoad(){
+  try { const u = meUser(); if (!u || S.hlook) return; const d = await fdb().doc('data/users/' + u.uid + '/hall/looks/all').get();
+    const L = d.exists && d.data()[S.uid]; if (L && !S.hlook) { S.hlook = window.HallPerson.cleanLook(L); save(); if (!$('evMeDlg').hidden) openMe(); } } catch (e) {}
 }
 const LG_SKIN = ['#f6d1b1', '#e3a982', '#b97a52', '#8a5434', '#5e3a22'];
 const LG_SHIRT = ['#e5487f', '#2f8fd8', '#1f9a5a', '#f4b400', '#8e5bd8', '#ff7a3d', '#16a3a3'];
@@ -12964,6 +12989,7 @@ function lgCup(c, x, y, cup, s = 1){
   c.restore();
 }
 function lgPerson(c, x, feet, look, o){
+  if (look && look.h && window.HallPerson) { try { return window.HallPerson.drawPerson(c, x, feet, window.HallPerson.cleanLook(look.h), {s: o.s || 1, walking: o.walking, phase: o.phase, mood: o.mood === 'sad' ? 'sad' : o.mood === 'happy' ? 'grin' : undefined, flip: o.flip}); } catch (e) {} }   // a full look from Make your person
   const s = (o.s || 1) * (look.kid ? .82 : 1), sw = o.walking ? Math.sin(o.phase) : 0, bob = o.walking ? Math.abs(Math.cos(o.phase)) * 2 : 0;
   const leg = 34 * s, body = 40 * s, head = 15 * s, hip = feet - leg - bob, sh = hip - body;
   c.save(); c.lineCap = 'round';
@@ -17164,8 +17190,13 @@ function openMe(){
   const L = myLook(), girl = S.person === 'girl';
   const sw = (key, list) => `<div class="mesw">${list.map(c => `<button type="button" data-me="${key}" data-v="${c || ''}" class="${(L[key] || null) === c ? 'on' : ''}" style="${c ? `background:${c}` : ''}" aria-label="${key} ${c || 'none'}">${c ? '' : '🚫'}</button>`).join('')}</div>`;
   const tog = (key, a, b) => `<div class="metog"><button type="button" data-metog="${key}" data-v="0" class="${!L[key] ? 'on' : ''}">${a}</button><button type="button" data-metog="${key}" data-v="1" class="${L[key] ? 'on' : ''}">${b}</button></div>`;
-  const TABS = [['kid', '✋', 'Skin'], ['hair', '💇', 'Hair'], ['top', '👕', 'Top'], ['bottom', '👖', 'Bottom'], ['extra', '🧢', 'Extras'], ['ride', '🛴', 'Ride']];
-  const tab = openMe.tab || 'kid';
+  const TABS = [['kid', '🧍', 'Body'], ['hair', '💇', 'Hair'], ['face', '😀', 'Face'], ['top', '👕', 'Top'], ['bottom', '👖', 'Bottom'], ['hat', '🎩', 'Hat'], ['extra', '🧣', 'Extras'], ['ride', '🛴', 'Ride']];
+  const tab = TABS.some(t => t[0] === openMe.tab) ? openMe.tab : 'kid';
+  /* the same "Make your person" choices as EarnVille Hall */
+  const H = myHallLook(), O = window.HallPerson.LOOK_OPTS;
+  const hsw = (k, list) => `<div class="mesw">${list.map(c => `<button type="button" data-hk="${k}" data-v="${c}" class="${H[k] === c ? 'on' : ''}" style="background:${c}" aria-label="${k} color"></button>`).join('')}</div>`;
+  const hch = (k, list) => `<div class="mehats">${list.map(o => { const [v, a, b] = o; return `<button type="button" data-hk="${k}" data-v="${v}" class="${String(H[k]) === String(v) ? 'on' : ''}">${b ? `<span>${a}</span>${b}` : a}</button>`; }).join('')}</div>`;
+  const lbl = t => `<small class="melbl">${t}</small>`;
   const rideCur = curRide();
   const ridePane = `<small class="melbl">How do you get around town?</small><div class="mehats">${Object.keys(RIDES).map(k => { const have = k === 'walk' || owns(RIDE_ITEM[k]), it = BIG.find(b => b.id === RIDE_ITEM[k]);
     return `<button type="button" data-meride="${k}" class="${rideCur === k ? 'on' : ''}${have ? '' : ' locked'}" title="${RIDES[k].n}"><span>${RIDES[k].e}</span>${RIDES[k].n}${have ? (k !== 'walk' && billBlocked(RIDE_ITEM[k]) ? '<small>🧾 Bill due</small>' : '') : `<small>🔒 ${fmt(it.p)}</small>`}</button>`; }).join('')}</div>
@@ -17173,12 +17204,14 @@ function openMe(){
     ${Object.keys(RIDE_ITEM).some(k => !owns(RIDE_ITEM[k])) ? '<small class="melbl">🔒 Save up at the Shopping Center to unlock more rides.</small>' : ''}`;
   const pane = {
     ride: ridePane,
-    kid: `<small class="melbl">Skin</small>${sw('skin', ME_OPTS.skin)}`,
-    hair: `${tog('long', 'Short', 'Long')}${sw('hair', ME_OPTS.hair)}`,
-    top: `${tog('dress', '👕 Shirt', '👗 Dress')}${sw('shirt', ME_OPTS.shirt)}`,
-    bottom: `<small class="melbl">${L.dress ? 'Shoes' : 'Pants'}</small>${sw('pants', ME_OPTS.pants)}`,
-    extra: `<small class="melbl">Hat</small><div class="mehats">${HATS.map(([k, e, n]) => `<button type="button" data-mehat="${k || ''}" class="${(hatStyle(L) || null) === k ? 'on' : ''}" title="${n}"><span>${e}</span>${n}</button>`).join('')}</div>${['cap', 'sunhat', 'beanie', 'headband'].includes(hatStyle(L)) ? `<small class="melbl">Hat color</small>${sw('cap', ME_OPTS.cap.filter(Boolean))}` : ''}${hatStyle(L) ? '' : tog('bow', 'No bow', '🎀 Bow')}`}[tab];
-  $('evMeBody').innerHTML = `<div class="mekid" role="radiogroup" aria-label="Boy or girl"><button type="button" role="radio" aria-checked="${!girl}" data-kid="boy" class="boy${!girl ? ' on' : ''}"><span>🧒</span>Boy</button><button type="button" role="radio" aria-checked="${girl}" data-kid="girl" class="girl${girl ? ' on' : ''}"><span>👧</span>Girl</button></div><div class="metabs">${TABS.map(([k, e, n]) => `<button type="button" data-metab="${k}" class="${k === tab ? 'on' : ''}"><span>${e}</span>${n}</button>`).join('')}</div><div class="mepane">${pane}</div>`;
+    kid: `${lbl('Size')}${hch('size', O.size)}${lbl('Skin')}${hsw('skin', O.skin)}`,
+    hair: `${lbl('Hair style')}${hch('hs', O.hs)}${lbl('Hair color')}${hsw('hair', O.hair)}`,
+    face: `${lbl('Eyes')}${hch('eyes', O.eyes)}${lbl('Mouth')}${hch('mouth', O.mouth)}${lbl('Freckles')}${hch('fr', [[false, 'No'], [true, 'Yes']])}${lbl('Mustache or beard')}${hch('fh', O.fh)}`,
+    top: `${lbl('Top')}${hch('top', O.top)}${lbl('Color')}${hsw('tc', O.cloth)}${lbl({stripes: 'Stripe color', vest: 'Flower color', sweater: 'Star color', jersey: 'Side color', dress: 'Trim color', hoodie: 'String color'}[H.top] || 'Second color')}${hsw('tc2', O.cloth)}`,
+    bottom: `${H.top === 'dress' ? '' : `${lbl('Bottom')}${hch('bot', O.bot)}${lbl('Color')}${hsw('bc', O.cloth)}`}${lbl('Shoes')}${hsw('shoe', O.shoe)}`,
+    hat: `${lbl('Hat')}${hch('hat', O.hat)}${['cap', 'sunhat', 'beanie', 'headband', 'cowboy', 'tophat', 'beret', 'party', 'gorale'].includes(H.hat) ? `${lbl('Hat color')}${hsw('hc', O.cloth)}` : ''}${H.hat === 'none' ? `${lbl('Hair bow')}${hch('bow', O.bow)}` : ''}`,
+    extra: `${lbl('Around your neck')}${hch('neck', O.neck)}${H.neck !== 'none' ? `${lbl('Color')}${hsw('nc', O.cloth)}` : ''}`}[tab];
+  $('evMeBody').innerHTML = `<div class="mekid" role="radiogroup" aria-label="Boy or girl"><button type="button" role="radio" aria-checked="${!girl}" data-kid="boy" class="boy${!girl ? ' on' : ''}"><span>🧒</span>Boy</button><button type="button" role="radio" aria-checked="${girl}" data-kid="girl" class="girl${girl ? ' on' : ''}"><span>👧</span>Girl</button></div><div class="evbtns mesurp"><button class="evsec" type="button" id="meRand">🎲 Surprise me</button></div><div class="metabs">${TABS.map(([k, e, n]) => `<button type="button" data-metab="${k}" class="${k === tab ? 'on' : ''}"><span>${e}</span>${n}</button>`).join('')}</div><div class="mepane">${pane}</div>`;
   $('evMeBody').querySelectorAll('[data-metab]').forEach(b => b.onclick = () => { openMe.tab = b.dataset.metab; openMe(); });
   $('evMeBody').querySelectorAll('[data-meride]').forEach(b => b.onclick = () => { const k = b.dataset.meride;
     if (k !== 'walk' && !owns(RIDE_ITEM[k])) { toast(`Save up for the ${RIDES[k].n} at the Shopping Center to ride it!`, 'warn'); return; }
@@ -17191,12 +17224,16 @@ function openMe(){
   const setL = (k, v) => { S.look = Object.assign({}, S.look || {}, {[k]: v}); save(); openMe(); };
   $('evMeBody').querySelectorAll('[data-me]').forEach(b => b.onclick = () => setL(b.dataset.me, b.dataset.v || null));
   $('evMeBody').querySelectorAll('[data-metog]').forEach(b => b.onclick = () => setL(b.dataset.metog, b.dataset.v === '1'));
-  $('evMeBody').querySelectorAll('[data-kid]').forEach(b => b.onclick = () => { if (S.person === b.dataset.kid) return; S.person = b.dataset.kid; S.look = Object.assign(lookDefault(S.person === 'girl'), {skin: L.skin}); save(); openMe(); });
+  $('evMeBody').querySelectorAll('[data-kid]').forEach(b => b.onclick = () => { if (S.person === b.dataset.kid) return; S.person = b.dataset.kid; S.look = Object.assign(lookDefault(S.person === 'girl'), {skin: L.skin}); S.hlook = Object.assign(window.HallPerson.lookDefault(S.person === 'girl'), {skin: H.skin}); save(); hallLookSave(); openMe(); });
+  $('evMeBody').querySelectorAll('[data-hk]').forEach(b => b.onclick = () => { let v = b.dataset.v; if (v === 'true') v = true; else if (v === 'false') v = false;
+    S.hlook = Object.assign({}, H, {[b.dataset.hk]: v}); if (b.dataset.hk === 'top' && v === 'dress') S.hlook.bot = 'skirt'; save(); hallLookSave(); playSound('tap'); openMe(); });
+  $('meRand').onclick = () => { S.hlook = window.HallPerson.lookRandom(); save(); hallLookSave(); playSound('tap'); openMe(); };
+  if (!S.hlook && !openMe.asked) { openMe.asked = 1; hallLookLoad(); }
 }
 function drawMePreview(){
   const cv2 = $('evMeCv'), c = cv2.getContext('2d'), L = myLook();
   c.clearRect(0, 0, 360, 440); const g = c.createLinearGradient(0, 0, 0, 440); g.addColorStop(0, '#d8f0ff'); g.addColorStop(1, '#bfe6a8'); c.fillStyle = g; lgRound(c, 0, 0, 360, 440, 28); c.fill();
-  lgPerson(c, 180, 400, L, {s: 3.3, walking: false, mood: 'ok'});
+  if (window.HallPerson) window.HallPerson.drawPerson(c, 180, 405, myHallLook(), {s: 2.75}); else lgPerson(c, 180, 400, L, {s: 3.3, walking: false, mood: 'ok'});
 }
 $('meBtn').onclick = openMe;
 $('evMeClose').onclick = () => { $('evMeDlg').hidden = true; if (firstMe) firstMeDone(); };

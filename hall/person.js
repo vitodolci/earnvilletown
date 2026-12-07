@@ -1,7 +1,8 @@
 /* EarnVille Hall: your person. The same kid as EarnVille Town (same shapes and colors), with lots more to pick. */
 (() => {
 'use strict';
-const OPTS = window.LOOK_OPTS = {
+const W = window.HALL_NS ? (window.HallPerson = window.HallPerson || {}) : window;   // EarnVille Town loads this too, but keeps it in window.HallPerson (its own drawPerson and shade are different)
+const OPTS = W.LOOK_OPTS = {
   skin: ['#f6d1b1', '#f2c7a0', '#eab48c', '#e3a982', '#c98d62', '#b97a52', '#8a5434', '#5e3a22'],
   hair: ['#1a1a1a', '#5a3a22', '#7a4a22', '#b5652b', '#e0b35a', '#f2dc8c', '#9a9a9a', '#ffffff', '#e5487f', '#2f8fd8', '#1f9a5a', '#8a4fd0'],
   cloth: ['#2f8fd8', '#2f6fd0', '#e5487f', '#d9381e', '#ef6c2f', '#f4b400', '#1f9a5a', '#16a3a3', '#8a4fd0', '#6b4a2b', '#9aa7b4', '#2b3a55', '#2b2b2b', '#ffffff'],
@@ -18,7 +19,7 @@ const OPTS = window.LOOK_OPTS = {
   bow: [[false, 'No bow'], [true, '🎀 Bow']]
 };
 /* A look from EarnVille Town becomes a hall look */
-window.lookFromTown = (person, L) => {
+W.lookFromTown = (person, L) => {
   const girl = person === 'girl';
   L = Object.assign(girl ? {skin: '#f2c7a0', shirt: '#e5487f', pants: '#b23f78', hair: '#7a4a22', long: true, bow: true, dress: true}
                          : {skin: '#f2c7a0', shirt: '#2f8fd8', pants: '#2b3a55', hair: '#5a3a22', long: false, bow: false, dress: false}, L || {});
@@ -27,16 +28,16 @@ window.lookFromTown = (person, L) => {
     top: L.dress ? 'dress' : 'tee', tc: L.shirt, tc2: '#ffffff', bot: girl && L.dress ? 'skirt' : 'pants', bc: L.pants, shoe: L.dress ? L.pants : '#2b2b2b',
     hat, hc: L.cap || (girl ? '#e5487f' : '#2f6fd0'), bow: !!L.bow, neck: 'none', nc: '#d9381e'};
 };
-window.lookDefault = girl => window.lookFromTown(girl ? 'girl' : 'boy', null);
-window.lookRandom = () => {
+W.lookDefault = girl => W.lookFromTown(girl ? 'girl' : 'boy', null);
+W.lookRandom = () => {
   const p = a => a[Math.floor(Math.random() * a.length)];
   return {size: Math.random() < .7 ? 'kid' : 'big', skin: p(OPTS.skin), hs: p(OPTS.hs)[0], hair: p(OPTS.hair.slice(0, 8)), eyes: p(OPTS.eyes)[0], mouth: p(OPTS.mouth)[0], fr: Math.random() < .3, fh: 'none',
     top: p(OPTS.top)[0], tc: p(OPTS.cloth), tc2: p(OPTS.cloth), bot: p(OPTS.bot)[0], bc: p(OPTS.cloth), shoe: p(OPTS.shoe), hat: Math.random() < .5 ? 'none' : p(OPTS.hat)[0], hc: p(OPTS.cloth), bow: false, neck: 'none', nc: p(OPTS.cloth)};
 };
 /* only known values get through (a friend's look comes from the internet) */
 const okColor = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
-window.cleanLook = L => {
-  const d = window.lookDefault(false); L = L && typeof L === 'object' ? L : {};
+W.cleanLook = L => {
+  const d = W.lookDefault(false); L = L && typeof L === 'object' ? L : {};
   const pick = (k, list) => list.some(o => (Array.isArray(o) ? o[0] : o) === L[k]) ? L[k] : d[k];
   return {size: pick('size', OPTS.size), skin: okColor(L.skin) ? L.skin : d.skin, hs: pick('hs', OPTS.hs), hair: okColor(L.hair) ? L.hair : d.hair,
     eyes: pick('eyes', OPTS.eyes), mouth: pick('mouth', OPTS.mouth), fr: !!L.fr, fh: pick('fh', OPTS.fh), top: pick('top', OPTS.top), tc: okColor(L.tc) ? L.tc : d.tc,
@@ -45,9 +46,9 @@ window.cleanLook = L => {
 };
 
 function rr(c, x, y, w, h, r){ r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
-window.rrect = rr;
+W.rrect = rr;
 const shade = (h, f) => { const n = parseInt(h.slice(1), 16); const r = Math.min(255, ((n >> 16) & 255) * f) | 0, g = Math.min(255, ((n >> 8) & 255) * f) | 0, b = Math.min(255, (n & 255) * f) | 0; return `rgb(${r},${g},${b})`; };
-window.shade = shade;
+W.shade = shade;
 
 function drawHat(c, cx, cy, r, L, back){
   const st = L.hat, col = L.hc; if (!st || st === 'none') return;
@@ -74,7 +75,7 @@ function drawHat(c, cx, cy, r, L, back){
 }
 
 /* Draw a person standing on (x, feet). o: {s, phase, walking, back, flip, sit, wave, mood} */
-window.drawPerson = (c, x, feet, L, o = {}) => {
+W.drawPerson = (c, x, feet, L, o = {}) => {
   const big = L.size === 'big', s = (o.s || 1) * (big ? 1 : .82);
   const back = !!o.back, sit = !!o.sit;
   const sw = o.walking ? Math.sin(o.phase || 0) : 0, bob = o.walking ? Math.abs(Math.cos(o.phase || 0)) * 2 * s : 0;

@@ -64,7 +64,7 @@ async function pickKid(){
 async function lookFor(k){
   if (looks[k.id]) return cleanLook(looks[k.id]);
   if (k.guest) return lookDefault(false);
-  if (!k._town) { const t = await NET.kidLook(k); k._town = t ? lookFromTown(t.person, t.look) : lookDefault(false); }
+  if (!k._town) { const t = await NET.kidLook(k); k._town = t ? (t.hlook ? cleanLook(t.hlook) : lookFromTown(t.person, t.look)) : lookDefault(false); }   // a look made in Town's Me comes along
   return k._town;
 }
 async function enterAs(k){
