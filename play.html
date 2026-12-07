@@ -16723,7 +16723,9 @@ function dogPet(){
   for (let i = 0; i < 4; i++) funFx.push({k: 'heart', x: d.x + (Math.random() - .5) * .3, y: d.y, z: 8, t0: now + i * 120, life: 1300});
   funFx.push({k: 'txt', x: d.x, y: d.y, z: 22, t: pickOf(['🐶 Woof!', '🐾 Arf arf!', '🦴 Play with me!', '🐶 Good dog!']), col: '#a8743f', t0: now, life: 1500});
 }
+function robotUnstick(){ if (S && !S.robotFix1) { S.robotFix1 = 1; S.robotDay = null; save(); } }   // once: robots stuck by the old 'never finished' bug get today's job back
 function openRobot(){
+  robotUnstick();
   if (billBlocked('robot')) {   // out of battery: charge it right here
     $('evRideTitle').textContent = '🤖 My Robot';
     $('evRideBody').innerHTML = `<div class="robcharge"><div class="robbat">🪫</div><b>Your robot's battery is empty!</b><span>It's resting at home until you charge it. Charging costs <b>${fmt(BILLS.robot.c, true)}</b> from Checking and lasts <b>7 days</b>.</span>
@@ -16781,6 +16783,7 @@ function robotMowCut(){
   robotMowNext();
 }
 function robotJob(){
+  robotUnstick();
   const r = evMe.rob, today = todayISO();
   if (r.task) { toast('🤖 Your robot is already busy working!', 'warn'); return; }
   if (S.robotDay === today) { toast('🤖 Your robot already did a job today. It needs to recharge until tomorrow! 🔋', 'warn'); return; }
