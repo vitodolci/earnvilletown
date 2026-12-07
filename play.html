@@ -7019,7 +7019,6 @@ function drawFrame(now){
   if (held && held.type === 'bld' && M.bld[held.name]) { const b = M.bld[held.name], [w, h] = bldSize(held.name); poly([P(b[0],b[1]), P(b[0]+w,b[1]), P(b[0]+w,b[1]+h), P(b[0],b[1]+h)], null, '#ef6c2f', 3); }
   // setting up a new town: show the building you're about to place
   if (setupName()) drawSetupGhost(now);
-  drawPlaceArrows(now);
   drawHeldArrow(now);
   drawStickers(now);
   drawFunFx(now);
@@ -17037,7 +17036,7 @@ const BUDGET_IC = '<svg class="budic" viewBox="0 0 64 64" aria-hidden="true"><re
 function hudUpdate(){
   if (!S || hsVisit) return;
   const set = (id, v) => { const el = $(id); if (el && el.textContent !== v) el.textContent = v; };
-  set('hSpend', $('spendVal').textContent); set('hSave', $('savVal').textContent); set('hInv', $('totInvVal').textContent);
+  set('hSpend', $('spendVal').textContent); set('hSave', $('savVal').textContent); set('hInv', fmt(r2(S.cash || 0), true));   // what's in the Investments account, not what everything is worth
   set('hChurch', fmt(civLeft('church'), true)); set('hTax', fmt(civLeft('tax'), true));
   const due = S.wk && !allPaid(S.wk) ? r2(PKEYS.reduce((a, k) => a + (S.wk.paid[k] ? 0 : oweOf(S.wk, k)), 0)) : 0;
   const b = $('payBtn'); b.classList.toggle('due', due > 0);
@@ -18573,18 +18572,23 @@ function dinerStart(){
   const NST = DN_FOOD.length, SPC = 900 / NST, BW = Math.min(140, SPC - 10), DN_BURN = 5;
   const st = DN_FOOD.map((f, i) => ({...f, x: 30 + SPC * (i + .5), y: 150, w: BW, state: f.cook ? 'idle' : 'ready', t: 0}));
   const look = () => ({skin: pickOf(LG_SKIN), shirt: pickOf(['#e5487f', '#2f8fd8', '#f4b400', '#8a4fd0', '#ef6c2f', '#16a3a3']), pants: pickOf(['#3a4a6a', '#2b2b2b', '#6b4a2b']), hair: pickOf(['#2b1d14', '#6b3d1e', '#d9a35a', '#1a1a1a', '#9a9a9a']), kid: Math.random() < .35, long: Math.random() < .4});
-  const g = {title: job && job.o && (job.o.biz || job.o.id !== 'diner') ? `${job.o.e} ${job.o.name}` : '🍔 Diner', help: 'Tap a hot food to start cooking it, then grab it when it\'s Ready (carry 2) and take it to the table that ordered it. Don\'t let it burn: tap burnt food to toss it. Grabbed the wrong thing? Tap the 🗑️ trash. Cold food is ready to grab.',
-    left: 100, served: 0, tips: 0, lost: 0, st, tables: DN_TABLES.map(t => ({...t, cu: null})), next: 1,
+  const g = {title: job && job.o && (job.o.biz || job.o.id !== 'diner') ? `${job.o.e} ${job.o.name}` : '🍔 Diner', help: 'Tap a hot food to start cooking it, then grab it when it\'s Ready (carry 2) and take it to the table that ordered it. Don\'t let it burn: tap burnt food to toss it. Grabbed the wrong thing? Tap the 🗑️ trash. Cold food is ready to grab. When they finish, they leave money on the table: tap the table to pick it up.',
+    left: 100, served: 0, tips: 0, lost: 0, cash: 0, st, tables: DN_TABLES.map(t => ({...t, cu: null})), next: 1,
     me: dashMe({x: 480, y: 330, phase: 0, walking: false, hands: [], look: myLook()}),
     spawn(){
-      const free = this.tables.filter(t => !t.cu); if (!free.length) return;
+      const free = this.tables.filter(t => !t.cu && !t.money); if (!free.length) return;   // a table with money still on it waits for you
       const t = pickOf(free), r = Math.random(), n = 1 + (r < Math.min(.6, .2 + this.served * .05) ? 1 : 0) + (r < Math.min(.3, this.served * .02) ? 1 : 0), want = [];   // bigger orders as you go
       for (let i = 0; i < n; i++) want.push(pickOf(DN_FOOD).id);
       t.cu = {look: look(), want, pat: 1, x: -60, y: t.y - 6, walking: true, phase: 0, seated: false, sp: .035 + Math.min(.03, this.served * .002) + (curJobLvl() - 1) * .005};
     },
     step(dt){
-      this.left -= dt; if (this.left <= 0) { this.over = true; return; }
-      if (this.t >= this.next) { this.spawn(); this.next = this.t + Math.max(3.2 - (curJobLvl() - 1) * .3, 6 - this.served * .25 - (curJobLvl() - 1) * .4); }
+      this.left -= dt;
+      if (this.left <= 0) {   // time's up: a few seconds to pick up money still on the tables
+        const waiting = this.tables.some(t => t.money);
+        if (waiting && this.endWait == null) { this.endWait = this.t; gmPop(480, 300, '💵 Pick up your money!', '#1f7a55'); }
+        if (!waiting || this.t - this.endWait > 6) { this.over = true; return; }
+      }
+      if (this.left > 0 && this.t >= this.next) { this.spawn(); this.next = this.t + Math.max(3.2 - (curJobLvl() - 1) * .3, 6 - this.served * .25 - (curJobLvl() - 1) * .4); }
       for (const s of this.st) { if (!s.cook) continue;
         if (s.state === 'cook') { s.t += dt; if (s.t >= s.cook) { s.state = 'ready'; s.t = 0; playSound('jar'); } }
         else if (s.state === 'ready') { s.t += dt; if (s.t >= DN_BURN) { s.state = 'burnt'; s.t = 0; gmPop(s.x, 120, '💨 Burned!', '#d9381e'); } } }
@@ -18592,12 +18596,12 @@ function dinerStart(){
         if (!cu.seated) { const tx = t.x - 52; if (walkTo(cu, tx, t.y - 6, dt, 260)) { cu.seated = true; cu.walking = false; } continue; }
         if (cu.leaving) { cu.x += dt * 300 * cu.leaving; cu.phase += dt * 12; cu.walking = true; if (cu.x > 1020 || cu.x < -80) t.cu = null; continue; }
         cu.pat -= cu.sp * dt;
-        if (cu.pat <= 0) { this.lost++; cu.leaving = 1; cu.mood = 'sad'; gmPop(t.x, t.y - 150, '😤 Too slow!', '#d9381e'); }
+        if (cu.pat <= 0) { this.lost++; cu.leaving = 1; cu.mood = 'sad'; gmPop(t.x, t.y - 150, '😤 Too slow!', '#d9381e'); if (cu.got && cu.got.length) t.money = {amt: cu.got.length, tip: 0}; cu.got = null; }   // they still pay for what they ate
       }
       const me = this.me, tg = me.target;
       if (tg && walkTo(me, tg.x, tg.y, dt, 330)) { me.target = null; me.walking = false; tg.done(); }
       if (me.walking) me.phase += dt * 4;
-      gmStats(`⏱ <b>${Math.ceil(this.left)}</b> s · 🍽️ <b>${this.served}</b> served · 🪙 <b>${fmt(r2(this.served + this.tips * .25), true)}</b>`);
+      gmStats(this.left > 0 ? `⏱ <b>${Math.ceil(this.left)}</b> s · 🍽️ <b>${this.served}</b> served · 🪙 <b>${fmt(r2(this.cash), true)}</b> collected` : `💵 Pick up the money on the tables! · 🪙 <b>${fmt(r2(this.cash), true)}</b>`);
     },
     draw(c){
       // 🍔 a real 1950s diner: checkered floor, red booths, a steel kitchen line with stoves and a fridge, chrome pass-through
@@ -18656,6 +18660,14 @@ function dinerStart(){
         c.fillStyle = '#b8c1c8'; c.beginPath(); c.ellipse(t.x, t.y - 18, 60, 21, 0, 0, 7); c.fill(); c.fillStyle = '#f6efe2'; c.beginPath(); c.ellipse(t.x, t.y - 21, 57, 19, 0, 0, 7); c.fill();   // formica top, chrome edge
         c.fillStyle = '#fff'; c.beginPath(); c.ellipse(t.x, t.y - 23, 34, 10, 0, 0, 7); c.fill(); c.strokeStyle = '#d8d2c6'; c.lineWidth = 1.5; c.stroke();
         if (cu && cu.got) { c.font = '26px sans-serif'; c.fillStyle = '#000'; cu.got.forEach((w, i) => c.fillText(DN_FOOD.find(f => f.id === w).e, t.x - 14 + i * 28, t.y - 22)); }
+        if (t.money) {   // 💵 money left on the table: tap the table to pick it up
+          const p = 1 + Math.sin(this.t * 6) * .08; c.save(); c.translate(t.x, t.y - 30); c.scale(p, p);
+          c.fillStyle = '#cfe8c4'; c.strokeStyle = '#4d7d43'; c.lineWidth = 2; lgRound(c, -30, -14, 46, 24, 4); c.fill(); c.stroke();
+          c.fillStyle = '#2e5a26'; c.font = 'bold 15px sans-serif'; c.textAlign = 'center'; c.fillText('$', -7, 4);
+          if (t.money.tip) { c.fillStyle = '#d9b44a'; c.beginPath(); c.arc(20, 2, 12, 0, 7); c.fill(); c.strokeStyle = '#a5832a'; c.stroke(); }
+          c.restore();
+          c.fillStyle = '#fff'; lgRound(c, t.x - 62, t.y - 92, 124, 26, 13); c.fill(); c.fillStyle = '#1f7a55'; c.font = 'bold 15px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText(`💵 Tap · ${fmt(r2(t.money.amt + t.money.tip), true)}`, t.x, t.y - 74);
+        }
       }
       const me = this.me; lgPerson(c, me.x, me.y, me.look, {walking: me.walking, phase: me.phase, s: 1.15}); drawDashQ(c, me);
       c.fillStyle = '#ffffff'; lgRound(c, me.x + 14, me.y - 104, 70, 12, 6); c.fill();
@@ -18673,17 +18685,19 @@ function dinerStart(){
       if (x < 80 && y > 270 && y < 370) { me.target = {x: 80, y: 320, done: () => { if (!me.hands.length) { gmPop(70, 270, 'Your hands are empty', '#ef6c2f'); return; } me.hands = []; playSound('tap'); gmPop(90, 270, '🗑️ Tossed it!', '#ef6c2f'); }}; return; }
       const t = this.tables.find(q => Math.abs(x - q.x) < 110 && y > q.y - 200 && y < q.y + 60);
       if (t) { me.target = {x: t.x + 70, y: t.y + 20, done: () => {
+          if (t.money) { const m = t.money; t.money = null; this.cash = r2(this.cash + m.amt + m.tip); playSound('register'); gmPop(t.x, t.y - 90, `+${fmt(r2(m.amt + m.tip), true)}`, '#1f7a55'); }   // pick up what they left
           const cu = t.cu; if (!cu || !cu.seated || cu.leaving) return;
           let gave = 0;
           for (const w of cu.want.slice()) { const i = me.hands.indexOf(w); if (i >= 0) { me.hands.splice(i, 1); cu.want.splice(cu.want.indexOf(w), 1); (cu.got = cu.got || []).push(w); gave++; this.served++; } }
           if (!gave) { gmPop(t.x, t.y - 150, 'That\'s not my order!', '#d9381e'); return; }
           playSound('jar');
           if (cu.want.length) { cu.pat = Math.min(1, cu.pat + .25 * gave); gmPop(t.x, t.y - 150, '😊 Yum! More time!', '#1f7a55'); }   // part of the order came: they're happier and wait a bit longer
-          if (!cu.want.length) { const tip = cu.pat > .5; if (tip) this.tips++; gmPop(t.x, t.y - 150, tip ? '😋 Thanks! +25¢ tip' : '😋 Thanks!', '#1f7a55'); setTimeout(() => { if (t.cu === cu) { cu.leaving = 1; cu.got = null; } }, 900); }
+          if (!cu.want.length) { const tip = cu.pat > .5; if (tip) this.tips++; gmPop(t.x, t.y - 150, tip ? '😋 Thanks! +25¢ tip' : '😋 Thanks!', '#1f7a55'); setTimeout(() => { if (t.cu === cu) { t.money = {amt: (cu.got || []).length, tip: tip ? .25 : 0}; cu.leaving = 1; cu.got = null; } }, 900); }   // they leave their money on the table
         } }; return; }
       if (y > 260) me.target = {x, y: Math.max(300, Math.min(560, y)), done: () => {}};
     },
-    result(){ const pay = r2(this.served + this.tips * .25), unit = DN_FOOD === DN_MENUS.burger || DN_FOOD === DN_MENUS.world ? ['dish', 'dishes'] : ['order', 'orders']; return [pay, `You served ${this.served} ${unit[this.served === 1 ? 0 : 1]}${this.tips ? ` and got ${this.tips} tip${this.tips === 1 ? '' : 's'}` : ''}${this.lost ? `. ${this.lost} customer${this.lost === 1 ? '' : 's'} left hungry` : ''}.`]; }};
+    result(){ for (const t of this.tables) if (t.money) { this.cash = r2(this.cash + t.money.amt + t.money.tip); t.money = null; }   // money still on a table is yours
+      const pay = r2(this.cash), unit = DN_FOOD === DN_MENUS.burger || DN_FOOD === DN_MENUS.world ? ['dish', 'dishes'] : ['order', 'orders']; return [pay, `You served ${this.served} ${unit[this.served === 1 ? 0 : 1]}${this.tips ? ` and got ${this.tips} tip${this.tips === 1 ? '' : 's'}` : ''}${this.lost ? `. ${this.lost} customer${this.lost === 1 ? '' : 's'} left hungry` : ''}.`]; }};
   gmOpen(g);
 }
 
