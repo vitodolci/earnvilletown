@@ -77,7 +77,9 @@ async function enterAs(k){
   // go to the hall where friends are; if nobody is around, your own
   let best = NET.hostFor(), most = 0;
   if (!NET.mock) for (const f of friends) { const list = await NET.hallPeek(f.uid); const n = list.length; if (n > most) { most = n; best = f.uid; } }
-  joinHall(best);
+  const back = resumeAfterUpdate(k.id, best);
+  joinHall(back ? back.host : best);
+  if (back) restoreAfterUpdate(back);
   requestAnimationFrame(frame);
   setInterval(() => send(true), BEAT);
   setInterval(driver, 600);
@@ -99,7 +101,7 @@ async function lookAround(){
     toast(`🏛️ ${esc(names)} ${list.length === 1 ? 'is' : 'are'} in ${esc(short(f.email))}'s hall. <button type="button" class="tbtn" id="goHall">Go there</button>`, 'good');
     const b = $('goHall'); if (b) b.onclick = () => joinHall(f.uid); return; } }
 }
-window.addEventListener('pagehide', () => { if (host && me.pid) NET.hallLeave(host, me.pid); });
+window.addEventListener('pagehide', () => { if (host && me.pid && !updating) NET.hallLeave(host, me.pid); });
 
 /* ---------- what everyone in the hall sends ---------- */
 let seenAct = {}, seenMsg = {}, firstLoad = true;
@@ -800,6 +802,62 @@ $('signForm').onsubmit = async e => {
 $('verifyAgain').onclick = async () => { try { await NET.resendVerify(); $('verifyMsg').textContent = 'Sent! Check your inbox.'; } catch (e) { $('verifyMsg').textContent = 'Could not send. Try again in a minute.'; } };
 $('verifyDone').onclick = async () => { const u = await NET.reloadUser(); if (u && u.verified) location.reload(); else $('verifyMsg').textContent = 'Not yet. Tap the link in the email first.'; };
 
-window.__hall = {me, docs, tableGames: () => tableGames, commit, say, joinTable, watchTable, startNew};   // for testing
+/* ---------- Updates, like EarnVille Town: look for a new version every minute, show a "tap to update" button,
+   and update by itself once nobody has touched the game for 90 seconds and nothing is going on.
+   You come back to the same hall, the same spot and the same game seat. ---------- */
+let updating = false;
+const upd = {ready: false, tags: null, last: 0};
+const updFiles = () => [location.pathname].concat([...document.scripts].map(x => x.src).filter(u => u && u.startsWith(location.origin)).map(u => new URL(u).pathname + new URL(u).search));
+async function tagOf(u){
+  const url = u + (u.includes('?') ? '&' : '?') + 'h=' + Date.now();
+  try { const r = await fetch(url, {method: 'HEAD', cache: 'no-store'}); if (!r.ok) return null; const t = r.headers.get('etag') || r.headers.get('last-modified'); if (t) return t; } catch (e) { return null; }
+  try { const t = await (await fetch(url, {cache: 'no-store'})).text(); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return 'h' + h + ':' + t.length; } catch (e) { return null; }
+}
+async function checkUpdate(){
+  if (document.visibilityState !== 'visible' || upd.ready || NET.mock) return;
+  upd.last = Date.now();
+  const files = updFiles(), tags = await Promise.all(files.map(tagOf));
+  if (tags.some(t => t == null)) return;   // offline: try again later
+  if (!upd.tags) { upd.tags = tags; return; }
+  if (tags.some((t, i) => t !== upd.tags[i])) { upd.ready = true; showUpdate(); }
+}
+function showUpdate(){
+  let b = $('updBtn');
+  if (!b) { b = document.createElement('button'); b.id = 'updBtn'; b.type = 'button'; b.className = 'evupd'; b.textContent = '✨ New version ready · tap to update'; b.onclick = () => updateNow(); document.body.appendChild(b); }
+  b.hidden = false;
+}
+const isApp = () => { try { return navigator.standalone || matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; } };
+function hallBusy(){
+  const open = id => $(id) && !$(id).hidden, T = me.game && tableGames[me.game.t];
+  const playing = me.game && me.game.s >= 0 && T && T.gid === me.game.g && !['wait', 'over'].includes(T.st.phase);
+  return playing || me.dance || me.path.length > 0 || open('meDlg') || open('pop') || open('tblDlg') || open('frDlg') || document.activeElement === $('chatIn') || !!$('chatIn').value;
+}
+let lastInput = Date.now();
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { lastInput = Date.now(); }, {capture: true, passive: true}));
+async function updateNow(){
+  if (updating) return; updating = true;
+  const b = $('updBtn'); if (b) b.textContent = '✨ Updating…';
+  try { sessionStorage.setItem('evhall-resume', JSON.stringify({pid: me.pid, host, x: me.x, y: me.y, cam: {...cam}, game: me.game, score: me.score, msgs: me.msgs, msgN: me.msgN, at: Date.now()})); } catch (e) {}
+  send(true);
+  await Promise.all(updFiles().map(u => fetch(u, {cache: 'reload'}).catch(() => {})));   // make sure the new files are the ones that load
+  location.reload();
+}
+function resumeAfterUpdate(pid, fallback){
+  try { const r = JSON.parse(sessionStorage.getItem('evhall-resume') || 'null'); sessionStorage.removeItem('evhall-resume');
+    if (r && r.pid === pid && Date.now() - r.at < 60000) return Object.assign(r, {host: r.host || fallback}); } catch (e) {}
+  return null;
+}
+function restoreAfterUpdate(r){
+  me.x = r.x; me.y = r.y; Object.assign(cam, r.cam || {}); me.score = r.score || null; me.msgs = r.msgs || []; me.msgN = r.msgN || 0;
+  for (const m of me.msgs) allMsgs.push({id: me.pid, name: me.name, t: m.t, to: m.to, at: m.at, mine: true});
+  if (r.game) { me.game = r.game; setTimeout(() => { updateTables(); if (tableGames[me.game.t]) openGame(); }, 1500); }
+  send(true); toast('✨ Updated to the newest version!', 'good');
+}
+setTimeout(checkUpdate, 15000);
+setInterval(() => { if (!upd.ready && Date.now() - upd.last > 55000) checkUpdate(); }, 15000);
+setInterval(() => { if (upd.ready && !updating && !hallBusy() && (isApp() || Date.now() - lastInput > 90000)) updateNow(); }, 5000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (upd.ready) showUpdate(); else checkUpdate(); } });
+
+window.__hall = {updateNow, checkUpdate, upd, me, docs, tableGames: () => tableGames, commit, say, joinTable, watchTable, startNew};   // for testing
 boot();
 })();
