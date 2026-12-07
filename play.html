@@ -393,6 +393,8 @@ body:not(.evvisit) .evhsbar{top:64px}
 .evnw{display:flex;justify-content:space-between;font-weight:800;background:#eef7f1;border-radius:12px;padding:8px 10px}
 .evh{margin:12px 0 6px}
 .evrides button.off{opacity:.55}
+.agneed{background:#fff6cc;border:3px solid #f4b400;border-radius:16px;padding:12px;margin:10px 0;display:flex;flex-direction:column;gap:6px;text-align:center}.agneed b{font-size:17px;color:#3d2a00}.agneed span{font-weight:700;color:#5a4400}
+.agneed div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.agneed button{border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:800;background:#1f9a5a;color:#fff;cursor:pointer}
 .evrides{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.evrides button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px;border-radius:16px;border:2px solid #e3dccf;background:#fff;font:600 16px Fredoka,Trebuchet MS,sans-serif;color:#1f3550;min-height:96px}.evrides button span{font-size:40px}.evrides button.on{border-color:#1f9a5a;background:#e8f7ee}
 .evart{display:flex;gap:8px;flex-wrap:wrap}.evart img{width:132px;height:69px;border-radius:8px;border:5px solid #c98b4f;box-shadow:0 2px 6px #0003;background:#fff}
 .evhspct{font-weight:800;background:#1f9a5a;color:#fff;border-radius:999px;padding:4px 10px;white-space:nowrap}.evhspct:empty{display:none}.evhspct.low{background:#d9381e}
@@ -7978,13 +7980,16 @@ function agentStart(){
   $('evJobBody').innerHTML = `<div class="agtop"><span>🏠</span><div><b>${list.length ? `${list.length} ${list.length === 1 ? 'family is' : 'families are'} waiting!` : 'No buyers right now'}</b><small>Walk them to the home, make a deal, then bring the sign back for 10¢.</small></div></div>
     ${list.map(row).join('')}
     ${signs.map((h, i) => `<div class="agrow sg"><span class="agic">🪧</span><span class="agtx"><b>SOLD sign at ${esc(address(h))}</b><small>Bring it back to your office</small></span><button type="button" class="agbtn" data-sg="${i}">Get it · +10¢</button></div>`).join('')}
-    ${!list.length && !signs.length ? `<p class="evnote">Build a 🪧 House to Sell (or a 🏠 Rental Home). When it's finished, a family comes here to see it.</p>` : ''}
+    ${!list.length ? (() => { const going = (S.flips || []).filter(h => !h.sold && ['dirt', 'frame'].includes(flipStage(h))).length + (S.homes || []).filter(homeBuilding).length;
+      return `<div class="agneed"><b>🏗️ You need a home to show buyers!</b><span>${going ? `Your ${going === 1 ? 'home is' : going + ' homes are'} still being built. When ${going === 1 ? 'it\'s' : 'they\'re'} finished, a family comes here to see ${going === 1 ? 'it' : 'them'}.` : 'Build a 🪧 House to Sell or a 🏠 Rental Home. When it\'s finished, a family comes here, and you walk them over to see it.'}</span>
+        <div><button type="button" data-agb="flip">🪧 Build a House to Sell</button><button type="button" data-agb="home">🏠 Buy a Rental Home</button></div></div>`; })() : ''}
     <p class="agtip">💡 Show a house yourself to earn up to <b>25%</b>. A helper agent only gets you 20%.</p>`;
   $('evJobBody').querySelectorAll('[data-ag]').forEach(b => b.onclick = () => { const it = list[+b.dataset.ag]; agentShow(it.h, it.kind); });
   $('evJobBody').querySelectorAll('[data-agh]').forEach(b => b.onclick = () => { const it = list[+b.dataset.agh], h = it.h;
     h.helper = 1; delete h.buyer; delete h.renter; if (it.kind === 'sale') h.sellAt = Date.now() + FLIP_SELL_MS;
     save(); toast(it.kind === 'sale' ? `🤝 A helper agent will sell ${address(h)} for ${fmt(h.sell, true)} in about 3 hours.` : `🤝 A helper agent will find a renter for ${address(h)}.`, 'good'); agentStart(); });
   $('evJobBody').querySelectorAll('[data-sg]').forEach(b => b.onclick = () => { closeJobs(); flipTakeSign(signs[+b.dataset.sg]); });
+  $('evJobBody').querySelectorAll('[data-agb]').forEach(b => b.onclick = () => { closeJobs(); if (inside) closeInside(); openBuy(b.dataset.agb); });
 }
 function agentShow(h, kind){
   stopJob(); $('evJobDlg').hidden = true; leaveTucked(); if (inside) closeInside(); closePay(); closeDrawer(); if (buildOpen) setBuild(false);
@@ -19238,24 +19243,31 @@ function bakeryStart(){
         this.stand = {cake: o.cake, bake: perfect ? 'gold' : 'brown', perfect, w: o.w, f: null, fT: 0, top: null, tT: 0}; o.state = 'empty';
         playSound(perfect ? 'stars' : 'tap'); gmPop(o.x + 50, 90, perfect ? '⭐ Perfect bake!' : 'A little brown', perfect ? '#1f9a5a' : '#b9763a'); return;
       }
+      // 🧁 tap the finished cupcake to pick it up (tap again to put it back down)
+      if (st && x > 400 && x < 560 && y > 120 && y < 296) { this.go(480);
+        if (!st.f) { gmPop(480, 120, 'Frost it first!', '#d9381e'); return; }
+        st.held = !st.held; playSound('tap'); gmPop(480, 150, st.held ? '🧁 Got it! Now tap the customer.' : 'Put it back down.', st.held ? '#1f9a5a' : '#b05a86'); return; }
       // 🗑️ trash
       if (Math.hypot(x - 352, y - 258) < 30) { this.go(352); if (st) { this.stand = null; playSound('tap'); gmPop(352, 220, '🗑️ Tossed it!', '#ef6c2f'); } return; }
       // 🍦 frosting bags
       for (let i = 0; i < BK_FROST.length; i++) { const bx = 640 + i * 60; if (x > bx - 4 && x < bx + 50 && y > 62 && y < 172) {
         this.go(bx + 23); if (!st) { gmPop(bx + 22, 120, 'Bake a cupcake first!', '#d9381e'); return; }
         if (st.f) { gmPop(480, 120, 'It\'s already frosted. Wrong one? Trash it.', '#d9381e'); return; }
+        if (st.held) { gmPop(480, 120, 'Put the cupcake down first!', '#d9381e'); return; }
         st.f = BK_FROST[i].k; st.fT = this.t; playSound('jar'); return; } }
       // ✨ toppings
       for (let i = 0; i < BK_TOPS.length; i++) { const jx = 650 + i * 72; if (x > jx - 6 && x < jx + 58 && y > 184 && y < 268) {
         this.go(jx + 26); if (!st) { gmPop(jx + 26, 200, 'Bake a cupcake first!', '#d9381e'); return; }
         if (!st.f) { gmPop(jx + 26, 200, 'Frost it first!', '#d9381e'); return; }
         if (st.top) { gmPop(480, 120, 'It already has a topping!', '#d9381e'); return; }
+        if (st.held) { gmPop(480, 120, 'Put the cupcake down first!', '#d9381e'); return; }
         st.top = BK_TOPS[i].k; st.tT = this.t; playSound('tap'); return; } }
       // 🙋 a customer
       const cu = this.custs.find(q => q.state === 'wait' && Math.abs(x - q.x) < 80 && y > 372);
       if (cu) { this.go(cu.x);
         if (!st) { gmPop(cu.x, 360, 'Bake my cupcake first!', '#ef6c2f'); return; }
         if (!st.f) { gmPop(cu.x, 360, 'It needs frosting!', '#ef6c2f'); return; }
+        if (!st.held) { gmPop(cu.x, 360, 'Tap the cupcake first to pick it up!', '#ef6c2f'); return; }
         if (st.cake !== cu.want.cake) { cu.pat = Math.max(.05, cu.pat - .12); cu.mood = 'sad'; setTimeout(() => { if (cu.state === 'wait') cu.mood = 'ok'; }, 900); this.combo = 0; gmPop(cu.x, 360, cu.want.cake === 'choc' ? 'I wanted CHOCOLATE cake!' : 'I wanted VANILLA cake!', '#d9381e'); return; }
         if (st.f !== cu.want.f || (st.top || null) !== (cu.want.top || null)) { cu.pat = Math.max(.05, cu.pat - .12); cu.mood = 'sad'; setTimeout(() => { if (cu.state === 'wait') cu.mood = 'ok'; }, 900); this.combo = 0; gmPop(cu.x, 360, 'That\'s not what I ordered!', '#d9381e'); return; }
         this.served++; this.combo++;
@@ -19311,9 +19323,9 @@ function bakeryStart(){
       const st = this.stand;
       if (st) {
         const fp = st.f ? Math.min(1, (this.t - st.fT) / .55) : 0, tp = st.top ? Math.min(1, (this.t - st.tT) / .5) : 0;
-        bkCake(c, 480, 272, 3.9, {cake: st.cake, bake: st.bake, w: st.w, f: st.f, fp, top: st.top, tp});
+        if (!st.held) { if (st.f && fp >= 1) { c.save(); c.shadowColor = '#ffd23f'; c.shadowBlur = 16 + Math.sin(this.t * 6) * 8; } bkCake(c, 480, 272, 3.9, {cake: st.cake, bake: st.bake, w: st.w, f: st.f, fp, top: st.top, tp}); if (st.f && fp >= 1) c.restore(); }
         if (st.f && fp < 1) { const F = BK_FROST.find(f => f.k === st.f); c.save(); c.translate(480 + Math.cos(this.t * 14) * 40, 140 + fp * 40); c.rotate(.5); c.fillStyle = F.c; c.beginPath(); c.moveTo(-14, -40); c.lineTo(14, -40); c.lineTo(0, 6); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.fillRect(-14, -46, 28, 8); c.restore(); }   // the piping bag swirling
-        const step = !st.f ? '② Pick a frosting →' : !st.top ? '③ Add a topping, or serve it!' : '④ Tap the customer who ordered it!';
+        const step = !st.f ? '② Pick a frosting →' : st.held ? '④ Now tap the customer who ordered it!' : !st.top ? '③ Add a topping, or tap the cupcake' : '③ Tap the cupcake to pick it up';
         c.font = 'bold 14px Fredoka, sans-serif'; const lw = c.measureText(step).width + 20; c.fillStyle = '#1f9a5a'; lgRound(c, 480 - lw / 2, 92, lw, 24, 12); c.fill(); c.fillStyle = '#fff'; c.fillText(step, 480, 109);
       } else { c.font = 'bold 15px Fredoka, sans-serif'; c.fillStyle = '#b05a86'; c.fillText('① Bake a cupcake', 480, 170); c.fillText('in the oven ←', 480, 192); }
       // 🗑️ trash
@@ -19341,7 +19353,8 @@ function bakeryStart(){
         const hy = 350 - (34 + 40 + 30) * 1.35 * (me.look.kid ? .82 : 1) - 4;
         c.fillStyle = '#fff'; c.strokeStyle = '#e8d6f0'; c.lineWidth = 1.5; lgRound(c, me.x - 14, hy - 4, 28, 10, 3); c.fill(); c.stroke();
         for (const [ox, oy, r] of [[-9, -10, 8], [0, -15, 9], [9, -10, 8]]) { c.beginPath(); c.arc(me.x + ox, hy + oy, r, 0, 7); c.fill(); }
-        c.restore(); }
+        c.restore();
+        const sh = this.stand; if (sh && sh.held) { c.save(); c.shadowColor = '#ffd23f'; c.shadowBlur = 12; bkCake(c, me.x + 30, 300, 1.9, {cake: sh.cake, bake: sh.bake, w: sh.w, f: sh.f, fp: 1, top: sh.top, tp: 1}); c.restore(); } }
       // the counter
       { const g = c.createLinearGradient(0, 300, 0, 368); g.addColorStop(0, '#fff0f7'); g.addColorStop(1, '#ffb6d5'); c.fillStyle = g; lgRound(c, 14, 300, 932, 66, 14); c.fill();
         BK_SPR.forEach((col, i) => { c.fillStyle = col; c.fillRect(14, 362 + i * 1.6, 932, 1.6); }); }
