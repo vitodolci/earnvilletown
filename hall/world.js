@@ -228,14 +228,14 @@ function drawWalls(t){
 /* ---------- Things standing on the floor: each draws itself; they are sorted front to back ---------- */
 const THINGS = [];
 const thing = (x, y, draw) => THINGS.push({d: x + y, draw});
-// the stage
-thing(STAGE.x1, STAGE.y1 - .2, () => {
+// the stage: a platform, drawn before anything that stands on it or in front of it
+function drawStage(){
   box(STAGE.x0, STAGE.y0, STAGE.x1, STAGE.y1, 0, STAGE.z, '#9b6a3c');
   for (let x = STAGE.x0; x < STAGE.x1 - .1; x += .5) { const a = P(x, STAGE.y0, STAGE.z), b = P(x, STAGE.y1, STAGE.z); c.strokeStyle = '#00000018'; c.lineWidth = .8; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
   // a skirt of red and white along the front of the stage
   for (let i = 0; i < 25; i++) { const x0 = STAGE.x0 + i * (STAGE.x1 - STAGE.x0) / 25; poly([P(x0, STAGE.y1 + .01, 2), P(x0 + (STAGE.x1 - STAGE.x0) / 25, STAGE.y1 + .01, 2), P(x0 + (STAGE.x1 - STAGE.x0) / 25, STAGE.y1 + .01, STAGE.z - 1), P(x0, STAGE.y1 + .01, STAGE.z - 1)], i % 2 ? '#d4213d' : '#ffffff'); }
   box(9.4, STAGE.y1, 10.8, STAGE.y1 + .35, 0, 6, '#8a5a35');
-});
+}
 // speakers
 for (const [x, y] of [[7.1, .1], [12.6, .1]]) thing(x + .5, y + .6, () => { box(x, y, x + .5, y + .6, STAGE.z, STAGE.z + 34, '#2b2b2b'); const p = P(x + .25, y + .6, STAGE.z + 24); c.fillStyle = '#555'; c.beginPath(); c.ellipse(p[0] - 4, p[1], 5, 6, 0, 0, 7); c.fill(); const p2 = P(x + .25, y + .6, STAGE.z + 10); c.beginPath(); c.ellipse(p2[0] - 4, p2[1], 7, 8, 0, 0, 7); c.fill(); });
 // accordion on a chair
@@ -352,7 +352,7 @@ window.HALL = {W, D, WH, SLAB, TW, TH, P, toFloor, TABLES, STAGE, path, onStage,
   /* people: [{x, y, draw()}], tableGames: {T1: {kind, ...}} */
   draw(ctx, people, tableGames, sitters){
     c = ctx;
-    drawWalls(); drawFloor();
+    drawWalls(); drawFloor(); drawStage();
     // light pools on the floor under each chandelier
     for (const [x, y] of LIGHTS) { const p = P(x, y, 0), g = c.createRadialGradient(p[0], p[1], 4, p[0], p[1], 90); g.addColorStop(0, '#fff4d044'); g.addColorStop(1, '#fff4d000'); c.save(); c.translate(p[0], p[1]); c.scale(1, .5); c.translate(-p[0], -p[1]); c.fillStyle = g; c.beginPath(); c.arc(p[0], p[1], 90, 0, 7); c.fill(); c.restore(); }
     const list = THINGS.map(t => ({d: t.d, draw: t.draw}));

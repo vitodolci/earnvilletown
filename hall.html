@@ -50,6 +50,9 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 .playbar .big{background:var(--green);color:#fff;box-shadow:0 3px 0 var(--green-d)}
 .badge{position:absolute;top:-4px;right:-2px;background:#d9381e;color:#fff;border-radius:999px;font:800 11px var(--body);min-width:20px;height:20px;padding:0 5px;display:flex;align-items:center;justify-content:center}
 @media (max-width:560px){.playbar button{padding:9px 11px;font-size:13px}.playbar button .ic{display:block;margin:0 0 1px;font-size:20px}.playbar{border-radius:22px}.brand b{font-size:14px}.pill{padding:8px 10px;font-size:12px}#kidSwitch{display:none}}
+/* dancing */
+.dancebtn{position:absolute;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:7;border:0;border-radius:999px;padding:12px 22px;font:700 18px var(--display);background:#8a4fa3;color:#fff;box-shadow:0 3px 0 #5e2f75,0 8px 20px #0003}
+.dancebtn.on{background:#fff;color:var(--ink);box-shadow:0 3px 0 #0002,0 8px 20px #0003}
 /* ---------- chat ---------- */
 #chat{position:absolute;left:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:340px;height:min(380px,50vh);background:#fff;border-radius:22px;box-shadow:0 10px 34px #0004;z-index:8;display:flex;flex-direction:column;overflow:hidden}
 .chathead{display:flex;align-items:center;gap:6px;padding:9px 9px 7px 12px;background:var(--paper2)}
@@ -83,7 +86,11 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 .gpick.small button{padding:10px 6px}.gpick.small span{font-size:26px}
 .warn{color:#b5651d;font-weight:700}
 .tplayers{list-style:none;padding:0;margin:8px 0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.tplayers li{background:var(--paper2);border-radius:12px;padding:7px 10px}.tplayers small{color:var(--muted)}.tplayers i{color:var(--muted)}
+.tplayers li{background:var(--paper2);border-radius:12px;padding:7px 10px}.tplayers small{color:var(--muted)}
+.seatbtn{width:100%;border:2px dashed #9fb3c6;background:#fff;border-radius:12px;padding:6px 8px;text-align:left;display:flex;flex-wrap:wrap;align-items:center;gap:4px;font:inherit}
+.seatbtn span{flex-basis:100%;font:700 12px var(--display);color:var(--blue)}.seatbtn:hover{border-color:var(--blue);background:#f4f8ff}
+.seatbtn.bot{border-style:solid;border-color:#d4e2ec;background:var(--paper2)}.seatbtn.bot span{color:#9a2a1e}
+.tplayers.seats li:has(.seatbtn){background:none;padding:0}.tplayers i{color:var(--muted)}
 .tstatus{font-weight:700}
 .toast{position:fixed;top:calc(64px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-20px);opacity:0;pointer-events:none;transition:.25s;z-index:60;background:#17283a;color:#fff;font-weight:700;padding:10px 16px;border-radius:16px;max-width:min(92vw,520px);text-align:center;box-shadow:0 8px 24px #0004}
 .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}.toast.good{background:#137044}.toast.warn{background:#9a4a12}
@@ -91,10 +98,15 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 /* ---------- the game window ---------- */
 #game{position:absolute;top:calc(64px + env(safe-area-inset-top,0px));right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:min(470px,calc(100% - 24px));background:#fff;border-radius:24px;box-shadow:0 12px 40px #0004;z-index:9;display:flex;flex-direction:column;overflow:hidden}
 .ghead{display:flex;align-items:center;gap:8px;padding:12px 12px 10px 16px;background:linear-gradient(90deg,#fff 0 60%,#fde8eb);border-bottom:3px solid #d4213d}
-.ghead h3{margin:0;font-size:19px}.ghead h3 small{font:600 13px var(--body);color:var(--muted)}
+.ghead{cursor:grab;touch-action:none;user-select:none}.ghead.dragging{cursor:grabbing}.grip{color:#9fb3c6;font-size:20px;line-height:1}
+.ghead h3{margin:0;font-size:19px}
+#game.moved{right:auto;bottom:auto}
+@media (min-width:761px){#game{resize:both;min-width:320px;min-height:300px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)}}.ghead h3 small{font:600 13px var(--body);color:var(--muted)}
 #gameBody{flex:1;overflow:auto;padding:12px 14px 14px}
 .gstatus{font:700 16px var(--display);text-align:center;background:var(--paper2);border-radius:14px;padding:9px;margin:0 0 10px}
-.gstatus.myturn{background:#e2f4e9;color:#0d6a40;animation:pulse 1.6s ease infinite}@keyframes pulse{50%{box-shadow:0 0 0 4px #1f9a5a33}}
+.gstatus.myturn{background:#e3f6ea;color:#1f7a45}
+.gview.myturn .board,.gview.myturn .etable,.gview.myturn .ptable{border-color:#1f9a5a;box-shadow:0 0 0 4px #4cd28a,0 0 26px #4cd28acc}
+.gview.wait .board,.gview.wait .etable,.gview.wait .ptable{filter:saturate(.75) brightness(.92)}
 .gnote{color:var(--muted);text-align:center}
 .gwait{text-align:center;color:var(--muted)}
 .gfoot{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
@@ -198,6 +210,7 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
     <button type="button" class="pill" id="peopleBtn">👥 <span id="count">1</span> here</button>
   </div>
   <div id="people" hidden><h4>In the hall</h4><ul id="peopleList"></ul></div>
+  <button type="button" class="dancebtn" id="danceBtn" hidden>💃 Dance!</button>
   <div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div>
   <div class="playbar">
     <button type="button" class="big" id="playBtn"><span class="ic">🎲</span>Play a game</button>
@@ -211,7 +224,7 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
     <div id="quick"><button type="button">👋 Hi!</button><button type="button">Want to play?</button><button type="button">Good game!</button><button type="button">😂</button><button type="button">🎉</button><button type="button">Your turn!</button><button type="button">Na zdrowie! 🥳</button></div>
     <form id="chatForm"><input id="chatIn" maxlength="160" autocomplete="off" enterkeyhint="send" placeholder="Message everyone in the hall…"><button class="go" type="submit">Send</button></form>
   </div>
-  <div id="game" hidden><div class="ghead"><h3 id="gameTitle">Game</h3><button type="button" class="x" id="gameMin" aria-label="Hide the game" title="Hide (you stay at the table)" style="margin-left:auto">–</button><button type="button" class="x" id="gameX" aria-label="Close" hidden>✕</button></div><div id="gameBody"></div></div>
+  <div id="game" hidden><div class="ghead" id="gameHead" title="Drag to move the game"><span class="grip" aria-hidden="true">⠿</span><h3 id="gameTitle">Game</h3><button type="button" class="x" id="gameMin" aria-label="Hide the game" title="Hide (you stay at the table)" style="margin-left:auto">–</button><button type="button" class="x" id="gameX" aria-label="Close" hidden>✕</button></div><div id="gameBody"></div></div>
 </div>
 
 <div class="dlg" id="pop" hidden><div class="sheet" id="popBody"></div></div>
@@ -227,9 +240,9 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js"></script>
-<script src="/hall/net.js?v=3"></script>
-<script src="/hall/person.js?v=3"></script>
-<script src="/hall/world.js?v=2"></script>
-<script src="/hall/games.js?v=2"></script>
-<script src="/hall/app.js?v=3"></script>
+<script src="/hall/net.js?v=4"></script>
+<script src="/hall/person.js?v=4"></script>
+<script src="/hall/world.js?v=4"></script>
+<script src="/hall/games.js?v=4"></script>
+<script src="/hall/app.js?v=4"></script>
 </body></html>

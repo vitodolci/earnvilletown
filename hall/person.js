@@ -76,16 +76,20 @@ function drawHat(c, cx, cy, r, L, back){
 
 /* Draw a person standing on (x, feet). o: {s, phase, walking, back, flip, sit, wave, mood} */
 W.drawPerson = (c, x, feet, L, o = {}) => {
+  const floor = feet;
+  if (o.dance && !o.sit) feet -= Math.abs(Math.sin(o.beat || 0)) * 9 * (o.s || 1) * (L.size === 'big' ? 1 : .82);
   const big = L.size === 'big', s = (o.s || 1) * (big ? 1 : .82);
   const back = !!o.back, sit = !!o.sit;
-  const sw = o.walking ? Math.sin(o.phase || 0) : 0, bob = o.walking ? Math.abs(Math.cos(o.phase || 0)) * 2 * s : 0;
+  const dance = !!o.dance && !o.sit, beat = o.beat || 0;
+  const sw = dance ? Math.sin(beat * 2) * .9 : o.walking ? Math.sin(o.phase || 0) : 0, bob = dance ? 0 : o.walking ? Math.abs(Math.cos(o.phase || 0)) * 2 * s : 0;
   const leg = (big ? 40 : 34) * s, body = (big ? 44 : 40) * s, head = (big ? 14.5 : 15) * s;
   const hip = sit ? feet - 26 * s : feet - leg - bob, sh = hip - body;
   const hy = sh - head + 2 * s;
   c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
   if (o.flip) { c.translate(x, 0); c.scale(-1, 1); c.translate(-x, 0); }
   // shadow
-  if (!sit) { c.fillStyle = '#0000001f'; c.beginPath(); c.ellipse(x, feet + 1, 20 * s, 5.5 * s, 0, 0, 7); c.fill(); }
+  if (!sit) { c.fillStyle = '#0000001f'; c.beginPath(); c.ellipse(x, floor + 1, 20 * s, 5.5 * s, 0, 0, 7); c.fill(); }
+  if (dance) { c.fillStyle = '#8a4fa3'; c.font = `700 ${14 * s}px sans-serif`; c.textAlign = 'center'; if (Math.sin(beat) > .3) c.fillText('♪', x + 22 * s, feet - (big ? 128 : 110) * s); if (Math.sin(beat + 2) > .3) c.fillText('♫', x - 24 * s, feet - (big ? 120 : 104) * s); }
   // long hair hangs behind (front view)
   const longs = ['long', 'braid'];
   if (!back && longs.includes(L.hs)) { c.fillStyle = L.hair; rr(c, x - head - 3 * s, hy - head - 1 * s, (head + 3 * s) * 2, head + (sh - hy) + (L.hs === 'braid' ? 10 : 22) * s, head); c.fill(); }
@@ -127,9 +131,16 @@ W.drawPerson = (c, x, feet, L, o = {}) => {
   c.strokeStyle = armCol; c.lineWidth = 7 * s;
   if (sit && !back) { c.beginPath(); c.moveTo(x - 14 * s, sh + 6 * s); c.lineTo(x - 15 * s, sh + 22 * s); c.lineTo(x - 6 * s, sh + 30 * s); c.stroke(); c.beginPath(); c.moveTo(x + 14 * s, sh + 6 * s); c.lineTo(x + 15 * s, sh + 22 * s); c.lineTo(x + 6 * s, sh + 30 * s); c.stroke(); }
   else {
+    if (dance) {   // both arms up, waving to the music
+      const w = Math.sin(beat * 2) * 6 * s;
+      c.beginPath(); c.moveTo(x - 14 * s, sh + 6 * s); c.lineTo(x - 24 * s + w, sh - 16 * s); c.stroke();
+      c.beginPath(); c.moveTo(x + 14 * s, sh + 6 * s); c.lineTo(x + 24 * s + w, sh - 16 * s); c.stroke();
+      c.fillStyle = L.skin; c.beginPath(); c.arc(x - 24 * s + w, sh - 17 * s, 3.6 * s, 0, 7); c.arc(x + 24 * s + w, sh - 17 * s, 3.6 * s, 0, 7); c.fill();
+    } else {
     c.beginPath(); c.moveTo(x - 14 * s, sh + 6 * s); c.lineTo(x - 18 * s - sw * 6, sh + 30 * s); c.stroke();
     c.beginPath(); c.moveTo(x + 14 * s, sh + 6 * s); if (o.wave) { const w = Math.sin(o.phase * 2) * 5 * s; c.lineTo(x + 22 * s + w, sh - 18 * s); } else c.lineTo(x + 18 * s + sw * 6, sh + 30 * s); c.stroke();
     if (armCol !== L.skin) { c.fillStyle = L.skin; c.beginPath(); c.arc(x - 18 * s - sw * 6, sh + 31 * s, 3.6 * s, 0, 7); c.arc(o.wave ? x + 22 * s + Math.sin(o.phase * 2) * 5 * s : x + 18 * s + sw * 6, o.wave ? sh - 19 * s : sh + 31 * s, 3.6 * s, 0, 7); c.fill(); }
+    }
   }
   // neck things
   if (!back) {

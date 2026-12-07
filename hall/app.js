@@ -70,7 +70,7 @@ async function lookFor(k){
 async function enterAs(k){
   show('load');
   me.pid = k.id; me.name = k.name; me.look = cleanLook(await lookFor(k));
-  if (innerWidth < 700) zoom = 2.4;
+  if (innerWidth < 700) { cam.zoom = 2.2; centerOn(me.x, me.y); }
   localStorage.setItem('evhall-kid:' + NET.user.uid, k.id);
   $('gate').hidden = true; $('app').hidden = false;
   if (!looks[k.id]) { looks[k.id] = me.look; NET.saveHallLook(k.id, me.look); setTimeout(() => { toast(`👋 Welcome to the Polish Hall, ${esc(me.name)}! Tap <b>Me</b> to change how you look.`, 'good'); }, 900); }
@@ -129,7 +129,7 @@ function putScore(sc){
 }
 const others = () => Object.entries(docs).filter(([id, d]) => fresh(d)).map(([id, d]) => ({id, d}));
 function myDoc(){
-  return {uid: NET.user.uid, name: String(me.name).slice(0, 40), role: 'hall', look: me.look, x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100, moving: !!me.path.length,
+  return {uid: NET.user.uid, name: String(me.name).slice(0, 40), role: 'hall', look: me.look, x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100, moving: !!me.path.length, ride: me.dance ? 'dance' : null,
     msg: me.msgs.slice(-15), msgAt: me.msgs.length ? me.msgs[me.msgs.length - 1].at : 0, act: me.act, actAt: me.act ? me.act.at : 0,
     game: me.game, gameAt: me.game ? Date.now() : 0, score: me.score, at: Date.now()};
 }
@@ -199,27 +199,75 @@ function standUp(){
 }
 function stepMe(dt){
   if (!me.path.length) { me.walking = false; return; }
-  const [tx, ty] = me.path[0], dx = tx - me.x, dy = ty - me.y, dist = Math.hypot(dx, dy), sp = (me.look.size === 'big' ? 3.2 : 3.6) * dt;
-  me.walking = true; me.phase += dt * 11;
+  const [tx, ty] = me.path[0], dx = tx - me.x, dy = ty - me.y, dist = Math.hypot(dx, dy), sp = WALK * dt;
+  me.walking = true; me.phase += Math.min(dist, sp) * STRIDE; if (me.dance) stopDance(); if (!$('danceBtn').hidden && !H.onStage(me.x, me.y)) danceBtn();
   me.flip = dx - dy < 0; me.back = dx + dy < -.01;
-  if (dist <= sp) { me.x = tx; me.y = ty; me.path.shift(); if (!me.path.length) { me.walking = false; me.back = false; const f = me.onArrive; me.onArrive = null; if (f) f(); send(true); } }
+  if (dist <= sp) { me.x = tx; me.y = ty; me.path.shift(); if (!me.path.length) { me.walking = false; me.back = false; danceBtn(); const f = me.onArrive; me.onArrive = null; if (f) f(); send(true); } }
   else { me.x += dx / dist * sp; me.y += dy / dist * sp; }
   send();
 }
 
+const WALK = 2.2, STRIDE = 6.5;   // the same walking speed as EarnVille Town
+
+/* ---------- dancing on the stage, to a little polka ---------- */
+const BPM = 132;
+const danceBeat = id => { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) % 997; return Date.now() / 1000 * Math.PI * BPM / 60 / 2 + (h % 7) * .3; };
+let music = null;
+function polka(){
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    const beat = 60 / BPM / 2, t0 = actx.currentTime + .05;
+    // oom-pah: bass on the beat, a chord after it, and an accordion tune on top (16 bars, then it starts over)
+    const bass = [130.8, 98, 130.8, 98, 146.8, 98, 146.8, 98, 130.8, 98, 130.8, 98, 98, 123.5, 130.8, 98];
+    const chord = [[261.6, 329.6, 392], [261.6, 329.6, 392], [293.7, 349.2, 392], [293.7, 349.2, 392]];
+    const tune = [659, 784, 880, 784, 659, 587, 523, 587, 659, 659, 659, 0, 587, 587, 587, 0, 659, 784, 784, 0, 659, 784, 880, 784, 659, 587, 523, 587, 659, 587, 523, 0];
+    const note = (f, at, len, type, vol) => { if (!f) return; const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .015); g.gain.exponentialRampToValueAtTime(.001, at + len); o.connect(g); g.connect(actx.destination); o.start(at); o.stop(at + len + .02); };
+    for (let i = 0; i < 32; i++) {
+      const at = t0 + i * beat, bar = Math.floor(i / 2);
+      if (i % 2 === 0) note(bass[bar % 16], at, beat * .9, 'triangle', .16);
+      else chord[Math.floor(bar / 4) % 4].forEach(f => note(f, at, beat * .5, 'square', .025));
+      note(tune[i], at, beat * .85, 'sawtooth', .035);
+    }
+    return t0 + 32 * beat;
+  } catch (e) { return 0; }
+}
+function startDance(){
+  if (me.game) { toast('Get up from the table first, then come dance!'); return; }
+  me.dance = true; me.path = []; send(true); danceBtn();
+  const loop = () => { if (!me.dance) return; const end = polka(); music = setTimeout(loop, Math.max(500, (end - (actx ? actx.currentTime : 0)) * 1000 - 60)); };
+  loop();
+  toast('💃 Dance! Everyone in the hall can see you.', 'good');
+}
+function stopDance(){ me.dance = false; clearTimeout(music); send(true); danceBtn(); }
+function danceBtn(){
+  const on = H.onStage(me.x, me.y) && !me.game;
+  $('danceBtn').hidden = !on && !me.dance;
+  $('danceBtn').innerHTML = me.dance ? '⏹️ Stop dancing' : '💃 Dance!';
+  $('danceBtn').classList.toggle('on', !!me.dance);
+}
+$('danceBtn').onclick = () => { if (me.dance) stopDance(); else startDance(); };
+
 /* ---------- drawing ---------- */
 const cv = $('cv'), ctx = cv.getContext('2d');
-let cw = 300, ch = 300, dpr = 1, zoom = 1.3, SC = 1, OX = 0, OY = 0, heads = [];
+let cw = 300, ch = 300, dpr = 1, SC = 1, OX = 0, OY = 0, heads = [];
+const cam = {zoom: 1, px: 0, py: 0};
 function resize(){ const r = $('stage').getBoundingClientRect(); cw = r.width; ch = r.height; dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
 new ResizeObserver(resize).observe($('stage')); resize();
 function camera(){
   const B = H.bounds(), fit = Math.min(cw / (B.x1 - B.x0), ch / (B.y1 - B.y0));
-  SC = fit * zoom;
-  const cx = (B.x0 + B.x1) / 2, cy = (B.y0 + B.y1) / 2;
-  let fx = cx, fy = cy;
-  if (zoom > 1) { const p = H.P(me.x, me.y, 30); fx = p[0]; fy = p[1]; const hw = cw / 2 / SC, hh = ch / 2 / SC; fx = Math.max(B.x0 + hw, Math.min(B.x1 - hw, fx)); fy = Math.max(B.y0 + hh, Math.min(B.y1 - hh, fy)); if (B.x1 - B.x0 < hw * 2) fx = cx; if (B.y1 - B.y0 < hh * 2) fy = cy; }
-  OX = cw / 2 - fx * SC; OY = ch / 2 - fy * SC;
+  SC = fit * cam.zoom;
+  // keep at least part of the hall on screen
+  const hw = (B.x1 - B.x0) * SC / 2, hh = (B.y1 - B.y0) * SC / 2;
+  cam.px = Math.max(-hw - cw / 2 + 80, Math.min(hw + cw / 2 - 80, cam.px)); cam.py = Math.max(-hh - ch / 2 + 80, Math.min(hh + ch / 2 - 80, cam.py));
+  OX = cw / 2 + cam.px - (B.x0 + B.x1) / 2 * SC; OY = ch / 2 + cam.py - (B.y0 + B.y1) / 2 * SC;
 }
+function zoomBy(f, ax = cw / 2, ay = ch / 2){
+  const nz = Math.max(.8, Math.min(4, cam.zoom * f)); f = nz / cam.zoom;
+  cam.px = ax - cw / 2 - (ax - cw / 2 - cam.px) * f;
+  cam.py = ay - ch / 2 - (ay - ch / 2 - cam.py) * f;
+  cam.zoom = nz;
+}
+function centerOn(x, y){ camera(); const p = H.P(x, y, 30), B = H.bounds(); cam.px = ((B.x0 + B.x1) / 2 - p[0]) * SC; cam.py = ((B.y0 + B.y1) / 2 - p[1]) * SC; }
 const toScreen = (X, Y) => [OX + X * SC, OY + Y * SC];
 const PS = .5;   // how big people are in the hall
 function personItem(id, L, x, y, o){
@@ -230,7 +278,7 @@ function personItem(id, L, x, y, o){
   const d = sit ? px + py + (sit.behind ? -.1 : .2) : px + py + .05;
   return {x: px, y: py, d, draw: () => {
     const p = H.P(px, py, sit ? 5 : z);
-    const top = drawPerson(ctx, p[0], p[1], L, {s: PS, walking: !sit && o.walking, phase: o.phase, flip: sit ? sit.flip : o.flip, back: sit ? sit.back : o.back, sit: !!sit, wave: o.wave, talk: o.talk});
+    const top = drawPerson(ctx, p[0], p[1], L, {s: PS, walking: !sit && o.walking, phase: o.phase, flip: sit ? sit.flip : o.flip, back: sit ? sit.back : o.back, sit: !!sit, wave: o.wave, talk: o.talk, dance: o.dance && !o.walking, beat: o.beat});
     heads.push({id, x: p[0], y: top, name: o.name, me: id === me.pid, bubble: o.bubble, game: T && o.game, sit: !!sit});
   }};
 }
@@ -238,8 +286,9 @@ function frame(t){
   const now = performance.now(), dt = Math.min(.05, (now - (frame.last || now)) / 1000); frame.last = now;
   stepMe(dt);
   for (const {id, d} of others()) { const v = view[id]; if (!v) continue; const dx = (+d.x || 0) - v.x, dy = (+d.y || 0) - v.y, dist = Math.hypot(dx, dy);
-    if (dist > 4) { v.x = +d.x; v.y = +d.y; } else { const k = Math.min(1, dt * 7); v.x += dx * k; v.y += dy * k; }
-    v.walking = dist > .03 || d.moving; if (v.walking) { v.phase += dt * 11; if (dist > .01) { v.flip = dx - dy < 0; v.back = dx + dy < -.01; } } else v.back = false; }
+    if (dist > 4) { v.x = +d.x; v.y = +d.y; } else if (dist > .001) { const st = Math.min(dist, WALK * (dist > 1.2 ? 1.6 : 1.1) * dt); v.x += dx / dist * st; v.y += dy / dist * st; }
+    const moved = dist > 4 ? 0 : Math.min(dist, WALK * 1.1 * dt);
+    v.walking = dist > .03 || d.moving; if (v.walking) { v.phase += Math.max(moved, d.moving ? WALK * dt * .6 : 0) * STRIDE; if (dist > .01) { v.flip = dx - dy < 0; v.back = dx + dy < -.01; } } else v.back = false; }
   camera();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   ctx.setTransform(dpr * SC, 0, 0, dpr * SC, dpr * OX, dpr * OY);
@@ -248,12 +297,12 @@ function frame(t){
   const people = [];
   for (const {id, d} of others()) { const v = view[id]; if (!v) continue; const L = cleanLook(d.look);
     const lastMsg = Array.isArray(d.msg) && d.msg.length ? d.msg[d.msg.length - 1] : null, showMsg = lastMsg && nowMs - lastMsg.at < 7000 && (lastMsg.to === 'all' || (me.game && lastMsg.to === me.game.g)) ? lastMsg.t : '';
-    people.push(personItem(id, L, v.x, v.y, {walking: v.walking, phase: v.phase, flip: v.flip, back: v.back, name: d.name, game: d.game, bubble: showMsg, wave: lastMsg && /^👋/.test(lastMsg.t) && nowMs - lastMsg.at < 2500, talk: showMsg && nowMs - lastMsg.at < 1500})); }
+    people.push(personItem(id, L, v.x, v.y, {dance: d.ride === 'dance', beat: danceBeat(id), walking: v.walking, phase: v.phase, flip: v.flip, back: v.back, name: d.name, game: d.game, bubble: showMsg, wave: lastMsg && /^👋/.test(lastMsg.t) && nowMs - lastMsg.at < 2500, talk: showMsg && nowMs - lastMsg.at < 1500})); }
   // computer players sit at their tables too
   for (const T of Object.values(tableGames)) { const tb = H.TABLES.find(t => t.id === T.st.table); if (!tb) continue;
     T.st.seats.forEach((s, i) => { if (!s || !s.bot) return; const ch = tb.seats[T.st.chairs[i]]; people.push(personItem('bot' + i, botLook(s.name), ch.x, ch.y, {name: '🤖 ' + s.name, game: {t: tb.id, g: T.gid, c: T.st.chairs[i]}})); }); }
   const myLast = me.msgs[me.msgs.length - 1], myBubble = myLast && nowMs - myLast.at < 7000 ? myLast.t : '';
-  people.push(personItem(me.pid, me.look, me.x, me.y, {walking: me.walking, phase: me.phase, flip: me.flip, back: me.back, name: me.name, game: me.game, bubble: myBubble, wave: myLast && /^👋/.test(myLast.t) && nowMs - myLast.at < 2500, talk: myBubble && nowMs - myLast.at < 1500}));
+  people.push(personItem(me.pid, me.look, me.x, me.y, {dance: me.dance, beat: danceBeat(me.pid), walking: me.walking, phase: me.phase, flip: me.flip, back: me.back, name: me.name, game: me.game, bubble: myBubble, wave: myLast && /^👋/.test(myLast.t) && nowMs - myLast.at < 2500, talk: myBubble && nowMs - myLast.at < 1500}));
   const tg = {}; for (const [tid, T] of Object.entries(tableGames)) { const gm = GAMES[T.kind]; tg[tid] = Object.assign({kind: T.kind}, gm.info ? gm.info(T.st) : {}, gm.mini ? {mini: gm.mini(T.st)} : {}); }
   H.draw(ctx, people, tg);
   // labels on top, in screen space
@@ -324,10 +373,29 @@ function renderPeople(){
 }
 
 /* ---------- tapping the hall ---------- */
-let drag = null;
-cv.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY}; });
+/* Like EarnVille Town: drag to move around the hall, pinch or scroll to zoom, tap to walk */
+let down = null, pinch = null;
+const touchPts = new Map();
+const local = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+cv.addEventListener('pointerdown', e => {
+  const [x, y] = local(e);
+  if (e.pointerType !== 'mouse') { touchPts.set(e.pointerId, [x, y]); if (touchPts.size === 2) { const [a, b] = [...touchPts.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2, z: cam.zoom, px: cam.px, py: cam.py}; down = null; return; } }
+  down = {x, y, px: cam.px, py: cam.py, moved: false, id: e.pointerId};
+});
+cv.addEventListener('pointermove', e => {
+  const [x, y] = local(e);
+  if (touchPts.has(e.pointerId)) touchPts.set(e.pointerId, [x, y]);
+  if (pinch && touchPts.size >= 2) { const [a, b] = [...touchPts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    cam.zoom = pinch.z; cam.px = pinch.px; cam.py = pinch.py; zoomBy(d / pinch.d, pinch.mx, pinch.my); cam.px += mx - pinch.mx; cam.py += my - pinch.my; return; }
+  if (!down || down.id !== e.pointerId) { cv.style.cursor = 'grab'; return; }
+  if (!down.moved && Math.hypot(x - down.x, y - down.y) > 7) { down.moved = true; try { cv.setPointerCapture(e.pointerId); } catch (err) {} }
+  if (down.moved) { cam.px = down.px + x - down.x; cam.py = down.py + y - down.y; cv.style.cursor = 'grabbing'; }
+});
+const endTouch = e => { touchPts.delete(e.pointerId); if (pinch && touchPts.size < 2) { pinch = null; down = null; } };
+cv.addEventListener('pointercancel', e => { endTouch(e); down = null; });
 cv.addEventListener('pointerup', e => {
-  if (!drag || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 10) { drag = null; return; } drag = null;
+  const wasPinch = !!pinch; endTouch(e);
+  if (wasPinch || !down || down.moved || down.id !== e.pointerId) { down = null; cv.style.cursor = 'grab'; return; } down = null;
   const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
   for (const b of signBoxes) if (sx > b.x0 && sx < b.x1 && sy > b.y0 && sy < b.y1) { tapTable(b.t); return; }
   const X = (sx - OX) / SC, Y = (sy - OY) / SC;
@@ -340,9 +408,8 @@ cv.addEventListener('pointerup', e => {
   if (H.onStage(...H.toFloor(X, Y + H.STAGE.z))) { [fx, fy] = H.toFloor(X, Y + H.STAGE.z); }
   walkTo(fx, fy);
 });
-cv.addEventListener('wheel', e => { e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); }, {passive: false});
-function setZoom(z){ zoom = Math.max(1, Math.min(3, z)); }
-$('zin').onclick = () => setZoom(zoom * 1.35); $('zout').onclick = () => setZoom(zoom / 1.35);
+cv.addEventListener('wheel', e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.12 : 1 / 1.12, ...local(e)); }, {passive: false});
+$('zin').onclick = () => zoomBy(1.3); $('zout').onclick = () => zoomBy(1 / 1.3);
 // arrow keys walk too (when you're not typing)
 const keys = {};
 window.addEventListener('keydown', e => {
@@ -532,11 +599,19 @@ function renderGame(){
   const humans = st.seats.filter(s => s && !s.bot).length, filled = st.seats.filter(Boolean).length, host = me.pid === hostPid(st);
   let top = `<p class="gstatus${gm.turnSeat(st) === seat && seat >= 0 ? ' myturn' : ''}">${gm.status.call(gm, st, seat)}</p>`;
   if (st.phase === 'wait') {
-    top += `<div class="gwaitbox"><ul class="tplayers">${st.seats.map((s, i) => `<li>${s ? `${s.bot ? '🤖' : '🙂'} <b>${esc(s.name)}</b>` : '<i>Open seat</i>'}${T.kind === 'euchre' ? ` <small>Team ${i % 2 + 1}</small>` : ''}</li>`).join('')}</ul>`;
+    const canPick = seat >= 0;   // people at the table pick the computer players: tap an open seat to add one, tap a computer player to take it away
+    top += `<div class="gwaitbox"><ul class="tplayers seats">${st.seats.map((s, i) => {
+      const team = T.kind === 'euchre' ? ` <small>Team ${i % 2 + 1}</small>` : '';
+      if (s && !s.bot) return `<li>🙂 <b>${esc(s.name)}</b>${team}</li>`;
+      if (s && s.bot) return canPick ? `<li><button type="button" class="seatbtn bot" data-seat="${i}" title="Take this computer player away">🤖 <b>${esc(s.name)}</b>${team}<span>✕ Remove</span></button></li>` : `<li>🤖 <b>${esc(s.name)}</b>${team}</li>`;
+      return canPick ? `<li><button type="button" class="seatbtn" data-seat="${i}"><i>Open seat</i>${team}<span>➕ Add a computer player</span></button></li>` : `<li><i>Open seat</i>${team}</li>`;
+    }).join('')}</ul>`;
+    if (canPick) top += `<p class="gnote">${gm.twoP ? 'Wait for a friend, or tap the open seat to play the computer.' : `Tap an open seat to add a computer player.${gm.min === gm.max ? ` ${gm.name} needs ${gm.min} players.` : ''}`}</p>`;
     if (seat >= 0 && !gm.twoP) {
-      if (host) top += `<div class="btns">${filled >= gm.min ? '<button type="button" class="go" data-g="start">▶️ Start the game</button>' : ''}${gm.bots && filled < st.seats.length ? `<button type="button" class="${filled >= gm.min ? 'alt' : 'go'}" data-g="bots">🤖 Start with computer players</button>` : ''}<button type="button" data-g="ring">🔔 Ask everyone again</button></div>`;
+      const ready = gm.min === gm.max ? filled === gm.min : filled >= gm.min;
+      if (host) top += `<div class="btns">${ready ? '<button type="button" class="go" data-g="start">▶️ Start the game</button>' : ''}<button type="button" data-g="ring">🔔 Ask everyone again</button></div>`;
       else top += `<p class="gnote">Waiting for ${esc(nameOf(hostPid(st)))} to start the game.</p>`;
-    } else if (seat >= 0) top += `<div class="btns"><button type="button" data-g="bot2">🤖 Play the computer instead</button><button type="button" data-g="ring">🔔 Ask everyone again</button></div>`;
+    } else if (seat >= 0) top += `<div class="btns"><button type="button" data-g="ring">🔔 Ask everyone again</button></div>`;
     top += '</div>';
   }
   let body = '';
@@ -546,7 +621,8 @@ function renderGame(){
   const open = openSeat(st);
   if (seat < 0 && open >= 0) foot += `<div class="btns"><button type="button" class="go" data-g="join">🙋 Join this game</button></div>`;
   foot += `<div class="btns gfoot"><button type="button" data-g="chat">💬 Table chat</button><button type="button" class="leave" data-g="leave">${seat >= 0 ? '🚪 Leave the table' : '🚶 Stop watching'}</button></div>`;
-  $('gameBody').innerHTML = top + `<div class="gview">${body}</div>` + foot;
+  const myTurn = seat >= 0 && gm.turnSeat(st) === seat, waiting = seat >= 0 && !myTurn && !['wait', 'over'].includes(st.phase) && st.phase !== 'show' && st.phase !== 'handover';
+  $('gameBody').innerHTML = top + `<div class="gview${myTurn ? ' myturn' : waiting ? ' wait' : ''}">${body}</div>` + foot;
 }
 function hostPid(st){
   const pres = st.seats.filter(s => s && !s.bot && (s.pid === me.pid || fresh(docs[s.pid])));
@@ -557,6 +633,16 @@ $('gameBody').addEventListener('click', e => {
   const T = tableGames[me.game.t]; if (!T) return;
   const gm = GAMES[T.kind], st = T.st, seat = me.game.s;
   const g = el.dataset.g;
+  if (el.dataset.seat != null && st.phase === 'wait' && seat >= 0) {
+    const i = +el.dataset.seat;
+    commit(T.gid, s => {
+      if (s.phase !== 'wait') return;
+      if (s.seats[i] && s.seats[i].bot) s.seats[i] = null;
+      else if (!s.seats[i]) { const used = s.seats.filter(x => x && x.bot).map(x => x.name); s.seats[i] = {bot: true, name: BOT_NAMES.find(n => !used.includes(n)) || 'Robo Pal'}; }
+      if (GAMES[s.kind].twoP && s.seats.every(Boolean)) startGame(s, false);
+    });
+    return;
+  }
   if (g === 'leave') { standUp(); const t = H.TABLES.find(x => x.id === T.st.table); const ch = t.seats[me.game ? me.game.c : 0] || {x: t.x, y: t.y}; return; }
   if (g === 'chat') { chatTab = 'table'; openChat(true); return; }
   if (g === 'join') { joinTable(me.game.t); return; }
@@ -579,6 +665,18 @@ $('gameBody').addEventListener('click', e => {
   if (fn) commit(T.gid, fn);
 });
 $('gameX').onclick = closeGame;
+/* drag the game window by its top bar and put it wherever you like (remembered on this device) */
+{
+  const box = $('game'), head = $('gameHead'), KEYP = 'evhall-gamepos';
+  const place = (x, y) => { const w = box.offsetWidth, h = box.offsetHeight; x = Math.max(4 - w + 90, Math.min(innerWidth - 90, x)); y = Math.max(4, Math.min(innerHeight - 50, y)); box.classList.add('moved'); box.style.left = x + 'px'; box.style.top = y + 'px'; return [x, y]; };
+  let g = null;
+  head.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; const r = box.getBoundingClientRect(); g = {dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId}; head.classList.add('dragging'); try { head.setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault(); });
+  head.addEventListener('pointermove', e => { if (g && g.id === e.pointerId) place(e.clientX - g.dx, e.clientY - g.dy); });
+  const end = e => { if (!g || g.id !== e.pointerId) return; g = null; head.classList.remove('dragging'); try { localStorage.setItem(KEYP, JSON.stringify([parseFloat(box.style.left), parseFloat(box.style.top)])); } catch (err) {} };
+  head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
+  try { const v = JSON.parse(localStorage.getItem(KEYP) || 'null'); if (v) new MutationObserver(() => { if (!box.hidden && !box.classList.contains('moved')) place(v[0], v[1]); }).observe(box, {attributes: true, attributeFilter: ['hidden']}); } catch (e) {}
+  addEventListener('resize', () => { if (box.classList.contains('moved')) place(parseFloat(box.style.left), parseFloat(box.style.top)); });
+}
 $('gameMin').onclick = closeGame;
 /* someone pressed Play again: everyone who was at the old game follows to the new one */
 setInterval(() => {
