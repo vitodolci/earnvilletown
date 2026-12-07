@@ -15269,7 +15269,7 @@ function renderLiveBar(){
   let h;
   if (seek.length) {   // looking for someone: the bar becomes a timer
     const [id, p] = seek[0], secs = Math.max(0, Math.round((Date.now() - liveSeekStart) / 1000));
-    h = `${seek.length > 1 ? `<button type="button" data-lb="seekwho" class="lbseek lbwho">🔎 Finding <b>${esc(p.d.name)}</b> and ${seek.length === 2 ? `<b>${esc(seek[1][1].d.name)}</b>` : `<b>${seek.length - 1} more</b>`} ▸</button>` : `<span class="lbseek">🔎 Finding <b>${esc(p.d.name)}</b></span>`}<span class="lbclock">⏱ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</span><button type="button" data-lb="giveup" data-id="${esc(id)}" class="lbgive">🙋 Come out</button>${v ? '<button type="button" data-lb="home" class="home">🏠</button>' : ''}`;
+    h = `${seek.length > 1 ? `<button type="button" data-lb="seekwho" class="lbseek lbwho">🔎 Finding <b>${esc(p.d.name)}</b> and ${seek.length === 2 ? `<b>${esc(seek[1][1].d.name)}</b>` : `<b>${seek.length - 1} more</b>`} ▸</button>` : `<span class="lbseek">🔎 Finding <b>${esc(p.d.name)}</b></span>`}<span class="lbclock">⏱ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</span>${secs >= HS_GIVEUP ? `<button type="button" data-lb="giveup" data-id="${esc(id)}" class="lbgive">🙋 Come out</button>` : ''}${v ? '<button type="button" data-lb="home" class="home">🏠</button>' : ''}`;
     bar.classList.add('seeking');
   } else {
     bar.classList.remove('seeking');
@@ -15351,7 +15351,7 @@ function liveBtn(k, id){
   if (k === 'home') { endVisit(); return; }
   if (k === 'who') { liveWho(); return; }
   if (k === 'seekwho') { const seek = liveSeeking();
-    hsPop(`<div class="hsbig">🔎</div><h2>${seek.length} people are hiding here</h2><p class="hssub">Find them all! Look closely, and zoom in with + if you need to.</p><div class="hswho">${seek.map(([sid, p]) => `<div class="hswrow"><span class="hsbig2">🙈</span><span><b>${esc(p.d.name)}</b><small>Hiding somewhere here</small></span><button type="button" data-out="${esc(sid)}">🙋 Come out</button></div>`).join('')}</div><div class="hsbtns"><button type="button" class="hsgo">🔎 Keep looking</button></div>`,
+    hsPop(`<div class="hsbig">🔎</div><h2>${seek.length} people are hiding here</h2><p class="hssub">Find them all! Look closely, and zoom in with + if you need to.</p><div class="hswho">${seek.map(([sid, p]) => `<div class="hswrow"><span class="hsbig2">🙈</span><span><b>${esc(p.d.name)}</b><small>Hiding somewhere here</small></span>${Date.now() - liveSeekStart >= HS_GIVEUP * 1000 ? `<button type="button" data-out="${esc(sid)}">🙋 Come out</button>` : ''}</div>`).join('')}</div><div class="hsbtns"><button type="button" class="hsgo">🔎 Keep looking</button></div>`,
       () => { const b = $('hsPopBody'); b.querySelector('.hsgo').onclick = hsPopClose; b.querySelectorAll('[data-out]').forEach(x => x.onclick = () => { hsPopClose(); liveBtn('giveup', x.dataset.out); }); });
     return; }
   if (k === 'hshow') { liveHsHow(); return; }
