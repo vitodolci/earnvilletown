@@ -201,13 +201,12 @@ function stepMe(dt){
   if (!me.path.length) { me.walking = false; return; }
   const [tx, ty] = me.path[0], dx = tx - me.x, dy = ty - me.y, dist = Math.hypot(dx, dy), sp = WALK * dt;
   me.walking = true; me.phase += Math.min(dist, sp) * STRIDE; if (me.dance) stopDance(); if (!$('danceBtn').hidden && !H.onStage(me.x, me.y)) danceBtn();
-  me.flip = dx - dy < 0; me.back = dx + dy < -.01;
   if (dist <= sp) { me.x = tx; me.y = ty; me.path.shift(); if (!me.path.length) { me.walking = false; me.back = false; danceBtn(); const f = me.onArrive; me.onArrive = null; if (f) f(); send(true); } }
   else { me.x += dx / dist * sp; me.y += dy / dist * sp; }
   send();
 }
 
-const WALK = 2.2, STRIDE = 6.5;   // the same walking speed as EarnVille Town
+const WALK = 2.2, STRIDE = 9;   // the same walking speed as EarnVille Town
 
 /* ---------- dancing on the stage, to a little polka ---------- */
 const BPM = 132;
@@ -222,21 +221,20 @@ function polka(){
     const chord = [[261.6, 329.6, 392], [261.6, 329.6, 392], [293.7, 349.2, 392], [293.7, 349.2, 392]];
     const tune = [659, 784, 880, 784, 659, 587, 523, 587, 659, 659, 659, 0, 587, 587, 587, 0, 659, 784, 784, 0, 659, 784, 880, 784, 659, 587, 523, 587, 659, 587, 523, 0];
     const note = (f, at, len, type, vol) => { if (!f) return; const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .015); g.gain.exponentialRampToValueAtTime(.001, at + len); o.connect(g); g.connect(actx.destination); o.start(at); o.stop(at + len + .02); };
-    for (let i = 0; i < 32; i++) {
+    for (let i = 0; i < 16; i++) {
       const at = t0 + i * beat, bar = Math.floor(i / 2);
       if (i % 2 === 0) note(bass[bar % 16], at, beat * .9, 'triangle', .16);
       else chord[Math.floor(bar / 4) % 4].forEach(f => note(f, at, beat * .5, 'square', .025));
       note(tune[i], at, beat * .85, 'sawtooth', .035);
     }
-    return t0 + 32 * beat;
+    return t0 + 16 * beat;
   } catch (e) { return 0; }
 }
 function startDance(){
   if (me.game) { toast('Get up from the table first, then come dance!'); return; }
   me.dance = true; me.path = []; send(true); danceBtn();
-  const loop = () => { if (!me.dance) return; const end = polka(); music = setTimeout(loop, Math.max(500, (end - (actx ? actx.currentTime : 0)) * 1000 - 60)); };
-  loop();
-  toast('💃 Dance! Everyone in the hall can see you.', 'good');
+  const end = polka(), len = end && actx ? (end - actx.currentTime) * 1000 : 3800;
+  clearTimeout(music); music = setTimeout(() => { if (me.dance) stopDance(); }, len + 150);   // the dance ends with the song; tap Dance to go again
 }
 function stopDance(){ me.dance = false; clearTimeout(music); send(true); danceBtn(); }
 function danceBtn(){
@@ -288,7 +286,7 @@ function frame(t){
   for (const {id, d} of others()) { const v = view[id]; if (!v) continue; const dx = (+d.x || 0) - v.x, dy = (+d.y || 0) - v.y, dist = Math.hypot(dx, dy);
     if (dist > 4) { v.x = +d.x; v.y = +d.y; } else if (dist > .001) { const st = Math.min(dist, WALK * (dist > 1.2 ? 1.6 : 1.1) * dt); v.x += dx / dist * st; v.y += dy / dist * st; }
     const moved = dist > 4 ? 0 : Math.min(dist, WALK * 1.1 * dt);
-    v.walking = dist > .03 || d.moving; if (v.walking) { v.phase += Math.max(moved, d.moving ? WALK * dt * .6 : 0) * STRIDE; if (dist > .01) { v.flip = dx - dy < 0; v.back = dx + dy < -.01; } } else v.back = false; }
+    v.walking = dist > .03 || d.moving; if (v.walking) { v.phase += Math.max(moved, d.moving ? WALK * dt * .6 : 0) * STRIDE;  } else v.back = false; }
   camera();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   ctx.setTransform(dpr * SC, 0, 0, dpr * SC, dpr * OX, dpr * OY);
@@ -574,10 +572,16 @@ function leaveSeat(T, seat){
 }
 
 /* ---------- the game window ---------- */
-const ui = {sel: null, raise: 0, toast: t => toast(t, 'warn'), redraw: () => renderGame()};
+const ui = {sel: null, raise: 0, guides: {}, kind: '', toast: t => toast(t, 'warn'), redraw: () => renderGame()};
+Object.defineProperty(ui, 'guide', {get(){ return !!this.guides[this.kind]; }, set(v){ this.guides[this.kind] = !!v; }});   // each game remembers its own rules switch
 let lastTurnN = 0;
-function openGame(){ if (!me.game) return; $('game').hidden = false; document.body.classList.add('gameon'); ui.sel = null; renderGame(); }
-function closeGame(){ $('game').hidden = true; document.body.classList.remove('gameon'); }
+function openGame(){ if (!me.game) return; $('game').hidden = false; document.body.classList.add('gameon'); ui.sel = null; ui.promo = null; ui.pickSeat = null; renderGame(); }
+function closeGame(){ $('game').hidden = true; $('gside').hidden = true; document.body.classList.remove('gameon'); }
+function placeSide(){   // to the left of the game window if there's room, otherwise to the right, otherwise on top of it
+  const side = $('gside'), r = $('game').getBoundingClientRect(), w = side.offsetWidth || 250;
+  let x = r.left - w - 10; if (x < 6) x = r.right + 10 < innerWidth - w - 6 ? r.right + 10 : Math.max(6, r.right - w - 6);
+  side.style.left = x + 'px'; side.style.top = Math.max(6, Math.min(innerHeight - side.offsetHeight - 6, r.top)) + 'px';
+}
 function onMyGame(T, before){
   if (!$('game').hidden) renderGame();
   const gm = GAMES[T.kind], seat = me.game.s;
@@ -597,13 +601,15 @@ function renderGame(){
   const gm = GAMES[T.kind], st = T.st, seat = me.game.s >= 0 && st.seats[me.game.s] && st.seats[me.game.s].pid === me.pid ? me.game.s : -1;
   $('gameTitle').innerHTML = `${gm.icon} ${gm.name} <small>Table ${st.table.slice(1)}${seat < 0 ? ' · watching' : ''}</small>`;
   const humans = st.seats.filter(s => s && !s.bot).length, filled = st.seats.filter(Boolean).length, host = me.pid === hostPid(st);
-  let top = `<p class="gstatus${gm.turnSeat(st) === seat && seat >= 0 ? ' myturn' : ''}">${gm.status.call(gm, st, seat)}</p>`;
+  let top = `<p class="gstatus${gm.turnSeat(st) === seat && seat >= 0 ? ' myturn' : ''}${gm.warn && gm.warn.call(gm, st, seat) ? ' warn' : ''}">${gm.status.call(gm, st, seat)}</p>`;
   if (st.phase === 'wait') {
     const canPick = seat >= 0;   // people at the table pick the computer players: tap an open seat to add one, tap a computer player to take it away
     top += `<div class="gwaitbox"><ul class="tplayers seats">${st.seats.map((s, i) => {
       const team = T.kind === 'euchre' ? ` <small>Team ${i % 2 + 1}</small>` : '';
       if (s && !s.bot) return `<li>🙂 <b>${esc(s.name)}</b>${team}</li>`;
-      if (s && s.bot) return canPick ? `<li><button type="button" class="seatbtn bot" data-seat="${i}" title="Take this computer player away">🤖 <b>${esc(s.name)}</b>${team}<span>✕ Remove</span></button></li>` : `<li>🤖 <b>${esc(s.name)}</b>${team}</li>`;
+      const lv = s && s.bot ? (BOTS[s.lvl == null ? 1 : s.lvl] || BOTS[1]) : null;
+      if (s && s.bot) return canPick ? `<li><button type="button" class="seatbtn bot" data-seat="${i}" title="Take this computer player away">${lv.face} <b>${esc(s.name)}</b> <small class="stars">${lv.st}</small>${team}<span>✕ Remove</span></button></li>` : `<li>${lv.face} <b>${esc(s.name)}</b> <small class="stars">${lv.st}</small>${team}</li>`;
+      if (canPick && ui.pickSeat === i) return `<li class="botpick"><b>Who sits here?${team}</b>${BOTS.map(b => `<button type="button" data-addbot="${i}:${b.lvl}"><span class="bf">${b.face}</span><span><b>${b.name}</b><small>${b.st} ${b.d}</small></span></button>`).join('')}<button type="button" class="bpx" data-seat="${i}">Cancel</button></li>`;
       return canPick ? `<li><button type="button" class="seatbtn" data-seat="${i}"><i>Open seat</i>${team}<span>➕ Add a computer player</span></button></li>` : `<li><i>Open seat</i>${team}</li>`;
     }).join('')}</ul>`;
     if (canPick) top += `<p class="gnote">${gm.twoP ? 'Wait for a friend, or tap the open seat to play the computer.' : `Tap an open seat to add a computer player.${gm.min === gm.max ? ` ${gm.name} needs ${gm.min} players.` : ''}`}</p>`;
@@ -621,6 +627,9 @@ function renderGame(){
   const open = openSeat(st);
   if (seat < 0 && open >= 0) foot += `<div class="btns"><button type="button" class="go" data-g="join">🙋 Join this game</button></div>`;
   foot += `<div class="btns gfoot"><button type="button" data-g="chat">💬 Table chat</button><button type="button" class="leave" data-g="leave">${seat >= 0 ? '🚪 Leave the table' : '🚶 Stop watching'}</button></div>`;
+  ui.kind = T.kind;
+  const side = $('gside');
+  if (ui.guide && gm.guide) { side.innerHTML = gm.guide.call(gm, st, seat, ui); side.hidden = false; placeSide(); } else side.hidden = true;
   const myTurn = seat >= 0 && gm.turnSeat(st) === seat, waiting = seat >= 0 && !myTurn && !['wait', 'over'].includes(st.phase) && st.phase !== 'show' && st.phase !== 'handover';
   $('gameBody').innerHTML = top + `<div class="gview${myTurn ? ' myturn' : waiting ? ' wait' : ''}">${body}</div>` + foot;
 }
@@ -635,10 +644,15 @@ $('gameBody').addEventListener('click', e => {
   const g = el.dataset.g;
   if (el.dataset.seat != null && st.phase === 'wait' && seat >= 0) {
     const i = +el.dataset.seat;
+    if (st.seats[i] && st.seats[i].bot) { commit(T.gid, s => { if (s.phase === 'wait' && s.seats[i] && s.seats[i].bot) s.seats[i] = null; }); return; }
+    ui.pickSeat = ui.pickSeat === i ? null : i; renderGame(); return;
+  }
+  if (el.dataset.addbot && st.phase === 'wait' && seat >= 0) {
+    const [i, lvl] = el.dataset.addbot.split(':').map(Number), b = BOTS[lvl]; ui.pickSeat = null;
     commit(T.gid, s => {
-      if (s.phase !== 'wait') return;
-      if (s.seats[i] && s.seats[i].bot) s.seats[i] = null;
-      else if (!s.seats[i]) { const used = s.seats.filter(x => x && x.bot).map(x => x.name); s.seats[i] = {bot: true, name: BOT_NAMES.find(n => !used.includes(n)) || 'Robo Pal'}; }
+      if (s.phase !== 'wait' || s.seats[i]) return;
+      const same = s.seats.filter(x => x && x.bot && x.lvl === lvl).length;
+      s.seats[i] = {bot: true, lvl, face: b.face, name: b.name + (same ? ' ' + (same + 1) : '')};
       if (GAMES[s.kind].twoP && s.seats.every(Boolean)) startGame(s, false);
     });
     return;
@@ -660,7 +674,8 @@ $('gameBody').addEventListener('click', e => {
     putScore({t: t.id, g: gid, n: 1, at: Date.now(), st: JSON.stringify(ns)}); me.game = {t: t.id, g: gid, s: seat, c: me.game.c, since: Date.now()};
     send(true); updateTables(); renderGame(); return;
   }
-  if (seat < 0) return;
+  if (seat < 0 && !el.dataset.guide) return;
+  ui.kind = T.kind;
   const fn = gm.click.call(gm, st, seat, ui, el);
   if (fn) commit(T.gid, fn);
 });
@@ -671,7 +686,7 @@ $('gameX').onclick = closeGame;
   const place = (x, y) => { const w = box.offsetWidth, h = box.offsetHeight; x = Math.max(4 - w + 90, Math.min(innerWidth - 90, x)); y = Math.max(4, Math.min(innerHeight - 50, y)); box.classList.add('moved'); box.style.left = x + 'px'; box.style.top = y + 'px'; return [x, y]; };
   let g = null;
   head.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; const r = box.getBoundingClientRect(); g = {dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId}; head.classList.add('dragging'); try { head.setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault(); });
-  head.addEventListener('pointermove', e => { if (g && g.id === e.pointerId) place(e.clientX - g.dx, e.clientY - g.dy); });
+  head.addEventListener('pointermove', e => { if (g && g.id === e.pointerId) { place(e.clientX - g.dx, e.clientY - g.dy); if (!$('gside').hidden) placeSide(); } });
   const end = e => { if (!g || g.id !== e.pointerId) return; g = null; head.classList.remove('dragging'); try { localStorage.setItem(KEYP, JSON.stringify([parseFloat(box.style.left), parseFloat(box.style.top)])); } catch (err) {} };
   head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
   try { const v = JSON.parse(localStorage.getItem(KEYP) || 'null'); if (v) new MutationObserver(() => { if (!box.hidden && !box.classList.contains('moved')) place(v[0], v[1]); }).observe(box, {attributes: true, attributeFilter: ['hidden']}); } catch (e) {}

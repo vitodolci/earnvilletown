@@ -80,54 +80,116 @@ function chessResult(g){
   if (chessMoves(g, g.t).length) return '';
   return inCheck(g.b, g.t) ? opp(g.t) : 'd';
 }
-const VAL = {p: 1, n: 3, b: 3, r: 5, q: 9, k: 0};
-function chessBot(g){
-  const moves = chessMoves(g, g.t); if (!moves.length) return null;
-  let best = null, bestS = -1e9;
-  for (const m of moves) {
-    const ng = chessApply(g, m), cap = m.x != null ? VAL[g.b[m.x].toLowerCase()] : 0, me = g.b[m.f].toLowerCase();
-    let s = cap * 10 + Math.random() * 2;
-    if (attacked(ng.b, m.t, ng.t)) s -= VAL[me] * 9;
-    if (!chessMoves(ng, ng.t).length) s += inCheck(ng.b, ng.t) ? 1000 : -50;
-    else if (inCheck(ng.b, ng.t)) s += 1.5;
-    if (m.p) s += 80;
-    if (s > bestS) { bestS = s; best = m; }
-  }
+/* The three computer players from EarnVille Town, with the same brains */
+const BOTS = [
+  {lvl: 0, name: 'Rookie Robo', face: '🐣', d: 'Just learning', st: '★☆☆'},
+  {lvl: 1, name: 'Buddy Bot', face: '🤖', d: 'Pretty good', st: '★★☆'},
+  {lvl: 2, name: 'Mega Brain', face: '🦾', d: 'Very tricky', st: '★★★'}];
+const pickOf = a => a[rnd(a.length)];
+const CH_VAL = {p: 100, n: 320, b: 330, r: 500, q: 900, k: 0};
+function chEval(b, sd){
+  let s = 0;
+  for (let i = 0; i < 64; i++) { const pc = b[i]; if (pc === '.') continue;
+    const t = pc.toLowerCase(), r = i >> 3, c = i & 7, w = side(pc) === 'w'; let v = CH_VAL[t];
+    if (t === 'n' || t === 'b') v += 12 - (Math.abs(3.5 - c) + Math.abs(3.5 - r)) * 3;
+    else if (t === 'p') v += (w ? 6 - r : r - 1) * 7 + (c > 1 && c < 6 ? 6 : 0);
+    s += side(pc) === sd ? v : -v; }
+  return s;
+}
+function chSearch(g, depth, alpha, beta){
+  if (depth === 0) return chEval(g.b, g.t);
+  const moves = chessMoves(g, g.t);
+  if (!moves.length) return inCheck(g.b, g.t) ? -100000 - depth : 0;
+  moves.sort((a, b) => (b.x != null) - (a.x != null));
+  let best = -Infinity;
+  for (const m of moves) { const v = -chSearch(chessApply(g, m, 'q'), depth - 1, -beta, -alpha); if (v > best) best = v; if (v > alpha) alpha = v; if (alpha >= beta) break; }
   return best;
 }
+function chBotPick(g, lvl){
+  const moves = shuffle(chessMoves(g, g.t)); if (!moves.length) return null;
+  if (lvl === 0 && Math.random() < .55) return moves.find(m => m.x != null && Math.random() < .5) || pickOf(moves);
+  const depth = lvl === 0 ? 1 : lvl === 1 ? 2 : 3, noise = lvl === 1 ? 40 : 0;
+  let best = null, bv = -Infinity;
+  for (const m of moves) { const v = -chSearch(chessApply(g, m, 'q'), depth - 1, -Infinity, Infinity) + (noise ? (Math.random() - .5) * noise : 0); if (v > bv) { bv = v; best = m; } }
+  return best;
+}
+function chessTaken(b, sd){
+  const left = {}; for (const pc of b) if (side(pc) === sd) left[pc.toLowerCase()] = (left[pc.toLowerCase()] || 0) + 1;
+  return ['q', 'r', 'b', 'n', 'p'].map(t => t.repeat(Math.max(0, ({q: 1, r: 2, b: 2, n: 2, p: 8})[t] - (left[t] || 0)))).join('');
+}
+const CHESS_HOW = {p: 'Pawns step 1 forward (2 on their first move) and take pieces on a slant.', n: 'Knights jump in an L shape, even over other pieces.', b: 'Bishops slide on slants as far as they want.',
+  r: 'Rooks slide in straight lines as far as they want.', q: 'The queen slides any way: straight or on a slant.', k: 'The king steps 1 square any way. Keep him safe!'};
+const CHESS_SHORT = {p: '1 step forward (2 the first time). Takes on a slant.', n: 'Jumps in an L, even over pieces.', b: 'Slides on slants.', r: 'Slides in straight lines.', q: 'Slides any way: straight or slants.', k: '1 step any way. Keep him safe!'};
+const czp = pc => `<span class="czp ${side(pc)}">${CG[pc.toLowerCase()]}︎</span>`;
+const faceOf = (st, i) => st.seats[i] ? (st.seats[i].bot ? st.seats[i].face || '🤖' : '🧒') : '🪑';
+const helpOn = () => { try { return localStorage.getItem('evhall-chesshelp') !== '0'; } catch (e) { return true; } };
+function chessFinish(s, m, promo){ s.g = chessApply(s.g, m, promo || 'q'); s.last = [m.f, m.t]; s.win = chessResult(s.g); if (s.win) s.phase = 'over'; }
 G.chess = {
   name: 'Chess', icon: '♟️', min: 2, max: 2, twoP: true, prefer: 'sq', blurb: 'Trap the other king to win.',
   init(seats){ return {g: {b: CHESS_START, t: 'w', c: 'KQkq', e: -1}, last: null, win: ''}; },
   turnSeat(st){ return st.phase !== 'play' ? -1 : st.g.t === 'w' ? 0 : 1; },
   status(st, me){
-    if (st.phase === 'wait') return 'Waiting for a second player…';
-    if (st.win) return st.win === 'd' ? '🤝 It\'s a tie!' : `🏆 ${esc(seatName(st, st.win === 'w' ? 0 : 1))} wins!`;
-    const ts = this.turnSeat(st), chk = inCheck(st.g.b, st.g.t) ? ' Check!' : '';
-    return ts === me ? `Your turn (${me === 0 ? 'white' : 'black'}).${chk}` : `${esc(seatName(st, ts))}'s turn.${chk}`;
+    if (st.phase === 'wait') return '⏳ Waiting for a second player…';
+    const pn = i => esc(seatName(st, i));
+    if (st.win) { const mate = st.win !== 'd' && inCheck(st.g.b, opp(st.win)), w = st.win === 'w' ? 0 : 1;
+      return st.win === 'd' ? '🤝 It\'s a tie! Nobody can win this one.' : w === me ? (mate ? '🏆 Checkmate! You win!' : '🏆 You win! Great game!') : `🎉 ${mate ? 'Checkmate! ' : ''}${pn(w)} wins${me >= 0 ? ' this time. Good game!' : '!'}`; }
+    const ts = this.turnSeat(st), chk = inCheck(st.g.b, st.g.t);
+    if (ts === me) return chk ? '⚠️ Check! Keep your king safe.' : '👉 Your turn!';
+    return chk ? `⏳ ${pn(ts)}'s king is in check!` : isBot(st, ts) ? `🤔 ${pn(ts)} is thinking…` : `⏳ Waiting for ${pn(ts)}…`;
   },
+  warn(st, me){ return st.phase === 'play' && !st.win && this.turnSeat(st) === me && inCheck(st.g.b, st.g.t); },
   view(st, me, ui){
-    const flip = me === 1, sel = ui.sel, g = st.g, myS = me === 0 ? 'w' : me === 1 ? 'b' : '';
-    const moves = sel != null && myS ? chessMoves(g, myS).filter(m => m.f === sel) : [];
-    const kingSq = inCheck(g.b, g.t) ? g.b.indexOf(g.t === 'w' ? 'K' : 'k') : -1;
-    let h = '<div class="board chessb">';
+    const g = st.g, myS = me === 1 ? 'b' : 'w', flip = me === 1, help = helpOn();
+    const myTurn = me >= 0 && this.turnSeat(st) === me, moves = myTurn ? chessMoves(g, myS) : [];
+    const selMoves = ui.sel != null ? moves.filter(m => m.f === ui.sel) : [];
+    const dots = new Set(help ? selMoves.filter(m => m.x == null).map(m => m.t) : []), caps = new Set(help ? selMoves.filter(m => m.x != null).map(m => m.t) : []);
+    const chk = st.phase === 'play' && inCheck(g.b, g.t), myCheck = chk && myTurn;
+    const canGo = new Set(myCheck && help && ui.sel == null ? moves.map(m => m.f) : []);
+    const mate = st.win && st.win !== 'd' && inCheck(g.b, opp(st.win));
+    const kingSq = chk || mate ? g.b.indexOf(g.t === 'w' ? 'K' : 'k') : -1;
+    const topSeat = flip ? 0 : 1, botSeat = flip ? 1 : 0, topSide = flip ? 'w' : 'b', botSide = flip ? 'b' : 'w';
+    const taken = sd => chessTaken(g.b, sd).split('').map(t => czp(sd === 'w' ? t.toUpperCase() : t)).join('');
+    const tray = (i, sd) => `<div class="cztray"><span class="czwho"><span class="czface">${faceOf(st, i)}</span>${i === me ? 'You' : esc(seatName(st, i))} (${sd === 'w' ? 'white' : 'black'})</span><span class="cztook">${chessTaken(g.b, opp(sd)) ? 'took: ' + taken(opp(sd)) : ''}</span></div>`;
+    let h = tray(topSeat, topSide) + '<div class="czwrap"><div class="czboard">';
     for (let k = 0; k < 64; k++) {
-      const i = flip ? 63 - k : k, r = i >> 3, c = i & 7, pc = g.b[i], mv = moves.find(m => m.t === i);
-      const cls = ['sq', (r + c) % 2 ? 'dk' : 'lt', sel === i ? 'sel' : '', mv ? (mv.x != null ? 'cap' : 'dot') : '', st.last && st.last.includes(i) ? 'last' : '', i === kingSq ? 'chk' : ''].join(' ');
-      h += `<button type="button" class="${cls}" data-sq="${i}" aria-label="${'abcdefgh'[c]}${8 - r}${pc !== '.' ? ' ' + (side(pc) === 'w' ? 'white ' : 'black ') + CN[pc.toLowerCase()] : ''}">${pc !== '.' ? `<span class="pc ${side(pc)}">${CG[pc.toLowerCase()]}︎</span>` : ''}</button>`;
+      const i = flip ? 63 - k : k, r = i >> 3, c = i & 7, pc = g.b[i];
+      const cls = [(r + c) % 2 ? 'zd' : 'zl', st.last && st.last.includes(i) ? 'zlast' : '', ui.sel === i ? 'zsel' : '', dots.has(i) ? 'zdot' : '', caps.has(i) ? 'zcap' : '', i === kingSq ? 'zchk' : '', canGo.has(i) ? 'zsave' : ''].filter(Boolean).join(' ');
+      const lab = (k & 7) === 0 ? `<i class="czr">${8 - r}</i>` : '', fil = k >= 56 ? `<i class="czf">${'abcdefgh'[c]}</i>` : '';
+      h += `<button type="button" class="${cls}" data-i="${i}" aria-label="${'abcdefgh'[c]}${8 - r}${pc !== '.' ? ' ' + (side(pc) === 'w' ? 'white ' : 'black ') + CN[pc.toLowerCase()] : ''}">${lab}${fil}${pc !== '.' ? czp(pc) : ''}</button>`;
     }
-    return h + '</div>';
+    h += '</div>';
+    if (ui.promo) h += `<div class="czpromobox"><b>🎉 Your pawn made it across!</b><small>Pick what it turns into:</small><div class="czpromo">${['q', 'r', 'b', 'n'].map(t => `<button type="button" data-pr="${t}"${t === 'q' ? ' class="best"' : ''}>${czp(myS === 'w' ? t.toUpperCase() : t)}<small>${CN[t]}</small></button>`).join('')}</div><button type="button" data-pr="" class="czpcancel">✖ Pick a different move</button></div>`;
+    h += '</div>' + tray(botSeat, botSide);
+    let tip = '';
+    if (myTurn && help) {
+      if (ui.sel != null && g.b[ui.sel] !== '.') tip = '💡 ' + CHESS_HOW[g.b[ui.sel].toLowerCase()] + (caps.size ? ' The red ring means you can take that piece!' : '');
+      else if (myCheck) tip = '💡 Glowing pieces can save your king. Tap one!';
+      else tip = moves.some(m => m.x != null) ? '💡 You can take a piece! Tap your pieces to find the red ring.' : '💡 Tap one of your pieces to see where it can go.';
+    }
+    if (me >= 0) h += `<p class="czhint${tip ? '' : ' off'}">${tip || '.'}</p><div class="cztools"><button type="button" class="czhelp${help ? ' on' : ''}" data-help="1"><span>🔰 Show where I can move</span><i></i></button><button type="button" class="czhelp${ui.guide ? ' on' : ''}" data-guide="1"><span>📖 How pieces move</span><i></i></button></div>`;
+    return h;
   },
+  guide(st, me, ui){ const sel = ui.sel != null && st.g.b[ui.sel] !== '.' ? st.g.b[ui.sel].toLowerCase() : '', w = me !== 1;
+    return `<b class="czsh">📖 How pieces move</b>${['p', 'n', 'b', 'r', 'q', 'k'].map(t => `<div class="czsrow${t === sel ? ' on' : ''}">${czp(w ? t.toUpperCase() : t)}<span><b>${CN[t]}</b><small>${CHESS_SHORT[t]}</small></span></div>`).join('')}<p class="czswin">🏆 Trap the other king so it can't get away to win!</p>`; },
   click(st, me, ui, el){
-    const sq = el.dataset.sq; if (sq == null || st.phase !== 'play' || st.win) return null;
+    if (el.dataset.help) { try { localStorage.setItem('evhall-chesshelp', helpOn() ? '0' : '1'); } catch (e) {} ui.redraw(); return null; }
+    if (el.dataset.guide) { ui.guide = !ui.guide; ui.redraw(); return null; }
+    if (el.dataset.pr != null) { const m = ui.promo; ui.promo = null; if (!el.dataset.pr || !m) { ui.sel = null; ui.redraw(); return null; } ui.sel = null; return s => chessFinish(s, m, el.dataset.pr); }
+    const sq = el.dataset.i; if (sq == null || st.phase !== 'play' || st.win) return null;
     const i = +sq, myS = me === 0 ? 'w' : 'b';
     if (this.turnSeat(st) !== me) { ui.toast('Wait for your turn!'); return null; }
+    const moves = chessMoves(st.g, myS);
     if (ui.sel != null) {
-      const m = chessMoves(st.g, myS).find(m => m.f === ui.sel && m.t === i);
-      if (m) { ui.sel = null; return s => { s.g = chessApply(s.g, m, 'q'); s.last = [m.f, m.t]; s.win = chessResult(s.g); if (s.win) s.phase = 'over'; }; }
+      const m = moves.find(m => m.f === ui.sel && m.t === i);
+      if (m && m.p) { ui.promo = m; ui.redraw(); return null; }
+      if (m) { ui.sel = null; return s => chessFinish(s, m); }
     }
-    ui.sel = side(st.g.b[i]) === myS ? (ui.sel === i ? null : i) : null; ui.redraw(); return null;
+    const pc = st.g.b[i];
+    if (side(pc) === myS) { if (!moves.some(m => m.f === i)) { ui.sel = null; ui.toast(inCheck(st.g.b, myS) ? 'That piece can\'t save your king. Try another one!' : `That ${CN[pc.toLowerCase()].toLowerCase()} can't move right now.`); } else ui.sel = ui.sel === i ? null : i; }
+    else ui.sel = null;
+    ui.redraw(); return null;
   },
-  bot(st, seat){ const m = chessBot(st.g); if (!m) return null; return s => { s.g = chessApply(s.g, m, 'q'); s.last = [m.f, m.t]; s.win = chessResult(s.g); if (s.win) s.phase = 'over'; }; },
+  bot(st, seat){ const m = chBotPick(st.g, st.seats[seat].lvl == null ? 1 : st.seats[seat].lvl); if (!m) return null; return s => chessFinish(s, m); },
   mini(st){ const out = []; for (let i = 0; i < 64; i++) if (st.g.b[i] !== '.' && (i * 7) % 3 === 0) out.push([i & 7, i >> 3, side(st.g.b[i]) === 'w' ? '#fff' : '#222']); return out; }
 };
 
@@ -149,51 +211,86 @@ function ckMoves(b, sd, from){
   }
   return caps.length ? caps : out;
 }
-function ckApply(s, mv){
-  const a = s.b.split(''); let pc = a[mv[0]]; a[mv[0]] = '.'; if (mv[2] != null) a[mv[2]] = '.';
+function ckApplyB(b, mv){
+  const a = b.split(''); let pc = a[mv[0]]; a[mv[0]] = '.'; if (mv[2] != null) a[mv[2]] = '.';
   const r = mv[1] >> 3, crowned = (pc === 'r' && r === 0) || (pc === 'b' && r === 7); if (crowned) pc = pc.toUpperCase();
-  a[mv[1]] = pc; s.b = a.join(''); s.last = [mv[0], mv[1]];
-  const more = mv[2] != null && !crowned ? ckMoves(s.b, s.turn, mv[1]).filter(m => m[2] != null) : [];
+  a[mv[1]] = pc; return {b: a.join(''), crowned};
+}
+function ckApply(s, mv){
+  const res = ckApplyB(s.b, mv); s.b = res.b; s.last = [mv[0], mv[1]];
+  const more = mv[2] != null && !res.crowned ? ckMoves(s.b, s.turn, mv[1]).filter(m => m[2] != null) : [];
   if (more.length) s.chain = mv[1]; else { s.chain = null; s.turn = s.turn === 'r' ? 'b' : 'r'; }
-  const other = s.turn;
-  if (!s.chain && !ckMoves(s.b, other).length) { s.win = other === 'r' ? 'b' : 'r'; s.phase = 'over'; }
+  if (!s.chain && !ckMoves(s.b, s.turn).length) { s.win = s.turn === 'r' ? 'b' : 'r'; s.phase = 'over'; }
+}
+function ckTurns(b, sd, from){
+  const out = [];
+  for (const mv of ckMoves(b, sd, from)) {
+    const res = ckApplyB(b, mv);
+    if (mv[2] != null && !res.crowned && ckMoves(res.b, sd, mv[1]).some(x => x[2] != null)) for (const t of ckTurns(res.b, sd, mv[1])) out.push({path: [mv, ...t.path], b: t.b});
+    else out.push({path: [mv], b: res.b});
+  }
+  return out;
+}
+function ckEval(b, sd){ let s = 0; for (let i = 0; i < 64; i++) { const pc = b[i]; if (pc === '.' || pc === ' ') continue; const own = pc.toLowerCase() === sd, king = pc !== pc.toLowerCase(), r = i >> 3;
+  let v = king ? 165 : 100 + (pc === 'r' ? 7 - r : r) * 4; if (!king && (i & 7) % 7 === 0) v += 4; s += own ? v : -v; } return s; }
+function ckSearch(b, sd, depth, alpha, beta){
+  const o = sd === 'r' ? 'b' : 'r', turns = ckTurns(b, sd, null);
+  if (!turns.length) return -100000 - depth;
+  if (depth === 0) return ckEval(b, sd);
+  let best = -Infinity;
+  for (const t of turns) { const v = -ckSearch(t.b, o, depth - 1, -beta, -alpha); if (v > best) best = v; if (v > alpha) alpha = v; if (alpha >= beta) break; }
+  return best;
+}
+function ckBotPick(b, sd, lvl, from){
+  const turns = shuffle(ckTurns(b, sd, from)); if (!turns.length) return null;
+  if (lvl === 0 && Math.random() < .5) return pickOf(turns);
+  const depth = lvl === 0 ? 1 : lvl === 1 ? 3 : 6, o = sd === 'r' ? 'b' : 'r';
+  let best = null, bv = -Infinity;
+  for (const t of turns) { const v = -ckSearch(t.b, o, depth - 1, -Infinity, Infinity) + (lvl === 1 ? (Math.random() - .5) * 30 : 0); if (v > bv) { bv = v; best = t; } }
+  return best;
 }
 G.checkers = {
   name: 'Checkers', icon: '🔴', min: 2, max: 2, twoP: true, prefer: 'sq', blurb: 'Jump over pieces to win them.',
   init(){ return {b: CK_START, turn: 'r', chain: null, last: null, win: ''}; },
   turnSeat(st){ return st.phase !== 'play' ? -1 : st.turn === 'r' ? 0 : 1; },
   status(st, me){
-    if (st.phase === 'wait') return 'Waiting for a second player…';
-    if (st.win) return `🏆 ${esc(seatName(st, st.win === 'r' ? 0 : 1))} wins!`;
+    if (st.phase === 'wait') return '⏳ Waiting for a second player…';
+    const pn = i => esc(seatName(st, i));
+    if (st.win) { const w = st.win === 'r' ? 0 : 1; return w === me ? '🏆 You win! Great game!' : `🎉 ${pn(w)} wins${me >= 0 ? ' this time. Good game!' : '!'}`; }
     const ts = this.turnSeat(st);
-    return ts === me ? (st.chain != null ? 'Keep jumping!' : `Your turn (${me === 0 ? 'red' : 'black'}).`) : `${esc(seatName(st, ts))}'s turn.`;
+    if (ts === me) { const mv = ckMoves(st.b, st.turn, st.chain); return st.chain != null ? '🔥 Your turn: jump again!' : mv[0] && mv[0][2] != null ? '👉 Your turn: you have to jump!' : '👉 Your turn!'; }
+    return isBot(st, ts) ? `🤔 ${pn(ts)} is thinking…` : `⏳ Waiting for ${pn(ts)}…`;
   },
   view(st, me, ui){
-    const flip = me === 1, sel = ui.sel, myS = me === 0 ? 'r' : me === 1 ? 'b' : '';
-    const legal = myS && this.turnSeat(st) === me ? ckMoves(st.b, myS, st.chain) : [];
-    const targets = sel != null ? legal.filter(m => m[0] === sel) : [];
-    let h = '<div class="board ckb">';
+    const myS = me === 1 ? 'b' : 'r', flip = me === 1, myTurn = me >= 0 && this.turnSeat(st) === me;
+    const moves = myTurn ? ckMoves(st.b, myS, st.chain) : [];
+    const fromSet = new Set(moves.map(m => m[0])), toSet = new Set(moves.filter(m => m[0] === ui.sel).map(m => m[1]));
+    const mustJump = moves.length && moves[0][2] != null, prey = new Set(mustJump ? moves.filter(m => ui.sel == null || m[0] === ui.sel).map(m => m[2]) : []);
+    let h = '<div class="ckboard">';
     for (let k = 0; k < 64; k++) {
-      const i = flip ? 63 - k : k, r = i >> 3, c = i & 7, pc = st.b[i], t = targets.find(m => m[1] === i), can = legal.some(m => m[0] === i);
-      const cls = ['sq', (r + c) % 2 ? 'dk' : 'lt', sel === i ? 'sel' : '', t ? 'dot' : '', can && sel == null ? 'can' : '', st.last && st.last.includes(i) ? 'last' : ''].join(' ');
-      h += `<button type="button" class="${cls}" data-sq="${i}">${ckOwn(pc, 'r') || ckOwn(pc, 'b') ? `<span class="ck ${pc.toLowerCase()}">${pc === pc.toUpperCase() ? '👑' : ''}</span>` : ''}</button>`;
+      const i = flip ? 63 - k : k, pc = st.b[i], dk = pc !== ' ';
+      const cls = [dk ? 'dk' : '', st.last && st.last.includes(i) ? 'last' : '', toSet.has(i) ? 'can' : '', toSet.has(i) && mustJump ? 'jmp' : ''].filter(Boolean).join(' ');
+      const piece = pc !== '.' && pc !== ' ' ? `<span class="ckp ${pc.toLowerCase()}${ui.sel === i ? ' sel' : ''}${fromSet.has(i) && ui.sel == null && !mustJump ? ' mov' : ''}${fromSet.has(i) && mustJump ? ' jump' : ''}${prey.has(i) ? ' prey' : ''}">${pc === pc.toUpperCase() ? '👑' : ''}</span>` : '';
+      h += `<button type="button" class="${cls}" data-i="${i}" aria-label="square">${piece}</button>`;
     }
-    return h + '</div>';
+    const cnt = sd => [...st.b].filter(ch => ch.toLowerCase() === sd).length;
+    return h + `</div><p class="ckcount">🔴 Red: ${cnt('r')} pieces · ⚫ Black: ${cnt('b')} pieces</p>`;
   },
   click(st, me, ui, el){
-    const sq = el.dataset.sq; if (sq == null || st.phase !== 'play' || st.win) return null;
+    const sq = el.dataset.i; if (sq == null || st.phase !== 'play' || st.win) return null;
     const i = +sq, myS = me === 0 ? 'r' : 'b';
     if (this.turnSeat(st) !== me) { ui.toast('Wait for your turn!'); return null; }
-    const legal = ckMoves(st.b, myS, st.chain);
-    if (ui.sel != null) { const m = legal.find(m => m[0] === ui.sel && m[1] === i); if (m) { ui.sel = null; return s => { ckApply(s, m); if (s.chain != null) ui.sel = s.chain; }; } }
-    if (legal.some(m => m[0] === i)) ui.sel = ui.sel === i ? null : i;
-    else if (ckOwn(st.b[i], myS)) ui.toast(legal.some(m => m[2] != null) ? 'You have to jump when you can!' : 'That piece can\'t move.');
-    ui.redraw(); return null;
+    const moves = ckMoves(st.b, myS, st.chain);
+    if (moves.some(m => m[0] === i)) { ui.sel = i; ui.redraw(); return null; }
+    const mv = moves.find(m => m[0] === ui.sel && m[1] === i);
+    if (!mv) { if (ckOwn(st.b[i], myS) && moves.length && moves[0][2] != null) ui.toast('You have to jump when you can!'); return null; }
+    ui.sel = null;
+    return s => { ckApply(s, mv); if (s.chain != null) ui.sel = s.chain; };
   },
-  bot(st){
-    const legal = ckMoves(st.b, st.turn, st.chain); if (!legal.length) return null;
-    const m = legal.slice().sort((a, b) => (b[2] != null) - (a[2] != null) || Math.random() - .5)[0];
-    return s => ckApply(s, m);
+  bot(st, seat){
+    const lvl = st.seats[seat].lvl == null ? 1 : st.seats[seat].lvl, t = ckBotPick(st.b, st.turn, lvl, st.chain);
+    if (!t) return null; const mv = t.path[0];
+    return s => ckApply(s, mv);
   },
   mini(st){ const out = []; for (let i = 0; i < 64; i++) { const pc = st.b[i]; if (ckOwn(pc, 'r') || ckOwn(pc, 'b')) out.push([i & 7, i >> 3, pc.toLowerCase() === 'r' ? '#d9381e' : '#222']); } return out; }
 };
@@ -302,19 +399,43 @@ G.euchre = {
     return null;
   },
   bot(st, i){
-    const h = handOf(st, i);
-    if (st.phase === 'bid1') { const s = eStrength(h.concat(i === st.dealer ? [st.up] : []), st.up[1]); return x => this.doAct(x, i, s >= 4.2 ? 'order' : 'pass'); }
-    if (st.phase === 'bid2') { let best = null, bs = 0; for (const su of 'shdc') if (su !== st.up[1]) { const s = eStrength(h, su); if (s > bs) { bs = s; best = su; } } return x => this.doAct(x, i, bs >= 4 || i === st.dealer ? 'call:' + best : 'pass'); }
-    if (st.phase === 'discard') { const tr = st.trump; const c = h.slice().sort((a, b) => eRank(a, tr, effSuit(a, tr)) + (effSuit(a, tr) === tr ? 100 : 0) - eRank(b, tr, effSuit(b, tr)) - (effSuit(b, tr) === tr ? 100 : 0))[0]; return x => this.doAct(x, i, 'card:' + c); }
-    if (st.phase === 'play') {
-      const legal = eLegal(h, st), tr = st.trump;
-      let pick;
-      if (!st.trick.length) pick = legal.slice().sort((a, b) => eRank(b, tr, effSuit(b, tr)) - eRank(a, tr, effSuit(a, tr)))[0];
+    const h = handOf(st, i), lvl = st.seats[i].lvl == null ? 1 : st.seats[i].lvl, tr = st.trump;
+    const partnerDeals = (st.dealer + 2) % 4 === i, iDeal = st.dealer === i, oppDeals = st.dealer % 2 !== i % 2;
+    if (st.phase === 'bid1') {
+      const sc = eStrength(h.concat(iDeal ? [st.up] : []), st.up[1]) + (lvl === 2 ? (partnerDeals ? .6 : oppDeals ? -.4 : 0) : 0);
+      const go = lvl === 0 ? sc >= 5.2 || Math.random() < .08 : sc >= 4.2;
+      return x => this.doAct(x, i, go ? 'order' : 'pass'); }
+    if (st.phase === 'bid2') {
+      let best = null, bs = -1; for (const su of 'shdc') if (su !== st.up[1]) { const v = eStrength(h, su); if (v > bs) { bs = v; best = su; } }
+      const go = iDeal || (lvl === 0 ? bs >= 5 || Math.random() < .08 : lvl === 1 ? bs >= 4 : bs >= 3.8);
+      return x => this.doAct(x, i, go ? 'call:' + best : 'pass'); }
+    if (st.phase === 'discard') {
+      let c;
+      if (lvl === 0) c = pickOf(h);
       else {
+        const offs = h.filter(cd => effSuit(cd, tr) !== tr && cd[0] !== 'A');
+        const count = su => h.filter(cd => effSuit(cd, tr) === su).length;
+        const lone = lvl === 2 ? offs.filter(cd => count(effSuit(cd, tr)) === 1) : [];   // throw away a lone card to run out of that suit
+        const pool = (lone.length ? lone : offs.length ? offs : h).slice().sort((a, b) => eRank(a, tr, effSuit(a, tr)) - eRank(b, tr, effSuit(b, tr)));
+        c = pool[0];
+      }
+      return x => this.doAct(x, i, 'card:' + c); }
+    if (st.phase === 'play') {
+      const legal = eLegal(h, st); let pick;
+      if (lvl === 0) pick = pickOf(legal);
+      else if (!st.trick.length) {
+        const trumps = legal.filter(cd => effSuit(cd, tr) === tr).sort((a, b) => eRank(b, tr, tr) - eRank(a, tr, tr));
+        const aces = legal.filter(cd => cd[0] === 'A' && effSuit(cd, tr) !== tr);
+        if (lvl === 2 && st.maker % 2 === i % 2 && trumps.length && trumps[0][0] === 'J' && trumps[0][1] === tr) pick = trumps[0];   // the makers pull trump with the right bower
+        else if (lvl === 2 && aces.length) pick = aces[0];
+        else pick = legal.slice().sort((a, b) => eRank(b, tr, effSuit(b, tr)) - eRank(a, tr, effSuit(a, tr)))[0];
+      } else {
         const led = effSuit(st.trick[0].c, tr); let win = st.trick[0]; for (const t of st.trick) if (eRank(t.c, tr, led) > eRank(win.c, tr, led)) win = t;
-        const byRank = legal.slice().sort((a, b) => eRank(a, tr, led) - eRank(b, tr, led));
-        if (win.s % 2 === i % 2) pick = byRank[0];
-        else pick = byRank.find(cd => eRank(cd, tr, led) > eRank(win.c, tr, led)) || byRank[0];
+        const byRank = legal.slice().sort((a, b) => eRank(a, tr, led) - eRank(b, tr, led) || ER.indexOf(a[0]) - ER.indexOf(b[0]));
+        const winners = byRank.filter(cd => eRank(cd, tr, led) > eRank(win.c, tr, led));
+        const last = st.trick.length === 3;
+        if (win.s % 2 === i % 2 && (lvl === 1 || last || eRank(win.c, tr, led) >= 100 + 4)) pick = byRank[0];   // partner has it
+        else pick = winners[0] || byRank[0];
       }
       return x => this.doAct(x, i, 'card:' + pick);
     }
@@ -428,6 +549,44 @@ function hBotStrength(s, i){
   if (!board.length) { const a = PR.indexOf(h[0][0]), b = PR.indexOf(h[1][0]); let v = (a + b) / 24; if (a === b) v += .45; if (h[0][1] === h[1][1]) v += .08; return Math.min(1, v); }
   const sc = best7(h.concat(board)); return Math.min(1, sc[0] / 5 + (sc[1] || 0) / 60);
 }
+/* Mega Brain plays out the rest of the hand many times to see how often it wins */
+function hEquity(s, i, sims = 220){
+  const n = s.seats.length, mine = hp(s, i), board = s.board ? s.board.split(',') : [];
+  const opps = [...Array(n).keys()].filter(j => j !== i && inHand(s, j)).length || 1;
+  const seen = new Set(mine.concat(board)), deck = [...'shdc'].flatMap(su => [...PR].map(r => r + su)).filter(c => !seen.has(c));
+  let wins = 0;
+  for (let k = 0; k < sims; k++) {
+    const d = shuffle(deck.slice()); let p = 0;
+    const full = board.concat(d.slice(p, p + 5 - board.length)); p += 5 - board.length;
+    const me = best7(mine.concat(full)); let res = 1;
+    for (let o = 0; o < opps; o++) { const sc = best7([d[p], d[p + 1]].concat(full)); p += 2; const c = cmp(me, sc); if (c < 0) { res = 0; break; } if (c === 0) res = Math.min(res, .5); }
+    wins += res;
+  }
+  return wins / sims;
+}
+function hBot(s, i){
+  const lvl = s.seats[i].lvl == null ? 1 : s.seats[i].lvl, toCall = s.curBet - s.bet[i], r = Math.random(), pot = s.put.reduce((a, b) => a + b, 0);
+  if (lvl === 0) {   // Rookie Robo: calls most bets, sometimes gets scared, raises once in a while
+    if (toCall > BB * 3 && r < .25) return ['fold'];
+    if (r > .92) return ['raise', s.curBet + s.minRaise];
+    return ['call'];
+  }
+  if (lvl === 1) {
+    const v = hBotStrength(s, i);
+    if (toCall > 0 && v < .35 && toCall > BB && r > .2) return ['fold'];
+    if (v > .7 && r > .4) return ['raise', s.curBet + Math.max(s.minRaise, BB * (2 + rnd(3)))];
+    if (toCall > s.chips[i] * .5 && v < .6) return ['fold'];
+    return ['call'];
+  }
+  const eq = hEquity(s, i), odds = toCall > 0 ? toCall / (pot + toCall) : 0;   // Mega Brain: thinks about its chances and the pot
+  if (eq > .62 || (eq > .45 && r < .25) || (toCall === 0 && r < .08)) { const size = Math.max(s.curBet + s.minRaise, s.curBet + Math.round(pot * (eq > .75 ? .9 : .6) / 10) * 10); return ['raise', size]; }
+  if (toCall === 0) return ['call'];
+  if (eq >= odds + .05) return ['call'];
+  return ['fold'];
+}
+const HAND_EX = [['Straight flush', 'Five in a row, all one suit', 'Ts,Js,Qs,Ks,As'], ['Four of a kind', 'Four cards the same', '9h,9d,9s,9c,4h'], ['Full house', 'Three the same plus a pair', 'Kh,Kd,Ks,5c,5h'],
+  ['Flush', 'Five cards of one suit', '2d,7d,9d,Jd,Kd'], ['Straight', 'Five in a row', '5c,6h,7d,8s,9c'], ['Three of a kind', 'Three cards the same', '7s,7h,7d,Kc,2h'],
+  ['Two pairs', 'Two different pairs', 'Jh,Jc,4s,4d,Ah'], ['Pair', 'Two cards the same', 'Qs,Qd,8h,5c,2s'], ['High card', 'Nothing else? Your biggest card counts', 'As,Jd,8c,6h,3s']];
 G.holdem = {
   name: "Texas Hold'em", icon: '🎰', min: 2, max: 6, prefer: 'round', bots: true, chips: true, blurb: 'Everyone starts with 1,000 chips. Best hand wins the pot!',
   init(seats){ const n = seats; return {chips: Array(n).fill(START), cards: Array(n).fill(''), folded: Array(n).fill(false), bet: Array(n).fill(0), put: Array(n).fill(0), acted: Array(n).fill(false), board: '', deck: '', dealer: rnd(n), turn: -1, curBet: 0, minRaise: BB, hand: 0}; },
@@ -461,9 +620,11 @@ G.holdem = {
       h += '</div>';
     }
     if (me >= 0 && st.seats[me] && st.chips[me] <= 0 && ['wait', 'show'].includes(st.phase)) h += '<div class="acts"><button type="button" class="go" data-act="rebuy">🪙 Get 1,000 more chips</button></div>';
+    h += `<div class="cztools"><button type="button" class="czhelp${ui.guide ? ' on' : ''}" data-guide="1"><span>📖 Poker rules</span><i></i></button></div>`;
     return h;
   },
   click(st, me, ui, el){
+    if (el.dataset.guide) { ui.guide = !ui.guide; ui.redraw(); return null; }
     if (el.dataset.rz) { const minTo = st.curBet + st.minRaise, maxTo = st.bet[me] + st.chips[me]; ui.raise = Math.min(maxTo, Math.max(minTo, (ui.raise || minTo) + (+el.dataset.rz) * (st.curBet >= 200 ? 50 : 20))); ui.redraw(); return null; }
     const a = el.dataset.act; if (!a) return null;
     if (a === 'rebuy') return s => { s.chips[me] = START; s.note = `${seatName(s, me)} got 1,000 more chips.`; };
@@ -471,14 +632,11 @@ G.holdem = {
     const amt = ui.raise; ui.raise = 0;
     return s => hAct(s, me, a, Math.max(amt || 0, s.curBet + s.minRaise));
   },
-  bot(st, i){
-    const v = hBotStrength(st, i), toCall = st.curBet - st.bet[i], r = Math.random();
-    let a = 'call', amt = 0;
-    if (toCall > 0 && v < .35 && toCall > BB && r > .2) a = 'fold';
-    else if (v > .7 && r > .4) { a = 'raise'; amt = st.curBet + Math.max(st.minRaise, BB * (2 + rnd(3))); }
-    else if (toCall > st.chips[i] * .5 && v < .6) a = 'fold';
-    return s => hAct(s, i, a, amt);
-  },
+  bot(st, i){ const [a, amt] = hBot(st, i); return s => hAct(s, i, a, amt || 0); },
+  guide(){ return `<b class="czsh">📖 Texas Hold'em rules</b>
+    <div class="rulesteps"><p><b>1.</b> Everyone gets 2 secret cards.</p><p><b>2.</b> 5 cards go face up in the middle, a few at a time. Everyone shares them.</p><p><b>3.</b> Make your best hand of 5 cards from your 2 and the 5 in the middle.</p><p><b>4.</b> Each round you can <b>Check</b> (pass), <b>Call</b> (match the bet), <b>Raise</b> (bet more) or <b>Fold</b> (give up this hand).</p><p><b>5.</b> The best hand at the end wins the pot. If everyone else folds, you win it!</p></div>
+    <b class="czsh" style="margin-top:4px">🏆 Best hands, from top to bottom</b>
+    ${HAND_EX.map(([n, d, c]) => `<div class="hrank"><b>${n}</b><small>${d}</small><span>${c.split(',').map(x => cardHTML(x, 'tiny')).join('')}</span></div>`).join('')}`; },
   between(st){
     if (st.runout && st.phase !== 'show') return s => { hAdvance(s); };
     if (st.phase === 'show' && Date.now() - (st.showAt || 0) > 5000) return s => { if (s.seats.some((x, i) => x && x.bot && s.chips[i] <= 0)) s.seats.forEach((x, i) => { if (x && x.bot && s.chips[i] <= 0) s.chips[i] = START; }); hDeal(s); };
@@ -490,7 +648,7 @@ G.holdem = {
 /* ======================= shared table rules ======================= */
 window.GAMES = G;
 window.GAME_KINDS = ['chess', 'checkers', 'euchre', 'holdem'];
-window.BOT_NAMES = BOT_NAMES;
+window.BOT_NAMES = BOT_NAMES; window.BOTS = BOTS;
 window.cardHTML = cardHTML;
 /* how many game seats a table gives this game, and which chair each one uses */
 window.gameSeats = (kind, table) => {
@@ -515,7 +673,7 @@ window.newGame = (kind, table, me, gid) => {
 };
 window.startGame = (st, withBots) => {
   const gm = G[st.kind];
-  if (withBots) { let k = 0; st.seats = st.seats.map(s => s || {bot: true, name: BOT_NAMES[k++ % BOT_NAMES.length]}); }
+  if (withBots) { let k = 0; st.seats = st.seats.map(s => s || Object.assign({bot: true}, BOTS[1], {name: BOTS[1].name + (k++ ? ' ' + (k) : '')})); }
   if (st.seats.filter(Boolean).length < gm.min) return false;
   st.phase = 'play';
   if (gm.start) gm.start(st);
