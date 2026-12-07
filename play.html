@@ -2738,7 +2738,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     $('evTabUp').setAttribute('aria-selected', up ? 'true' : 'false');
     $('evInForm').hidden = up; $('evUpForm').hidden = !up;
     say('evInMsg', ''); say('evUpMsg', '');
-    setTimeout(() => (up ? $('evUpEmail') : $('evInEmail')).focus(), 0);
+    if (!(navigator.maxTouchPoints > 0)) setTimeout(() => (up ? $('evUpEmail') : $('evInEmail')).focus(), 0);   // on an iPad, the keyboard waits until you tap the box
   };
   $('evTabIn').onclick = () => tab(false);
   $('evTabUp').onclick = () => tab(true);
@@ -17096,7 +17096,7 @@ if (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) {
     if (kbBox && kbBox !== box) unfitKb();
     kbBox = box;
     const covered = window.innerHeight - vv.height - vv.offsetTop > 80;   // the keyboard is up
-    if (covered) { Object.assign(box.style, {top: vv.offsetTop + 'px', height: vv.height + 'px', bottom: 'auto', overflowY: 'auto', alignItems: 'start'}); }
+    if (covered) { Object.assign(box.style, {top: vv.offsetTop + 'px', height: vv.height + 'px', bottom: 'auto', overflowY: 'auto'}); if (!box.classList.contains('ev-auth')) box.style.alignItems = 'start'; }   // the sign-in screen is a column: 'start' there shrank its top bar and pushed the card left
     else { box.style.top = box.style.height = box.style.bottom = box.style.overflowY = box.style.alignItems = ''; }
     const sc = a.closest('.sheet, .ev-card, .ev-softcard') || box;
     const r = a.getBoundingClientRect(), top = vv.offsetTop + 12, bot = vv.offsetTop + vv.height - 12;
