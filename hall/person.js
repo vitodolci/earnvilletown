@@ -81,7 +81,7 @@ W.drawPerson = (c, x, feet, L, o = {}) => {
   const big = L.size === 'big', s = (o.s || 1) * (big ? 1 : .82);
   const back = !!o.back, sit = !!o.sit;
   const dance = !!o.dance && !o.sit, beat = o.beat || 0;
-  const sw = dance ? Math.sin(beat * 2) * .9 : o.walking ? Math.sin(o.phase || 0) : 0, bob = dance ? 0 : o.walking ? Math.abs(Math.cos(o.phase || 0)) * 2 * s : 0;
+  const sw = dance ? Math.sin(beat * 2) * .9 : o.walking ? Math.sin(o.phase || 0) : 0, bob = dance ? 0 : o.walking ? Math.abs(Math.cos(o.phase || 0)) * .8 * s : 0;
   const leg = (big ? 40 : 34) * s, body = (big ? 44 : 40) * s, head = (big ? 14.5 : 15) * s;
   const hip = sit ? feet - 26 * s : feet - leg - bob, sh = hip - body;
   const hy = sh - head + 2 * s;
@@ -100,7 +100,7 @@ W.drawPerson = (c, x, feet, L, o = {}) => {
   if (sit) {
     if (!back) { c.strokeStyle = legCol; c.lineWidth = 9 * s; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(x + 6 * s * k, hip); c.lineTo(x + 8 * s * k, hip + 6 * s); c.lineTo(x + 8 * s * k, feet - 3 * s); c.stroke(); c.fillStyle = L.shoe; c.beginPath(); c.ellipse(x + 8 * s * k, feet - 1 * s, 6 * s, 3.5 * s, 0, 0, 7); c.fill(); } }
   } else {
-    for (const k of [-1, 1]) { const a = sw * .55 * k, fx = x + 6 * s * k + Math.sin(a) * leg, fy = hip + Math.cos(a) * leg;
+    for (const k of [-1, 1]) { const a = (dance ? sw * .55 : sw * .34) * k, fx = x + 6 * s * k + Math.sin(a) * leg, fy = hip + Math.cos(a) * leg;
       c.strokeStyle = legCol; c.lineWidth = (skirt ? 7 : 9) * s; c.beginPath(); c.moveTo(x + 6 * s * k, hip); c.lineTo(fx, fy - 3 * s); c.stroke();
       if (shorts) { c.strokeStyle = L.bc; c.lineWidth = 10 * s; c.beginPath(); c.moveTo(x + 6 * s * k, hip - 2 * s); c.lineTo(x + 6 * s * k + Math.sin(a) * leg * .4, hip + Math.cos(a) * leg * .4); c.stroke(); }
       c.fillStyle = L.shoe; c.beginPath(); c.ellipse(fx + (back ? 0 : 1.5 * s), fy, 6.5 * s, 3.8 * s, 0, 0, 7); c.fill(); }
@@ -137,9 +137,9 @@ W.drawPerson = (c, x, feet, L, o = {}) => {
       c.beginPath(); c.moveTo(x + 14 * s, sh + 6 * s); c.lineTo(x + 24 * s + w, sh - 16 * s); c.stroke();
       c.fillStyle = L.skin; c.beginPath(); c.arc(x - 24 * s + w, sh - 17 * s, 3.6 * s, 0, 7); c.arc(x + 24 * s + w, sh - 17 * s, 3.6 * s, 0, 7); c.fill();
     } else {
-    c.beginPath(); c.moveTo(x - 14 * s, sh + 6 * s); c.lineTo(x - 18 * s - sw * 6, sh + 30 * s); c.stroke();
-    c.beginPath(); c.moveTo(x + 14 * s, sh + 6 * s); if (o.wave) { const w = Math.sin(o.phase * 2) * 5 * s; c.lineTo(x + 22 * s + w, sh - 18 * s); } else c.lineTo(x + 18 * s + sw * 6, sh + 30 * s); c.stroke();
-    if (armCol !== L.skin) { c.fillStyle = L.skin; c.beginPath(); c.arc(x - 18 * s - sw * 6, sh + 31 * s, 3.6 * s, 0, 7); c.arc(o.wave ? x + 22 * s + Math.sin(o.phase * 2) * 5 * s : x + 18 * s + sw * 6, o.wave ? sh - 19 * s : sh + 31 * s, 3.6 * s, 0, 7); c.fill(); }
+    c.beginPath(); c.moveTo(x - 14 * s, sh + 6 * s); c.lineTo(x - 18 * s - sw * 3.5, sh + 30 * s); c.stroke();
+    c.beginPath(); c.moveTo(x + 14 * s, sh + 6 * s); if (o.wave) { const w = Math.sin(o.phase * 2) * 5 * s; c.lineTo(x + 22 * s + w, sh - 18 * s); } else c.lineTo(x + 18 * s + sw * 3.5, sh + 30 * s); c.stroke();
+    if (armCol !== L.skin) { c.fillStyle = L.skin; c.beginPath(); c.arc(x - 18 * s - sw * 3.5, sh + 31 * s, 3.6 * s, 0, 7); c.arc(o.wave ? x + 22 * s + Math.sin(o.phase * 2) * 5 * s : x + 18 * s + sw * 3.5, o.wave ? sh - 19 * s : sh + 31 * s, 3.6 * s, 0, 7); c.fill(); }
     }
   }
   // neck things
