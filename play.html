@@ -13902,12 +13902,32 @@ const meUser = () => { try { return firebase.auth().currentUser; } catch (e) { r
 let hsVisit = null, hsSeek = null, hsInbox = [], hsShow = null;
 const _evSave = save;
 save = function(){ if (hsVisit) return; _evSave(); };
+/* 🔔 Updates for the town people hide in: "Roman is hiding in your town" and "Roman came out of hiding" */
+function hidNews(all){
+  try {
+    const first = !store.hidTrack; store.hidTrack = store.hidTrack || {};
+    const now = {}; for (const h of all) if (!h.found && !isChal(h) && h.townUid) now[h.id] = {n: h.fromName || 'Someone', town: h.townUid, from: h.fromUid || ''};
+    const add = (townUid, e, t) => { const k = keyOfUid(townUid), T = k ? (k === store.cur && !hsVisit ? S : store.list[k]) : null; if (!T) return;
+      T.feed = Array.isArray(T.feed) ? T.feed : []; T.feed.unshift({e, t, at: Date.now()}); if (T.feed.length > FEED_MAX) T.feed.length = FEED_MAX; };
+    if (!first) {
+      for (const [id, v] of Object.entries(now)) if (!store.hidTrack[id] && !Object.values(store.hidTrack).some(o => o.town === v.town && o.from === v.from && o.n === v.n)) add(v.town, '🙈', `${v.n} is hiding in your town`);
+      for (const [id, v] of Object.entries(store.hidTrack)) if (!now[id]) {
+        const doc = all.find(h => h.id === id), still = Object.values(now).some(o => o.town === v.town && o.from === v.from && o.n === v.n);
+        if (doc && doc.found) continue;   // found: the finder's game already says so
+        if (!still) add(v.town, '🚶', `${v.n} came out of hiding`);
+      }
+    }
+    store.hidTrack = now; save(); feedBadge();
+  } catch (e) { console.warn(e); }
+}
 async function loadInbox(){
   if (window.__evAdminView) return;
   const u = meUser(); if (!u) return;
   try {
     const snap = await fdb().collection('hides/' + u.uid + '/items').get();
-    hsInbox = snap.docs.map(d => { const h = {id: d.id, ...d.data()}, b = String(h.bld || ''), i = b.indexOf('~'); if (i > 0) { h.bld = b.slice(0, i); try { h.look = JSON.parse(b.slice(i + 1)); } catch (e) {} } return h; }).filter(h => !h.found);
+    const all = snap.docs.map(d => { const h = {id: d.id, ...d.data()}, b = String(h.bld || ''), i = b.indexOf('~'); if (i > 0) { h.bld = b.slice(0, i); try { h.look = JSON.parse(b.slice(i + 1)); } catch (e) {} } return h; });
+    hsInbox = all.filter(h => !h.found);
+    hidNews(all);
   } catch (e) { console.warn('hides', e); }
   hsBadge();
 }
@@ -14776,7 +14796,10 @@ function liveSend(force){
   const me = typeof evMe !== 'undefined' && evMe ? evMe : {x: 0, y: 0};
   const L = hsVisit ? hsVisit.fullLook : myLook();
   const ride = hsVisit ? hsVisit.ride : curRide();
-  if (liveMine.hide && liveMine.hidePos && evMe && Math.hypot(evMe.x - liveMine.hidePos[0], evMe.y - liveMine.hidePos[1]) > .35) { liveUnhide('🚶 You moved, so you\'re not hidden anymore. Tap 🙈 Hide & Seek to hide again.'); return; }
+  if (liveMine.hide && liveMine.hidePos && evMe && Math.hypot(evMe.x - liveMine.hidePos[0], evMe.y - liveMine.hidePos[1]) > .35) {   // walking away keeps your hiding spot: you stay hidden there until you're found or you come out
+    liveMine.hide = false; liveMine.hidePos = null; liveMine.hideDoc = null; renderLiveBar();
+    toast('🙈 You left your spot, but you\'re still hiding there! Friends can find you there later.', 'good');
+  }
   const sneak = !!liveMine.sneak;   // finding a hiding spot: send no position at all, so nobody can watch where you go
   const d = {uid: u.uid, name: liveMyName(), role, look: L, ride, x: sneak ? 0 : Math.round(me.x * 100) / 100, y: sneak ? 0 : Math.round(me.y * 100) / 100, moving: sneak ? false : !!me.moving,
     msg: liveMine.msg || '', msgAt: liveMine.msgAt || 0, act: sneak ? '__sneak' : (liveMine.act && Date.now() - (liveMine.actAt || 0) < 60000 ? liveMine.act : (myDoing() ? '~' + myDoing() : '')), actAt: sneak ? 0 : (liveMine.act && Date.now() - (liveMine.actAt || 0) < 60000 ? liveMine.actAt || 0 : 0), hide: !!liveMine.hide, hideAt: liveMine.hideAt || 0,
@@ -15027,6 +15050,18 @@ function liveObjs(objs, dt, now){
   }
   liveOthers(objs, now);
 }
+/* 👀 While you're hiding (or just watching), the camera keeps whoever is walking around in the middle of the screen, so you can see where they're looking.
+   Drag the town yourself and it lets you look around for a few seconds. */
+let liveFollowP = null, liveFollowPause = 0, liveFollowT = 0;
+document.addEventListener('pointerdown', e => { if (e.target && e.target.tagName === 'CANVAS' && e.target.closest && e.target.closest('#stage')) liveFollowPause = Date.now(); }, true);
+function liveFollow(){
+  const tNow = performance.now(), dt = Math.min(.1, ((tNow - (liveFollowT || tNow)) / 1000) || 0); liveFollowT = tNow;
+  const watching = liveMine.hide || (hsVisit && hsVisit.live === 'watch');
+  const p = liveFollowP; if (!watching || !p || p.rx == null || Date.now() - liveFollowPause < 5000 || !p.d || !liveFresh(p.d)) return;
+  const s0 = toScreen(P(p.rx, p.ry)); cam.px += 1; cam.py += 1; const s1 = toScreen(P(p.rx, p.ry)); cam.px -= 1; cam.py -= 1;
+  const fx = (s1[0] - s0[0]) || 1, fy = (s1[1] - s0[1]) || 1, k = 1 - Math.exp(-dt * 2.5);
+  cam.px += (cw / 2 - s0[0]) * k / fx; cam.py += (ch / 2 - s0[1]) * k / fy;
+}
 function liveOthers(objs, now){
   for (const p of Object.values(livePl)) {
     const d = p.d; if (!liveFresh(d) || d.role === 'watch') continue;
@@ -15044,6 +15079,7 @@ function liveOthers(objs, now){
       moving = dist > .02;
     }
     if (d.act === '__sneak') continue;   // they're finding a hiding spot: no peeking!
+    if (moving && !d.hide) liveFollowP = p;   // the one walking around (the seeker): the camera follows them while you hide or watch
     if (d.hide && hidesHere().some(h => h.fromUid === d.uid)) continue;   // shown by the saved hide instead
     if (d.hide) { p.rx = d.x; p.ry = d.y; objs.push([p.rx + p.ry + .02, () => drawTiny({x: p.rx, y: p.ry, look: d.look}, now, 'seek')]); continue; }
     objs.push([p.rx + p.ry + .02, () => {
@@ -15057,6 +15093,7 @@ function liveOthers(objs, now){
     }]);
     if (d.pin && !hsVisit && !livePinsSeen.has(Object.keys(livePl).find(k => livePl[k] === p) + d.pin[2])) { const [px, py] = d.pin; objs.push([px + py + 1.5, () => { const g = P(px + .5, py + .5, 0), bob = Math.sin(now / 400) * 2; ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('📍', g[0], g[1] - 4 + bob); ctx.font = 'bold 6.5px Fredoka, sans-serif'; ctx.fillStyle = '#7b4bb8'; ctx.fillText(`${d.name}'s idea`, g[0], g[1] + 6); }]); }
   }
+  liveFollow();
 }
 /* 💬 A speech bubble next to whoever said it (you see your own too) */
 function speechBubble(x, y, text, at, col){
@@ -17301,6 +17338,7 @@ $('stmtSheet').addEventListener('click', e => { if (e.target === $('stmtSheet'))
 
 function evBootExtras(){
   if (DEMO) { demoSetup(); return; }
+  setInterval(() => { if (!hsVisit && document.visibilityState === 'visible') loadInbox(); }, 90000);   // keep 🔔 Updates current: who's hiding in your town, who came out
   setTimeout(evNotes, 4000); setInterval(evNotes, 60000);
   setTimeout(async () => {
     await loadInbox();
