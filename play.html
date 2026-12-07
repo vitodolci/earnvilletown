@@ -14484,14 +14484,24 @@ async function frTownsRaw(f){   // all of a friend's towns, plus what they share
   const towns = snap.docs.map(d => ({uid: d.id, ...d.data()})).filter(t => !t.deleted && !t.archived && t.parts > 0);
   return {towns, share: sh && Array.isArray(sh.data().share) ? new Set(sh.data().share) : null};
 }
-async function friendTownsOf(f){   // the friend's towns your kids may see: ones they share with you AND ones you picked
+const frMyShare = {};   // friend -> Set of your towns you share with them (null = all, from before picking)
+async function frMyShareOf(f){
+  const u = meUser(); if (!u) return null;
+  if (f.uid in frMyShare) return frMyShare[f.uid];
+  try { const d = await fdb().doc('data/users/' + u.uid + '/sync/towns/_share_' + f.uid).get(); frMyShare[f.uid] = d.exists && Array.isArray(d.data().share) ? new Set(d.data().share) : null; }
+  catch (e) { return null; }
+  return frMyShare[f.uid];
+}
+async function friendTownsOf(f){   // the friend's towns you can see from the town you're playing: they share it with you, you picked it, AND your town is one you share with them
   const {towns, share} = await frTownsRaw(f); await frPicksLoad();
   const mine = frPicks && Array.isArray(frPicks[f.uid]) ? new Set(frPicks[f.uid]) : null;
+  const myShare = await frMyShareOf(f), here = hsVisit && hsVisit.home ? hsVisit.home.uid : S && S.uid;
+  if (myShare && !myShare.has(here)) return [];   // a town you didn't share with this family can't see theirs either
   return towns.filter(t => (!share || share.has(t.uid)) && (!mine || mine.has(t.uid)));
 }
 async function frSaveChoice(f, mineIds, theirIds){
   const u = meUser(); if (!u) return;
-  await fdb().doc('data/users/' + u.uid + '/sync/towns/_share_' + f.uid).set({share: mineIds, at: Date.now()});
+  await fdb().doc('data/users/' + u.uid + '/sync/towns/_share_' + f.uid).set({share: mineIds, at: Date.now()}); frMyShare[f.uid] = new Set(mineIds);
   await frPicksLoad(); frPicks[f.uid] = theirIds;
   await fdb().doc('data/users/' + u.uid + '/prefs/friends').set({pick: frPicks, at: Date.now()});
   ptTownsAt = 0; ptTowns = null;
@@ -14510,9 +14520,9 @@ async function frChooseTowns(f, fresh){   // the parent picks towns, both ways
   const on = (set, id) => fresh ? false : !set || set.has(id);
   const row = (side, t, ck) => `<label class="frtown"><input type="checkbox" data-side="${side}" value="${esc(t.uid)}"${ck ? ' checked' : ''}><span>🏘️ ${esc(t.name || 'Town')}</span></label>`;
   $('evFrBody').innerHTML = `<section class="evsec2 frpick"><h4>🏘️ Towns with ${esc(f.email || 'this family')}</h4>
-    <p class="evnote">${fresh ? 'You\'re friends now! ' : ''}Pick which towns play together. Only kids' towns you check here can visit, hide, chat and play games with each other. Leave a town unchecked to keep it away from this family (like a grown-up's town).</p>
-    <h5>Your towns they can see</h5>${mine.length ? mine.map(t => row('mine', t, on(myShare, t.uid))).join('') : '<p class="evnote">You don\'t have a town yet.</p>'}
-    <h5>Their towns your kids can see</h5>${theirs.length ? theirs.map(t => row('theirs', t, on(pick, t.uid))).join('') : `<p class="evnote">${raw.share ? 'They haven\'t shared any towns with you yet.' : 'They don\'t have a town saved yet.'} When they do, come back here to pick.</p>`}
+    <p class="evnote">${fresh ? 'You\'re friends now! ' : ''}Pick which towns play together. A checked town of yours plays only with the checked towns of theirs. Leave a town unchecked to keep it away from this family.<br><b>Example:</b> to play with a grown-up friend yourself, check just <i>your</i> town on top and just <i>their</i> town below. Your kids' towns stay unchecked, so they never see each other.</p>
+    <h5>Your towns that play with them</h5><p class="evnote">Only these of your towns can see their towns, and they can only come to these.</p>${mine.length ? mine.map(t => row('mine', t, on(myShare, t.uid))).join('') : '<p class="evnote">You don\'t have a town yet.</p>'}
+    <h5>Their towns you'll play with</h5>${theirs.length ? theirs.map(t => row('theirs', t, on(pick, t.uid))).join('') : `<p class="evnote">${raw.share ? 'They haven\'t shared any towns with you yet.' : 'They don\'t have a town saved yet.'} When they do, come back here to pick.</p>`}
     <div class="evbtns"><button class="evgo" type="button" id="frTownsSave">Save</button><button class="evsec" type="button" id="frTownsBack">Back</button></div></section>`;
   $('frTownsBack').onclick = () => renderFriends();
   $('frTownsSave').onclick = async () => {
