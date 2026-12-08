@@ -124,6 +124,12 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     </div>
 
     <div class="card">
+      <h2>Where the time goes</h2>
+      <p class="note" style="margin:-4px 0 10px">Minutes spent on each thing, by all families (not you), counted only while the game is on screen and being used. Counting started December 8, 2026.</p>
+      <div id="timeAll"></div>
+    </div>
+
+    <div class="card">
       <h2>What families play</h2>
       <p class="note" style="margin:-4px 0 10px">How many times each game, job, Hide &amp; Seek and visit was started, by all families (not you). Counting started December 8, 2026.</p>
       <div id="statsAll"></div>
@@ -201,7 +207,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
       for (const [k, sec] of Object.entries(byDay)) { if (sec > 0) daysPlayed++; if (k >= weekK) week += sec; if (keys.has(k) && !me) { perDay[k] += sec; if (sec > 0) famDay[k]++; } }
       const liveAt = toDate(a.liveAt), live = !!(liveAt && now - liveAt < LIVE_MS);
       const lastSeen = [toDate(a.lastSeen), liveAt].filter(Boolean).sort((x, y) => y - x)[0] || null;
-      return {uid, stats: a.stats || {}, email: a.email || '(no email)', verified: !!a.verified, created: toDate(a.created), lastSeen, liveAt, live, liveTown: a.liveTown || '', device: a.device || '', loc: [a.city, a.country && a.country !== 'United States' ? [a.region, a.country].filter(Boolean).join(', ') : a.region].filter(Boolean).join(', '), secs: a.playSeconds || 0, week, today: byDay[todayK] || 0, daysPlayed, byDay,
+      return {uid, stats: a.stats || {}, time: a.time || {}, email: a.email || '(no email)', verified: !!a.verified, created: toDate(a.created), lastSeen, liveAt, live, liveTown: a.liveTown || '', device: a.device || '', loc: [a.city, a.country && a.country !== 'United States' ? [a.region, a.country].filter(Boolean).join(', ') : a.region].filter(Boolean).join(', '), secs: a.playSeconds || 0, week, today: byDay[todayK] || 0, daysPlayed, byDay,
         townList, towns: townList.length, townNames: townList.map(t => t.name || 'Town').join(', '), lastSaved: townList.reduce((m, t) => Math.max(m, t.updatedAt || 0), 0)};
     }));
     if (doFull) fullAt = Date.now();
@@ -228,7 +234,19 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
       return `<div class="bar${i < 7 ? ' old' : ''}" title="${esc(fmtDay(d))}: ${m} min, ${f} ${f === 1 ? 'family' : 'families'}"><u>${m}</u><i style="height:${Math.max(1, s / max * 130)}px"></i><em>${esc(d.toLocaleDateString([], {month: 'numeric', day: 'numeric'}))}</em></div>`; }).join('');
     $('asof').textContent = 'Updated ' + now.toLocaleString([], {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit'}) + ' · checks again every 30 seconds';
     $('statsAll').innerHTML = statsHTML(fams.map(r => r.stats), true);
+    $('timeAll').innerHTML = timeHTML(fams.map(r => r.time), true);
     draw();
+  }
+  /* ⏱ minutes per activity: groups sorted by total time, a bar for each group's share */
+  const tmin = s => s >= 3600 ? (s / 3600).toFixed(1) + ' hr' : Math.max(1, Math.round(s / 60)) + ' min';
+  function timeHTML(list, many){
+    const tot = {}, fam = {};
+    for (const t of list) for (const [k, v] of Object.entries(t || {})) { if (!(v > 0)) continue; tot[k] = (tot[k] || 0) + v; fam[k] = (fam[k] || 0) + 1; }
+    const keys = Object.keys(tot); if (!keys.length) return '<p class="note">No time counted yet. Counting started December 8, 2026.</p>';
+    const groups = {}; for (const k of keys) { const i = k.indexOf(' · '), g = i > 0 ? k.slice(0, i) : k, row = i > 0 ? k.slice(i + 3) : 'time'; (groups[g] = groups[g] || {sum: 0, rows: []}); groups[g].sum += tot[k]; groups[g].rows.push([row, tot[k], fam[k]]); }
+    const all = Object.values(groups).reduce((a, g) => a + g.sum, 0);
+    const gk = Object.keys(groups).sort((a, b) => groups[b].sum - groups[a].sum);
+    return `<div class="stgrid">${gk.map(g => `<div class="stgrp"><h3>${esc(g)} <small style="font-weight:700;color:#5b6b7d">· ${tmin(groups[g].sum)} · ${Math.round(groups[g].sum / all * 100)}%</small></h3><div style="height:6px;border-radius:3px;background:#e3eaf1;margin:0 0 6px"><div style="height:6px;border-radius:3px;background:#2f8fd8;width:${Math.max(2, groups[g].sum / all * 100)}%"></div></div><table>${groups[g].rows.sort((a, b) => b[1] - a[1]).map(([row, n, f]) => `<tr><td>${esc(row)}${many ? `<small> · ${f} ${f === 1 ? 'family' : 'families'}</small>` : ''}</td><td class="n">${tmin(n)}</td></tr>`).join('')}</table></div>`).join('')}</div>`;
   }
   /* 📊 counts of what was played: 'Checkers · vs friend' → group Checkers, row vs friend */
   const ST_ORDER = ['Hide & Seek', 'Visits', 'Checkers', 'Chess', 'Tic-Tac-Toe', 'Yo-yo race', 'Yo-yo challenge', 'Job', 'Fun'];
@@ -264,7 +282,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     const head = `<div class="dethead"><span>📅 Played on ${r.daysPlayed} ${r.daysPlayed === 1 ? 'day' : 'days'}</span><span>⏱ About ${mins(avg)} a day when they play</span><span>💾 Last saved ${r.lastSaved ? esc(ago(new Date(r.lastSaved))) : '–'}</span>${r.loc ? `<span>📍 ${esc(r.loc)}</span>` : ''}${r.device ? `<span>📱 ${esc(r.device)}</span>` : ''}</div>`;
     const towns = townCache[r.uid];
     const body = !r.towns ? '<p class="note">No towns saved to their account yet.</p>' : !towns ? '<p class="note">Loading their towns…</p>' : `<div class="detgrid">${towns.map(townCard).join('')}</div>`;
-    return head + chart + `<h4 style="margin:10px 0 6px">What they play</h4>` + statsHTML([r.stats], false) + body;
+    return head + chart + `<h4 style="margin:10px 0 6px">Where their time goes</h4>` + timeHTML([r.time], false) + `<h4 style="margin:14px 0 6px">What they play</h4>` + statsHTML([r.stats], false) + body;
   }
   const LVL = [['Village', 0], ['Town', 15], ['City', 40], ['Big City', 80]];
   /* ---------- 📊 Everything in a town, counted up by Build category ---------- */

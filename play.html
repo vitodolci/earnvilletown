@@ -2961,12 +2961,16 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   function trackPlay(uid){
     let lastInput = Date.now(), pending = 0;
     for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { lastInput = Date.now(); }, {capture: true, passive: true});
-    setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - lastInput < 120000) pending += 15; }, 15000);
+    const pendingBy = {};   // ⏱ for the admin page: the same seconds, split by what they were doing
+    setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - lastInput < 120000) { pending += 15;
+      let what = 'Other'; try { what = (window.__evDoing && window.__evDoing()) || 'Other'; } catch (e) {}
+      what = String(what).slice(0, 80); pendingBy[what] = (pendingBy[what] || 0) + 15; } }, 15000);
     const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     const flush = () => {
       if (!pending) return;
       const secs = pending; pending = 0;
-      acctRef(uid).set({playSeconds: FV.increment(secs), lastSeen: FV.serverTimestamp()}, {merge: true}).catch(() => {});
+      const tm = {}; for (const k of Object.keys(pendingBy)) { tm[k] = FV.increment(pendingBy[k]); delete pendingBy[k]; }
+      acctRef(uid).set({playSeconds: FV.increment(secs), lastSeen: FV.serverTimestamp(), ...(Object.keys(tm).length ? {time: tm} : {})}, {merge: true}).catch(() => {});
       acctRef(uid).collection('days').doc(day()).set({seconds: FV.increment(secs)}, {merge: true}).catch(() => {});
     };
     setInterval(flush, 60000);
@@ -11823,6 +11827,29 @@ function myDoing(){
   } catch (e) {}
   return '';
 }
+/* ⏱ for the admin page's time breakdown: one label for what the player is doing right now ('Group · detail') */
+window.__evDoing = () => {
+  if (typeof DEMO !== 'undefined' && DEMO) return '';
+  const open = id => { const e = $(id); return e && !e.hidden; };
+  if (hsSeek || (typeof liveSeeking === 'function' && liveSeeking().length)) return 'Hide & Seek · looking';
+  if (typeof hidingNow === 'function' && hidingNow()) return 'Hide & Seek · hiding';
+  if (typeof ck !== 'undefined' && ck && open('ckDlg')) return ck.bot ? 'Checkers · vs computer' : 'Checkers · vs friend';
+  if (typeof chess !== 'undefined' && chess && open('chsDlg')) return chess.bot ? 'Chess · vs computer' : 'Chess · vs friend';
+  if (typeof tt !== 'undefined' && tt && open('ttDlg')) return tt.bot ? 'Tic-Tac-Toe · vs computer' : 'Tic-Tac-Toe · vs friend';
+  if (typeof liveRace !== 'undefined' && liveRace) return 'Yo-yo race · vs friend';
+  if (job && job.o && open('evJobDlg')) return (jobById(job.id) ? 'Work · ' : 'Fun & games · ') + (job.o.name || job.id);
+  if (typeof mowT !== 'undefined' && mowT) return 'Work · Mow My Town';
+  if (typeof drive !== 'undefined' && drive) return 'Town · driving the tractor';
+  if (buildOpen) return 'Town · building';
+  if (open('paySheet')) return 'Money · budget & bank';
+  if (inside) return 'Inside · ' + ((BLD[inside] && BLD[inside].name) || inside);
+  if (open('evMeDlg')) return 'Town · making my person';
+  if (open('evFrDlg') || open('evHsDlg')) return 'Play Together · menus';
+  if (open('evRideDlg')) return 'Town · rides & robot';
+  if (hsVisit) return (hsVisit.info && hsVisit.info.familyUid && meUser() && hsVisit.info.familyUid !== meUser().uid) ? "Visiting · a friend's town" : 'Visiting · my other towns';
+  if (open('evJobDlg')) return 'Work · picking a job';
+  return 'Town · walking around';
+};
 function ptBeatNow(){
   try {
     if (!(typeof syncOn !== 'undefined' && syncOn && syncReady) || !cloudDb || document.visibilityState !== 'visible' || DEMO) return;
