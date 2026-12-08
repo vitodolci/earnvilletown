@@ -197,9 +197,10 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     const doFull = !quick || Date.now() - fullAt > 5 * 60e3;
     rows = await Promise.all(snap.docs.map(async doc => {
       const a = doc.data(), uid = doc.id, prev = old[uid];
-      let byDay = prev ? prev.byDay : {}, townList = prev ? prev.townList : [];
+      let byDay = prev ? prev.byDay : {}, townList = prev ? prev.townList : [], frList = prev ? prev.frList : null;
       if (doFull || !prev) {
-        const [dayDocs, towns] = await Promise.all([doc.ref.collection('days').get().catch(() => null), db.collection('data/users/' + uid + '/sync/towns').get().catch(() => null)]);
+        const [dayDocs, towns, frs] = await Promise.all([doc.ref.collection('days').get().catch(() => null), db.collection('data/users/' + uid + '/sync/towns').get().catch(() => null), db.collection('friends/' + uid + '/with').get().catch(() => null)]);
+        if (frs) frList = frs.docs.map(f => String(f.data().email || 'friend'));   // read straight from the friend lists (needs the owner rule); otherwise what the game sent
         byDay = {}; if (dayDocs) for (const d of dayDocs.docs) byDay[d.id] = d.data().seconds || 0;
         townList = towns ? towns.docs.map(t => ({id: t.id, ...t.data()})).filter(t => !t.deleted && !String(t.id).startsWith('_share_')) : [];   // _share_ notes say which towns a friend may see; they aren't towns
       }
@@ -207,7 +208,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
       for (const [k, sec] of Object.entries(byDay)) { if (sec > 0) daysPlayed++; if (k >= weekK) week += sec; if (keys.has(k) && !me) { perDay[k] += sec; if (sec > 0) famDay[k]++; } }
       const liveAt = toDate(a.liveAt), live = !!(liveAt && now - liveAt < LIVE_MS);
       const lastSeen = [toDate(a.lastSeen), liveAt].filter(Boolean).sort((x, y) => y - x)[0] || null;
-      return {uid, stats: a.stats || {}, time: a.time || {}, friends: Array.isArray(a.friends) ? a.friends : [], friendN: typeof a.friendCount === 'number' ? a.friendCount : (Array.isArray(a.friends) ? a.friends.length : -1), email: a.email || '(no email)', verified: !!a.verified, created: toDate(a.created), lastSeen, liveAt, live, liveTown: a.liveTown || '', device: a.device || '', loc: [a.city, a.country && a.country !== 'United States' ? [a.region, a.country].filter(Boolean).join(', ') : a.region].filter(Boolean).join(', '), secs: a.playSeconds || 0, week, today: byDay[todayK] || 0, daysPlayed, byDay,
+      return {uid, stats: a.stats || {}, time: a.time || {}, frList, friends: frList || (Array.isArray(a.friends) ? a.friends : []), friendN: frList ? frList.length : typeof a.friendCount === 'number' ? a.friendCount : (Array.isArray(a.friends) ? a.friends.length : -1), email: a.email || '(no email)', verified: !!a.verified, created: toDate(a.created), lastSeen, liveAt, live, liveTown: a.liveTown || '', device: a.device || '', loc: [a.city, a.country && a.country !== 'United States' ? [a.region, a.country].filter(Boolean).join(', ') : a.region].filter(Boolean).join(', '), secs: a.playSeconds || 0, week, today: byDay[todayK] || 0, daysPlayed, byDay,
         townList, towns: townList.length, townNames: townList.map(t => t.name || 'Town').join(', '), lastSaved: townList.reduce((m, t) => Math.max(m, t.updatedAt || 0), 0)};
     }));
     if (doFull) fullAt = Date.now();

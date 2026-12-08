@@ -60,7 +60,7 @@ service cloud.firestore {
 
     // Friend lists: friends/{family}/with/{friend}
     match /friends/{a}/with/{b} {
-      allow read: if verified() && request.auth.uid == a;
+      allow read: if verified() && (request.auth.uid == a || isOwner());   // the owner's admin page counts each family's friends
       allow create: if verified()
         && (request.auth.uid == a || request.auth.uid == b)
         && request.resource.data.keys().hasOnly(['invite', 'email', 'at'])
