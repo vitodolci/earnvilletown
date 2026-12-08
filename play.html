@@ -7896,6 +7896,25 @@ function flipTakeSign(h){
   evMe.tx = tx; evMe.ty = ty; evMe.arrive = done;
   toast('🚶 Walking over to take down your sign…', 'good');
 }
+/* 🪧 Pick up every SOLD sign at once (no walking house to house), then carry the whole stack back to the office */
+function flipTakeAllSigns(list){
+  evMeInit();
+  const left = list.filter(h => !h.signGone); if (!left.length) return;
+  left.forEach((h, i) => { h.signGone = 1; setTimeout(() => popText(h.x + .5, h.y + .5, 46, '🪧 ✓', '#1f9a5a'), i * 120); });
+  const got = left.length; save(); try { playSound('stars'); burst(); } catch (e) {}
+  const door = agentOn() ? agentDoor() : null;
+  if (!door) { toast(`🪧 You picked up all ${got} SOLD signs!`, 'good'); return; }
+  evMe.carry = 'sign';
+  const pay = () => { evMe.carry = null; agentCarryFn = null;
+    const amt = r2(.1 * got); S.cash = r2((S.cash || 0) + amt); S.signsBack = (S.signsBack || 0) + got;
+    act('home', `Brought ${got} signs back to the Real Estate Office`, amt); save();
+    try { playSound('register'); burst(); } catch (e) {}
+    popText(door[0], door[1] - .3, 40, `🪧 +${fmt(amt, true)}`, '#1f9a5a'); toast(`🪧 All ${got} signs are back at your office! +${fmt(amt, true)} to Investments.`, 'good'); ui(); };
+  agentCarryFn = pay;
+  if (Math.hypot(evMe.x - door[0], evMe.y - door[1]) < .3) { pay(); return; }
+  evMe.tx = door[0]; evMe.ty = door[1]; evMe.arrive = pay;
+  toast(`🪧 You picked up all ${got} SOLD signs! Carrying them back to your office…`, 'good');
+}
 /* Tap a finished house: your kid walks over and hammers in the For Sale sign */
 function flipGoSign(h){
   evMeInit();
@@ -7992,6 +8011,7 @@ function agentStart(){
       <button type="button" class="agbtn" data-ag="${i}">🚶 Show it</button></div>`; };
   $('evJobBody').innerHTML = `<div class="agtop"><span>🏠</span><div><b>${list.length ? `${list.length} ${list.length === 1 ? 'family is' : 'families are'} waiting!` : 'No buyers right now'}</b><small>Walk them to the home, make a deal, then bring the sign back for 10¢.</small></div></div>
     ${list.map(row).join('')}
+    ${signs.length > 1 ? `<div class="agrow sg"><span class="agic">🪧</span><span class="agtx"><b>All ${signs.length} SOLD signs</b><small>Pick them all up at once and bring them back in one trip</small></span><button type="button" class="agbtn" id="agAllSigns">Get all · +${fmt(r2(signs.length * .1), true)}</button></div>` : ''}
     ${signs.map((h, i) => `<div class="agrow sg"><span class="agic">🪧</span><span class="agtx"><b>SOLD sign at ${esc(address(h))}</b><small>Bring it back to your office</small></span><button type="button" class="agbtn" data-sg="${i}">Get it · +10¢</button></div>`).join('')}
     ${!list.length ? (() => { const going = (S.flips || []).filter(h => !h.sold && ['dirt', 'frame'].includes(flipStage(h))).length + (S.homes || []).filter(homeBuilding).length;
       return `<div class="agneed"><b>🏗️ You need a home to show buyers!</b><span>${going ? `Your ${going === 1 ? 'home is' : going + ' homes are'} still being built. When ${going === 1 ? 'it\'s' : 'they\'re'} finished, a family comes here to see ${going === 1 ? 'it' : 'them'}.` : 'Build a 🪧 House to Sell or a 🏠 Rental Home. When it\'s finished, a family comes here, and you walk them over to see it.'}</span>
@@ -8002,6 +8022,7 @@ function agentStart(){
     h.helper = 1; delete h.buyer; delete h.renter; if (it.kind === 'sale') h.sellAt = Date.now() + FLIP_SELL_MS;
     save(); toast(it.kind === 'sale' ? `🤝 A helper agent will sell ${address(h)} for ${fmt(h.sell, true)} in about 3 hours.` : `🤝 A helper agent will find a renter for ${address(h)}.`, 'good'); agentStart(); });
   $('evJobBody').querySelectorAll('[data-sg]').forEach(b => b.onclick = () => { closeJobs(); flipTakeSign(signs[+b.dataset.sg]); });
+  if ($('agAllSigns')) $('agAllSigns').onclick = () => { closeJobs(); flipTakeAllSigns(signs); };
   $('evJobBody').querySelectorAll('[data-agb]').forEach(b => b.onclick = () => { closeJobs(); if (inside) closeInside(); openBuy(b.dataset.agb); });
 }
 function agentShow(h, kind){
