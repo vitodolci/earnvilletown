@@ -704,7 +704,7 @@ function renderGame(){
     top += '</div>';
   }
   let body = '';
-  if (st.phase !== 'wait' || gm.twoP) body = gm.view.call(gm, st, seat, ui);
+  if (st.phase !== 'wait') body = gm.view.call(gm, st, seat, ui);
   let foot = '';
   if (st.phase === 'over' && seat >= 0) foot = `<div class="btns"><button type="button" class="go" data-g="again">🔁 Play again</button></div>`;
   const open = openSeat(st);
@@ -717,19 +717,16 @@ function renderGame(){
   $('gameBody').innerHTML = '<div id="gfit">' + top + `<div class="gview${myTurn ? ' myturn' : waiting ? ' wait' : ''}">${body}</div>` + foot + '</div>';
   fitGame();
 }
-/* Size the game to the window: as big as the window's width allows, but never so tall that you'd have to scroll.
-   Tries a size, measures, and shrinks until the whole game fits (text wraps differently at each size, so it checks a few times). */
+/* Size the game to the window ONCE: each game has room set aside for its tallest moment (measured: the bidding buttons, a full poker table,
+   the chess trays and tips…), so the game never grows or shrinks while you play. It only changes when you resize the window. */
+const GAME_H = {chess: 845, checkers: 700, tictac: 500, euchre: 660, holdem: 790};
 function fitGame(){
-  const body = $('gameBody'), inner = $('gfit'); if (!inner || $('game').hidden) return;
+  const body = $('gameBody'), inner = $('gfit'); if (!inner || $('game').hidden || !me.game) return;
+  const T = tableGames[me.game.t], kind = T ? T.kind : '';
   const cs = getComputedStyle(body), availH = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), availW = body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   if (availH < 50 || availW < 50) return;
-  let z = Math.max(.4, Math.min(1.8, availW / 560));   // the game keeps its shape (560 wide); wide windows leave space at the sides instead of stretching
-  for (let k = 0; k < 5; k++) {
-    inner.style.zoom = z.toFixed(3);
-    const h = inner.getBoundingClientRect().height;
-    if (h <= availH + 1 || z <= .4) break;
-    z = Math.max(.4, z * (availH / h) * .99);
-  }
+  const z = Math.max(.4, Math.min(1.8, availW / 560, availH / (GAME_H[kind] || 800))).toFixed(3);
+  if (inner.style.zoom !== z) inner.style.zoom = z;
 }
 addEventListener('resize', () => fitGame());
 function hostPid(st){
