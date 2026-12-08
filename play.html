@@ -395,6 +395,7 @@ body:not(.evvisit) .evhsbar{top:64px}
 .evrides button.off{opacity:.55}
 .robcharge{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:6px}.robbat{font-size:54px}.robcharge b{font-size:17px}.robcharge span{font-weight:600;color:#3b4a5a}
 .robcharge button{border:0;border-radius:14px;background:#1f9a5a;color:#fff;font:inherit;font-weight:800;font-size:17px;padding:12px 20px;cursor:pointer}.robcharge small{color:#5b6b7d;font-weight:700}
+.evinvtowns{margin-top:10px;display:flex;flex-direction:column;gap:6px}.evinvtowns>b{font-size:14px}
 .agneed{background:#fff6cc;border:3px solid #f4b400;border-radius:16px;padding:12px;margin:10px 0;display:flex;flex-direction:column;gap:6px;text-align:center}.agneed b{font-size:17px;color:#3d2a00}.agneed span{font-weight:700;color:#5a4400}
 .agneed div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.agneed button{border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:800;background:#1f9a5a;color:#fff;cursor:pointer}
 .evrides{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.evrides button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px;border-radius:16px;border:2px solid #e3dccf;background:#fff;font:600 16px Fredoka,Trebuchet MS,sans-serif;color:#1f3550;min-height:96px}.evrides button span{font-size:40px}.evrides button.on{border-color:#1f9a5a;background:#e8f7ee}
@@ -14712,13 +14713,36 @@ async function loadFriends(){
   await frPicksLoad();
   // a friend made after town picking came in (by the other family saying yes) starts with no towns shared on your side either, until you pick
   const fresh = hsFriends.filter(f => (f.at || 0) > FR_T0 && frPicks && frPicks[f.uid] === undefined);
-  if (fresh.length) { try {
-    for (const f of fresh) { frPicks[f.uid] = []; const sh = fdb().doc('data/users/' + u.uid + '/sync/towns/_share_' + f.uid); if (!(await sh.get()).exists) await sh.set({share: [], at: Date.now()}); }
+  if (fresh.length) { let pre = {}; try {
+    try { const g = await fdb().doc('data/users/' + u.uid + '/prefs/friends/invites').get(); pre = (g.exists && g.data().by) || {}; } catch (e) {}
+    for (const f of fresh) {
+      const p = pre[(f.email || '').toLowerCase()], sh = fdb().doc('data/users/' + u.uid + '/sync/towns/_share_' + f.uid);
+      if (p) {   // you picked towns when you sent the invite
+        f.prePick = p; frPicks[f.uid] = '*';
+        await sh.set({share: p.all ? null : (p.share || []), all: !!p.all, known: frMyTownIds(), at: Date.now()}); frMyShare[f.uid] = p.all ? null : new Set(p.share || []);
+      } else { frPicks[f.uid] = []; if (!(await sh.get()).exists) await sh.set({share: [], at: Date.now()}); }
+    }
     await fdb().doc('data/users/' + u.uid + '/prefs/friends/all').set({pick: frPicks, at: Date.now()});
-  } catch (e) { console.warn(e); } }
+    ptTownsAt = 0; ptTowns = null;
+  } catch (e) { console.warn(e); }
+    frAcceptedPop(fresh); }
   setTimeout(frNewTownCheck, 2500);
 }
 const FR_T0 = 1796652000000;   // when picking towns for friends started
+/* 🎉 The family you invited said yes: tell the parent, and let them check or pick the towns */
+function frAcceptedPop(list){
+  if (!list.length || hsVisit) return;
+  if (!$('hsPopDlg').hidden) { setTimeout(() => frAcceptedPop(list), 15000); return; }
+  const f = list[0], p = f.prePick, mine = Object.values(store.list || {}).filter(t => t && t.uid);
+  const what = p ? (p.all ? 'all your towns' : `${(p.share || []).length} of your towns (${esc(mine.filter(t => p.share.includes(t.uid)).map(t => t.name).join(', ') || 'none')})`) : '';
+  hsPop(`<div class="hsbig">🎉</div><h2>${esc(f.email || 'A family')} said yes!</h2><p>You're friends now${list.length > 1 ? `, and so are ${list.length - 1} more ${list.length === 2 ? 'family' : 'families'}` : ''}.</p>
+    ${p ? `<p class="hssub">You're sharing <b>${what}</b> with them, like you picked when you sent the invite.</p>` : '<p class="hssub">For parents: choose which towns play together.</p>'}
+    <div class="hsbtns">${p ? '<button type="button" class="hslater">Change towns</button><button type="button" class="hsgo">👍 OK</button>' : '<button type="button" class="hslater">Later</button><button type="button" class="hsgo">🏘️ Pick towns</button>'}</div>`,
+    () => { const b = $('hsPopBody');
+      const pick = () => { hsPopClose(); askCode('Friends', 'Type the 4-digit parent code to pick towns.', () => { openFriends(); setTimeout(() => frChooseTowns(f, !p), 600); }); };
+      if (p) { b.querySelector('.hslater').onclick = pick; b.querySelector('.hsgo').onclick = hsPopClose; }
+      else { b.querySelector('.hslater').onclick = hsPopClose; b.querySelector('.hsgo').onclick = pick; } });
+}
 const frNoTowns = f => frPicks && Array.isArray(frPicks[f.uid]) && !frPicks[f.uid].length;
 /* 🏘️ Pick which towns each friend family plays with.
    Your side: data/users/<you>/sync/towns/_share_<friend> = {share: [your town ids they may see]} (they can read it; no file there = all, like before).
@@ -16201,9 +16225,15 @@ async function renderFriends(){
     ${got.length ? `<section class="evsec2 seek"><h4>📨 Invites for you</h4>${got.map(g => `<div class="evrow"><span><b>${esc(g.fromEmail)}</b> wants to Play Together with your family (visit towns, Hide & Seek, games)</span><span class="evrb"><button class="evgo" type="button" data-yes="${esc(g.id)}">Yes</button><button class="evsec" type="button" data-no="${esc(g.id)}">No thanks</button></span></div>`).join('')}</section>` : ''}
     <section class="evsec2"><h4>✉️ Invite a friend's family</h4>
       <p class="evnote">Type their parent's email. When they sign in to EarnVille, they'll see your invite and can say yes. Until then it says Waiting. EarnVille never shows whether an email has an account.</p>
-      <form id="evInvForm" class="evinv"><input id="evInvEmail" type="email" placeholder="parent@email.com" autocomplete="off" required><button class="evgo" type="submit">Send invite</button></form></section>
+      <form id="evInvForm" class="evinv"><input id="evInvEmail" type="email" placeholder="parent@email.com" autocomplete="off" required><button class="evgo" type="submit">Send invite</button></form>
+      ${(() => { const mine = Object.values(store.list || {}).filter(t => t && t.uid); return mine.length ? `<div class="evinvtowns"><b>Choose which town your friend can play in</b>
+        <label class="frtown frall"><input type="checkbox" id="evInvAll" checked><span>Share all my towns<small>New towns you make later are shared too.</small></span></label>
+        <details class="frsome"><summary>Only pick certain towns</summary>${mine.map(t => `<label class="frtown"><input type="checkbox" data-invt value="${esc(t.uid)}" checked><span>🏘️ ${esc(t.name || 'Town')}</span></label>`).join('')}</details></div>` : ''; })()}</section>
     <section class="evsec2"><h4>🫂 Friends</h4>${hsFriends.length ? hsFriends.map(f => `<div class="evrow"><span>${esc(f.email || 'Friend')}${frNoTowns(f) ? '<small class="frneed">⚠️ Pick which towns play together</small>' : ''}</span><span class="evrb"><button class="evgo${frNoTowns(f) ? ' glow' : ''}" type="button" data-frt="${esc(f.uid)}">🏘️ Towns</button><button class="evsec" type="button" data-unf="${esc(f.uid)}">Remove</button></span></div>`).join('') : '<p class="evnote">No friends yet.</p>'}</section>
     ${sent.length ? `<section class="evsec2"><h4>📤 Invites you sent</h4>${sent.map(s => `<div class="evrow"><span>${esc(s.toEmail)} · <i>${status(s)}</i></span>${s.status === 'accepted' && !friendUids.has(s.toUid) ? `<button class="evgo" type="button" data-link="${esc(s.id)}">Finish</button>` : `<button class="evsec" type="button" data-cancel="${esc(s.id)}">${s.status === 'pending' ? 'Cancel' : 'Clear'}</button>`}</div>`).join('')}</section>` : ''}`;
+  { const all = $('evInvAll'), rows = [...$('evFrBody').querySelectorAll('[data-invt]')];   // the towns picker under the invite
+    if (all) { all.onchange = () => { rows.forEach(r => r.checked = all.checked); if (!all.checked) all.closest('label').nextElementSibling.open = true; };
+      rows.forEach(r => r.onchange = () => { all.checked = rows.every(x => x.checked); }); } }
   $('evInvForm').onsubmit = async e => {
     e.preventDefault();
     const to = $('evInvEmail').value.trim().toLowerCase();
@@ -16214,6 +16244,11 @@ async function renderFriends(){
     const btn = $('evInvForm').querySelector('button'); friendsBusy = true; btn.disabled = true; btn.textContent = 'Sending…'; $('evInvEmail').blur();
     try {
       await fdb().collection('invites').add({fromUid: u.uid, fromEmail: email, toEmail: to, status: 'pending', at: Date.now()});
+      try {   // remember which of my towns this family gets, for when they say yes
+        const all = $('evInvAll'), pre = !all || all.checked ? {all: true} : {share: [...$('evFrBody').querySelectorAll('[data-invt]:checked')].map(i => i.value)};
+        const ref = fdb().doc('data/users/' + u.uid + '/prefs/friends/invites'), g = await ref.get(), by = (g.exists && g.data().by) || {};
+        by[to] = pre; await ref.set({by, at: Date.now()});
+      } catch (err2) { console.warn(err2); }
       toast(`Invite sent to ${to}! When they open EarnVille, they can say yes.`, 'good');
       friendsBusy = false; await renderFriends();
     } catch (err) { console.warn(err); friendsBusy = false; btn.disabled = false; btn.textContent = 'Send invite'; toast('The invite could not be sent' + frWhy(err) + '. Try again in a moment.', 'warn'); }
@@ -16256,6 +16291,7 @@ async function linkFriend(inv, u){
   };
   await line(u.uid, other, otherEmail);
   await line(other, u.uid, myEmail).catch(e => { if (!(e && e.code === 'permission-denied')) throw e; });   // their side may already exist from an earlier invite
+  if (inv.fromUid === u.uid) return;   // you sent the invite: loadFriends shares the towns you picked then, and tells you
   try {   // a brand-new friend starts with no towns shared either way, until a parent picks
     const sh = fdb().doc('data/users/' + u.uid + '/sync/towns/_share_' + other);
     if (!(await sh.get()).exists) await sh.set({share: [], at});
@@ -16266,6 +16302,7 @@ async function linkFriend(inv, u){
 async function hsInviteCheck(){
   const u = meUser(); if (!u) return;
   hidesOutPull();   // also learn where you're hiding from your other devices
+  loadFriends();   // a family you invited may have said yes: share the towns you picked and tell you
   try {
     const snap = await fdb().collection('invites').where('toEmail', '==', (u.email || '').toLowerCase()).where('status', '==', 'pending').get();
     const n = snap.docs.length, b = $('evInvTip');
