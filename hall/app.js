@@ -714,8 +714,24 @@ function renderGame(){
   const side = $('gside');
   if (ui.guide && gm.guide) { side.innerHTML = gm.guide.call(gm, st, seat, ui); side.classList.toggle('wide', T.kind === 'holdem'); side.hidden = false; placeSide(); } else side.hidden = true;
   const myTurn = seat >= 0 && gm.turnSeat(st) === seat, waiting = seat >= 0 && !myTurn && !['wait', 'over'].includes(st.phase) && st.phase !== 'show' && st.phase !== 'handover';
-  $('gameBody').innerHTML = top + `<div class="gview${myTurn ? ' myturn' : waiting ? ' wait' : ''}">${body}</div>` + foot;
+  $('gameBody').innerHTML = '<div id="gfit">' + top + `<div class="gview${myTurn ? ' myturn' : waiting ? ' wait' : ''}">${body}</div>` + foot + '</div>';
+  fitGame();
 }
+/* Size the game to the window: as big as the window's width allows, but never so tall that you'd have to scroll.
+   Tries a size, measures, and shrinks until the whole game fits (text wraps differently at each size, so it checks a few times). */
+function fitGame(){
+  const body = $('gameBody'), inner = $('gfit'); if (!inner || $('game').hidden) return;
+  const cs = getComputedStyle(body), availH = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), availW = body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  if (availH < 50 || availW < 50) return;
+  let z = Math.max(.4, Math.min(1.8, availW / 560));   // the game keeps its shape (560 wide); wide windows leave space at the sides instead of stretching
+  for (let k = 0; k < 5; k++) {
+    inner.style.zoom = z.toFixed(3);
+    const h = inner.getBoundingClientRect().height;
+    if (h <= availH + 1 || z <= .4) break;
+    z = Math.max(.4, z * (availH / h) * .99);
+  }
+}
+addEventListener('resize', () => fitGame());
 function hostPid(st){
   const pres = st.seats.filter(s => s && !s.bot && (s.pid === me.pid || fresh(docs[s.pid])));
   return st.seats.find(s => s && s.pid === st.host && pres.includes(s)) ? st.host : pres[0] ? pres[0].pid : st.host;
@@ -793,10 +809,10 @@ setInterval(() => { for (const b of document.querySelectorAll('.bclock')) { cons
      Everything inside grows or shrinks with the window, so the whole game always fits. */
   const KEYS = 'evhall-gamesize', grip = $('gameSize'), BASE = 560;
   const phone = () => innerWidth <= 760;
-  const scaleTo = () => { const w = box.offsetWidth; $('gameBody').style.zoom = phone() ? '' : String(Math.max(.6, Math.min(1.6, w / BASE)).toFixed(3)); };
+  const scaleTo = () => fitGame();
   const setSize = (w, h) => {
     if (phone()) { h = Math.max(260, Math.min(innerHeight - 120, h)); box.style.height = h + 'px'; box.classList.add('sized'); return [box.offsetWidth, h]; }
-    w = Math.max(340, Math.min(innerWidth - 16, w)); h = Math.max(300, Math.min(innerHeight - 16, h));
+    w = Math.max(340, Math.min(innerWidth - 16, w)); h = Math.max(Math.min(440, innerHeight - 16), Math.min(innerHeight - 16, h));
     const r = box.getBoundingClientRect();   // never past the edge of the screen: slide the window over to make room
     if (r.left + w > innerWidth - 8 || r.top + h > innerHeight - 8) place(Math.min(r.left, innerWidth - 8 - w), Math.min(r.top, innerHeight - 8 - h));
     box.style.width = w + 'px'; box.style.height = h + 'px'; box.classList.add('sized'); scaleTo(); if (!$('gside').hidden) placeSide(); return [w, h];
