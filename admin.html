@@ -140,7 +140,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
       <div class="tools"><input id="find" type="search" placeholder="Search by email, town or city" aria-label="Search families"><span class="note" id="count"></span><button class="ghost" type="button" id="csv" style="background:#e3ecf4;color:#17283a">⬇ Families CSV</button><button class="ghost" type="button" id="csvTowns" style="background:#e3ecf4;color:#17283a">⬇ Every town CSV</button></div>
       <p class="note" style="margin:-4px 0 10px">Tap a family to see each of their towns: money, homes, businesses and what they've earned.</p>
       <div class="scroll"><table>
-        <thead><tr><th data-k="live">Status</th><th data-k="email">Email</th><th data-k="loc">Location</th><th class="n" data-k="towns">Towns</th><th class="n" data-k="hours">Hours played</th><th class="n" data-k="week">Last 7 days</th><th class="n" data-k="today">Today</th><th class="n" data-k="daysPlayed">Days played</th><th data-k="created">Signed up</th><th data-k="lastSeen">Last visit</th><th data-k="device">Device</th><th data-k="verified">Email confirmed</th></tr></thead>
+        <thead><tr><th data-k="live">Status</th><th data-k="email">Email</th><th data-k="loc">Location</th><th class="n" data-k="towns">Towns</th><th class="n" data-k="friendN">Friends</th><th class="n" data-k="hours">Hours played</th><th class="n" data-k="week">Last 7 days</th><th class="n" data-k="today">Today</th><th class="n" data-k="daysPlayed">Days played</th><th data-k="created">Signed up</th><th data-k="lastSeen">Last visit</th><th data-k="device">Device</th><th data-k="verified">Email confirmed</th></tr></thead>
         <tbody id="rows"></tbody>
       </table></div>
       <p class="note" style="margin-top:12px">Play time counts from November 29, 2026, and Playing now from December 2, 2026, while the game is on screen and someone has used it in the last 2 minutes. Families show up here once they sign in after that date.</p>
@@ -207,7 +207,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
       for (const [k, sec] of Object.entries(byDay)) { if (sec > 0) daysPlayed++; if (k >= weekK) week += sec; if (keys.has(k) && !me) { perDay[k] += sec; if (sec > 0) famDay[k]++; } }
       const liveAt = toDate(a.liveAt), live = !!(liveAt && now - liveAt < LIVE_MS);
       const lastSeen = [toDate(a.lastSeen), liveAt].filter(Boolean).sort((x, y) => y - x)[0] || null;
-      return {uid, stats: a.stats || {}, time: a.time || {}, email: a.email || '(no email)', verified: !!a.verified, created: toDate(a.created), lastSeen, liveAt, live, liveTown: a.liveTown || '', device: a.device || '', loc: [a.city, a.country && a.country !== 'United States' ? [a.region, a.country].filter(Boolean).join(', ') : a.region].filter(Boolean).join(', '), secs: a.playSeconds || 0, week, today: byDay[todayK] || 0, daysPlayed, byDay,
+      return {uid, stats: a.stats || {}, time: a.time || {}, friends: Array.isArray(a.friends) ? a.friends : [], friendN: typeof a.friendCount === 'number' ? a.friendCount : (Array.isArray(a.friends) ? a.friends.length : -1), email: a.email || '(no email)', verified: !!a.verified, created: toDate(a.created), lastSeen, liveAt, live, liveTown: a.liveTown || '', device: a.device || '', loc: [a.city, a.country && a.country !== 'United States' ? [a.region, a.country].filter(Boolean).join(', ') : a.region].filter(Boolean).join(', '), secs: a.playSeconds || 0, week, today: byDay[todayK] || 0, daysPlayed, byDay,
         townList, towns: townList.length, townNames: townList.map(t => t.name || 'Town').join(', '), lastSaved: townList.reduce((m, t) => Math.max(m, t.updatedAt || 0), 0)};
     }));
     if (doFull) fullAt = Date.now();
@@ -267,9 +267,10 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
       <td><b>${esc(r.email)}</b>${(r.email || '').toLowerCase() === OWNER ? '<small class="metag">You · not counted in the totals</small>' : ''}${r.live && r.liveTown ? `<small>in ${esc(r.liveTown)}</small>` : ''}</td>
       <td>${r.loc ? '📍 ' + esc(r.loc) : '–'}</td>
       <td class="n">${r.towns}<small>${esc(r.townNames)}</small></td>
+      <td class="n">${r.friendN < 0 ? '–' : r.friendN}</td>
       <td class="n">${esc(hrs(r.secs))}</td><td class="n">${mins(r.week)}</td><td class="n">${mins(r.today)}</td><td class="n">${r.daysPlayed}</td>
       <td>${esc(fmtDay(r.created))}</td><td>${esc(fmtDay(r.lastSeen))}</td><td>${esc(r.device || '–')}</td>
-      <td>${r.verified ? '<span class="pill y">Yes</span>' : '<span class="pill n">Not yet</span>'}</td></tr>` + (open === r.uid ? `<tr class="det"><td colspan="12" id="det-${esc(r.uid)}">${detHTML(r)}</td></tr>` : '')).join('') || '<tr><td colspan="12">No families yet.</td></tr>';
+      <td>${r.verified ? '<span class="pill y">Yes</span>' : '<span class="pill n">Not yet</span>'}</td></tr>` + (open === r.uid ? `<tr class="det"><td colspan="13" id="det-${esc(r.uid)}">${detHTML(r)}</td></tr>` : '')).join('') || '<tr><td colspan="13">No families yet.</td></tr>';
     $('count').textContent = list.length + ' of ' + rows.length;
     $('rows').querySelectorAll('tr.fam').forEach(tr => tr.onclick = () => { open = open === tr.dataset.uid ? null : tr.dataset.uid; draw(); if (open) loadTowns(rows.find(r => r.uid === open)); });
   }
@@ -282,7 +283,8 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     const head = `<div class="dethead"><span>📅 Played on ${r.daysPlayed} ${r.daysPlayed === 1 ? 'day' : 'days'}</span><span>⏱ About ${mins(avg)} a day when they play</span><span>💾 Last saved ${r.lastSaved ? esc(ago(new Date(r.lastSaved))) : '–'}</span>${r.loc ? `<span>📍 ${esc(r.loc)}</span>` : ''}${r.device ? `<span>📱 ${esc(r.device)}</span>` : ''}</div>`;
     const towns = townCache[r.uid];
     const body = !r.towns ? '<p class="note">No towns saved to their account yet.</p>' : !towns ? '<p class="note">Loading their towns…</p>' : `<div class="detgrid">${towns.map(townCard).join('')}</div>`;
-    return head + chart + `<h4 style="margin:10px 0 6px">Where their time goes</h4>` + timeHTML([r.time], false) + `<h4 style="margin:14px 0 6px">What they play</h4>` + statsHTML([r.stats], false) + body;
+    const fr = r.friendN < 0 ? '<p class="note">🫂 Friends: not known yet (shows after they next open the game).</p>' : `<p class="note">🫂 ${r.friendN} ${r.friendN === 1 ? 'friend family' : 'friend families'}${r.friends.length ? ': ' + r.friends.map(esc).join(', ') : ''}</p>`;
+    return head + chart + fr + `<h4 style="margin:10px 0 6px">Where their time goes</h4>` + timeHTML([r.time], false) + `<h4 style="margin:14px 0 6px">What they play</h4>` + statsHTML([r.stats], false) + body;
   }
   const LVL = [['Village', 0], ['Town', 15], ['City', 40], ['Big City', 80]];
   /* ---------- 📊 Everything in a town, counted up by Build category ---------- */
@@ -388,9 +390,9 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(t.s, null, 2)], {type: 'application/json'})); a.download = (t.name || 'town').replace(/[^a-z0-9]+/gi, '-') + '.json'; a.click(); } });
   }
   $('csv').onclick = () => {
-    const cols = ['Email', 'Playing now', 'Towns', 'Town names', 'Hours played', 'Minutes last 7 days', 'Minutes today', 'Days played', 'Signed up', 'Last visit', 'Location', 'Device', 'Email confirmed'];
+    const cols = ['Email', 'Playing now', 'Towns', 'Town names', 'Friends', 'Friend emails', 'Hours played', 'Minutes last 7 days', 'Minutes today', 'Days played', 'Signed up', 'Last visit', 'Location', 'Device', 'Email confirmed'];
     const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const lines = [cols.map(q).join(',')].concat(rows.map(r => [r.email, r.live ? 'yes' : 'no', r.towns, r.townNames, (r.secs / 3600).toFixed(2), Math.round(r.week / 60), Math.round(r.today / 60), r.daysPlayed, r.created ? r.created.toISOString().slice(0, 10) : '', r.lastSeen ? r.lastSeen.toISOString() : '', r.loc, r.device, r.verified ? 'yes' : 'no'].map(q).join(',')));
+    const lines = [cols.map(q).join(',')].concat(rows.map(r => [r.email, r.live ? 'yes' : 'no', r.towns, r.townNames, r.friendN < 0 ? '' : r.friendN, r.friends.join('; '), (r.secs / 3600).toFixed(2), Math.round(r.week / 60), Math.round(r.today / 60), r.daysPlayed, r.created ? r.created.toISOString().slice(0, 10) : '', r.lastSeen ? r.lastSeen.toISOString() : '', r.loc, r.device, r.verified ? 'yes' : 'no'].map(q).join(',')));
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], {type: 'text/csv'})); a.download = 'earnville-families-' + dayKey(new Date()) + '.csv'; a.click();
   };
   /* One row per town with every count and list from the 📊 sheet */

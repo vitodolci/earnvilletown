@@ -2975,6 +2975,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     };
     setInterval(flush, 60000);
     // 📊 for the admin page: how often each game, job, hide & seek and visit is played (one count per start)
+    window.__evAcct = o => { try { acctRef(uid).set(o, {merge: true}).catch(() => {}); } catch (e) {} };   // small facts for the admin page (how many friends)
     window.__evStat = k => { try { if (!k) return; acctRef(uid).set({stats: {[String(k).slice(0, 80)]: FV.increment(1)}, statsAt: FV.serverTimestamp()}, {merge: true}).catch(() => {}); } catch (e) {} };
     // "Playing now" on the admin page: a heartbeat every 45 seconds while the game is on screen and being used
     const dev = (() => { const u = navigator.userAgent || ''; return /iPad|Macintosh.*Mobile/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'iPad' : /iPhone/.test(u) ? 'iPhone' : /Android/.test(u) ? (/Mobile/.test(u) ? 'Android phone' : 'Android tablet') : /CrOS/.test(u) ? 'Chromebook' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'Computer'; })();
@@ -14764,6 +14765,7 @@ async function loadFriends(){
   } catch (e) { console.warn(e); }
     frAcceptedPop(fresh); }
   setTimeout(frNewTownCheck, 2500);
+  try { if (window.__evAcct && !DEMO) window.__evAcct({friendCount: hsFriends.length, friends: hsFriends.map(f => String(f.email || 'friend').slice(0, 80)).slice(0, 100)}); } catch (e) {}   // for the admin page
 }
 const FR_T0 = 1796652000000;   // when picking towns for friends started
 /* 🎉 The family you invited said yes: tell the parent, and let them check or pick the towns */
