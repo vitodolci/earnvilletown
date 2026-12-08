@@ -73,6 +73,8 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
 .town dl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:0;font-size:13.5px}.town dt{color:#53677b;font-weight:700}.town dd{margin:0;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
 .mini{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px;align-items:end;height:60px;margin:4px 0 12px}
 .mini i{display:block;background:#2f8fd8;border-radius:3px 3px 1px 1px;min-height:2px}
+.stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.stgrp{background:#f6f9fc;border:1px solid #e3eaf1;border-radius:12px;padding:10px 12px}
+.stgrp h3{margin:0 0 6px;font-size:15px}.stgrp table{width:100%;border-collapse:collapse;font-size:14px}.stgrp td{padding:3px 0;border-top:1px solid #e9eef3}.stgrp td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;padding-left:8px}.stgrp td small{color:#6b7c8d;font-weight:600}
 .dethead{display:flex;flex-wrap:wrap;gap:8px 20px;font-weight:700;font-size:14px;margin-bottom:8px;color:#36495c}
 @media (max-width:600px){.bars{grid-template-columns:repeat(7,minmax(0,1fr))}.bar.old{display:none}}
 </style>
@@ -119,6 +121,12 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     <div class="card">
       <h2>Minutes played each day</h2>
       <div class="bars" id="bars" aria-label="Minutes played each day for the last 14 days"></div>
+    </div>
+
+    <div class="card">
+      <h2>What families play</h2>
+      <p class="note" style="margin:-4px 0 10px">How many times each game, job, Hide &amp; Seek and visit was started, by all families (not you). Counting started December 8, 2026.</p>
+      <div id="statsAll"></div>
     </div>
 
     <div class="card">
@@ -193,7 +201,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
       for (const [k, sec] of Object.entries(byDay)) { if (sec > 0) daysPlayed++; if (k >= weekK) week += sec; if (keys.has(k) && !me) { perDay[k] += sec; if (sec > 0) famDay[k]++; } }
       const liveAt = toDate(a.liveAt), live = !!(liveAt && now - liveAt < LIVE_MS);
       const lastSeen = [toDate(a.lastSeen), liveAt].filter(Boolean).sort((x, y) => y - x)[0] || null;
-      return {uid, email: a.email || '(no email)', verified: !!a.verified, created: toDate(a.created), lastSeen, liveAt, live, liveTown: a.liveTown || '', device: a.device || '', loc: [a.city, a.country && a.country !== 'United States' ? [a.region, a.country].filter(Boolean).join(', ') : a.region].filter(Boolean).join(', '), secs: a.playSeconds || 0, week, today: byDay[todayK] || 0, daysPlayed, byDay,
+      return {uid, stats: a.stats || {}, email: a.email || '(no email)', verified: !!a.verified, created: toDate(a.created), lastSeen, liveAt, live, liveTown: a.liveTown || '', device: a.device || '', loc: [a.city, a.country && a.country !== 'United States' ? [a.region, a.country].filter(Boolean).join(', ') : a.region].filter(Boolean).join(', '), secs: a.playSeconds || 0, week, today: byDay[todayK] || 0, daysPlayed, byDay,
         townList, towns: townList.length, townNames: townList.map(t => t.name || 'Town').join(', '), lastSaved: townList.reduce((m, t) => Math.max(m, t.updatedAt || 0), 0)};
     }));
     if (doFull) fullAt = Date.now();
@@ -219,7 +227,18 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     $('bars').innerHTML = days.map((d, i) => { const s = perDay[dayKey(d)], m = Math.round(s / 60), f = famDay[dayKey(d)];
       return `<div class="bar${i < 7 ? ' old' : ''}" title="${esc(fmtDay(d))}: ${m} min, ${f} ${f === 1 ? 'family' : 'families'}"><u>${m}</u><i style="height:${Math.max(1, s / max * 130)}px"></i><em>${esc(d.toLocaleDateString([], {month: 'numeric', day: 'numeric'}))}</em></div>`; }).join('');
     $('asof').textContent = 'Updated ' + now.toLocaleString([], {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit'}) + ' · checks again every 30 seconds';
+    $('statsAll').innerHTML = statsHTML(fams.map(r => r.stats), true);
     draw();
+  }
+  /* 📊 counts of what was played: 'Checkers · vs friend' → group Checkers, row vs friend */
+  const ST_ORDER = ['Hide & Seek', 'Visits', 'Checkers', 'Chess', 'Tic-Tac-Toe', 'Yo-yo race', 'Yo-yo challenge', 'Job', 'Fun'];
+  function statsHTML(list, many){
+    const tot = {}, fam = {};
+    for (const st of list) for (const [k, v] of Object.entries(st || {})) { if (!(v > 0)) continue; tot[k] = (tot[k] || 0) + v; fam[k] = (fam[k] || 0) + 1; }
+    const keys = Object.keys(tot); if (!keys.length) return '<p class="note">Nothing counted yet. Counting started December 8, 2026.</p>';
+    const groups = {}; for (const k of keys) { const i = k.indexOf(' · '), g = i > 0 ? k.slice(0, i) : k, row = i > 0 ? k.slice(i + 3) : 'times'; (groups[g] = groups[g] || []).push([row, tot[k], fam[k]]); }
+    const gk = Object.keys(groups).sort((a, b) => ((ST_ORDER.indexOf(a) + 1) || 99) - ((ST_ORDER.indexOf(b) + 1) || 99) || a.localeCompare(b));
+    return `<div class="stgrid">${gk.map(g => `<div class="stgrp"><h3>${esc(g === 'Job' ? 'Jobs' : g === 'Fun' ? 'Fun & games' : g)}</h3><table>${groups[g].sort((a, b) => b[1] - a[1]).map(([row, n, f]) => `<tr><td>${esc(row)}${many ? `<small> · ${f} ${f === 1 ? 'family' : 'families'}</small>` : ''}</td><td class="n">${n.toLocaleString()}×</td></tr>`).join('')}</table></div>`).join('')}</div>`;
   }
   function draw(){
     const q = $('find').value.trim().toLowerCase();
@@ -245,7 +264,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     const head = `<div class="dethead"><span>📅 Played on ${r.daysPlayed} ${r.daysPlayed === 1 ? 'day' : 'days'}</span><span>⏱ About ${mins(avg)} a day when they play</span><span>💾 Last saved ${r.lastSaved ? esc(ago(new Date(r.lastSaved))) : '–'}</span>${r.loc ? `<span>📍 ${esc(r.loc)}</span>` : ''}${r.device ? `<span>📱 ${esc(r.device)}</span>` : ''}</div>`;
     const towns = townCache[r.uid];
     const body = !r.towns ? '<p class="note">No towns saved to their account yet.</p>' : !towns ? '<p class="note">Loading their towns…</p>' : `<div class="detgrid">${towns.map(townCard).join('')}</div>`;
-    return head + chart + body;
+    return head + chart + `<h4 style="margin:10px 0 6px">What they play</h4>` + statsHTML([r.stats], false) + body;
   }
   const LVL = [['Village', 0], ['Town', 15], ['City', 40], ['Big City', 80]];
   /* ---------- 📊 Everything in a town, counted up by Build category ---------- */

@@ -2970,6 +2970,8 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       acctRef(uid).collection('days').doc(day()).set({seconds: FV.increment(secs)}, {merge: true}).catch(() => {});
     };
     setInterval(flush, 60000);
+    // 📊 for the admin page: how often each game, job, hide & seek and visit is played (one count per start)
+    window.__evStat = k => { try { if (!k) return; acctRef(uid).set({stats: {[String(k).slice(0, 80)]: FV.increment(1)}, statsAt: FV.serverTimestamp()}, {merge: true}).catch(() => {}); } catch (e) {} };
     // "Playing now" on the admin page: a heartbeat every 45 seconds while the game is on screen and being used
     const dev = (() => { const u = navigator.userAgent || ''; return /iPad|Macintosh.*Mobile/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'iPad' : /iPhone/.test(u) ? 'iPhone' : /Android/.test(u) ? (/Mobile/.test(u) ? 'Android phone' : 'Android tablet') : /CrOS/.test(u) ? 'Chromebook' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'Computer'; })();
     const beat = () => {
@@ -12334,6 +12336,7 @@ function jobDoor(id){
   if (!b) return null; const dd = DOOR[name] || [1, 2]; return [b[0] + dd[0] + .5, b[1] + dd[1] + .5];
 }
 const lawnIsCut = () => !lawnTiles().some(k => grassAge(k) >= 1);
+function evStat(k){ try { if (typeof DEMO !== 'undefined' && DEMO) return; window.__evStat && window.__evStat(k); } catch (e) {} }
 function startJob(id){
   if (hsVisit) return;
   if (hidingNow()) { toast('🤫 You\'re hiding! Stop hiding first to go to work.', 'warn'); return; }
@@ -12636,6 +12639,7 @@ function obTap(id){
 function runJob(id){
   stopJob(); $('evJobClose').classList.remove('pohold'); $('evJobDlg').querySelector('.sheet').classList.remove('jobboard');
   const o = jobById(id); if (!o) return;
+  evStat('Job · ' + (o.name || id));
   const game = o.game || id;
   job = {id, o, i: 0, right: 0, pay: 0};
   DN_FOOD = DN_MENUS[(game === 'diner' && o.theme) || 'burger'] || DN_MENUS.burger;
@@ -14341,6 +14345,7 @@ async function chalPick(score){
 }
 async function chalSend(t, score){
   const u = meUser(); if (!u || !t) return;
+  evStat('Yo-yo challenge · sent');
   const doc = {fromUid: u.uid, fromName: String(S.name || 'A town').slice(0, 40), townUid: t.uid, townName: String(t.name).slice(0, 40), x: score, y: 0, bld: 'chal-yoyo', at: Date.now(), found: false};
   try {
     const ref = await fdb().collection('hides/' + t.fam + '/items').add(doc);
@@ -14380,6 +14385,7 @@ function townCopy(s){
 }
 function startVisit(town, info){
   if (hsVisit) return;
+  try { const me = meUser(); evStat(info && info.familyUid && me && info.familyUid !== me.uid ? "Visits · a friend's town" : 'Visits · my other towns'); } catch (e) {}
   closeHS(); closeJobs(); leaveTucked(); if (inside) closeInside();
   if (buildOpen) setBuild(false);
   hsVisit = {home: S, info, wasFull: isFull(), look: (() => { const L = myLook(); return {skin: L.skin, shirt: L.shirt, pants: L.pants, hair: L.hair, long: !!L.long, dress: !!L.dress, bow: !!L.bow, hat: hatStyle(L) || null, cap: L.cap || null}; })()};
@@ -14520,7 +14526,8 @@ function hsTap(x, y){
   return false;
 }
 const SEEK_T0 = 3e6;   // tries = SEEK_T0 + a stamp, while not found yet: "someone just started looking for you"
-function startSeekAll(list){   // look for everyone hiding here at once: each gets their own timer
+function startSeekAll(list){
+  evStat('Hide & Seek · looked');   // look for everyone hiding here at once: each gets their own timer
   list = (list || []).filter(Boolean); if (!list.length) return;
   if (list.length === 1) return startSeek(list[0]);
   closeHS(); const u = meUser();
@@ -14597,6 +14604,7 @@ function foundHider(h){
   hsInbox = hsInbox.filter(x => x.id !== h.id); hsBadge();
   const u = meUser();
   h.secs = seekSecs(h);
+  evStat('Hide & Seek · found someone');
   if (u) fdb().collection('hides/' + u.uid + '/items').doc(h.id).update({found: true, foundAt: Date.now(), tries: HS_T0 + h.secs * 10}).catch(e => console.warn(e));
   { const dupes = hsInbox.filter(x => x.id !== h.id && x.townUid === h.townUid && !isChal(x) && (x.fromUid || '') === (h.fromUid || '') && (x.fromName || '') === (h.fromName || ''));   // their older spots here are done too
     for (const x of dupes) if (u) fdb().collection('hides/' + u.uid + '/items').doc(x.id).delete().catch(() => {});
@@ -14656,6 +14664,7 @@ function dropOldHides(townUid, fromTown){   // you can only hide in one spot per
   if (old.length) store.hidesOut = store.hidesOut.filter(h => !old.includes(h));
 }
 async function liveSaveHide(){
+  evStat('Hide & Seek · hid');
   const v = hsVisit, u = meUser(); if (!v || !u || !v.info.familyUid) return;
   dropOldHides(v.info.townUid, v.home.uid || null);
   const doc = {fromUid: u.uid, fromName: String(v.home.name || 'A town').slice(0, 40), townUid: v.info.townUid, townName: String(v.info.townName || 'Town').slice(0, 40),
@@ -14678,6 +14687,7 @@ function liveUnhide(why){   // you walked away from your hiding spot
 }
 async function saveHide(sp){
   const v = hsVisit, u = meUser(); if (!v || !u) return;
+  evStat('Hide & Seek · hid');
   dropOldHides(v.info.townUid, v.home.uid || null);
   const doc = {fromUid: u.uid, fromName: String(v.home.name || 'A town').slice(0, 40), townUid: v.info.townUid, townName: String(v.info.townName || 'Town').slice(0, 40),
     x: sp.x, y: sp.y, bld: sp.bld + '~' + JSON.stringify(v.look || {}), at: Date.now(), found: false};
@@ -15000,7 +15010,7 @@ function liveSubscribe(fam, town){
         if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${d.msg}`); else if (typeof tt !== 'undefined' && tt && !$('ttDlg').hidden) ttChat(`💬 ${d.name}: ${d.msg}`); else if (chess && !$('chsDlg').hidden) chessChat(`💬 ${d.name}: ${d.msg}`); else sayHeard(d.name, d.msg, {id: doc.id, home: {fam: d.uid, uid: doc.id, name: d.name}}); } }
         ckSeen(doc.id, d); chessSeen(doc.id, d); ttSeen(doc.id, d);
         if (liveGame(d) === 'yoyo' && liveForMe(d) && d.gameAt && d.gameAt !== liveSeen[doc.id + 'g'] && Date.now() - d.gameAt < 60000) { liveSeen[doc.id + 'g'] = d.gameAt; if (!liveRace || liveRace.at !== d.gameAt) liveRaceInvite(doc.id, d); }
-        if (d.hide && d.hideAt !== liveSeen[doc.id + 'h'] && !hidesHere().some(h => h.fromUid === d.uid)) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running! If they leave the game, they stay hidden here for later.</p><div class="hsbtns"><button type="button" class="hslater">Not now</button><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; }); }
+        if (d.hide && d.hideAt !== liveSeen[doc.id + 'h'] && !hidesHere().some(h => h.fromUid === d.uid)) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); evStat('Hide & Seek · looked'); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running! If they leave the game, they stay hidden here for later.</p><div class="hsbtns"><button type="button" class="hslater">Not now</button><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; }); }
         if (d.found && d.found.id === me && d.found.at !== liveSeen[doc.id + 'f']) { liveSeen[doc.id + 'f'] = d.found.at; if (liveMine.hide) { liveMine.hide = false; liveMine.hidePos = null; liveSend(true); renderLiveBar(); } if (liveMine.hideDoc) { const hp = liveMine.hideDoc; liveMine.hideDoc = null; fdb().doc(hp).delete().catch(() => {}); if (Array.isArray(store.hidesOut)) { store.hidesOut = store.hidesOut.filter(x => x.path !== hp); _evSave(); } } hsPop(`<div class="hsbig">👀</div><h2>${esc(d.name)} found you!</h2>${seekClock(d.found.secs || 1)}${(d.found.secs || 0) >= 120 ? '<p>Great hiding spot!</p>' : ''}<div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); playSound('stars'); }
       });
       for (const id of Object.keys(livePl)) if (!seen.has(id)) delete livePl[id];
@@ -15278,7 +15288,7 @@ function liveSeekTap(x, y){
     const [sx, sy] = toScreen(P(p.rx, p.ry, 8));
     if (Math.hypot(sx - x, sy - y) < Math.max(26, 16 * SC)) {
       const secs = Math.max(1, Math.round((Date.now() - (liveSeekStart || d.hideAt || Date.now())) / 1000));
-      liveMine.found = {id, at: Date.now(), secs}; liveSend(true); burst(); playSound('stars'); liveHideDone(d.uid);
+      liveMine.found = {id, at: Date.now(), secs}; liveSend(true); burst(); playSound('stars'); liveHideDone(d.uid); evStat('Hide & Seek · found someone');
       toast(`🎉 You found ${d.name} in ${secWords(secs)}!`, 'good');
       d.hide = false; return true;
     }
@@ -15502,6 +15512,7 @@ function liveBtn(k, id){
 }
 function liveRaceSend(to){
   const at = Date.now(), who = to && livePl[to] ? livePl[to].d.name : '';
+  evStat('Yo-yo race · vs friend');
   liveMine.game = 'yoyo' + (to ? '>' + to : ''); liveMine.gameAt = at; liveMine.score = 0; liveMine.done = false; liveSend(true);
   toast(who ? `🏁 Race sent to ${who}! Waiting for them to join…` : '🏁 Race sent! Waiting for a friend to join…', 'good'); liveRaceStart(at, null);
 }
@@ -15587,12 +15598,14 @@ function liveRematch(game, p){   // a fresh board right here, and the invite goe
   toast(`🔁 Asked ${who} to play again!`, 'good');
 }
 function ckAccept(id, d){
+  evStat('Checkers · vs friend');
   { const t = liveTaken(id, 'checkers', d.gameAt); if (t) { toast(`${t} already said yes to ${d.name}'s checkers game.`, 'warn'); return; } }
   if (typeof chess !== 'undefined' && chess) chessEnd();
   ck = {at: d.gameAt, me: 'b', partner: id, n: 0, b: CK_START, turn: 'r', last: null, win: '', sel: null, chain: null};
   liveMine.game = 'checkers>' + id; liveMine.gameAt = d.gameAt; liveMine.done = false; ckSend(); toast(`🔴 You're black. ${d.name} goes first!`, 'good'); ckShow();
 }
 function chessAccept(id, d){
+  evStat('Chess · vs friend');
   { const t = liveTaken(id, 'chess', d.gameAt); if (t) { toast(`${t} already said yes to ${d.name}'s chess game.`, 'warn'); return; } }
   if (typeof ck !== 'undefined' && ck) ckEnd();
   chess = {at: d.gameAt, me: 'b', partner: id, n: 0, g: {b: CHESS_START, t: 'w', c: 'KQkq', e: -1}, last: null, win: '', sel: null, promo: null};
@@ -15613,7 +15626,7 @@ function ckSeen(id, d){
   if (!ck) return;
   if (ck.partner && id !== ck.partner) return;
   if (liveGame(d) === 'checkers' && d.gameAt === ck.at) {
-    if (!ck.partner) { ck.partner = id; toast(`🔴 ${d.name} said yes! You're red, so you go first.`, 'good'); playSound('stars'); ckShow(); }
+    if (!ck.partner) { ck.partner = id; evStat('Checkers · vs friend'); toast(`🔴 ${d.name} said yes! You're red, so you go first.`, 'good'); playSound('stars'); ckShow(); }
     const sc = d.score; if (sc && typeof sc === 'object' && sc.n > ck.n) { if (sc.t === ck.me && ck.turn !== ck.me && !sc.w) { evNotify('🔴 Your turn in Checkers!', 'Your friend made their move.', 'evck'); try { playSound('stars'); navigator.vibrate && navigator.vibrate(120); } catch (e) {} }   // it just became your turn
       ck.n = sc.n; ck.b = sc.b; ck.turn = sc.t; ck.last = sc.l && sc.l.length ? sc.l : null; ck.win = sc.w || ''; ck.sel = null; ck.chain = null; try { playSound('tap'); } catch (e) {} ckShow(); }
   } else if (ck.partner && id === ck.partner && !ck.win) { toast(`👋 ${d.name} left the checkers game.`, 'warn'); ckEnd(); }
@@ -15784,7 +15797,7 @@ function chessSeen(id, d){
   if (!chess) return;
   if (chess.partner && id !== chess.partner) return;
   if (liveGame(d) === 'chess' && d.gameAt === chess.at) {
-    if (!chess.partner) { chess.partner = id; toast(`♟️ ${d.name} said yes! You're white, so you go first.`, 'good'); playSound('stars'); chessShow(); }
+    if (!chess.partner) { chess.partner = id; evStat('Chess · vs friend'); toast(`♟️ ${d.name} said yes! You're white, so you go first.`, 'good'); playSound('stars'); chessShow(); }
     const sc = d.score;
     if (sc && typeof sc === 'object' && sc.n > chess.n && typeof sc.b === 'string' && sc.b.length === 64) {
       if (sc.t === chess.me && chess.g.t !== chess.me && !sc.w) { evNotify('♟️ Your turn in Chess!', 'Your friend made their move.', 'evchess'); try { playSound('stars'); navigator.vibrate && navigator.vibrate(120); } catch (e) {} }
@@ -15917,6 +15930,7 @@ function ttInvite(to){
   toast(who ? `❌ Tic-Tac-Toe invite sent to ${who}! Waiting for them to say yes…` : '❌ Tic-Tac-Toe invite sent!', 'good'); ttShow();
 }
 function ttAccept(id, d){
+  evStat('Tic-Tac-Toe · vs friend');
   { const t = liveTaken(id, 'tictac', d.gameAt); if (t) { toast(`${t} already said yes to ${d.name}'s tic-tac-toe game.`, 'warn'); return; } }
   if (typeof ck !== 'undefined' && ck) ckEnd(); if (typeof chess !== 'undefined' && chess) chessEnd();
   tt = ttFresh(d.gameAt, 'o', id);
@@ -15933,7 +15947,7 @@ function ttSeen(id, d){
   if (!tt || tt.bot) return;
   if (tt.partner && id !== tt.partner) return;
   if (liveGame(d) === 'tictac' && d.gameAt === tt.at) {
-    if (!tt.partner) { tt.partner = id; toast(`❌ ${d.name} said yes! You're X, so you go first.`, 'good'); try { playSound('stars'); } catch (e) {} ttShow(); }
+    if (!tt.partner) { tt.partner = id; evStat('Tic-Tac-Toe · vs friend'); toast(`❌ ${d.name} said yes! You're X, so you go first.`, 'good'); try { playSound('stars'); } catch (e) {} ttShow(); }
     const sc = d.score; if (sc && typeof sc === 'object' && sc.n > tt.n) {
       if (sc.t === tt.me && !sc.w) { evNotify('❌ Your turn in Tic-Tac-Toe!', 'Your friend made their move.', 'evtt'); try { navigator.vibrate && navigator.vibrate(120); } catch (e) {} }
       let last = -1; for (let i = 0; i < 9; i++) if (sc.b[i] !== tt.b[i]) last = i;
@@ -16046,6 +16060,7 @@ function openBotPicker(game){
   draw();
 }
 function botStart(game, bot){
+  evStat(({chess: 'Chess', checkers: 'Checkers', tictac: 'Tic-Tac-Toe'}[game] || game) + ' · vs computer');
   if (inside) closeInside();
   const b = {...bot};
   if (game === 'tictac') { if (typeof ck !== 'undefined' && ck) ckEnd(); if (typeof chess !== 'undefined' && chess) chessEnd();
@@ -18099,6 +18114,7 @@ function leaveTucked(){ if (funReturn && !inside) inside = funReturn; funReturn 
 let funReturn = null;   // a game started inside a building: you stay inside, and come right back in when it's over. You only leave with Go outside.
 function funStart(id, name, e, fn){
   if (billBlocked(id)) { billNag(id); return; }
+  evStat('Fun · ' + (name || id));
   if (inside) { funReturn = inside; hMoving = false; inside = null; $('evInDlg').hidden = true; }   // just tuck the room away: your person stays inside
   stopJob();
   job = {id, o: {id, name, e}};
