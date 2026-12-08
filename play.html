@@ -12182,7 +12182,7 @@ function reset4News(){   // tell players once that money and land start over eve
       () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; });
   } catch (e) {}
 }
-setTimeout(reset4News, 12000);
+// the one-time "every 4 hours" news pop-up is turned off (the reset time still shows on Jobs and Land)
 function jobDay(){ const t = periodKey(); if (!S.jobs || S.jobs.day !== t) S.jobs = {day: t, earned: 0}; return S.jobs; }
 const jobLeft = () => r2(Math.max(0, jobCap() - jobDay().earned));   // full pay left today
 const jobOT = () => jobLeft() <= 0 && jobDay().earned < jobMax() - .001;   // past the limit: overtime, half pay
