@@ -14056,7 +14056,8 @@ async function loadInbox(){
 }
 const isChal = h => String(h.bld || '').startsWith('chal');
 const hidesHere = () => {   // one hider per person: if someone hid here twice, only their newest spot counts
-  const list = hsInbox.filter(h => S && h.townUid === S.uid && !isChal(h)), best = {};
+  const liveNow = new Set(); try { for (const p of Object.values(livePl || {})) if (p.d && liveFresh(p.d) && (p.d.hide || p.d.sneak) && p.d.uid) liveNow.add(p.d.uid); } catch (e) {}   // hiding live right now: the live game handles them
+  const list = hsInbox.filter(h => S && h.townUid === S.uid && !isChal(h) && !liveNow.has(h.fromUid)), best = {};
   for (const h of list) { const who = (h.fromUid || '') + '|' + (h.fromName || ''); if (!best[who] || (h.at || 0) > (best[who].at || 0)) best[who] = h; }
   return Object.values(best);
 };
@@ -14954,8 +14955,8 @@ function liveSubscribe(fam, town){
         if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${d.msg}`); else if (typeof tt !== 'undefined' && tt && !$('ttDlg').hidden) ttChat(`💬 ${d.name}: ${d.msg}`); else if (chess && !$('chsDlg').hidden) chessChat(`💬 ${d.name}: ${d.msg}`); else sayHeard(d.name, d.msg, {id: doc.id, home: {fam: d.uid, uid: doc.id, name: d.name}}); } }
         ckSeen(doc.id, d); chessSeen(doc.id, d); ttSeen(doc.id, d);
         if (liveGame(d) === 'yoyo' && liveForMe(d) && d.gameAt && d.gameAt !== liveSeen[doc.id + 'g'] && Date.now() - d.gameAt < 60000) { liveSeen[doc.id + 'g'] = d.gameAt; if (!liveRace || liveRace.at !== d.gameAt) liveRaceInvite(doc.id, d); }
-        if (d.hide && d.hideAt !== liveSeen[doc.id + 'h'] && !hidesHere().some(h => h.fromUid === d.uid)) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running!</p><div class="hsbtns"><button type="button" class="hslater">Find them later</button><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; }); }
-        if (d.found && d.found.id === me && d.found.at !== liveSeen[doc.id + 'f']) { liveSeen[doc.id + 'f'] = d.found.at; if (liveMine.hide) { liveMine.hide = false; liveMine.hidePos = null; liveMine.hideDoc = null; liveSend(true); renderLiveBar(); } hsPop(`<div class="hsbig">👀</div><h2>${esc(d.name)} found you!</h2>${seekClock(d.found.secs || 1)}${(d.found.secs || 0) >= 120 ? '<p>Great hiding spot!</p>' : ''}<div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); playSound('stars'); }
+        if (d.hide && d.hideAt !== liveSeen[doc.id + 'h'] && !hidesHere().some(h => h.fromUid === d.uid)) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running! If they leave the game, they stay hidden here for later.</p><div class="hsbtns"><button type="button" class="hslater">Not now</button><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; }); }
+        if (d.found && d.found.id === me && d.found.at !== liveSeen[doc.id + 'f']) { liveSeen[doc.id + 'f'] = d.found.at; if (liveMine.hide) { liveMine.hide = false; liveMine.hidePos = null; liveSend(true); renderLiveBar(); } if (liveMine.hideDoc) { const hp = liveMine.hideDoc; liveMine.hideDoc = null; fdb().doc(hp).delete().catch(() => {}); if (Array.isArray(store.hidesOut)) { store.hidesOut = store.hidesOut.filter(x => x.path !== hp); _evSave(); } } hsPop(`<div class="hsbig">👀</div><h2>${esc(d.name)} found you!</h2>${seekClock(d.found.secs || 1)}${(d.found.secs || 0) >= 120 ? '<p>Great hiding spot!</p>' : ''}<div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); playSound('stars'); }
       });
       for (const id of Object.keys(livePl)) if (!seen.has(id)) delete livePl[id];
       if (ck && ck.partner && !ck.win && !(livePl[ck.partner] && liveFresh(livePl[ck.partner].d))) { toast('👋 Your friend left, so the checkers game ended.', 'warn'); ckEnd(); }
@@ -15212,6 +15213,19 @@ function liveTap(x, y){
   actEnd && actEnd(); evMe.tx = w.x; evMe.ty = w.y; evMe.arrive = null;
   return true;
 }
+/* A live hider left the game while still hidden: load their saved hide so the 🔎 bar and Updates show it */
+let liveHidersWas = new Set();
+setInterval(() => { try {
+  const now = new Set(); for (const p of Object.values(livePl || {})) if (p.d && liveFresh(p.d) && p.d.hide && p.d.uid) now.add(p.d.uid);
+  const gone = [...liveHidersWas].some(u => !now.has(u)); liveHidersWas = now;
+  if (gone && !hsVisit) setTimeout(() => { loadInbox().then(() => { hsBadge(); hsHereAlert(); }); }, 1500);
+} catch (e) {} }, 4000);
+/* A live hider was found or asked to come out: their saved copy of the hide is done too */
+function liveHideDone(uid){
+  const u = meUser(); if (!u || !uid || !S) return;
+  for (const h of hsInbox.filter(h => h.fromUid === uid && h.townUid === S.uid && !h.found)) { h.found = true; fdb().collection('hides/' + u.uid + '/items').doc(h.id).update({found: true, foundAt: Date.now()}).catch(() => {}); }
+  hsInbox = hsInbox.filter(h => !h.found); hsBadge();
+}
 /* Find a live hider: tap near them */
 function liveSeekTap(x, y){
   for (const [id, p] of Object.entries(livePl)) {
@@ -15219,7 +15233,7 @@ function liveSeekTap(x, y){
     const [sx, sy] = toScreen(P(p.rx, p.ry, 8));
     if (Math.hypot(sx - x, sy - y) < Math.max(26, 16 * SC)) {
       const secs = Math.max(1, Math.round((Date.now() - (liveSeekStart || d.hideAt || Date.now())) / 1000));
-      liveMine.found = {id, at: Date.now(), secs}; liveSend(true); burst(); playSound('stars');
+      liveMine.found = {id, at: Date.now(), secs}; liveSend(true); burst(); playSound('stars'); liveHideDone(d.uid);
       toast(`🎉 You found ${d.name} in ${secWords(secs)}!`, 'good');
       d.hide = false; return true;
     }
@@ -15408,7 +15422,7 @@ function liveBtn(k, id){
       () => { const b = $('hsPopBody'); b.querySelector('.hsgo').onclick = hsPopClose; b.querySelectorAll('[data-out]').forEach(x => x.onclick = () => { hsPopClose(); liveBtn('giveup', x.dataset.out); }); });
     return; }
   if (k === 'hshow') { liveHsHow(); return; }
-  if (k === 'giveup') { const p = livePl[id]; if (p && p.d) { liveSeen[id + 'give'] = p.d.hideAt; liveMine.msg = '🙋 Come out! You win this round!'; liveMine.msgAt = Date.now(); liveSend(true); toast(`🙋 You asked ${p.d.name} to come out. Great hiding spot! They win this round.`, 'good'); } renderLiveBar(); return; }
+  if (k === 'giveup') { const p = livePl[id]; if (p && p.d) { liveSeen[id + 'give'] = p.d.hideAt; liveMine.msg = '🙋 Come out! You win this round!'; liveMine.msgAt = Date.now(); liveSend(true); liveHideDone(p.d.uid); toast(`🙋 You asked ${p.d.name} to come out. Great hiding spot! They win this round.`, 'good'); } renderLiveBar(); return; }
   if (k === 'wave') { liveMine.msg = '👋 Hi!'; liveMine.msgAt = Date.now(); liveSend(true); toast('👋 You waved!', 'good'); return; }
   if (k === 'msg') { openSay(); return; }
   if (k === 'pin') { livePinMode = !livePinMode; renderLiveBar(); if (livePinMode) toast('📍 Tap a spot where they should build something.', 'good'); return; }
@@ -15428,7 +15442,7 @@ function liveBtn(k, id){
     if (!here && !(hsVisit && hsVisit.info && hsVisit.info.familyUid)) { toast('Nobody is here to find you. Go to a friend\'s town with Play Together to hide!', 'warn'); liveSend(true); renderLiveBar(); return; }
     // you stay right here, hidden, and can watch them look for you
     liveMine.hide = true; liveMine.hideAt = Date.now(); liveMine.hidePos = [evMe.x, evMe.y]; evMe.tx = evMe.x; evMe.ty = evMe.y; liveSend(true); renderLiveBar();
-    if (!here) liveSaveHide();   // nobody here yet: they're told the next time they play
+    liveSaveHide();   // always saved too, so the hide stays even if you close the game or go home before they find you
     const who = here ? others.map(p => esc(p.d.name)).join(' and ') : esc(hsVisit.info.who || hsVisit.info.townName);
     hsPop(`<div class="hsbig">🙈</div><h2>You're hidden!</h2><p>${here ? `We told <b>${who}</b> to come find you.` : `Nobody's playing here right now. We'll tell <b>${who}</b> the next time they play.`}</p><p><b>Stay still!</b> If you walk away, you're not hidden anymore.</p>
       <div class="hsbtns"><button type="button" class="hslater">🏠 Go back to my town</button><button type="button" class="hsgo">👀 Stay and watch</button></div>`,
