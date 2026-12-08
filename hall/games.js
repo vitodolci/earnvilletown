@@ -397,7 +397,8 @@ G.euchre = {
   },
   view(st, me, ui){
     const tr = st.trump, seatAt = k => (Math.max(me, 0) + k) % 4;   // 0 = you (bottom), 1 = left, 2 = across, 3 = right
-    const nameTag = i => `<div class="enm${st.turn === i && this.turnSeat(st) === i ? ' turn' : ''}${i % 2 ? ' t2' : ' t1'}">${esc(seatName(st, i))}${i === st.dealer ? ' <small>dealer</small>' : ''}${i === st.maker ? ' <small>called it</small>' : ''}</div>`;
+    // the dealer gets a big gold D chip, like the dealer button in poker
+    const nameTag = i => `<div class="enmrow${i === st.dealer ? ' isdealer' : ''}"><div class="enm${st.turn === i && this.turnSeat(st) === i ? ' turn' : ''}${i % 2 ? ' t2' : ' t1'}">${esc(seatName(st, i))}${i === st.maker ? ' <small>called it</small>' : ''}</div>${i === st.dealer ? '<span class="edeal" title="Dealer"><b>D</b>Dealer</span>' : ''}</div>`;
     const played = i => { const t = st.trick.find(t => t.s === i); return t ? cardHTML(t.c, 'played') : ''; };
     const backs = i => { const n = handOf(st, i).length; return `<div class="backs">${'<span class="card back mini"></span>'.repeat(n)}</div>`; };
     let h = `<div class="etable">
