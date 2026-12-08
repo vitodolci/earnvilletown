@@ -788,7 +788,30 @@ setInterval(() => { for (const b of document.querySelectorAll('.bclock')) { cons
   const end = e => { if (!g || g.id !== e.pointerId) return; g = null; head.classList.remove('dragging'); try { localStorage.setItem(KEYP, JSON.stringify([parseFloat(box.style.left), parseFloat(box.style.top)])); } catch (err) {} };
   head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
   try { const v = JSON.parse(localStorage.getItem(KEYP) || 'null'); if (v) new MutationObserver(() => { if (!box.hidden && !box.classList.contains('moved')) place(v[0], v[1]); }).observe(box, {attributes: true, attributeFilter: ['hidden']}); } catch (e) {}
-  addEventListener('resize', () => { if (box.classList.contains('moved')) place(parseFloat(box.style.left), parseFloat(box.style.top)); });
+  addEventListener('resize', () => { if (box.classList.contains('moved')) place(parseFloat(box.style.left), parseFloat(box.style.top)); fitSize(); });
+  /* the resize corner: drag it to make the game window bigger or smaller (remembered on this device).
+     Everything inside grows or shrinks with the window, so the whole game always fits. */
+  const KEYS = 'evhall-gamesize', grip = $('gameSize'), BASE = 560;
+  const phone = () => innerWidth <= 760;
+  const scaleTo = () => { const w = box.offsetWidth; $('gameBody').style.zoom = phone() ? '' : String(Math.max(.6, Math.min(1.6, w / BASE)).toFixed(3)); };
+  const setSize = (w, h) => {
+    if (phone()) { h = Math.max(260, Math.min(innerHeight - 120, h)); box.style.height = h + 'px'; box.classList.add('sized'); return [box.offsetWidth, h]; }
+    w = Math.max(340, Math.min(innerWidth - 16, w)); h = Math.max(300, Math.min(innerHeight - 16, h));
+    const r = box.getBoundingClientRect();   // never past the edge of the screen: slide the window over to make room
+    if (r.left + w > innerWidth - 8 || r.top + h > innerHeight - 8) place(Math.min(r.left, innerWidth - 8 - w), Math.min(r.top, innerHeight - 8 - h));
+    box.style.width = w + 'px'; box.style.height = h + 'px'; box.classList.add('sized'); scaleTo(); if (!$('gside').hidden) placeSide(); return [w, h];
+  };
+  function fitSize(){ if (box.classList.contains('sized')) setSize(box.offsetWidth, box.offsetHeight); else scaleTo(); }
+  let rs = null;
+  grip.addEventListener('pointerdown', e => {
+    const r = box.getBoundingClientRect();
+    if (!phone() && !box.classList.contains('moved')) place(r.left, r.top);   // pin the top-left corner so only the bottom-right moves
+    rs = {x: e.clientX, y: e.clientY, w: r.width, h: r.height, id: e.pointerId}; try { grip.setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault(); e.stopPropagation();
+  });
+  grip.addEventListener('pointermove', e => { if (rs && rs.id === e.pointerId) setSize(rs.w + e.clientX - rs.x, phone() ? rs.h - (e.clientY - rs.y) : rs.h + e.clientY - rs.y); });
+  const endRs = e => { if (!rs || rs.id !== e.pointerId) return; rs = null; try { localStorage.setItem(KEYS, JSON.stringify([box.offsetWidth, box.offsetHeight, phone() ? 1 : 0])); } catch (err) {} };
+  grip.addEventListener('pointerup', endRs); grip.addEventListener('pointercancel', endRs);
+  try { const v = JSON.parse(localStorage.getItem(KEYS) || 'null'); new MutationObserver(() => { if (box.hidden) return; if (v && !box.classList.contains('sized') && !!v[2] === phone()) setSize(v[0], v[1]); else scaleTo(); }).observe(box, {attributes: true, attributeFilter: ['hidden']}); } catch (e) {}
 }
 $('gameMin').onclick = closeGame;
 /* someone pressed Play again: everyone who was at the old game follows to the new one */

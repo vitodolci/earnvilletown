@@ -108,6 +108,10 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 .ghead{cursor:grab;touch-action:none;user-select:none}.ghead.dragging{cursor:grabbing}.grip{color:#9fb3c6;font-size:20px;line-height:1}
 .ghead h3{margin:0;font-size:19px}
 #game.moved{right:auto;bottom:auto}
+#game.sized{max-height:none}
+.gsize{position:absolute;right:0;bottom:0;width:30px;height:30px;cursor:nwse-resize;touch-action:none;border-radius:0 0 24px 0;background:linear-gradient(135deg,transparent 0 52%,#9fb3c6 52% 58%,transparent 58% 66%,#9fb3c6 66% 72%,transparent 72% 80%,#9fb3c6 80% 86%,transparent 86%)}
+.gsize:hover{background-color:#eef3f8}
+@media (max-width:760px){.gsize{left:50%;right:auto;top:-6px;bottom:auto;width:60px;height:18px;transform:translateX(-50%);cursor:ns-resize;border-radius:999px;background:none}.gsize::after{content:'';position:absolute;left:14px;right:14px;top:7px;height:5px;border-radius:999px;background:#c3d2df}}
 @media (min-width:761px){#game{height:calc(100vh - 160px);max-height:760px}}.ghead h3 small{font:600 13px var(--body);color:var(--muted)}
 #gameBody{flex:1;overflow:auto;padding:12px 14px 14px}
 .gstatus{text-align:center;font-weight:800;font-size:17px;color:#5a6670;background:#eef3f8;border-radius:16px;padding:10px;margin:0 0 10px}
@@ -305,7 +309,7 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
     <form id="chatForm"><input id="chatIn" maxlength="160" autocomplete="off" enterkeyhint="send" placeholder="Message everyone in the hall…"><button class="go" type="submit">Send</button></form>
   </div>
   <aside class="gside" id="gside" hidden></aside>
-  <div id="game" hidden><div class="ghead" id="gameHead" title="Drag to move the game"><span class="grip" aria-hidden="true">⠿</span><h3 id="gameTitle">Game</h3><button type="button" class="x" id="gameMin" aria-label="Hide the game" title="Hide (you stay at the table)" style="margin-left:auto">–</button><button type="button" class="x" id="gameX" aria-label="Close" hidden>✕</button></div><div id="gameBody"></div></div>
+  <div id="game" hidden><div class="ghead" id="gameHead" title="Drag to move the game"><span class="grip" aria-hidden="true">⠿</span><h3 id="gameTitle">Game</h3><button type="button" class="x" id="gameMin" aria-label="Hide the game" title="Hide (you stay at the table)" style="margin-left:auto">–</button><button type="button" class="x" id="gameX" aria-label="Close" hidden>✕</button></div><div id="gameBody"></div><div class="gsize" id="gameSize" title="Drag to make the game bigger or smaller" aria-label="Resize the game window"></div></div>
 </div>
 
 <div class="dlg" id="pop" hidden><div class="sheet" id="popBody"></div></div>
@@ -321,9 +325,9 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js"></script>
-<script src="/hall/net.js?v=20"></script>
-<script src="/hall/person.js?v=20"></script>
-<script src="/hall/world.js?v=20"></script>
-<script src="/hall/games.js?v=20"></script>
-<script src="/hall/app.js?v=20"></script>
+<script src="/hall/net.js?v=22"></script>
+<script src="/hall/person.js?v=22"></script>
+<script src="/hall/world.js?v=22"></script>
+<script src="/hall/games.js?v=22"></script>
+<script src="/hall/app.js?v=22"></script>
 </body></html>
