@@ -95,6 +95,7 @@ function joinHall(h){
   host = h; docs = {}; view = {}; seenAct = {}; seenMsg = {}; firstLoad = true; me.game = null; me.score = null; me.act = null; me.path = []; me.x = H.SPAWN[0] + Math.random() * .6; me.y = H.SPAWN[1] - Math.random() * .6;
   closeGame();
   $('hallName').textContent = (HOSTNAME[h] || (NET.mock ? 'The' : 'A friend\'s')) + ' Dolski Hall';
+  watchTrophies();
   hallUnsub = NET.hallListen(host, gotDocs, e => { toast('The hall could not load' + (e && e.code ? ` (${String(e.code).replace(/^.*\//, '')})` : '') + '. Check your internet and try again.', 'warn'); });
   send(true);
 }
@@ -396,6 +397,12 @@ function bubble(x, y, text){
 let signBoxes = [];
 function drawTableSigns(){
   signBoxes = [];
+  { const p = H.P(19.25, .45, 118), [sx, sy] = toScreen(p[0], p[1]), n = Object.keys(H.champs || {}).length, l1 = '🏆 Champions of the week', l2 = n ? 'Tap to see who\'s winning' : 'Win a game to get your name here!';
+    ctx.font = '700 12.5px Fredoka, "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '600 10.5px Nunito, sans-serif'; const w2 = ctx.measureText(l2).width; ctx.font = '700 12.5px Fredoka, sans-serif'; const w = Math.max(ctx.measureText(l1).width, w2) + 20, h = 38;
+    ctx.fillStyle = '#1f3550'; rrect(ctx, sx - w / 2, sy - h, w, h, 11); ctx.fill(); ctx.beginPath(); ctx.moveTo(sx - 6, sy); ctx.lineTo(sx, sy + 7); ctx.lineTo(sx + 6, sy); ctx.fill();
+    ctx.fillStyle = '#f4c430'; ctx.fillText(l1, sx, sy - h + 13); ctx.font = '600 10.5px Nunito, sans-serif'; ctx.fillStyle = '#ffffffcc'; ctx.fillText(l2, sx, sy - h + 28);
+    signBoxes.push({t: 'trophy', x0: sx - w / 2, x1: sx + w / 2, y0: sy - h, y1: sy + 8}); }
   for (const t of H.TABLES) {
     const T = tableGames[t.id], p = H.P(t.x, t.y, 95), [sx, sy] = toScreen(p[0], p[1]);
     ctx.font = '700 12px Fredoka, "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -465,7 +472,7 @@ cv.addEventListener('pointerup', e => {
   const wasPinch = !!pinch; endTouch(e);
   if (wasPinch || !down || down.moved || down.id !== e.pointerId) { down = null; cv.style.cursor = 'grab'; return; } down = null;
   const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
-  for (const b of signBoxes) if (sx > b.x0 && sx < b.x1 && sy > b.y0 && sy < b.y1) { tapTable(b.t); return; }
+  for (const b of signBoxes) if (sx > b.x0 && sx < b.x1 && sy > b.y0 && sy < b.y1) { if (b.t === 'trophy') openTrophies(); else tapTable(b.t); return; }
   const X = (sx - OX) / SC, Y = (sy - OY) / SC;
   // a person?
   for (const h of heads) { const [hx, hy] = toScreen(h.x, h.y); if (!h.me && Math.abs(sx - hx) < 20 * Math.max(1, SC) && sy > hy - 10 && sy < hy + 80 * SC) { tapPerson(h.id); return; } }
@@ -658,6 +665,7 @@ function placeSide(){   // to the left of the game window if there's room, other
   side.style.left = x + 'px'; side.style.top = Math.max(6, Math.min(innerHeight - side.offsetHeight - 6, r.top)) + 'px';
 }
 function onMyGame(T, before){
+  checkTrophy(T);
   if (!$('game').hidden) renderGame();
   const gm = GAMES[T.kind], seat = me.game.s;
   // my seat was taken by someone else at the same moment: find another
@@ -836,6 +844,31 @@ setInterval(() => {
   }
 }, 700);
 
+/* ---------- trophies: count my wins against real people, in this hall and in my family's hall ---------- */
+function checkTrophy(T){
+  if (!me.game || me.game.s < 0 || !window.EVTrophy) return;
+  const st = T.st, s = me.game.s, k = T.kind; if (!st.seats[s] || st.seats[s].pid !== me.pid) return;
+  const human = i => i !== s && st.seats[i] && !st.seats[i].bot;
+  let won = false, key = T.gid;
+  if (k === 'chess' || k === 'checkers' || k === 'tictac') { const mine = {chess: ['w', 'b'], checkers: ['r', 'b'], tictac: ['x', 'o']}[k][s]; won = !!st.win && st.win === mine && human(1 - s); }
+  else if (k === 'euchre') won = st.phase === 'over' && st.win === s % 2 && [0, 1, 2, 3].some(i => i % 2 !== s % 2 && human(i));
+  else if (k === 'holdem') { won = st.phase === 'show' && Array.isArray(st.win) && st.win.some(w => w.s === s) && st.seats.some((x, i) => human(i) && st.cards[i]); key += ':' + st.hand; }
+  if (won) EVTrophy.record(k, me.pid, me.name, [host, NET.user.uid], key);
+}
+let trophyUnsub = null, trophyList = [];
+function watchTrophies(){
+  if (trophyUnsub) { try { trophyUnsub(); } catch (e) {} } trophyList = []; H.champs = {};
+  if (!window.EVTrophy) return;
+  trophyUnsub = EVTrophy.listen(host, list => { trophyList = list; const ch = {}; for (const k of EVTrophy.KINDS) { const t = EVTrophy.top(list, k, 1)[0]; if (t) ch[k] = t; } H.champs = ch; if (!$('pop').hidden && $('popBody').querySelector('.champs')) openTrophies(); });
+}
+function openTrophies(){
+  const medal = ['🥇', '🥈', '🥉'];
+  pop(`<div class="bigic">🏆</div><h2>Champions of the week</h2><p>Wins against real people this week, in this hall or anywhere in EarnVille. It starts over every Monday.</p>
+    <div class="champs">${EVTrophy.KINDS.map(k => { const top = EVTrophy.top(trophyList, k, 3), what = EVTrophy.WHAT[k] || 'wins';
+      return `<div class="champ"><b>${EVTrophy.ICONS[k]} ${EVTrophy.NAMES[k]}</b>${top.length ? top.map((t, i) => `<span>${medal[i]} ${esc(t.name)} <i>${t.n} ${t.n === 1 ? what.replace(/s$/, '').replace('wins', 'win') : what}</i></span>`).join('') : '<span class="none">No winner yet. Be the first!</span>'}</div>`; }).join('')}</div>
+    <div class="btns"><button type="button" class="go" data-x>Close</button></div>`, b => { b.querySelector('[data-x]').onclick = closePop; });
+}
+
 /* ---------- the driver moves computer players and deals ---------- */
 function driver(){
   if (!me.game || me.game.s < 0) return;
@@ -993,6 +1026,12 @@ setInterval(() => { if (!upd.ready && Date.now() - upd.last > 55000) checkUpdate
 setInterval(() => { if (upd.ready && !updating && !hallBusy() && (isApp() || Date.now() - lastInput > 90000)) updateNow(); }, 5000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (upd.ready) showUpdate(); else checkUpdate(); } });
 
-window.__hall = {walkTo, playingNow, updateNow, checkUpdate, upd, me, docs, tableGames: () => tableGames, commit, say, joinTable, watchTable, startNew};   // for testing
+if (NET.mock && window.EVTrophy) {
+  const K = h => 'evhm-trophy:' + h, rd = h => { try { return JSON.parse(localStorage.getItem(K(h)) || '{}'); } catch (e) { return {}; } };
+  const seenT = new Set();
+  EVTrophy.record = async (kind, kid, name, hosts, key) => { if (key) { if (seenT.has(key)) return; seenT.add(key); } for (const h of [...new Set(hosts)]) { const all = rd(h), wk = EVTrophy.week(), o = all[kid] && all[kid].wk === wk ? all[kid] : {wk, w: {}}; o.name = name; o.w[kind] = (o.w[kind] || 0) + 1; all[kid] = o; localStorage.setItem(K(h), JSON.stringify(all)); } };
+  EVTrophy.listen = (h, cb) => { const fire = () => cb(Object.entries(rd(h)).filter(([, o]) => o.wk === EVTrophy.week()).map(([kid, o]) => ({kid, name: o.name, w: o.w}))); fire(); const t = setInterval(fire, 1500); return () => clearInterval(t); };
+}
+window.__hall = {openTrophies, walkTo, playingNow, updateNow, checkUpdate, upd, me, docs, tableGames: () => tableGames, commit, say, joinTable, watchTable, startNew};   // for testing
 boot();
 })();

@@ -292,10 +292,29 @@ thing(17.3, 1.45, () => { box(14.9, .2, 17.3, .9, 0, 62, '#2b2121'); box(14.9, .
   // candle holders and a photo on top
   cyl(15.3, .5, 62, 66, .1, '#f4c430'); cyl(16.9, .5, 62, 66, .1, '#f4c430'); const pp = P(16.1, .4, 62); c.fillStyle = '#8a5a35'; c.fillRect(pp[0] - 7, pp[1] - 15, 14, 14); c.fillStyle = '#fdf8ec'; c.fillRect(pp[0] - 5, pp[1] - 13, 10, 10);
   box(15.5, 1.7, 16.7, 2.1, 0, 18, '#2b2121'); });
-// trophy case
+// trophy case: one trophy per game, each with a nameplate for this week's champion (window.HALL.champs)
+const TROPHY_SPOTS = [['chess', 18.55, 8], ['checkers', 19.95, 8], ['tictac', 18.55, 34], ['euchre', 19.95, 34], ['holdem', 19.25, 62]];
+function trophy(x, z, s, icon){
+  const p = P(x, .8, z); c.fillStyle = '#c99400'; c.fillRect(p[0] - 5 * s, p[1] - 3 * s, 10 * s, 3 * s); c.fillStyle = '#f4c430'; c.fillRect(p[0] - 3 * s, p[1] - 6 * s, 6 * s, 3 * s);
+  c.fillRect(p[0] - 1.2 * s, p[1] - 10 * s, 2.4 * s, 4 * s);
+  c.beginPath(); c.moveTo(p[0] - 7 * s, p[1] - 21 * s); c.lineTo(p[0] + 7 * s, p[1] - 21 * s); c.quadraticCurveTo(p[0] + 6 * s, p[1] - 10 * s, p[0], p[1] - 10 * s); c.quadraticCurveTo(p[0] - 6 * s, p[1] - 10 * s, p[0] - 7 * s, p[1] - 21 * s); c.fill();
+  c.strokeStyle = '#f4c430'; c.lineWidth = 1.4 * s; c.beginPath(); c.arc(p[0] - 7 * s, p[1] - 17 * s, 3 * s, Math.PI * .5, Math.PI * 1.5); c.stroke(); c.beginPath(); c.arc(p[0] + 7 * s, p[1] - 17 * s, 3 * s, -Math.PI * .5, Math.PI * .5); c.stroke();
+  c.font = `${7 * s}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(icon, p[0], p[1] - 16 * s);
+}
 thing(20.6, .8, () => { box(17.9, .1, 20.6, .8, 0, 96, '#6b4422'); poly([P(17.98, .81, 6), P(20.52, .81, 6), P(20.52, .81, 90), P(17.98, .81, 90)], '#cfe9f5cc');
   for (const z of [30, 58]) poly([P(17.98, .81, z), P(20.52, .81, z), P(20.52, .81, z + 2), P(17.98, .81, z + 2)], '#8a5a35');
-  [[18.4, 8, 1.2], [19.2, 8, 1], [20.0, 8, 1.3], [18.6, 34, 1], [19.5, 34, 1.4], [18.8, 62, .9], [19.8, 62, 1.1]].forEach(([x, z, s]) => { const p = P(x, .8, z); c.fillStyle = '#f4c430'; c.fillRect(p[0] - 3 * s, p[1] - 4 * s, 6 * s, 4 * s); c.beginPath(); c.moveTo(p[0] - 6 * s, p[1] - 16 * s); c.lineTo(p[0] + 6 * s, p[1] - 16 * s); c.lineTo(p[0] + 2 * s, p[1] - 6 * s); c.lineTo(p[0] - 2 * s, p[1] - 6 * s); c.closePath(); c.fill(); c.fillStyle = '#c99400'; c.fillRect(p[0] - 1, p[1] - 7 * s, 2, 3 * s); }); });
+  const champs = (window.HALL && window.HALL.champs) || {};
+  for (const [kind, x, z] of TROPHY_SPOTS) {
+    const ch = champs[kind], icon = ({chess: '♟', checkers: '●', tictac: '✕', euchre: '♠', holdem: '♦'})[kind];
+    trophy(x, z + 6, ch ? 1.05 : .8, icon);
+    // the nameplate: the champion's name and how many wins, or the game's name if nobody has won yet this week
+    const p = P(x, .82, z + 3); c.save(); c.translate(p[0], p[1]); c.transform(1, .5, 0, 1, 0, 0);
+    c.fillStyle = ch ? '#1f3550' : '#6b4422'; window.rrect(c, -20, -3, 40, 9, 2); c.fill();
+    c.fillStyle = ch ? '#f4c430' : '#e9dcc0'; c.font = '700 4.6px Fredoka, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(ch ? (ch.name.length > 11 ? ch.name.slice(0, 10) + '…' : ch.name) + ' · ' + ch.n : ({chess: 'Chess', checkers: 'Checkers', tictac: 'Tic-Tac-Toe', euchre: 'Euchre', holdem: "Hold'em"})[kind], 0, 1.6);
+    c.restore();
+  }
+});
 // plants and the coat rack
 for (const [x, y] of [[20.5, 3.0], [20.35, 15.35]]) thing(x, y, () => { cyl(x, y, 0, 14, .26, '#b5652b'); const p = P(x, y, 14); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; c.fillStyle = i % 2 ? '#2f8f4b' : '#3fa75b'; c.beginPath(); c.ellipse(p[0] + Math.cos(a) * 8, p[1] - 12 + Math.sin(a) * 5, 7, 11, a, 0, 7); c.fill(); } });
 thing(.65, 11.25, () => { const a = P(.65, 11.25, 0), b = P(.65, 11.25, 80); c.strokeStyle = '#5c3b1e'; c.lineWidth = 3; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.fillStyle = '#5c3b1e'; c.beginPath(); c.ellipse(a[0], a[1], 8, 4, 0, 0, 7); c.fill();

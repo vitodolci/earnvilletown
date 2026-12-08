@@ -2738,7 +2738,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js"></script>
-<script>window.HALL_NS = 1;</script><script src="/hall/person.js?v=3"></script>
+<script>window.HALL_NS = 1;</script><script src="/hall/person.js?v=3"></script><script src="/hall/trophies.js?v=1"></script>
 <script>
 /* EarnVille accounts. Parents sign up with email and password (Firebase Authentication) and must confirm
    their email. Once signed in, the game boots and saves each town to the parent's account in Firestore,
@@ -15669,7 +15669,16 @@ $('ckSay').addEventListener('click', e => { const b = e.target.closest('button')
   liveMine.msg = b.textContent; liveMine.msgAt = Date.now(); liveSend(true); ckChat(`You: ${b.textContent}`);
   $('ckSay').querySelectorAll('button').forEach(x => x.disabled = true); setTimeout(() => $('ckSay').querySelectorAll('button').forEach(x => x.disabled = false), 1500); });   // a short pause so nobody spams
 function ckEnd(){ const bot = ck && ck.bot; ck = null; if (typeof botT !== 'undefined') clearTimeout(botT); if (!bot) { liveMine.game = ''; liveMine.score = 0; liveSend(true); } $('ckDlg').hidden = true; }
+/* Dolski Hall trophies: a win against a friend here counts in your family's hall and your friend's hall */
+function hallTrophy(kind, g){
+  try {
+    if (!g || !g.win || g.win !== g.me || !g.partner || g.partner === 'bot' || g.bot || !window.EVTrophy || !firebase.auth().currentUser) return;
+    const p = livePl[g.partner], friendFam = p && p.d && p.d.uid;
+    EVTrophy.record(kind, String(liveMyId()), liveMyName(), [firebase.auth().currentUser.uid, friendFam], 'town:' + kind + ':' + g.at + ':' + g.partner);
+  } catch (e) {}
+}
 function ckShow(){
+  hallTrophy('checkers', ck);
   const dlg = $('ckDlg'); if (!ck) { dlg.hidden = true; return; }
   if (ck.bot) botSync('checkers');
   dlg.hidden = false;
@@ -15844,6 +15853,7 @@ $('chsSay').addEventListener('click', e => { const b = e.target.closest('button'
 function chessEnd(){ const bot = chess && chess.bot; chess = null; if (typeof botT !== 'undefined') clearTimeout(botT); if (!bot) { liveMine.game = ''; liveMine.score = 0; liveSend(true); } $('chsDlg').hidden = true; $('chsGuide').hidden = true; $('chsGuideIn').hidden = true; }
 const chessHelp = () => store.chessHelp !== 0;   // 🔰 show where I can move (on unless turned off)
 function chessShow(){
+  hallTrophy('chess', chess);
   const dlg = $('chsDlg'); if (!chess) { dlg.hidden = true; return; }
   if (chess.bot) botSync('chess');
   dlg.hidden = false;
@@ -16012,6 +16022,7 @@ function ttAgain(){
   });
 }
 function ttShow(){
+  hallTrophy('tictac', tt);
   const dlg = $('ttDlg'); if (!tt) { dlg.hidden = true; return; }
   dlg.hidden = false; ttAgain();
   const pid = tt.partner || tt.inviteTo, pn = tt.bot ? tt.bot.name : pid && livePl[pid] && livePl[pid].d ? livePl[pid].d.name : 'your friend';
