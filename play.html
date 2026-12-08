@@ -11586,11 +11586,20 @@ async function pushTown(uid){
   if (!s.savedAt) s.savedAt = Date.now();
   const ver = s.savedAt, prev = cloudInfo[uid];
   if (prev && !prev.deleted && prev.updatedAt >= ver) { syncDone(); return; }   // the account already has this or newer
+  if (s.baseAt) {   // was this town played on another device since this copy came from the account? (an old tab waking up) Then the newer one wins, never this old copy
+    let g = null; try { g = await townRef(uid).get(); } catch (e) {}
+    const m = g && g.exists ? g.data() : null;
+    if (m && !m.deleted && typeof m.updatedAt === 'number' && m.updatedAt > s.baseAt && m.dev !== DEV) {
+      s.savedAt = s.baseAt; await applyCloud([g], false);
+      if (keyOfUid(uid) === store.cur) toast(`📲 ${s.name || 'This town'} was played on another device, so the newest version was loaded.`, 'good');
+      syncDone(); return;
+    }
+  }
   const text = JSON.stringify(slimTown(s)), CH = 90000, n = Math.max(1, Math.ceil(text.length / CH));
   const parts = townRef(uid).collection('parts');
   for (let i = 0; i < n; i++) await parts.doc(ver + '_' + i).set({d: text.slice(i * CH, (i + 1) * CH)});
   await townRef(uid).set({name: s.name || 'Town', updatedAt: ver, parts: n, dev: DEV, deleted: false, archived: !!s.archived});   // written last, so a save only counts once every piece is there
-  cloudInfo[uid] = {updatedAt: ver, parts: n, deleted: false};
+  cloudInfo[uid] = {updatedAt: ver, parts: n, deleted: false}; s.baseAt = ver;
   if (prev && prev.parts && prev.updatedAt !== ver) for (let i = 0; i < prev.parts; i++) { try { await parts.doc(prev.updatedAt + '_' + i).delete(); } catch (e) {} }
   syncDone();
 }
@@ -11634,10 +11643,11 @@ async function applyCloud(docs, first){
       try { t = await readCloudTown(uid, m); } catch (e) { console.error(e); }
       const nowKey = keyOfUid(uid), nowLocal = nowKey ? store.list[nowKey] : null;
       if (!t || (nowLocal && (nowLocal.savedAt || 0) >= m.updatedAt)) continue;   // changed here in the meantime
-      t.uid = uid; t.savedAt = m.updatedAt; t.future = [];
+      t.uid = uid; t.savedAt = m.updatedAt; t.baseAt = m.updatedAt; t.future = [];
       const k = nowKey || uid;
       store.list[k] = t; changed.push(k);
     } else if (mine > m.updatedAt) queuePushNow(uid);
+    else if (local) local.baseAt = m.updatedAt;   // the same as the account: remember which version this copy is
   }
   if (first) {
     const liveInCloud = docs.some(d => d.data() && !d.data().deleted);
