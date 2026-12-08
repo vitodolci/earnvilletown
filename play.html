@@ -16445,6 +16445,9 @@ function evNotes(){
 /* ---------- Your person walks around town; a bike, a robot helper and a treehouse you build ---------- */
 let evMe = null, evPlace = null;
 const owns = id => (S.owned || []).includes(id);
+/* Things that walk with YOU (teddy bear, kite, dog, robot) come from your own town. In a friend's town their stuff stays theirs: it doesn't follow you. */
+const mineT = () => (hsVisit && hsVisit.home) || S;
+const ownsMine = id => (hsVisit ? ((hsVisit.home && hsVisit.home.owned) || []) : (S.owned || [])).includes(id);
 function evMeInit(){
   if (evMe && evMe.uid === S.uid) return;
   const mh = (S.map.bld && S.map.bld.myhouse) || [6, 6], d = DOOR.myhouse;
@@ -16530,12 +16533,12 @@ function evTap(x, y){
   if (S.treehouse && thStage() < TH_STEPS.length) { const tt = tileAt(x, y); if (tt[0] === S.treehouse[0] && tt[1] === S.treehouse[1]) { openThBuilder(); return true; } }
   { // the dog or the bear, whichever is closest to your tap
     const near = [];
-    if (owns('dog') && evMe.dog) { const [dx, dy] = toScreen(P(evMe.dog.x, evMe.dog.y, 3)), d = Math.hypot(dx - x, dy - y); if (d < Math.max(18, 10 * SC)) near.push([d, 'dog']); }
-    if (owns('bear') && S.bearWalk !== false) { const [bx, by] = toScreen(P(evMe.x - .45, evMe.y + .35, 4)), d = Math.hypot(bx - x, by - y); if (d < Math.max(16, 9 * SC)) near.push([d, 'bear']); }
+    if (owns('dog') && evMe.dog && !hsVisit) { const [dx, dy] = toScreen(P(evMe.dog.x, evMe.dog.y, 3)), d = Math.hypot(dx - x, dy - y); if (d < Math.max(18, 10 * SC)) near.push([d, 'dog']); }
+    if (ownsMine('bear') && mineT().bearWalk !== false) { const [bx, by] = toScreen(P(evMe.x - .45, evMe.y + .35, 4)), d = Math.hypot(bx - x, by - y); if (d < Math.max(16, 9 * SC)) near.push([d, 'bear']); }
     if (near.length) { near.sort((a, b) => a[0] - b[0]); openFollower(near[0][1]); return true; } }
-  if (kiteOn && owns('kite')) { const [hx, hy] = P(evMe.x, evMe.y, 9), [kx, ky] = toScreen([hx + 26, hy - 46]); if (Math.hypot(kx - x, ky - y) < Math.max(20, 12 * SC)) { openFollower('kite'); return true; } }
+  if (kiteOn && ownsMine('kite')) { const [hx, hy] = P(evMe.x, evMe.y, 9), [kx, ky] = toScreen([hx + 26, hy - 46]); if (Math.hypot(kx - x, ky - y) < Math.max(20, 12 * SC)) { openFollower('kite'); return true; } }
   const r = evMe.rob;
-  if (owns('robot')) { const [rx, ry] = toScreen(P(r.x, r.y, 6)); if (Math.hypot(rx - x, ry - y) < Math.max(22, 14 * SC)) { openRobot(); return true; } }
+  if (owns('robot') && !hsVisit) { const [rx, ry] = toScreen(P(r.x, r.y, 6)); if (Math.hypot(rx - x, ry - y) < Math.max(22, 14 * SC)) { openRobot(); return true; } }
   if (['bike', 'scooter', 'skate'].some(owns)) { const [mx, my] = toScreen(P(evMe.x, evMe.y, 8)); if (Math.hypot(mx - x, my - y) < Math.max(20, 12 * SC)) { openRides(); return true; } }
   const o = pick(x, y);
   if (o && o.type === 'play' && cropTap(o.key)) return true;
@@ -16617,7 +16620,7 @@ function evStep(dt){
   else if (me.moving && Math.hypot(me.tx - me.x, me.ty - me.y) <= .05) { me.moving = false; S.me = {x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100}; save(); if (me.arrive) { const f = me.arrive; me.arrive = null; f(); } }
   thHammerStep(dt);
   dogStep(dt);
-  const r = evMe.rob; if (!owns('robot')) return;
+  const r = evMe.rob; if (!owns('robot') || hsVisit) return;
   // remember which way you're walking, so the robot can trail behind you
   if (r.lpx != null) { const mx = me.x - r.lpx, my = me.y - r.lpy, md = Math.hypot(mx, my); if (md > .002) { r.hx = mx / md; r.hy = my / md; } }
   r.lpx = me.x; r.lpy = me.y;
@@ -16670,7 +16673,7 @@ function drawBoat(me, now, w){
 }
 /* 🐶 Dog: follows you, tap it to play. If its food bill isn't paid, it naps by your house. */
 function dogStep(dt){
-  if (!owns('dog')) return;
+  if (!owns('dog') || hsVisit) return;   // your dog waits at home while you visit, and a friend's dog doesn't follow you
   const me = evMe, d = me.dog || (me.dog = {x: me.x - .5, y: me.y + .3, k: 0, hop: 0});
   if (d.lpx != null) { const mx = me.x - d.lpx, my = me.y - d.lpy, md = Math.hypot(mx, my); if (md > .002) { d.hx = mx / md; d.hy = my / md; } }
   d.lpx = me.x; d.lpy = me.y;
@@ -16704,7 +16707,7 @@ function drawDog(d, now){
 function openFollower(kind){
   const F = {
     dog: {t: '🐶 My Dog', on: !S.dogHome, note: S.dogHome ? 'Your dog is waiting by your house.' : 'Your dog is following you around town.', play: ['🐾', 'Pet my dog', () => dogPet()], set: v => { S.dogHome = !v; }, hi: ['🐶 Woof! Right behind you!', '🐶 Your dog went home to wait by your house. Tap it any time to call it back!']},
-    bear: {t: `🧸 ${S.bearName ? esc(S.bearName) : 'My Teddy Bear'}`, on: S.bearWalk !== false, note: 'Your teddy bear is walking with you in town.', play: ['🤗', 'Give a hug', () => { const now = performance.now(); for (let i = 0; i < 4; i++) funFx.push({k: 'heart', x: evMe.x - .45, y: evMe.y + .35, z: 8, t0: now + i * 120, life: 1300}); playSound('tap'); }], set: v => { S.bearWalk = v; }, hi: ['🧸 Your bear is walking with you again!', '🧸 Your bear went home to My House. Take them for a walk any time from 🎉 Play.']},
+    bear: {t: `🧸 ${mineT().bearName ? esc(mineT().bearName) : 'My Teddy Bear'}`, on: mineT().bearWalk !== false, note: 'Your teddy bear is walking with you in town.', play: ['🤗', 'Give a hug', () => { const now = performance.now(); for (let i = 0; i < 4; i++) funFx.push({k: 'heart', x: evMe.x - .45, y: evMe.y + .35, z: 8, t0: now + i * 120, life: 1300}); playSound('tap'); }], set: v => { mineT().bearWalk = v; }, hi: ['🧸 Your bear is walking with you again!', '🧸 Your bear went home to My House. Take them for a walk any time from 🎉 Play.']},
     kite: {t: '🪁 My Kite', on: kiteOn, note: 'Your kite is flying over you.', set: v => { kiteOn = v; }, hi: ['🪁 Your kite is up!', '🪁 You rolled up your kite. Fly it again from 🎉 Play.']}
   }[kind];
   $('evRideTitle').innerHTML = F.t;
@@ -17007,9 +17010,9 @@ function evMapObjs(objs, dt, now){
   else objs.push([me.x + me.y + .02, () => drawMe(me, now)]);
   mySpeech(objs, me);
   if (drive && drive.phase === 'back') objs.push([me.x + me.y + .02, () => drawMe(me, now)]);
-  if (owns('robot')) objs.push([me.rob.x + me.rob.y + .02, () => { const r = me.rob, mow = r.task && r.task.stage === 'mow', front = (r.mdx || .7) + (r.mdy || .7) > 0;
+  if (owns('robot') && !hsVisit) objs.push([me.rob.x + me.rob.y + .02, () => { const r = me.rob, mow = r.task && r.task.stage === 'mow', front = (r.mdx || .7) + (r.mdy || .7) > 0;
     if (mow && !front) drawRobotMower(r, now); drawRobot(r, now); if (mow && front) drawRobotMower(r, now); }]);
-  if (owns('dog') && me.dog) objs.push([me.dog.x + me.dog.y + .02, () => drawDog(me.dog, now)]);
+  if (owns('dog') && me.dog && !hsVisit) objs.push([me.dog.x + me.dog.y + .02, () => drawDog(me.dog, now)]);
   liveOthers(objs, now);
 }
 function drawMe(me, now){
@@ -18805,8 +18808,8 @@ function drawCompanions(me, now){
   else if (mowT) { const r = me.rob || {}, hx = r.hx == null ? .7 : r.hx, hy = r.hy == null ? .7 : r.hy, g = P(me.x + hx * .32, me.y + hy * .32, 0);
     ctx.fillStyle = C('#d9381e'); ctx.fillRect(g[0] - 4, g[1] - 4, 8, 4); ctx.fillStyle = C('#2b2b2b'); ctx.fillRect(g[0] - 4, g[1], 2, 1.5); ctx.fillRect(g[0] + 2, g[1], 2, 1.5);
     const h = P(me.x, me.y, 6); ctx.strokeStyle = C('#2b2b2b'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(g[0], g[1] - 3); ctx.lineTo(h[0], h[1]); ctx.stroke(); }
-  if (owns('bear') && S.bearWalk !== false) { const [x, y] = P(me.x - .45, me.y + .35); ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText('🧸', x, y - 1 - (me.moving ? Math.abs(Math.sin(now / 120)) * 2 : 0)); }
-  if (kiteOn && owns('kite')) {
+  if (ownsMine('bear') && mineT().bearWalk !== false) { const [x, y] = P(me.x - .45, me.y + .35); ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText('🧸', x, y - 1 - (me.moving ? Math.abs(Math.sin(now / 120)) * 2 : 0)); }
+  if (kiteOn && ownsMine('kite')) {
     const [hx, hy] = P(me.x, me.y, 9), kx = hx + 26 + Math.sin(now / 700) * 6, ky = hy - 46 + Math.cos(now / 500) * 5;
     ctx.strokeStyle = '#ffffffcc'; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(hx + 2, hy); ctx.quadraticCurveTo(hx + 20, hy - 10, kx, ky + 8); ctx.stroke();
     ctx.save(); ctx.translate(kx, ky); ctx.rotate(Math.sin(now / 600) * .2);
