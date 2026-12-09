@@ -15000,19 +15000,24 @@ const coveredAt = p => { buildOcc(); const o = occ[K(Math.floor(p.x), Math.floor
 /* a tiny person; behind a building or tree only the head shows */
 function drawTiny(p, now, mode){
   const [x, y] = P(p.x, p.y), covered = coveredAt(p), LK = p.look || {}, cm = LK.camo && !hsNoCamo ? LK.camo : null, skin = cm ? cm.top : LK.skin || '#e3a982';
-  // Army camo: no black line. A soft bubble around you, light on one side and shadowed on the other, like a bump in the picture, so you're never invisible
-  const bubble = (col, dx, dy, leg = col) => { ctx.save(); ctx.translate(dx, dy); ctx.fillStyle = col; ctx.strokeStyle = leg; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(-1.2, -4); ctx.lineTo(-1.6, 0); ctx.moveTo(1.2, -4); ctx.lineTo(1.6, 0); ctx.stroke(); ctx.strokeStyle = col;
-    ctx.lineWidth = 1.8; ctx.strokeRect(-2.4, -8.5, 4.8, 5); ctx.fillRect(-2.4, -8.5, 4.8, 5);
-    ctx.beginPath(); ctx.arc(0, -10.5, 3.3, 0, 7); ctx.fill(); ctx.restore(); };
+  // Army camo: painted like a real person against a wall. Same colors as behind you, but your body is round, so one side is a little lighter, one a little darker, and you cast a soft shadow: just a little off
+  const shape = () => { ctx.beginPath(); ctx.arc(0, -10.6, 2.45, 0, 7);
+    const rr = (x, y, w, h, r) => { ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+    rr(-2.5, -8.6, 5, 5.2, 1.1); rr(-2.15, -4.4, 1.65, 4.4, .7); rr(.5, -4.4, 1.65, 4.4, .7); };
   const edge = null;
   ctx.save(); ctx.translate(x, y);
   if (mode === 'drag') { const r = 13 + Math.sin(now / 200) * 2; ctx.strokeStyle = '#f4b400'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(0, -6, r, r * .7, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
   if (mode === 'found') ctx.translate(0, -Math.abs(Math.sin(now / 150)) * 6);
   const show = 'all'; void covered;
-  if (cm) { bubble('rgba(255,255,255,.5)', -.55, -.55); bubble('rgba(0,0,0,.26)', .55, .55); bubble(cm.top, 0, 0, cm.bot); }
-  if (cm && cm.px && cm.px.length === CE_MASK.length * 6) {   // painted up close: draw your squares
-    CE_MASK.forEach((k, i) => { ctx.fillStyle = '#' + cm.px.substr(i * 6, 6); ctx.fillRect(CE_X0 + (k % CE_W) * CE_C, CE_Y0 + Math.floor(k / CE_W) * CE_C, CE_C + .06, CE_C + .06); });
+  if (cm) {
+    ctx.save(); ctx.translate(.8, .35); ctx.fillStyle = 'rgba(0,0,0,.14)'; shape(); ctx.fill(); ctx.restore();   // your shadow on the wall
+    ctx.save(); shape(); ctx.clip();
+    if (cm.px && cm.px.length === CE_MASK.length * 6) CE_MASK.forEach((k, i) => { ctx.fillStyle = '#' + cm.px.substr(i * 6, 6); ctx.fillRect(CE_X0 + (k % CE_W) * CE_C, CE_Y0 + Math.floor(k / CE_W) * CE_C, CE_C + .06, CE_C + .06); });
+    else { ctx.fillStyle = cm.top; ctx.fillRect(-3, -13.5, 6, 9.2); ctx.fillStyle = cm.bot; ctx.fillRect(-3, -4.3, 6, 4.4); }
+    const gr = ctx.createLinearGradient(-2.6, 0, 2.6, 0); gr.addColorStop(0, 'rgba(255,255,255,.17)'); gr.addColorStop(.42, 'rgba(255,255,255,0)'); gr.addColorStop(.62, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.2)');
+    ctx.fillStyle = gr; ctx.fillRect(-3, -13.5, 6, 13.6);
+    ctx.fillStyle = 'rgba(0,0,0,.09)'; ctx.fillRect(-2.6, -8.7, 5.2, .5); ctx.fillRect(-2.6, -4.5, 5.2, .35);   // the chin and the belt, very faint
+    ctx.restore();
     if (mode === 'found') { ctx.font = 'bold 9px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText('You found me!', 0, -18); ctx.fillStyle = '#1f3550'; ctx.fillText('You found me!', 0, -18); }
     ctx.restore(); return;
   }
