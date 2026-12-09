@@ -4932,10 +4932,10 @@ function cropHarvest(k){
   const got = earnJob(c.pay, 'Farm Harvest');
   (S.map.cropT || (S.map.cropT = {}))[k] = Date.now();   // harvested: new seeds go right in for tomorrow
   for (let i = 0; i < 6; i++) funFx.push({k: 'leaf', x: x + .2 + Math.random() * .6, y: y + .2 + Math.random() * .6, z: 8 + Math.random() * 8, col: '#e2a23a', e: i < 3 ? c.icon : '', t0: performance.now() + i * 60, life: 1600});
-  popText(x + .5, y + .5, 40, `${c.icon} Harvested!`, '#1f9a5a');
+  popText(x + .5, y + .5, 40, got > 0 ? `${c.icon} +${fmt(got, true)}` : `${c.icon} Harvested!`, '#1f9a5a');
   playSound(got > 0 ? 'cash' : 'tap');
   if (!(got > 0)) toast(`${c.icon} You harvested your ${c.name.toLowerCase()}! You've earned all the job money you can for now (more at ${resetTxt()}), so this harvest is just for fun.`, 'warn');
-  save(); ui();
+  save(); ui(); return got;
 }
 function drawCrop(x, y, now, kind, k){
   const g = cropGrow(k), ready = g >= 1;
@@ -16872,7 +16872,8 @@ function driveExit(gas){   // hop off; the tractor drives itself back to the far
   }
   d.phase = 'back'; d.tx = d.hx; d.ty = d.hy;
   evMe.x = evMe.tx = d.x + .3; evMe.y = evMe.ty = d.y + .45; evMe.path = null;
-  toast(gas ? '⛽ Out of gas! The tractor is driving itself back to the farm.' : '👋 You hopped out! The tractor is driving itself back to the farm.', 'good'); playSound('tap');
+  const sum = d.crops ? ` You harvested ${d.crops} ${d.crops === 1 ? 'crop' : 'crops'}${d.earned > 0 ? ` and earned ${fmt(d.earned, true)}. Tap 💵 Budget to give every dollar a job (like checking and savings)!` : '.'}` : '';
+  toast((gas ? '⛽ Out of gas! The tractor is driving itself back to the farm.' : '👋 You hopped out! The tractor is driving itself back to the farm.') + sum, 'good'); playSound('tap');
   driveBtn();
 }
 function driveBtn(){   // a Get out button while you drive
@@ -16888,7 +16889,7 @@ function driveObjs(objs, now){
   const dx = d.tx - d.x, dy = d.ty - d.y, dist = Math.hypot(dx, dy), sp = d.phase === 'back' ? 1.4 : 2.2;
   if (dist > .02) { const m = Math.min(dist, sp * dt); d.x += dx / dist * m; d.y += dy / dist * m; d.rot = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); d.moving = true; } else d.moving = false;   // turn to face the way it drives
   if (d.kind === 'plow' && d.phase === 'drive') plowTile(d);
-  if (d.kind !== 'plow' && d.phase === 'drive') { const ck = K(Math.floor(d.x), Math.floor(d.y)); if (isCrop(S.map.play && S.map.play[ck]) && cropGrow(ck) >= 1) { cropHarvest(ck); try { playSound('cash'); } catch (e) {} } }   // plow through ready crops to harvest them
+  if (d.kind !== 'plow' && d.phase === 'drive') { const ck = K(Math.floor(d.x), Math.floor(d.y)); if (isCrop(S.map.play && S.map.play[ck]) && cropGrow(ck) >= 1) { const got = cropHarvest(ck) || 0; d.crops = (d.crops || 0) + 1; d.earned = r2((d.earned || 0) + got); try { playSound('cash'); } catch (e) {} } }   // plow through ready crops to harvest them
   if (d.phase === 'drive') { evMe.x = evMe.tx = d.x; evMe.y = evMe.ty = d.y; evMe.path = null; evMe.moving = false; }
   else if (dist <= .02) { drive = null; driveBtn(); save(); return; }
   if (d.moving && Math.random() < .25) { const bx = [-.3, 0, .3, 0][d.rot], by = [0, -.3, 0, .3][d.rot]; funFx.push({k: 'leaf', x: d.x + bx, y: d.y + by, z: 1, col: '#c9b48a', t0: now, life: 600}); }
