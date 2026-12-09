@@ -3120,7 +3120,7 @@ const PIN_QUESTIONS = ['What was the name of your first pet?', 'What city were y
 const pinHash = v => { let h = 5381; const t = 'earnville:' + String(v).trim().toLowerCase().replace(/\s+/g, ' '); for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0; return h.toString(36); };
 const townPin = s => (s && s.map && s.map.parent && s.map.parent.pin) ? s.map.parent : null;
 const pinOk = (s, v) => { const p = townPin(s); return p ? pinHash(v) === p.pin : v === PARENT_CODE; };
-const BOUND = [-12, 24];                       // how far kids can grow the land
+const BOUND = [-24, 36];                       // how far kids can grow the land: 61 × 61 squares
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const ROOFS = ['#c8553d','#3d6fb6','#2f8f6b','#8a4fa3','#d9902f','#5b6b80','#b8405e'];
 const WALLS = ['#f6efe2','#dcecf7','#f7dfe4','#e2f2df','#fbecc4','#e9e3f5','#ffffff'];
@@ -7009,7 +7009,9 @@ function drawFrame(now){
   drawSeasonFx(dt, now);
 
   ctx.setTransform(dpr * SC, 0, 0, dpr * SC, dpr * OX, dpr * OY);
-  const land = Object.keys(M.land).map(unK).sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
+  // only the squares on screen (plus a margin): big towns stay fast when you're zoomed in
+  const mX = TW * 1.5, mT = TH * 2, mB = 150, vx0 = -OX / SC - mX, vx1 = (cw - OX) / SC + mX, vy0 = -OY / SC - mT, vy1 = (ch - OY) / SC + mB;
+  const land = Object.keys(M.land).map(unK).filter(([x, y]) => { const px = (x - y) * TW / 2, py = (x + y + 1) * TH / 2; return px >= vx0 && px <= vx1 && py >= vy0 && py <= vy1; }).sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
   const e = .14, foam = .25 + ((Math.sin(now / 800) + 1) / 2) * .25;
   // cliffs where land meets water
   for (const [x, y] of land) {
@@ -10500,7 +10502,7 @@ const pinchEnd = e => { touchPts.delete(e.pointerId); if (pinch) { if (touchPts.
 cv.addEventListener('pointerup', pinchEnd, true); cv.addEventListener('pointercancel', pinchEnd, true);
 cv.addEventListener('wheel', e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.12 : 1 / 1.12, ...localXY(e)); }, {passive:false});
 function zoomBy(f, ax = cw / 2, ay = ch / 2){
-  const nz = Math.max(.6, Math.min(5, cam.zoom * f)); f = nz / cam.zoom;
+  const nz = Math.max(.6, Math.min(Math.max(5, 5 * BB.w / (40 * TW)), cam.zoom * f)); f = nz / cam.zoom;   // big towns can zoom in further, so you get just as close
   cam.px = ax - cw / 2 - (ax - cw / 2 - cam.px) * f;
   cam.py = ay - ch / 2 - (ay - ch / 2 - cam.py) * f;
   cam.zoom = nz;
