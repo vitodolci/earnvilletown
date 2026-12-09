@@ -959,6 +959,8 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
   body.evdemo .demobar a{padding:8px 10px;font-size:13px}
 }
 .demobar b{color:#ffd45e}.demobar a{background:#f4b400;color:#3d2a00;text-decoration:none;border-radius:12px;padding:10px 16px;font-family:Fredoka,sans-serif;font-weight:600;box-shadow:inset 0 -3px 0 #c98f00;white-space:nowrap}
+.stormbar{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 78px);transform:translateX(-50%);z-index:45;display:flex;align-items:center;gap:12px;background:linear-gradient(#eef7ff,#d6eaff);border:3px solid #6aa9e8;border-radius:18px;padding:8px 10px 8px 14px;font:700 15px Nunito,system-ui,sans-serif;color:#123a63;box-shadow:0 8px 24px #0003;max-width:min(680px,calc(100vw - 24px))}
+.stormbar .sbic{font-size:28px}.stormbar .sbtx b{font-size:17px}.stormbar button{border:0;border-radius:12px;background:#ef8a1f;color:#fff;font:800 15px Nunito,system-ui,sans-serif;padding:10px 14px;white-space:nowrap;cursor:pointer}.stormbar .sbx{background:transparent;color:#4a6a8a;padding:6px 8px}
 .driveout{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:55;border:0;border-radius:16px;background:#2f8f3a;color:#fff;font:600 18px Fredoka,Trebuchet MS,sans-serif;padding:12px 22px;box-shadow:inset 0 -4px 0 #1f6a28,0 8px 20px #0003;cursor:pointer}.driveout[hidden]{display:none}
 .ptpick{display:grid;gap:10px;margin:4px 0 14px}.ptpick button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;border:2px solid #d4e2ec;background:#fff;border-radius:16px;padding:12px 14px;font-family:inherit;cursor:pointer}.ptpick button:hover{border-color:var(--kid);background:#fff8f2}.ptpick span{grid-row:1/3;font-size:34px}.ptpick b{font-size:17px}.ptpick small{color:var(--ink-2,#53677b);font-weight:700}
 .lgstep{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:3;background:#ffd34d;color:#3d2a00;border:3px solid #fff;border-radius:16px;padding:8px 16px;font-weight:900;font-size:clamp(14px,2.2vw,20px);box-shadow:0 6px 18px #0004;white-space:nowrap;pointer-events:none;animation:lgpulse 1.2s ease-in-out infinite}.lgstep[hidden]{display:none}
@@ -3892,6 +3894,7 @@ const SEASON_HELLO = ['❄️ Winter is here! The town is getting snowy.', '🌷
 let seasonNow = null, seasonShown = null;
 const SW = [0, 0, 1, 0];   // how much of winter, spring, summer and fall is showing right now
 function seasonTarget(){
+  if (stormOn()) return 0;   // a snowstorm always looks like winter
   if (!S || !S.startDate) return 2;
   const d = weekStart(S, S.week); d.setDate(d.getDate() + 3);
   const doy = (d - new Date(d.getFullYear(), 0, 1, 12)) / 864e5;
@@ -7006,8 +7009,14 @@ function drawFrame(now){
       } else if (rk === 4) {   // stone path
         const c = C('#a8a395'); poly(pts, c, c, 1);
         for (const [u, v] of [[.28, .28], [.72, .3], [.3, .72], [.7, .7], [.5, .5]]) poly(tileDiamond(x + u - .5, y + v - .5, .36), C('#d9d4c6'));
+      } else if (stormOn() && !S.storm.plowed[k]) {   // ❄️ a street buried in snow
+        const c = C('#f4f7fb'); poly(pts, c, c, 1);
+        for (let i = 0; i < 5; i++) { const q = P(x + .15 + hash(x * 9.1 + y * 3.7 + i) * .7, y + .15 + hash(x * 4.3 + y * 8.9 + i * 2) * .7); circ(q[0], q[1], 1.6, C('#dfe7f1')); }
       } else {   // street
         const c = C('#5f6875'); poly(pts, c, c, 1);
+        if (stormOn()) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) if (!isRoad(x + dx, y + dy)) {   // snow banks pushed to the side
+          const e = dx ? (dx < 0 ? [P(x + .02, y + .05, 2), P(x + .02, y + .95, 2)] : [P(x + .98, y + .05, 2), P(x + .98, y + .95, 2)]) : (dy < 0 ? [P(x + .05, y + .02, 2), P(x + .95, y + .02, 2)] : [P(x + .05, y + .98, 2), P(x + .95, y + .98, 2)]);
+          line(e[0], e[1], C('#ffffff'), 3.5); }
         const rx = isRoad(x - 1, y) || isRoad(x + 1, y), ry = isRoad(x, y - 1) || isRoad(x, y + 1);
         if (rx && !ry) line(P(x + .28, y + .5), P(x + .72, y + .5), C('#efe7b8', 1, .8), 1.4);
         else if (ry && !rx) line(P(x + .5, y + .28), P(x + .5, y + .72), C('#efe7b8', 1, .8), 1.4);
@@ -11840,7 +11849,7 @@ window.__evDoing = () => {
   if (typeof liveRace !== 'undefined' && liveRace) return 'Yo-yo race · vs friend';
   if (job && job.o && open('evJobDlg')) return (jobById(job.id) ? 'Work · ' : 'Fun & games · ') + (job.o.name || job.id);
   if (typeof mowT !== 'undefined' && mowT) return 'Work · Mow My Town';
-  if (typeof drive !== 'undefined' && drive) return 'Town · driving the tractor';
+  if (typeof drive !== 'undefined' && drive) return drive.kind === 'plow' ? 'Work · Plow the streets' : 'Town · driving the tractor';
   if (buildOpen) return 'Town · building';
   if (open('paySheet')) return 'Money · budget & bank';
   if (inside) return 'Inside · ' + ((BLD[inside] && BLD[inside].name) || inside);
@@ -16357,6 +16366,7 @@ async function linkFriend(inv, u){
 async function hsInviteCheck(){
   const u = meUser(); if (!u) return;
   hidesOutPull();   // also learn where you're hiding from your other devices
+  setTimeout(stormCheck, 3000);   // ❄️ a snowstorm (the test site starts one by itself)
   loadFriends();   // a family you invited may have said yes: share the towns you picked and tell you
   try {
     const snap = await fdb().collection('invites').where('toEmail', '==', (u.email || '').toLowerCase()).where('status', '==', 'pending').get();
@@ -16593,6 +16603,78 @@ function evMeInit(){
     rob: {x: base.x + .35, y: base.y + .5, k: 0, task: null, tx: base.x, ty: base.y}};
 }
 function landAt(x, y){ return !!(S.map.land && S.map.land[K(Math.floor(x), Math.floor(y))]); }
+/* ❄️ SNOWSTORM: streets get buried; plow them with the snowplow truck (or send the robot) for 5¢ a square, +$1 when the whole town is clear.
+   S.storm = {at, plowed: {k: 1}, done}. On the test site a storm starts by itself; it melts after 3 days. */
+const STORM_DAYS = 3, PLOW_PAY = .05, PLOW_SECS = 60;
+const isTestSite = /(^|[.-])test[.-]/.test(location.hostname) || /[?&]snow=1/.test(location.search);
+function stormOn(){ return !!(S && S.storm && !S.storm.done && Date.now() - S.storm.at < STORM_DAYS * 864e5); }
+const stormStreets = () => Object.keys(S.map.road || {}).filter(k => S.map.road[k] === 1);
+const stormLeft = () => stormOn() ? stormStreets().filter(k => !S.storm.plowed[k]).length : 0;
+function stormStart(){ if (!S || hsVisit) return; S.storm = {at: Date.now(), plowed: {}, done: 0}; save(); stormBanner(); ui(); }
+function stormCheck(){   // the test site gets a storm by itself (once per town)
+  if (!S || hsVisit || DEMO) return;
+  if (S.storm && !S.storm.done && !stormOn()) { S.storm.done = 1; save(); toast('☀️ The snow melted! The streets are clear again.', 'good'); }
+  if (isTestSite && !S.storm && stormStreets().length) stormStart();
+  stormBanner();
+}
+function stormBanner(){
+  let b = $('stormBar');
+  if (!stormOn() || hsVisit || buildOpen || (drive && drive.kind === 'plow')) { if (b) b.hidden = true; return; }
+  if (!b) { b = document.createElement('div'); b.id = 'stormBar'; b.className = 'stormbar'; document.body.appendChild(b); }
+  const all = stormStreets().length, left = stormLeft();
+  b.hidden = false;
+  b.innerHTML = `<span class="sbic">❄️</span><span class="sbtx"><b>Snowstorm!</b> ${left ? `${all - left} of ${all} street squares plowed. Plow them so people can get to work and school!` : 'Every street is plowed!'}</span>${left ? '<button type="button" id="stormPlow">🚛 Plow the streets</button>' : ''}<button type="button" class="sbx" id="stormHide" aria-label="Hide">✕</button>`;
+  const go = $('stormPlow'); if (go) go.onclick = plowStart;
+  $('stormHide').onclick = () => { b.hidden = true; stormBanner.hidden = Date.now(); };
+  if (stormBanner.hidden && Date.now() - stormBanner.hidden < 120000) b.hidden = true;
+}
+setInterval(stormBanner, 5000);
+function plowStart(){   // hop in the snowplow right where you stand
+  if (drive || !stormOn()) return;
+  if (hidingNow()) { toast('🤫 You\'re hiding! Stop hiding first.', 'warn'); return; }
+  evMeInit(); if (typeof actEnd === 'function') actEnd(); if (inside) closeInside();
+  const x = evMe.x, y = evMe.y;
+  drive = {key: null, kind: 'plow', x, y, tx: x, ty: y, hx: x, hy: y, t0: performance.now(), phase: 'drive', last: performance.now(), rot: 1, earned: 0, cleared: 0};
+  evMe.arrive = null; playSound('tap'); stormBanner(); driveBtn();
+  evStat('Job · Plow the streets');
+  toast(`🚛 You hopped in the snowplow! Tap a street to drive there. Every snowy square you plow pays 5¢. You have ${PLOW_SECS} seconds of gas.`, 'good');
+}
+function plowTile(d){   // clear the snowy street square under the truck
+  const k = K(Math.floor(d.x), Math.floor(d.y));
+  if (!stormOn() || S.map.road[k] !== 1 || S.storm.plowed[k]) return;
+  S.storm.plowed[k] = 1; d.cleared++;
+  const got = earnJob(PLOW_PAY, 'Snow plowing'); d.earned = r2(d.earned + (got || 0));
+  const [x, y] = unK(k), now = performance.now();
+  for (let i = 0; i < 5; i++) funFx.push({k: 'leaf', x: x + .2 + Math.random() * .6, y: y + .2 + Math.random() * .6, z: 3 + Math.random() * 6, col: '#ffffff', t0: now + i * 25, life: 700});
+  if (got) funFx.push({k: 'txt', x: x + .5, y: y + .5, z: 16, t: '+5¢', col: '#1f7a55', t0: now, life: 800});
+  if (!stormLeft()) stormAllClear();
+  if (d.cleared % 5 === 0) save();
+}
+function stormAllClear(){
+  if (S.storm.hero) return; S.storm.hero = 1;
+  const got = earnJob(1, 'Snow Day Hero bonus'); save();
+  try { playSound('stars'); burst(); } catch (e) {}
+  feedLog('❄️', 'Plowed every street in the snowstorm: Snow Day Hero!');
+  setTimeout(() => toast(`🏆 Snow Day Hero! Every street is plowed${got ? ` (+${fmt(got, true)} bonus)` : ''}. The town can get to work and school!`, 'good'), 600);
+}
+function drawPlowTruck(cx, cy, rot, now, moving){   // an orange snowplow with a yellow blade, facing one of 4 ways
+  const W = (a, b) => rot === 0 ? [cx + b, cy + a] : rot === 1 ? [cx - a, cy + b] : rot === 2 ? [cx - b, cy - a] : [cx + a, cy - b];
+  const B = (a0, b0, a1, b1, z0, z1, col) => { const [x0, y0] = W(a0, b0), [x1, y1] = W(a1, b1); box(Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1), z0, z1, col); };
+  const Pp = (a, b, z) => { const [x, y] = W(a, b); return P(x, y, z); };
+  const toward = rot === 0 || rot === 1;   // its front faces you: draw back parts first
+  const bob = moving ? Math.sin(now / 60) * .4 : 0;
+  const wheels = () => { for (const [a, b] of [[-.3, -.3], [.3, -.3], [-.3, .22], [.3, .22]]) { const p = Pp(a, b, 3); ctx.fillStyle = '#1b1b1b'; ctx.beginPath(); ctx.arc(p[0], p[1], 3.6, 0, 7); ctx.fill(); ctx.fillStyle = '#9aa4ae'; ctx.beginPath(); ctx.arc(p[0], p[1], 1.4, 0, 7); ctx.fill(); } };
+  const blade = () => { poly([Pp(-.55, .52, 0), Pp(.55, .52, 0), Pp(.55, .52, 7), Pp(-.55, .52, 7)], C('#ffd23f'), C('#8a6d00'), 1);
+    if (moving) for (let i = 0; i < 6; i++) { const q = Pp(-.5 + i * .2, .6 + (i % 2) * .05, 3 + (i % 3)); circ(q[0], q[1], 3, C('#ffffff')); } };
+  const body = () => { ctx.save(); ctx.translate(0, -bob);
+    const bed = () => { B(-.26, -.45, .26, -.02, 9, 15, '#ef8a1f'); B(-.23, -.42, .23, -.05, 15, 16.2, '#e8eef5'); };
+    const cab = () => { B(-.26, .02, .26, .36, 3, 15, '#f39a2b'); B(-.2, .3, .2, .37, 9, 13.5, '#bfe3f5'); B(-.27, .06, .27, .3, 15, 16, '#d9381e');
+      const lt = Pp(0, .18, 17.5); ctx.fillStyle = (Math.floor(now / 300) % 2) ? '#ffcc00' : '#ff8a00'; ctx.beginPath(); ctx.arc(lt[0], lt[1], 2.2, 0, 7); ctx.fill(); };
+    B(-.28, -.45, .28, .2, 3, 9, '#2b2b2b');
+    if (toward) { bed(); cab(); } else { cab(); bed(); }
+    ctx.restore(); };
+  if (toward) { wheels(); body(); blade(); } else { blade(); wheels(); body(); }
+}
 /* 🚜 Drive a tractor: tap it, then tap where to go. After 30 seconds it runs out of gas and drives itself back to the farm. */
 let drive = null;   // {key, kind, x, y, tx, ty, hx, hy, t0, phase: 'drive' | 'back', last, face}
 const DRIVE_SECS = 30;
@@ -16608,6 +16690,11 @@ function driveStart(key){
 }
 function driveExit(gas){   // hop off; the tractor drives itself back to the farm
   const d = drive; if (!d || d.phase !== 'drive') return;
+  if (d.kind === 'plow') {   // the snowplow just stops; you hop out and it drives off
+    drive = null; evMe.x = evMe.tx = d.x + .3; evMe.y = evMe.ty = d.y + .45; evMe.path = null; driveBtn(); save(); stormBanner(); playSound('tap');
+    toast(`${gas ? '⛽ Out of gas! ' : ''}🚛 You plowed ${d.cleared} street ${d.cleared === 1 ? 'square' : 'squares'} and earned ${fmt(d.earned, true)}.${stormLeft() ? ` ${stormLeft()} snowy squares left. Plow again any time!` : ''}`, 'good');
+    return;
+  }
   d.phase = 'back'; d.tx = d.hx; d.ty = d.hy;
   evMe.x = evMe.tx = d.x + .3; evMe.y = evMe.ty = d.y + .45; evMe.path = null;
   toast(gas ? '⛽ Out of gas! The tractor is driving itself back to the farm.' : '👋 You hopped out! The tractor is driving itself back to the farm.', 'good'); playSound('tap');
@@ -16615,23 +16702,25 @@ function driveExit(gas){   // hop off; the tractor drives itself back to the far
 }
 function driveBtn(){   // a Get out button while you drive
   let b = $('driveOut');
-  if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'driveOut'; b.className = 'driveout'; b.textContent = '🚪 Get out of the tractor'; b.onclick = () => driveExit(false); document.body.appendChild(b); }
+  if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'driveOut'; b.className = 'driveout'; b.onclick = () => driveExit(false); document.body.appendChild(b); }
+  b.textContent = drive && drive.kind === 'plow' ? '🚪 Get out of the snowplow' : '🚪 Get out of the tractor';
   b.hidden = !(drive && drive.phase === 'drive');
 }
 function driveObjs(objs, now){
   const d = drive, dt = Math.min(.1, (now - d.last) / 1000); d.last = now;
-  const left = DRIVE_SECS - (now - d.t0) / 1000;
+  const left = (d.kind === 'plow' ? PLOW_SECS : DRIVE_SECS) - (now - d.t0) / 1000;
   if (d.phase === 'drive' && left <= 0) driveExit(true);   // out of gas: you hop off and it drives home
   const dx = d.tx - d.x, dy = d.ty - d.y, dist = Math.hypot(dx, dy), sp = d.phase === 'back' ? 1.4 : 2.2;
   if (dist > .02) { const m = Math.min(dist, sp * dt); d.x += dx / dist * m; d.y += dy / dist * m; d.rot = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); d.moving = true; } else d.moving = false;   // turn to face the way it drives
-  if (d.phase === 'drive') { const ck = K(Math.floor(d.x), Math.floor(d.y)); if (isCrop(S.map.play && S.map.play[ck]) && cropGrow(ck) >= 1) { cropHarvest(ck); try { playSound('cash'); } catch (e) {} } }   // plow through ready crops to harvest them
+  if (d.kind === 'plow' && d.phase === 'drive') plowTile(d);
+  if (d.kind !== 'plow' && d.phase === 'drive') { const ck = K(Math.floor(d.x), Math.floor(d.y)); if (isCrop(S.map.play && S.map.play[ck]) && cropGrow(ck) >= 1) { cropHarvest(ck); try { playSound('cash'); } catch (e) {} } }   // plow through ready crops to harvest them
   if (d.phase === 'drive') { evMe.x = evMe.tx = d.x; evMe.y = evMe.ty = d.y; evMe.path = null; evMe.moving = false; }
   else if (dist <= .02) { drive = null; driveBtn(); save(); return; }
   if (d.moving && Math.random() < .25) { const bx = [-.3, 0, .3, 0][d.rot], by = [0, -.3, 0, .3][d.rot]; funFx.push({k: 'leaf', x: d.x + bx, y: d.y + by, z: 1, col: '#c9b48a', t0: now, life: 600}); }
   objs.push([d.x + d.y + .05, () => {
     const g = P(d.x, d.y, 0);
     ctx.save();
-    drawFarmObj(d.x - .5, d.y - .5, d.moving ? now : 0, d.kind, d.rot);
+    if (d.kind === 'plow') drawPlowTruck(d.x, d.y, d.rot, now, d.moving); else drawFarmObj(d.x - .5, d.y - .5, d.moving ? now : 0, d.kind, d.rot);
     if (d.phase === 'drive') {   // you, in the seat
       const h = P(d.x + .0, d.y + .05, 14.5), lk = myLook ? myLook() : {}; ctx.fillStyle = C((lk && lk.shirt) || '#2f6fd0'); ctx.fillRect(h[0] - 2.2, h[1] - 1, 4.4, 4);
       ctx.fillStyle = C((lk && lk.skin) || '#e3a982'); ctx.beginPath(); ctx.arc(h[0], h[1] - 3, 2.6, 0, 7); ctx.fill();
@@ -16642,14 +16731,14 @@ function driveObjs(objs, now){
       const t = Math.max(0, left), top = P(d.x, d.y, 34);
       ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.roundRect(top[0] - 22, top[1] - 7, 44, 13, 6); ctx.fill();
       ctx.fillStyle = '#dfe6ee'; ctx.fillRect(top[0] - 8, top[1] - 2.5, 26, 4);
-      ctx.fillStyle = t < 8 ? '#e5484d' : t < 15 ? '#f4b400' : '#1f9a5a'; ctx.fillRect(top[0] - 8, top[1] - 2.5, 26 * t / DRIVE_SECS, 4);
+      ctx.fillStyle = t < 8 ? '#e5484d' : t < 15 ? '#f4b400' : '#1f9a5a'; ctx.fillRect(top[0] - 8, top[1] - 2.5, 26 * t / (d.kind === 'plow' ? PLOW_SECS : DRIVE_SECS), 4);
       ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; ctx.fillText('⛽', top[0] - 14, top[1] + .3);
     }
   }]);
 }
 function evTap(x, y){
   if (hsVisit) return false;
-  if (drive && drive.phase === 'drive') { const [tsx, tsy] = toScreen(P(drive.x, drive.y, 10)); if (Math.hypot(tsx - x, tsy - y) < Math.max(24, 14 * SC)) { driveExit(false); return true; } const w = screenToWorldTile(x, y + 6 * SC); if (onLand(w)) { drive.tx = w.x; drive.ty = w.y; } else toast('🚜 Tractors stay on land!', 'warn'); return true; }
+  if (drive && drive.phase === 'drive') { const [tsx, tsy] = toScreen(P(drive.x, drive.y, 10)); if (Math.hypot(tsx - x, tsy - y) < Math.max(24, 14 * SC)) { driveExit(false); return true; } const w = screenToWorldTile(x, y + 6 * SC); if (onLand(w)) { drive.tx = w.x; drive.ty = w.y; } else toast(drive.kind === 'plow' ? '🚛 The snowplow stays on land!' : '🚜 Tractors stay on land!', 'warn'); return true; }
   if (jobPlacing) { placeJobAt(x, y); return true; }
   if (agentTapBubble(x, y)) return true;
   for (const h of (S.flips || [])) if (h.needSign && !h.signGone) {   // tapping the SOLD bubble works too
@@ -16783,6 +16872,7 @@ function evStep(dt){
     else if (r.task && r.task.stage === 'back' && r.task.mow) {   // back from mowing: hand over everything it earned
       const tk = r.task; r.task = null; S.robotOwed = 0; save();
       const got = earnJob(tk.pay, 'Robot mowing'); try { playSound('cash'); burst(); } catch (e) {}
+      if (tk.plow) toast(got > 0 ? `🤖 Your robot plowed ${tk.cut} street ${tk.cut === 1 ? 'square' : 'squares'} and earned ${fmt(got, true)}!` : `🤖 Your robot plowed ${tk.cut} squares, but the job limit is reached. More at ${resetTxt()}.`, 'good'); else
       toast(got > 0 ? `🤖 Your robot mowed ${tk.cut} ${tk.cut === 1 ? 'patch' : 'patches'}${tk.all ? ' (the whole town! +$1.00 bonus)' : ''} and earned ${fmt(got, true)}!` : `🤖 Your robot mowed ${tk.cut} patches, but the job limit is reached. More at ${resetTxt()}.`, 'good');
     }
     else if (r.task && r.task.stage === 'back') {   // back behind you: the job is done (it used to wait for a spot it never walked to)
@@ -16882,6 +16972,7 @@ function openRobot(){
       <button type="button" data-rob="follow" class="${!home && !busy ? 'on' : ''}"><span>🚶</span>Follow me</button>
       <button type="button" data-rob="home" class="${home && !busy ? 'on' : ''}"><span>🚫</span>Unfollow me</button>
       <button type="button" data-rob="job" class="${busy || done ? 'off' : ''}"><span>💼</span>Do a job<small style="display:block;font-size:10px">${busy ? 'Working now…' : done ? 'Again tomorrow' : 'Earns 50¢'}</small></button>
+      ${stormOn() ? `<button type="button" data-rob="plow" class="${busy || !stormLeft() ? 'off' : ''}"><span>❄️</span>Plow the streets<small style="display:block;font-size:10px">${busy ? 'Working now…' : stormLeft() ? `${stormLeft()} snowy squares` : 'All plowed!'}</small></button>` : ''}
       <button type="button" data-rob="mow" class="${busy || !grassN ? 'off' : ''}"><span>🌱</span>Cut all the grass<small style="display:block;font-size:10px">${busy ? 'Working now…' : grassN ? `${grassN} ${grassN === 1 ? 'patch' : 'patches'} · you keep the money` : 'The grass is all cut'}</small></button>
     </div>`;
   $('evRideDlg').hidden = false;
@@ -16890,6 +16981,7 @@ function openRobot(){
     if (w === 'follow') { S.robotHome = false; save(); toast('🤖 Beep! Right behind you!', 'good'); }
     else if (w === 'home') { S.robotHome = true; save(); toast('🤖 Going home to rest. Tap it any time to call it back!', 'good'); }
     else if (w === 'mow') robotMow();
+    else if (w === 'plow') robotPlow();
     else { if (!busy && !done) { S.robotHome = false; save(); } robotJob(); }
   });
 }
@@ -16905,17 +16997,30 @@ function robotMow(){
   robotMowNext(); save();
   toast(`🤖 Bzzz! Your robot is mowing ${list.length} ${list.length === 1 ? 'patch' : 'patches'} of grass. It brings you the money when it's done!`, 'good');
 }
+function robotPlow(){   // ❄️ the robot plows every snowy street square and brings you the money
+  const r = evMe.rob;
+  if (r.task) { toast('🤖 Your robot is already busy working!', 'warn'); return; }
+  const list = stormOn() ? stormStreets().filter(k => !S.storm.plowed[k]) : [];
+  if (!list.length) { toast('❄️ There\'s no snow on the streets to plow!', 'good'); return; }
+  S.robotHome = false; r.task = {stage: 'mow', mow: true, plow: true, list, cur: null, cut: 0, total: list.length, pay: 0}; robotMowNext(); save();
+  evStat('Job · Robot plowing');
+  toast(`🤖 Your robot is plowing ${list.length} snowy street ${list.length === 1 ? 'square' : 'squares'}. It brings you the money when it's done!`, 'good');
+}
 function robotMowNext(){   // walk to the closest long grass next
   const r = evMe.rob, tk = r.task; if (!tk || !tk.mow) return;
   if (tk.cur) tk.list = tk.list.filter(k => k !== tk.cur);
-  tk.list = tk.list.filter(k => grassAge(k) >= 1);
-  if (!tk.list.length) { tk.all = tk.cut >= tk.total; tk.pay = r2(tk.pay + (tk.all ? 1 : 0)); tk.stage = 'back'; tk.cur = null; S.robotOwed = tk.pay; save(); return; }
+  tk.list = tk.list.filter(k => tk.plow ? stormOn() && !S.storm.plowed[k] : grassAge(k) >= 1);
+  if (!tk.list.length) { tk.all = tk.cut >= tk.total; tk.pay = r2(tk.pay + (tk.all && !tk.plow ? 1 : 0)); if (tk.plow && !stormLeft()) stormAllClear(); tk.stage = 'back'; tk.cur = null; S.robotOwed = tk.pay; save(); return; }
   let best = tk.list[0], bd = 1e9; for (const k of tk.list) { const [x, y] = unK(k), d = Math.hypot(x + .5 - r.x, y + .5 - r.y); if (d < bd) { bd = d; best = k; } }
   tk.cur = best;
 }
 function robotMowCut(){
   const r = evMe.rob, tk = r.task; if (!tk || !tk.cur) return robotMowNext();
   const k = tk.cur, [x, y] = unK(k), age = Math.min(3, grassAge(k));
+  if (tk.plow) { if (stormOn() && !S.storm.plowed[k]) { const now = performance.now(); S.storm.plowed[k] = 1; tk.cut++; tk.pay = r2(tk.pay + PLOW_PAY); S.robotOwed = tk.pay; save();
+      for (let i = 0; i < 6; i++) funFx.push({k: 'leaf', x: x + .2 + Math.random() * .6, y: y + .2 + Math.random() * .6, z: 3 + Math.random() * 6, col: '#ffffff', t0: now + i * 30, life: 800});
+      funFx.push({k: 'txt', x: x + .5, y: y + .5, z: 14, t: '+5¢', col: '#1f7a55', t0: now, life: 900}); }
+    return robotMowNext(); }
   if (age >= 1) { const v = GRASS_PAY[age], now = performance.now();
     tk.cut++; tk.pay = r2(tk.pay + v); S.robotOwed = tk.pay; save();
     if (!S.mowed) S.mowed = {}; S.mowed[k] = todayISO(); freeCache.t = 0;
@@ -17177,7 +17282,7 @@ function drawRobotMower(r, now){   // a little red push mower in front of the ro
   const bob = r.moving ? Math.sin(now / 50) * .4 : 0;
   ctx.fillStyle = 'rgba(28,61,28,.22)'; ctx.beginPath(); ctx.ellipse(g[0], g[1] + 1, 5.5, 2.2, 0, 0, 7); ctx.fill();
   for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const w = P(mx + a * sx + b * dx * .07, my + a * sy + b * dy * .07, 1); ctx.fillStyle = C('#2b2b2b'); ctx.beginPath(); ctx.arc(w[0], w[1], 1.4, 0, 7); ctx.fill(); }
-  const top = P(mx, my, 3 + bob); ctx.fillStyle = C('#d9381e'); ctx.beginPath(); ctx.ellipse(top[0], top[1], 4.6, 2.6, 0, 0, 7); ctx.fill();
+  const pl = r.task && r.task.plow, top = P(mx, my, 3 + bob); ctx.fillStyle = C(pl ? '#ffd23f' : '#d9381e'); ctx.beginPath(); ctx.ellipse(top[0], top[1], 4.6, 2.6, 0, 0, 7); ctx.fill();
   ctx.fillStyle = C('#a82a16'); ctx.beginPath(); ctx.ellipse(top[0], top[1] + 1, 4.6, 2.4, 0, 0, Math.PI); ctx.fill();
   const eng = P(mx, my, 4.6 + bob); ctx.fillStyle = C('#3a3f45'); ctx.beginPath(); ctx.ellipse(eng[0], eng[1], 1.8, 1.1, 0, 0, 7); ctx.fill();
   const hd = P(r.x + dx * .08, r.y + dy * .08, 8.5); ctx.strokeStyle = C('#2b2b2b'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(top[0], top[1] - 1); ctx.lineTo(hd[0], hd[1]); ctx.stroke();
