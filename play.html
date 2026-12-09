@@ -1858,6 +1858,14 @@ button.kchip{cursor:pointer;font:inherit;font-weight:800;font-size:13px;color:in
 .grownbtn.nudge{border-style:solid;border-color:var(--gold);background:#fff8de;box-shadow:0 0 0 4px rgba(244,180,0,.35);animation:nudgeGlow 1.2s ease-in-out infinite}
 @keyframes nudgeBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 #pctBtn.pcthere{animation:nudgeGlow 1s ease-in-out 4;outline:3px solid #f4b400;outline-offset:2px}
+.xpcard{background:var(--paper,#fff);border-radius:22px;padding:22px 20px 16px;width:min(360px,100%);text-align:center;box-shadow:0 10px 40px #0005}
+.xpcard .xpic{font-size:52px;line-height:1}
+.xpcard h2{margin:8px 0 6px;font-size:22px}
+.xpcard p{margin:0 0 14px;font-size:15px;line-height:1.4}
+.xpcard .xpgo{width:100%;border:0;border-radius:14px;padding:13px;font-size:17px;font-weight:800;background:#1f7a4d;color:#fff;cursor:pointer}
+.xpcard .xplater{width:100%;border:0;background:none;padding:10px;margin-top:4px;font-size:14px;font-weight:700;color:#667;cursor:pointer}
+.ktool.landtool.xpglow{outline:3px solid #f4b400;outline-offset:2px;background:#fff8de;animation:nudgeGlow 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.ktool.landtool.xpglow{animation:none}}
 @keyframes nudgeGlow{0%,100%{box-shadow:0 0 0 3px rgba(244,180,0,.3)}50%{box-shadow:0 0 0 8px rgba(244,180,0,.15)}}
 @media (prefers-reduced-motion:reduce){.nudgetip,.grownbtn.nudge{animation:none}}
 .codesheet{width:min(440px,100%);display:flex;flex-direction:column;gap:10px}
@@ -2403,6 +2411,16 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   <div class="sheet lnsheet">
     <div class="sheet-head"><h2 id="lnTitle">How it works</h2><button id="lnClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
     <div id="lnBody"></div>
+  </div>
+</div>
+
+<div id="xpDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="xpTitle">
+  <div class="xpcard">
+    <div class="xpic" aria-hidden="true">🗺️</div>
+    <h2 id="xpTitle">Your town is filling up!</h2>
+    <p id="xpText">You've played for 2 hours. Add more land to make room for new homes, businesses and roads. Land is free!</p>
+    <button class="xpgo" id="xpGo" type="button">👉 Show me how</button>
+    <button class="xplater" id="xpLater" type="button">Maybe later</button>
   </div>
 </div>
 
@@ -9414,7 +9432,7 @@ function endStroke(){
   if (landFreed) { toast(`🚜 ${landFreed} land ${landFreed === 1 ? 'square' : 'squares'} back! You can add ${LAND_DAY - landToday(S)} more until ${resetTxt()}.`, 'good'); landFreed = 0; }
   if (strokeLand && tool === 'road') toast(`🛣️ Road built! It added ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'} under it. ${LAND_DAY - landToday(S)} land blocks left until ${resetTxt()}.`, 'good');
   else if (strokeLand && !LAND_PRICE) toast(`🏝️ You added ${strokeLand} land ${strokeLand === 1 ? 'block' : 'blocks'}! You can add ${LAND_DAY - landToday(S)} more until ${resetTxt()}.`, 'good');
-  else if (strokeLand) { toast(`You bought ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'} for ${fmt(r2(strokeLand * LAND_PRICE), true)}. You can add ${LAND_DAY - landToday(S)} more until ${resetTxt()}.`, 'good'); act('land', `Bought ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'}`, r2(strokeLand * LAND_PRICE)); }
+  else if (strokeLand) { try { xpLandDone(); } catch (e) {} toast(`You bought ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'} for ${fmt(r2(strokeLand * LAND_PRICE), true)}. You can add ${LAND_DAY - landToday(S)} more until ${resetTxt()}.`, 'good'); act('land', `Bought ${strokeLand} land ${strokeLand === 1 ? 'square' : 'squares'}`, r2(strokeLand * LAND_PRICE)); }
   if (landBack && LAND_PRICE) toast(`${fmt(r2(landBack * LAND_PRICE), true)} went back to Investment Cash for the land.`, 'good');
   if (strokeLand || landBack) { save(); ui(); }
   strokeLand = 0; landBack = 0;
@@ -12183,6 +12201,58 @@ function myDoing(){
   return '';
 }
 /* ⏱ for the admin page's time breakdown: one label for what the player is doing right now ('Group · detail') */
+/* 🗺️ Grow your town: after 2 hours of real play, a one-time popup points kids to Build → Add Land.
+   Counts only while the game is on screen and someone tapped in the last 2 minutes (same rule as the admin page's play time).
+   "Maybe later" asks once more an hour later. Kids who already added land never see it.
+   Test link: play.html?expandnudge shows it a few seconds after the town opens. */
+const XP_HOURS = 2, XP_KEY = 'ev-expand-nudge';
+let xpGlowOn = false;
+const xpGet = () => { try { return JSON.parse(localStorage.getItem(XP_KEY)) || {}; } catch (e) { return {}; } };
+const xpPut = o => { try { localStorage.setItem(XP_KEY, JSON.stringify(o)); } catch (e) {} };
+const xpForce = /[?&]expandnudge\b/.test(location.search);
+function xpLandDone(){
+  const o = xpGet(); if (!o.done) { o.done = 1; xpPut(o); }
+  if (xpGlowOn) { xpGlowOn = false; document.querySelectorAll('.ktool.landtool').forEach(b => b.classList.remove('xpglow')); }
+}
+function xpCanShow(){
+  if (typeof DEMO !== 'undefined' && DEMO) return false;
+  if (typeof viewingPast === 'function' && viewingPast()) return false;
+  if (document.querySelector('.overlay:not([hidden])')) return false;
+  let doing = ''; try { doing = window.__evDoing ? window.__evDoing() : ''; } catch (e) {}
+  return doing === 'Town · walking around';
+}
+function xpShow(){
+  const hrs = Math.max(XP_HOURS, Math.floor((xpGet().secs || 0) / 3600));
+  $('xpText').textContent = `You've played for ${hrs} hours. Add more land to make room for new homes, businesses and roads. Land is free!`;
+  $('xpDlg').hidden = false;
+  try { $('xpGo').focus(); } catch (e) {}
+}
+$('xpGo').onclick = () => {
+  $('xpDlg').hidden = true;
+  const o = xpGet(); o.seen = (o.seen || 0) + 1; o.done = 1; xpPut(o);
+  setBuild(true); expandOpen = false; tool = 'land'; held = null; kidHint();
+  xpGlowOn = true; document.querySelectorAll('.ktool.landtool').forEach(b => b.classList.add('xpglow'));
+  toast('🗺️ Tap Add Land, then tap the grass at the edge of your town to make it bigger!', 'good');
+};
+$('xpLater').onclick = () => {
+  $('xpDlg').hidden = true;
+  const o = xpGet(); o.seen = (o.seen || 0) + 1; o.laterAt = o.secs || 0; xpPut(o);
+};
+(() => {
+  let lastInput = Date.now(), forced = false;
+  for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { lastInput = Date.now(); }, {capture: true, passive: true});
+  setInterval(() => {
+    if (xpGlowOn && !buildOpen) xpLandDone();   // closing Build ends the glow
+    if (xpForce && !forced) { if (xpCanShow()) { forced = true; xpShow(); } return; }
+    if (document.visibilityState !== 'visible' || Date.now() - lastInput > 120000) return;
+    const o = xpGet(); o.secs = (o.secs || 0) + 5; xpPut(o);
+    if (o.done || (o.seen || 0) >= 2) return;
+    try { if (S && S.landVal != null) { o.done = 1; xpPut(o); return; } } catch (e) {}   // already added land before
+    if (o.secs < XP_HOURS * 3600) return;
+    if (o.seen === 1 && o.secs - (o.laterAt || 0) < 3600) return;
+    if (xpCanShow()) xpShow();
+  }, 5000);
+})();
 window.__evDoing = () => {
   if (typeof DEMO !== 'undefined' && DEMO) return '';
   const open = id => { const e = $(id); return e && !e.hidden; };
