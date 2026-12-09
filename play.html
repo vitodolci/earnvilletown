@@ -1042,6 +1042,7 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
   .czin{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-top:8px}.czin .czsrow{flex-direction:row;padding:5px 6px;gap:5px;text-align:left}.czin .czsrow .czp{font-size:24px!important;width:24px}.czin .czsrow b{font-size:11.5px}.czin .czsrow small{font-size:10.5px}
 }
 .hspop .livelist{max-height:none;overflow:visible;flex-shrink:0}.hspop>*{flex-shrink:0}   /* Play Together: the whole window scrolls, not just the list of towns */
+.agtour{display:flex;flex-direction:column;align-items:center;width:100%;border:0;border-radius:14px;background:#1f9a5a;color:#fff;font:800 17px Nunito,system-ui,sans-serif;padding:12px;cursor:pointer;margin:0 0 6px;box-shadow:0 3px 0 #15703f}.agtour small{font-weight:600;font-size:12px;opacity:.9}
 .agmore{display:block;width:100%;border:2px dashed #b9dcc8;background:#f2fbf6;color:#1f7a48;border-radius:12px;padding:9px;font:800 14px Nunito,system-ui,sans-serif;cursor:pointer;margin:2px 0 6px}
 #hsPopDlg{z-index:45}   /* pop-ups (like How pieces move, or an invite) show over a checkers or chess board */
 
@@ -8185,6 +8186,7 @@ function agentTapBubble(x, y){
 /* the office: who is waiting, and signs to bring back */
 let agentAllBuyers = false, agentEachSign = false;   // long lists stay short: 3 buyers and one "Get all" sign row, unless you open them
 function agentStart(){
+  agentTour = null;
   $('evJobTitle').textContent = '🏠 Real Estate Office';
   const list = agentWaiting(), signs = (S.flips || []).filter(h => h.sold && h.needSign && !h.signGone);
   const row = (it, i) => { const h = it.h, sale = it.kind === 'sale';
@@ -8192,6 +8194,7 @@ function agentStart(){
       <button type="button" class="aghelp" data-agh="${i}">${sale ? `Let a helper sell it (${fmt(flipSell(h.price), true)}, 3 hours)` : 'Let a helper rent it'}</button></span>
       <button type="button" class="agbtn" data-ag="${i}">🚶 Show it</button></div>`; };
   $('evJobBody').innerHTML = `<div class="agtop"><span>🏠</span><div><b>${list.length ? `${list.length} ${list.length === 1 ? 'family is' : 'families are'} waiting!` : 'No buyers right now'}</b><small>Walk them to the home, make a deal, then bring the sign back for 10¢.</small></div></div>
+    ${list.length > 1 ? `<button type="button" class="agtour" id="agTour">🚶 Show all ${list.length} homes<small>Walk every family to their home, one after another</small></button>` : ''}
     ${(agentAllBuyers || list.length <= 3 ? list : list.slice(0, 3)).map(row).join('')}
     ${list.length > 3 ? `<button type="button" class="agmore" id="agMore">${agentAllBuyers ? '▲ Show fewer' : `▼ Show all ${list.length} buyers`}</button>` : ''}
     ${signs.length > 1 ? `<div class="agrow sg"><span class="agic">🪧</span><span class="agtx"><b>All ${signs.length} SOLD signs</b><small>Pick them all up at once and bring them back in one trip</small></span><button type="button" class="agbtn" id="agAllSigns">Get all · +${fmt(r2(signs.length * .1), true)}</button></div>` : ''}
@@ -8206,12 +8209,40 @@ function agentStart(){
     h.helper = 1; delete h.buyer; delete h.renter; if (it.kind === 'sale') h.sellAt = Date.now() + FLIP_SELL_MS;
     save(); toast(it.kind === 'sale' ? `🤝 A helper agent will sell ${address(h)} for ${fmt(h.sell, true)} in about 3 hours.` : `🤝 A helper agent will find a renter for ${address(h)}.`, 'good'); agentStart(); });
   $('evJobBody').querySelectorAll('[data-sg]').forEach(b => b.onclick = () => { closeJobs(); flipTakeSign(signs[+b.dataset.sg]); });
+  if ($('agTour')) $('agTour').onclick = () => agentTourStart(list);
   if ($('agMore')) $('agMore').onclick = () => { agentAllBuyers = !agentAllBuyers; agentStart(); };
   if ($('agEachSign')) $('agEachSign').onclick = () => { agentEachSign = !agentEachSign; agentStart(); };
   if ($('agAllSigns')) $('agAllSigns').onclick = () => { closeJobs(); flipTakeAllSigns(signs); };
   $('evJobBody').querySelectorAll('[data-agb]').forEach(b => b.onclick = () => { closeJobs(); if (inside) closeInside(); openBuy(b.dataset.agb); });
 }
-function agentShow(h, kind){
+/* 🚶 Show all homes: one family after another. After each deal, Next home walks you straight to the next one. */
+let agentTour = null;   // [{h, kind}] still to show
+function agentTourStart(list){
+  const door = agentDoor(); if (!door) return;
+  let at = door, left = list.slice(); const order = [];
+  while (left.length) { left.sort((a, b) => Math.hypot(a.h.x - at[0], a.h.y - at[1]) - Math.hypot(b.h.x - at[0], b.h.y - at[1])); const it = left.shift(); order.push(it); at = [it.h.x, it.h.y]; }   // nearest home next, so you don't zigzag
+  agentTour = order.slice(1); evStat('Job · Real Estate · Show all');
+  toast(`🚶 Showing all ${order.length} homes! After each deal, tap Next home.`, 'good');
+  agentShow(order[0].h, order[0].kind);
+}
+function agentTourNext(){   // on the SOLD / RENTED screen: Next home instead of Back to town
+  if (!agentTour) return;
+  agentTour = agentTour.filter(it => it.kind === 'sale' ? it.h.buyer && !it.h.sold : it.h.renter && it.h.forRent);
+  const b = $('evJobBody').querySelector('.evbtns'); if (!b) return;
+  if (!agentTour.length) {
+    agentTour = null;
+    const signs = (S.flips || []).filter(h => h.sold && h.needSign && !h.signGone);
+    b.innerHTML = `<p class="agtip" style="width:100%">🎉 You showed every home!</p><button class="evsec" type="button" id="agTown">🏡 Back to town</button>${signs.length ? `<button class="evgo" type="button" id="agSigns">🪧 Get all ${signs.length} SOLD ${signs.length === 1 ? 'sign' : 'signs'} · +${fmt(r2(signs.length * .1), true)}</button>` : ''}`;
+    $('agTown').onclick = () => { agentWalk = null; closeJobs(); };
+    if ($('agSigns')) $('agSigns').onclick = () => { agentWalk = null; closeJobs(); flipTakeAllSigns(signs); };
+    return;
+  }
+  const n = agentTour.length;
+  b.innerHTML = `<button class="evsec" type="button" id="agStop">Stop for now</button><button class="evgo" type="button" id="agNext">🚶 Next home · ${n} left</button>`;
+  $('agStop').onclick = () => { agentTour = null; agentWalk = null; closeJobs(); };
+  $('agNext').onclick = () => { const it = agentTour.shift(); agentWalk = null; agentShow(it.h, it.kind, true); };
+}
+function agentShow(h, kind, direct){
   stopJob(); $('evJobDlg').hidden = true; leaveTucked(); if (inside) closeInside(); closePay(); closeDrawer(); if (buildOpen) setBuild(false);
   evMeInit(); const door = agentDoor(); if (!door) return;
   const go = () => {
@@ -8221,7 +8252,7 @@ function agentShow(h, kind){
     if (Math.hypot(evMe.x - tx, evMe.y - ty) < .3) { agentDeal(); return; }
     evMe.tx = tx; evMe.ty = ty; evMe.arrive = agentDeal;
   };
-  if (Math.hypot(evMe.x - door[0], evMe.y - door[1]) < .6) go();
+  if (direct || Math.hypot(evMe.x - door[0], evMe.y - door[1]) < .6) go();
   else { evMe.tx = door[0]; evMe.ty = door[1]; evMe.arrive = go; toast('🚶 Walking to your Real Estate Office to meet the family…', 'good'); }
 }
 const AG_LIKES = ['They love the big yard!', 'The kitchen is so shiny!', 'The kids picked their bedrooms!', 'What a nice street!', 'Look at all the windows!', 'Room for a puppy!', 'The closets are huge!', 'They can walk to the park!'];
@@ -8275,7 +8306,7 @@ function agentSold(h, price, haggled){
   agentWalk.done = true;
   $('agTown').onclick = () => { agentWalk = null; closeJobs(); };
   $('agSign').onclick = () => { agentWalk = null; closeJobs(); flipTakeSign(h); };
-  ui();
+  agentTourNext(); ui();
 }
 function agentRentOffer(h, hearts, hrt){
   if (!agentWalk) return;
@@ -8294,7 +8325,7 @@ function agentRentOffer(h, hearts, hrt){
     agentWalk.done = true;
     $('agTown').onclick = () => { agentWalk = null; closeJobs(); };
     $('agSign').onclick = () => { agentWalk = null; closeJobs(); toast('🪧 You pulled up the FOR RENT sign.', 'good'); agentCarry(); };
-    ui();
+    agentTourNext(); ui();
   };
 }
 function agentCarry(){
