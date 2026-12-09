@@ -4506,11 +4506,13 @@ function drawChurch(){
   const {Fx} = gabled(10.5, 11.5, 4.25, 5.25, 24, 18, .06, '#f7f3ea', '#4d5b70', false, false);
   for (let k = 0; k < 3; k++) {
     const u = .14 + k * .28;
-    const q = faceRect(Fx, u, u + .12, .25, .8);
-    const col = lit ? '#ffcf73' : C(k === 1 ? '#c75a8f' : '#5d8fd6');
-    poly(q, col, C('#ffffff', 1, .9), .8);
-    const top = lerp(q[3], q[2], .5); ctx.fillStyle = col;
-    ctx.beginPath(); ctx.arc(top[0], top[1], Math.abs(q[2][0] - q[3][0]) / 2, Math.PI, 0); ctx.fill();
+    const q = faceRect(Fx, u, u + .12, .16, .56);
+    const pal = lit ? ['#ffcf73', '#ffb347', '#ffe08a', '#ff9f5a'] : ['#c75a8f', '#5d8fd6', '#f4b400', '#2f8f6b', '#e55a4a', '#8a5ad6'];   // stained glass: little colored panes with dark lead lines
+    const top = lerp(q[3], q[2], .5), rr = Math.abs(q[2][0] - q[3][0]) / 2;
+    ctx.fillStyle = C('#3a3040'); ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); ctx.lineTo(q[1][0], q[1][1]); ctx.lineTo(q[2][0], q[2][1]); ctx.arc(top[0], top[1], rr, 0, Math.PI, true); ctx.closePath(); ctx.fill();
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 2; c++) poly(faceRect(Fx, u + .01 + c * .05, u + .06 + c * .05, .18 + r * .095, .265 + r * .095), lit ? pal[(r + c + k) % 4] : pal[(r * 2 + c + k * 3) % pal.length]);
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = lit ? pal[(i + k) % 4] : pal[(i + k * 2 + 1) % pal.length]; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.arc(top[0], top[1], rr * .82, Math.PI + i * Math.PI / 3 + .08, Math.PI + (i + 1) * Math.PI / 3 - .08); ctx.closePath(); ctx.fill(); }
+    ctx.strokeStyle = C('#ffffff', 1, .9); ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); ctx.lineTo(q[1][0], q[1][1]); ctx.lineTo(q[2][0], q[2][1]); ctx.arc(top[0], top[1], rr, 0, Math.PI, true); ctx.closePath(); ctx.stroke();
   }
   const sx0 = 10.75, sx1 = 11.25, sy0 = 5.25, sy1 = 5.75, SH = 50;
   box(sx0, sy0, sx1, sy1, 0, SH, '#f7f3ea', 1.02);
@@ -4520,6 +4522,9 @@ function drawChurch(){
   wallSign(faceRect(Sy, .08, .92, .4, .5), 'CHURCH', '#fff6dc', '#4a2a6a', '#6a3685');   // name sign over the door
   poly(faceRect(Sx, .3, .7, .66, .86), lit ? '#ffcf73' : C('#2c3440'));
   poly(faceRect(Sy, .3, .7, .66, .86), lit ? '#ffcf73' : C('#2c3440'));
+  { const q = faceRect(Sy, .3, .7, .66, .86), top = lerp(q[3], q[2], .5), bot = lerp(q[0], q[1], .5), bh = Math.abs(top[1] - bot[1]);   // a bell in the steeple
+    ctx.fillStyle = C('#f5b400'); ctx.beginPath(); ctx.moveTo(top[0] - 1.6, top[1] + bh * .2); ctx.quadraticCurveTo(top[0] - 2.4, top[1] + bh * .7, top[0] - 3.6, top[1] + bh * .85); ctx.lineTo(top[0] + 3.6, top[1] + bh * .85); ctx.quadraticCurveTo(top[0] + 2.4, top[1] + bh * .7, top[0] + 1.6, top[1] + bh * .2); ctx.fill(); }
+  mkFlowers(10.5, 10.82, 5.88, ['#ffffff', '#c75a8f', '#f4b400']); mkFlowers(11.18, 11.5, 5.88, ['#ffffff', '#c75a8f', '#f4b400']); mkLamp(10.78, 5.95, 20);
   const c0 = [sx0 - .03, sy0 - .03], c1 = [sx1 + .03, sy0 - .03], c2 = [sx1 + .03, sy1 + .03], c3 = [sx0 - .03, sy1 + .03];
   const A = P(11, 5.5, SH + 30);
   poly([P(c0[0],c0[1],SH), P(c1[0],c1[1],SH), A], C('#4d5b70', .95));
@@ -4551,6 +4556,9 @@ function drawIRS(now){
   poly([P(wx0-o,wy0-o,E), P(wx0-o,wy1+o,E), P(xc,wy1+o,E+R), P(xc,wy0-o,E+R)], C('#8d98a4', 1.02));
   poly([P(wx0,wy1,E), P(wx1,wy1,E), P(xc,wy1,E+R)], C('#f3efe6', .92));
   poly([P(xc,wy0-o,E+R), P(xc,wy1+o,E+R), P(wx1+o,wy1+o,E), P(wx1+o,wy0-o,E)], C('#8d98a4', .8));
+  box(4.6, 11.6, 5.4, 11.98, 0, 1.6, '#e3ddd0', 1.06); box(4.65, 11.6, 5.35, 11.82, 1.6, 3.2, '#ece7dc', 1.06); box(4.7, 11.6, 5.3, 11.7, 3.2, 4, '#f3efe6', 1.06);   // wide front steps
+  mkFlowers(4.2, 4.55, 11.95); mkFlowers(5.45, 5.75, 11.95); mkLamp(4.58, 11.97, 22); mkLamp(5.42, 11.97, 22);
+  { const q = faceRect(Fx, .02, .1, .05, .32); poly(q, C('#9a6a3e')); poly(faceRect(Fx, .025, .095, .1, .28), C('#fff6dc')); }   // town notice board
   const fp = P(5.82, 11.82, 4), ft = P(5.82, 11.82, 58);
   line(fp, ft, C('#cfd8e0'), 1.4);
   const wave = Math.sin(now / 300) * 1.2;
@@ -6411,6 +6419,36 @@ function bizTag(w, name, placed){
   ctx.fillStyle = '#17283a'; ctx.fillText(name, lp[0], lp[1] - 10.5);
 }
 /* Your house: a white two-story home with black shutters, a red door and a front porch */
+
+/* Building details: street lamps, flower pots and beds, a bench, shopping carts */
+function mkLamp(x, y, h = 24){
+  const b = P(x, y, 0), t = P(x, y, h), lit = DARK > .14;
+  if (lit) { const g = ctx.createRadialGradient(t[0], t[1], 0, t[0], t[1], 22); g.addColorStop(0, 'rgba(255,220,120,.55)'); g.addColorStop(1, 'rgba(255,220,120,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(t[0], t[1], 22, 0, 7); ctx.fill();
+    const gg = P(x, y, 0); ctx.fillStyle = 'rgba(255,220,120,.25)'; ctx.beginPath(); ctx.ellipse(gg[0], gg[1], 14, 7, 0, 0, 7); ctx.fill(); }
+  line(b, t, C('#2e3a46'), 1.6);
+  ctx.fillStyle = C('#2e3a46'); ctx.fillRect(t[0] - 2.6, t[1] - 1, 5.2, 1.6);
+  ctx.fillStyle = lit ? '#fff1b8' : C('#f6f1dc'); ctx.beginPath(); ctx.arc(t[0], t[1] - 3, 2.6, 0, 7); ctx.fill();
+}
+function mkPot(x, y, col = '#3f8f45', fl){
+  const g = P(x, y, 0);
+  ctx.fillStyle = C('#b5643c'); ctx.beginPath(); ctx.moveTo(g[0] - 3.4, g[1] - 5); ctx.lineTo(g[0] + 3.4, g[1] - 5); ctx.lineTo(g[0] + 2.4, g[1]); ctx.lineTo(g[0] - 2.4, g[1]); ctx.fill();
+  ctx.fillStyle = C(col); ctx.beginPath(); ctx.arc(g[0], g[1] - 8, 4.4, 0, 7); ctx.fill();
+  if (fl) for (let i = 0; i < 4; i++) { ctx.fillStyle = C(fl); ctx.beginPath(); ctx.arc(g[0] + [-2.4, 1.8, -.4, 2.6][i], g[1] - [9.5, 10.5, 6.5, 7.4][i], 1.2, 0, 7); ctx.fill(); }
+}
+function mkFlowers(x0, x1, y, cols = ['#e5487f', '#f4b400', '#ffffff', '#c75a8f']){
+  poly([P(x0, y - .06, 0), P(x1, y - .06, 0), P(x1, y + .06, 0), P(x0, y + .06, 0)], C('#6b4426'));
+  for (let i = 0; i <= 10; i++) { const g = P(x0 + (x1 - x0) * i / 10, y, 0); ctx.fillStyle = C('#3f8f45'); ctx.beginPath(); ctx.arc(g[0], g[1] - 2, 2.2, 0, 7); ctx.fill(); ctx.fillStyle = C(cols[i % cols.length]); ctx.beginPath(); ctx.arc(g[0] + .6, g[1] - 3.2, 1.1, 0, 7); ctx.fill(); }
+}
+function mkBench(x, y){
+  const a = P(x - .14, y, 3.4), b = P(x + .14, y, 3.4);
+  for (const xx of [x - .12, x + .12]) line(P(xx, y, 0), P(xx, y, 3.4), C('#2e3a46'), 1);
+  line(a, b, C('#9a6a3e'), 2.4); line(P(x - .14, y - .03, 6.5), P(x + .14, y - .03, 6.5), C('#9a6a3e'), 1.8);
+}
+function mkCart(x, y){
+  box(x, y, x + .12, y + .09, 2.4, 6.2, '#cfd8e0', 1);
+  for (const [wx, wy] of [[x + .02, y + .09], [x + .11, y + .09]]) { const w = P(wx, wy, 0); ctx.fillStyle = C('#2e3a46'); ctx.beginPath(); ctx.arc(w[0], w[1] - 1, 1.2, 0, 7); ctx.fill(); }
+  line(P(x + .12, y + .09, 6.2), P(x + .16, y + .09, 8), C('#e5487f'), 1.4);
+}
 function drawMyHouse(){
   const lit = DARK > .14;
   poly([P(7.9, 5.8), P(8.1, 5.8), P(8.1, 6), P(7.9, 6)], C('#d8d2c3'));
@@ -6434,6 +6472,10 @@ function drawMyHouse(){
   for (const px of [7.76, 8.24]) line(P(px, 5.82, 2.5), P(px, 5.82, 19), C('#ffffff'), 2.2);
   box(7.7, wy1, 8.3, 5.88, 18, 23, '#3d4756');
   wallSign([P(7.72, 5.88, 18.4), P(8.28, 5.88, 18.4), P(8.28, 5.88, 22.6), P(7.72, 5.88, 22.6)], 'MY HOUSE', '#3d4756', '#ffffff', null, .9);   // name on the porch roof
+  // flower boxes under the front windows, porch lights, doormat, mailbox
+  poly([P(7.9, 5.6, 2.6), P(8.1, 5.6, 2.6), P(8.1, 5.7, 2.6), P(7.9, 5.7, 2.6)], C('#7a4a2c'));
+  for (const px of [7.83, 8.17]) { const g = P(px, 5.56, 14); ctx.fillStyle = DARK > .14 ? '#fff1b8' : C('#f4e3a1'); ctx.beginPath(); ctx.arc(g[0], g[1], 1.8, 0, 7); ctx.fill(); if (DARK > .14) { const gr = ctx.createRadialGradient(g[0], g[1], 0, g[0], g[1], 12); gr.addColorStop(0, 'rgba(255,220,120,.6)'); gr.addColorStop(1, 'rgba(255,220,120,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(g[0], g[1], 12, 0, 7); ctx.fill(); } }
+  { const g0 = P(8.3, 5.95, 0), g1 = P(8.3, 5.95, 9); line(g0, g1, C('#7a4a2c'), 1.4); box(8.24, 5.9, 8.36, 5.98, 9, 13, '#2f6fd0', 1.05); const f = P(8.36, 5.92, 13); ctx.fillStyle = C('#e23b3b'); ctx.fillRect(f[0], f[1] - 4, 1.2, 4); ctx.fillRect(f[0], f[1] - 4, 3, 1.6); }
   // hedges
   for (const hx of [7.38, 8.62]) {
     const g = P(hx, 5.76, 0);
@@ -6456,7 +6498,12 @@ function drawBank(){
   for (const u of [.08, .24, .69, .85]) poly(faceRect(Fy, u, u + .07, 0, .82), C('#ffffff'));
   poly(faceRect(Fy, .04, .96, .82, .9), C('#f7f9fb'));
   wallSign(faceRect(Fy, .34, .66, .6, .76), 'BANK', '#1f7a55', '#ffffff', '#145c3f');   // name board over the door
+  for (const u of [.08, .24, .69, .85]) poly(faceRect(Fy, u + .055, u + .075, 0, .82), C('#c9d2da'));   // column shadows
+  box(10.68, 8.72, 11.32, 8.92, 0, 2, '#dfe5ea', 1.08); box(10.72, 8.72, 11.28, 8.82, 2, 4, '#eef2f5', 1.08);   // front steps
+  mkPot(10.56, 8.82, '#3f8f45'); mkPot(11.44, 8.82, '#3f8f45'); mkLamp(10.2, 8.86); mkLamp(11.8, 8.86);
   box(wx0 - .05, wy0 - .05, wx1 + .05, wy1 + .05, Z + H, Z + H + 5, '#1f7a55');
+  { const e = Z + H + 5; poly([P(wx0 + .05, wy1 + .05, e), P(wx1 - .05, wy1 + .05, e), P(11, wy1 + .05, e + 11)], C('#f7f9fb'), C('#c9d2da'), 1);   // a classic bank pediment with a clock
+  }
   const sp = P(11, 7.9, Z + H + 5);
   line(sp, [sp[0], sp[1] - 8], C('#8d98a4'), 1.6);
   ctx.fillStyle = C('#f4b400'); ctx.beginPath(); ctx.arc(sp[0], sp[1] - 17, 10, 0, Math.PI * 2); ctx.fill();
@@ -6557,6 +6604,8 @@ function drawShop(){
   poly([P(wx0,wy0,H), P(wx1,wy0,H), P(wx1,wy1,H), P(wx0,wy1,H)], C('#d9cfc4'));
   box(wx0 - .03, wy1 - .12, wx1 + .03, wy1 + .02, H, H + 10, '#e5487f');
   wallSign([P(wx0, wy1 + .02, H + 1), P(wx1, wy1 + .02, H + 1), P(wx1, wy1 + .02, H + 9), P(wx0, wy1 + .02, H + 9)], 'SHOPPING CENTER', '#e5487f', '#ffffff', null, .82);
+  for (let i = 0; i < 8; i++) { const u = .64 + i * .036; poly(faceRect(Fy, u, u + .022, .36, .44), C(['#e5487f', '#f4b400', '#2f6fd0', '#2f8f6b'][i % 4])); }   // goods on a shelf in the window
+  mkPot(7.3, 11.78, '#3f8f45', '#e5487f'); mkPot(8.7, 11.78, '#3f8f45', '#f4b400'); mkBench(7.62, 11.82); mkCart(8.3, 11.7); mkCart(8.44, 11.74); mkLamp(7.2, 11.95, 22);
   return H + 34;
 }
 
