@@ -2745,7 +2745,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js"></script>
-<script>window.HALL_NS = 1;</script><script src="/hall/person.js?v=3"></script><script src="/hall/trophies.js?v=1"></script><script src="/hall/style.js?v=2"></script>
+<script>window.HALL_NS = 1;</script><script src="/hall/person.js?v=3"></script><script src="/hall/trophies.js?v=1"></script><script src="/hall/style.js?v=2"></script><script src="/hall/gameart.js?v=1"></script>
 <script>
 /* EarnVille accounts. Parents sign up with email and password (Firebase Authentication) and must confirm
    their email. Once signed in, the game boots and saves each town to the parent's account in Firestore,
@@ -6698,7 +6698,35 @@ let hallPreview = null;   // tapping a style in the picker shows it on the build
 function hallStyleNow(){ const fam = hallFam(); hallWatch(fam); if (hallPreview && $('hsPopDlg').hidden) hallPreview = null; if (hallPreview && !hsVisit) return hallPreview; return (fam && hallStyles[fam]) || (fam && window.EVStyle && EVStyle.cached(fam)) || 'italian'; }
 function drawHall(now){
   const st = hallStyleNow(), o = P(BLD.hall.orig[0], BLD.hall.orig[1]);
-  ctx.save(); ctx.translate(o[0], o[1]); if (st === 'polish') hxPolish(); else hxItalian(); ctx.restore();
+  ctx.save(); ctx.translate(o[0], o[1]); if (st === 'polish') hxPolish(); else hxItalian();
+  const n = hallInside(); if (n) {   // 🟢 people are inside the hall right now
+    const p = P(1, 1, 100), t = `${n} inside`, pulse = reduce ? 1 : .75 + .25 * Math.sin(now / 300);
+    ctx.font = '800 9px Nunito, sans-serif'; const w = ctx.measureText(t).width + 20;
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#2fa35a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(p[0] - w / 2, p[1] - 8, w, 16, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2fa35a'; ctx.globalAlpha = pulse; ctx.beginPath(); ctx.arc(p[0] - w / 2 + 8, p[1], 3.6, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#1f3550'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, p[0] - w / 2 + 14, p[1] + .5); ctx.textBaseline = 'alphabetic';
+  }
+  ctx.restore();
+}
+/* who's inside each family's hall right now (checked every 20 seconds for the town you're looking at) */
+const hallIn = {}; let hallInAt = 0, hallInFam = '', hallInTold = '';
+function hallInside(){
+  const fam = hallFam(); if (!fam || window.__evDemo) return 0;
+  if ((fam !== hallInFam || Date.now() - hallInAt > 20000) && !document.hidden) { hallInFam = fam; hallInAt = Date.now(); hallCount(fam); }
+  return (hallIn[fam] || []).length;
+}
+async function hallCount(fam){
+  try {
+    const snap = await fdb().collection('live/' + fam + '/towns/hall/players').get();
+    const list = snap.docs.map(d => d.data()).filter(d => d && Date.now() - (d.at || 0) < 45000);
+    hallIn[fam] = list;
+    // visiting a friend's town and people are in their hall: say so once
+    if (list.length && hsVisit && hsVisit.info && hsVisit.info.familyUid === fam && hallInTold !== fam + hsVisit.info.townUid && S.map.bld.hall) {
+      hallInTold = fam + hsVisit.info.townUid;
+      const names = list.map(d => d.name).filter(Boolean).slice(0, 3).join(', ');
+      toast(`🟢 ${esc(names || list.length + ' people')} ${list.length === 1 ? 'is' : 'are'} in the Dolci Hall! Tap the hall to go in.`, 'good');
+    }
+  } catch (e) {}
 }
 /* your own hall, never picked yet: the first tap on it asks which one */
 const hallNeedsPick = () => !hsVisit && !window.__evDemo && !!hallMe() && hallStyles[hallMe()] === null;
@@ -15546,6 +15574,7 @@ function liveTap(x, y){
   const tk = K(Math.floor(w.x), Math.floor(w.y)), o = occ[tk];
   if (o && o.type === 'play' && S.map.play && (isFarm(S.map.play[tk]) || isCrop(S.map.play[tk]))) return true;
   if (o && o.type === 'play' && S.map.play && S.map.play[tk] != null) { actGo(tk); liveMine.act = (ACT_GO[actKind(S.map.play[tk])] || 'play'); liveMine.actAt = Date.now(); liveSend(true); return true; }
+  { const pk = pick(x, y); if ((pk && pk.type === 'bld' && pk.name === 'hall') || (o && o.type === 'bld' && o.name === 'hall')) { selected = {type: 'bld', name: 'hall'}; renderInfo(); return true; } }   // the Dolci Hall: Go inside
   if (o && o.type === 'bld' && o.name === 'park') { actGoPark(); liveMine.act = 'the park'; liveMine.actAt = Date.now(); liveSend(true); return true; }
   actEnd && actEnd(); evMe.tx = w.x; evMe.ty = w.y; evMe.arrive = null;
   return true;
@@ -15706,24 +15735,8 @@ function liveWho(){
     <div class="hsbtns"><button type="button" class="hslater">Close</button></div>`,
     () => { const b = $('hsPopBody'); b.querySelector('.hslater').onclick = hsPopClose; b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { hsPopClose(); x.dataset.g === 'hide' ? hsGameTap() : x.dataset.g === 'hshow' ? liveHsHow() : liveBtn(x.dataset.g); }); });
 }
-/* little pictures of each game for the Games screen (drawn here, nothing copied) */
-const LIVE_GAMES = [
-  {k: 'hide', n: 'Hide &amp; Seek', sub: '2+ players', c: '#e5487f', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#bfe6ff"/><rect y="56" width="120" height="20" fill="#7cc66a"/><circle cx="98" cy="16" r="9" fill="#ffd34d"/>
-    <circle cx="66" cy="44" r="10" fill="#f2c9a0"/><path d="M56 40q10-12 20 0" fill="#6b3f22"/><circle cx="62.5" cy="45" r="1.8" fill="#1f3550"/><circle cx="69.5" cy="45" r="1.8" fill="#1f3550"/><path d="M63 50q3 2 6 0" stroke="#1f3550" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-    <g fill="#2f9a4a"><circle cx="40" cy="54" r="15"/><circle cx="58" cy="58" r="13"/><circle cx="80" cy="56" r="15"/><circle cx="98" cy="60" r="11"/><circle cx="24" cy="60" r="10"/></g><circle cx="83" cy="46" r="4" fill="#f2c9a0"/>
-    <g fill="#3fb35a"><circle cx="35" cy="50" r="4"/><circle cx="74" cy="52" r="4"/><circle cx="93" cy="56" r="3.5"/></g></svg>`},
-  {k: 'race', n: 'Yo-yo race', sub: 'Side by side', c: '#ef6c2f', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#ffe6d2"/><path d="M28 12v30M92 12v38" stroke="#5a4636" stroke-width="1.6"/><circle cx="28" cy="10" r="4" fill="#f2c9a0"/><circle cx="92" cy="10" r="4" fill="#f2c9a0"/>
-    <circle cx="28" cy="50" r="11" fill="#d9381e"/><circle cx="28" cy="50" r="4" fill="#ffd34d"/><circle cx="92" cy="58" r="11" fill="#2f6fd0"/><circle cx="92" cy="58" r="4" fill="#ffd34d"/>
-    <g stroke="#ef6c2f" stroke-width="2" stroke-linecap="round"><path d="M10 46h6M8 52h7M106 54h6M107 60h7"/></g><path d="M50 30l6 8-6 8M64 30l6 8-6 8" stroke="#ef6c2f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`},
-  {k: 'checkers', n: 'Checkers', sub: 'Take turns', c: '#c63f32', art: (() => { let r = ''; for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) r += `<rect x="${6 + x * 18}" y="${10 + y * 18}" width="18" height="18" fill="${(x + y) % 2 ? '#8f5a33' : '#f1dcb4'}"/>`;
-    const pc = [[1, 0, '#2b2f36'], [3, 0, '#2b2f36'], [5, 0, '#2b2f36'], [0, 1, '#2b2f36'], [2, 1, '#d9381e'], [1, 2, '#d9381e'], [3, 2, '#d9381e'], [5, 2, '#d9381e']].map(([x, y, c]) => `<circle cx="${15 + x * 18}" cy="${19 + y * 18}" r="6.5" fill="${c}"/><circle cx="${15 + x * 18}" cy="${18 + y * 18}" r="4" fill="none" stroke="#ffffff55" stroke-width="1.2"/>`).join('');
-    return `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#ffe1dc"/><rect x="3" y="7" width="114" height="60" rx="4" fill="#7a4a24"/>${r}${pc}</svg>`; })()},
-  {k: 'chess', n: 'Chess', sub: 'Take turns', c: '#3d4a5c', art: (() => { let r = ''; for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) r += `<rect x="${6 + x * 18}" y="${10 + y * 18}" width="18" height="18" fill="${(x + y) % 2 ? '#8f5a33' : '#f1dcb4'}"/>`;
-    const pc = [[0, 0, '♜', 'b'], [2, 0, '♛', 'b'], [4, 0, '♚', 'b'], [3, 1, '♟', 'b'], [1, 2, '♞', 'w'], [3, 2, '♔', 'w'], [5, 2, '♙', 'w']].map(([x, y, g, c]) => `<text x="${15 + x * 18}" y="${25 + y * 18}" font-size="15" text-anchor="middle" fill="${c === 'b' ? '#20242b' : '#fff'}" stroke="${c === 'b' ? '#000' : '#2a2f36'}" stroke-width="${c === 'b' ? .4 : .9}" font-family="Segoe UI Symbol,Apple Symbols,DejaVu Sans,sans-serif">${g === '♔' ? '♚' : g === '♙' ? '♟' : g}\uFE0E</text>`).join('');
-    return `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#e3e8ef"/><rect x="3" y="7" width="114" height="60" rx="4" fill="#7a4a24"/>${r}${pc}</svg>`; })()},
-  {k: 'tictac', n: 'Tic-Tac-Toe', sub: 'Take turns', c: '#2f6fd0', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#dcebff"/><rect x="33" y="6" width="54" height="64" rx="8" fill="#2b3a55"/>${[0, 1, 2].map(r => [0, 1, 2].map(c => `<rect x="${36 + c * 17}" y="${9 + r * 20}" width="15" height="18" rx="3" fill="#fff8e8"/>`).join('')).join('')}
-    <g stroke="#d9381e" stroke-width="3.5" stroke-linecap="round"><path d="M39 13l9 10M48 13l-9 10M56 33l9 10M65 33l-9 10M73 53l9 10M82 53l-9 10"/></g><g fill="none" stroke="#2f6fd0" stroke-width="3.5"><circle cx="77.5" cy="18" r="5"/><circle cx="43.5" cy="58" r="5"/></g></svg>`}
-];
+/* little pictures of each game for the Games screen: the same cards as the Dolci Hall (hall/gameart.js) */
+const LIVE_GAMES = window.EVGames.filter(g => g.town);
 /* How to play Hide & Seek */
 /* Tapping Hide & Seek: the directions show the first 2 times. After that a pop-up says you're hiding; OK starts it
    (unless a friend is already hiding, then it's your turn to look). */
