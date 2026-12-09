@@ -960,6 +960,7 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 }
 .demobar b{color:#ffd45e}.demobar a{background:#f4b400;color:#3d2a00;text-decoration:none;border-radius:12px;padding:10px 16px;font-family:Fredoka,sans-serif;font-weight:600;box-shadow:inset 0 -3px 0 #c98f00;white-space:nowrap}
 .stormbar{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 78px);transform:translateX(-50%);z-index:45;display:flex;align-items:center;gap:12px;background:linear-gradient(#eef7ff,#d6eaff);border:3px solid #6aa9e8;border-radius:18px;padding:8px 10px 8px 14px;font:700 15px Nunito,system-ui,sans-serif;color:#123a63;box-shadow:0 8px 24px #0003;max-width:min(680px,calc(100vw - 24px))}
+.obstorm{display:flex!important;flex-direction:row!important;height:auto!important;align-items:center;gap:12px;width:100%;margin:10px 0 4px;padding:12px 14px;border:3px solid #6aa9e8;border-radius:18px;background:linear-gradient(#eef7ff,#d6eaff);color:#123a63;font:700 14px Nunito,system-ui,sans-serif;text-align:left;cursor:pointer;box-shadow:0 4px 12px #0002}.obstorm .osic{font-size:34px}.obstorm .ostx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}.obstorm .ostx b{font-size:17px}.obstorm .ostx small{font-size:13px;color:#3a5f85}.obstorm .obbtn{position:static!important;width:auto!important;flex:none;margin:0!important;background:#ef8a1f;color:#fff;border-radius:12px;padding:8px 14px;font-weight:800;white-space:nowrap}
 .stormbar .sbic{font-size:28px}.stormbar .sbtx b{font-size:17px}.stormbar button{border:0;border-radius:12px;background:#ef8a1f;color:#fff;font:800 15px Nunito,system-ui,sans-serif;padding:10px 14px;white-space:nowrap;cursor:pointer}.stormbar .sbx{background:transparent;color:#4a6a8a;padding:6px 8px}
 .driveout{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:55;border:0;border-radius:16px;background:#2f8f3a;color:#fff;font:600 18px Fredoka,Trebuchet MS,sans-serif;padding:12px 22px;box-shadow:inset 0 -4px 0 #1f6a28,0 8px 20px #0003;cursor:pointer}.driveout[hidden]{display:none}
 .ptpick{display:grid;gap:10px;margin:4px 0 14px}.ptpick button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;border:2px solid #d4e2ec;background:#fff;border-radius:16px;padding:12px 14px;font-family:inherit;cursor:pointer}.ptpick button:hover{border-color:var(--kid);background:#fff8f2}.ptpick span{grid-row:1/3;font-size:34px}.ptpick b{font-size:17px}.ptpick small{color:var(--ink-2,#53677b);font-weight:700}
@@ -12350,7 +12351,7 @@ function openJobs(){
   if (!S.wentToWork) { S.wentToWork = 1; store.wentToWork = 1; clearTimeout(jobsSoonT); save(); }
   stopJob();
   if (hsSeek) stopSeek();
-  $('evJobDlg').hidden = false; renderJobList();
+  $('evJobDlg').hidden = false; renderJobList(); if (typeof stormBanner === 'function') stormBanner();
 }
 function closeJobs(){ if (agentWalk && !$('evJobDlg').hidden) { agentWalk = null; clearInterval(agentTimer); clearTimeout(agentTimer); } stopJob(); $('evJobDlg').hidden = true; $('evJobClose').classList.remove('pohold'); if (funReturn) { const n = funReturn; funReturn = null; goInside(n); } ui(); }
 function stopJob(){ { const pi = document.getElementById('prIntro'); if (pi) pi.remove(); } if (jobTimer) { clearInterval(jobTimer); jobTimer = null; } if (typeof lgRaf !== 'undefined') cancelAnimationFrame(lgRaf); const lgw = $('lemGame'); if (lgw) lgw.hidden = true; if (typeof prRaf !== 'undefined') cancelAnimationFrame(prRaf); const prw = $('prGame'); if (prw) prw.hidden = true; if (typeof gmRaf !== 'undefined') cancelAnimationFrame(gmRaf); const gmw = $('gmGame'); if (gmw) gmw.hidden = true; job = null; const sh = $('evJobDlg').querySelector('.sheet'); if (sh) sh.classList.remove('evwide'); }
@@ -12656,10 +12657,12 @@ function renderJobList(){
   $('evJobBody').innerHTML = `<div class="obhero"><div class="obst"><small>Earned · starts over at ${resetAt().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}</small><b>${fmt(j.earned, true)} <span>of ${fmt(cap)}</span></b><div class="obbar"><i style="width:${pct}%"></i></div></div>
       <div class="obst"><small>📈 Investments</small><b>${fmt(inv, true)}</b><div class="obsub">Use it to open more</div></div></div>
     ${jobAllDone() ? `<p class="evnote warn">You earned all you can for now. You can still play for fun! More at ${resetTxt()}.</p>` : jobOT() ? `<p class="evnote warn">⏰ Overtime! Jobs pay half now, up to ${fmt(jobMax())}. It starts over at ${resetTxt()}.</p>` : ''}
+    ${typeof stormOn === 'function' && stormOn() && stormLeft() ? `<button type="button" class="obstorm" id="evJobPlow"><span class="osic">🚛</span><span class="ostx"><b>❄️ Snowstorm job: Plow the streets</b><small>5¢ a square · ${stormLeft()} snowy squares left · +$1 when every street is clear</small></span><span class="obbtn go">▶ Plow</span></button>` : ''}
     <div class="obintro"><span>💡</span>Every business you open is a job. Tap ▶ Work to play it and earn money.</div>${rows}
     ${old.length ? `<div class="obrow ten"><div class="obsec"><h3>🏪 Businesses you invested in</h3><hr></div><div class="obgrid">${old.map(o => `<button class="obcard own" type="button" data-job="${o.id}">${obPic(civThumb(null, o.biz.name, o.biz.t, o.biz.size || 1), o.e)}<b>${esc(o.name)}</b><span class="pay">${esc(o.pay)}</span><span class="obbtn go">▶ Work</span></button>`).join('')}</div></div>` : ''}`;
   $('evJobBody').querySelectorAll('[data-job]').forEach(b => b.onclick = () => startJob(b.dataset.job));
   $('evJobBody').querySelectorAll('[data-ob]').forEach(b => b.onclick = () => obTap(b.dataset.ob));
+  { const pb = $('evJobPlow'); if (pb) pb.onclick = () => { closeJobs(); plowStart(); }; }
 }
 function obTap(id){
   if (obOpen(id)) { startJob(id); return; }
@@ -16619,7 +16622,7 @@ function stormCheck(){   // the test site gets a storm by itself (once per town)
 }
 function stormBanner(){
   let b = $('stormBar');
-  if (!stormOn() || hsVisit || buildOpen || (drive && drive.kind === 'plow')) { if (b) b.hidden = true; return; }
+  if (!stormOn() || hsVisit || buildOpen || !$('evJobDlg').hidden || (drive && drive.kind === 'plow')) { if (b) b.hidden = true; return; }
   if (!b) { b = document.createElement('div'); b.id = 'stormBar'; b.className = 'stormbar'; document.body.appendChild(b); }
   const all = stormStreets().length, left = stormLeft();
   b.hidden = false;
