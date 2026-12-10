@@ -174,7 +174,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
   const fmtDay = d => d ? d.toLocaleDateString([], {month: 'short', day: 'numeric', year: 'numeric'}) : '–';
   const hrs = s => (s / 3600).toLocaleString([], {maximumFractionDigits: 1, minimumFractionDigits: s && s < 36000 ? 1 : 0});
   let rows = [], sortK = 'live', sortDir = -1, open = null, fullAt = 0;
-  const LIVE_MS = 3 * 60e3;
+  const LIVE_MS = 5 * 60e3;   // the game checks in every 3 minutes
   const ago = d => { if (!d) return '–'; const m = Math.round((Date.now() - d) / 60e3); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' hr ago' : Math.round(m / 1440) + ' days ago'; };
   const mins = s => { const m = Math.round(s / 60); return m < 60 ? m + ' min' : (m / 60).toFixed(1) + ' hr'; };
   const OWNER = 'vito@dolcigroup.com';
