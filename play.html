@@ -1052,7 +1052,11 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 .rpsarena .rh{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;color:#4a3a73;font-size:14px;min-width:90px}
 .rpsarena .rh i{font-style:normal;font-size:64px;line-height:1;display:block;filter:drop-shadow(0 3px 0 #0002)}
 .rpsarena .rh i.shake{animation:rpsShake .35s ease-in-out 3}.rpsarena .rh.me i.flip{transform:scaleX(-1)}
-.rpsarena .rh.win i{animation:rpsWin .6s ease-out}.rpsarena .rh.lose{opacity:.5}
+.rpsarena .rh{border-radius:16px;padding:8px 10px 6px;border:3px solid transparent;position:relative}
+.rpsarena .rh.win{background:#dff7e7;border-color:#2fb36a;box-shadow:0 0 0 4px #2fb36a44,0 6px 18px #2fb36a55;color:#1f7a45}.rpsarena .rh.win i{animation:rpsWin .6s ease-out}
+.rpsarena .rh.lose{opacity:.45;filter:grayscale(.6)}.rpsarena .rh.tie{background:#fff6cc;border-color:#f4b400;color:#8a6500}
+.rpsarena .rh em{font-style:normal;font:800 12px Nunito,system-ui,sans-serif;border-radius:10px;padding:2px 9px;margin-top:2px;color:#fff;background:#2fb36a}.rpsarena .rh.tie em{background:#f4b400;color:#3a2a00}
+.rpsscore span.up{background:#2fb36a;color:#fff;animation:rpsWin .6s ease-out}
 .rpsarena .vs{font:800 20px Fredoka,sans-serif;color:#8a4fd0}
 @keyframes rpsShake{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}@keyframes rpsWin{0%{transform:scale(1)}50%{transform:scale(1.3)}100%{transform:scale(1)}}
 .rpspicks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -15574,7 +15578,6 @@ function liveWho(){
 }
 /* little pictures of each game for the Games screen (drawn here, nothing copied) */
 const LIVE_GAMES = [
-  {k: 'rps', n: 'Rock Paper Scissors', sub: 'First to 3', c: '#8a4fd0', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#efe6ff"/><text x="22" y="52" font-size="30" text-anchor="middle">✊</text><text x="60" y="52" font-size="30" text-anchor="middle">✋</text><text x="98" y="52" font-size="30" text-anchor="middle">✌️</text></svg>`},
   {k: 'hide', n: 'Hide &amp; Seek', sub: '2+ players', c: '#e5487f', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#bfe6ff"/><rect y="56" width="120" height="20" fill="#7cc66a"/><circle cx="98" cy="16" r="9" fill="#ffd34d"/>
     <circle cx="66" cy="44" r="10" fill="#f2c9a0"/><path d="M56 40q10-12 20 0" fill="#6b3f22"/><circle cx="62.5" cy="45" r="1.8" fill="#1f3550"/><circle cx="69.5" cy="45" r="1.8" fill="#1f3550"/><path d="M63 50q3 2 6 0" stroke="#1f3550" stroke-width="1.4" fill="none" stroke-linecap="round"/>
     <g fill="#2f9a4a"><circle cx="40" cy="54" r="15"/><circle cx="58" cy="58" r="13"/><circle cx="80" cy="56" r="15"/><circle cx="98" cy="60" r="11"/><circle cx="24" cy="60" r="10"/></g><circle cx="83" cy="46" r="4" fill="#f2c9a0"/>
@@ -15590,6 +15593,7 @@ const LIVE_GAMES = [
     return `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#e3e8ef"/><rect x="3" y="7" width="114" height="60" rx="4" fill="#7a4a24"/>${r}${pc}</svg>`; })()},
   {k: 'tictac', n: 'Tic-Tac-Toe', sub: 'Take turns', c: '#2f6fd0', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#dcebff"/><rect x="33" y="6" width="54" height="64" rx="8" fill="#2b3a55"/>${[0, 1, 2].map(r => [0, 1, 2].map(c => `<rect x="${36 + c * 17}" y="${9 + r * 20}" width="15" height="18" rx="3" fill="#fff8e8"/>`).join('')).join('')}
     <g stroke="#d9381e" stroke-width="3.5" stroke-linecap="round"><path d="M39 13l9 10M48 13l-9 10M56 33l9 10M65 33l-9 10M73 53l9 10M82 53l-9 10"/></g><g fill="none" stroke="#2f6fd0" stroke-width="3.5"><circle cx="77.5" cy="18" r="5"/><circle cx="43.5" cy="58" r="5"/></g></svg>`}
+  {k: 'rps', n: 'Rock Paper Scissors', sub: 'First to 3', c: '#8a4fd0', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#efe6ff"/><text x="22" y="52" font-size="30" text-anchor="middle">✊</text><text x="60" y="52" font-size="30" text-anchor="middle">✋</text><text x="98" y="52" font-size="30" text-anchor="middle">✌️</text></svg>`},
 ];
 /* How to play Hide & Seek */
 /* Tapping Hide & Seek: the directions show the first 2 times. After that a pop-up says you're hiding; OK starts it
@@ -16252,8 +16256,9 @@ function rpsShow(reveal){
     : L ? (L.res === 'tie' ? `🤝 Both ${RPS[L.a].n}! It's a tie.` : L.res === 'win' ? `🎉 ${RPS[L.a].n} beats ${RPS[L.b].n}! You get a point.` : `😮 ${RPS[L.b].n} beats ${RPS[L.a].n}. ${pn} gets a point.`)
     : rp.mine ? (rp.theirLock ? '✋ Shoot!' : `✅ You picked! Waiting for ${pn}…`) : rp.theirLock ? `👉 ${pn} picked! Your turn to pick.` : `👉 Round ${rp.n}: pick one!`;
   msg.className = 'ckmsg' + (rp.partner && !rp.mine && !rp.win && !L ? ' my' : '');
-  const hand = (who, k, cls) => `<div class="rh ${cls}"><i class="${k ? '' : 'shake'}${who === 'me' ? ' flip' : ''}">${k ? RPS[k].e : '✊'}</i>${who === 'me' ? 'You' : esc(pn)}</div>`;
-  $('rpsArena').innerHTML = L ? hand('me', L.a, 'me' + (L.res === 'win' ? ' win' : L.res === 'lose' ? ' lose' : '')) + '<span class="vs">VS</span>' + hand('them', L.b, L.res === 'lose' ? 'win' : L.res === 'win' ? 'lose' : '')
+  const hand = (who, k, cls) => `<div class="rh ${cls}"><i class="${k ? '' : 'shake'}${who === 'me' ? ' flip' : ''}">${k ? RPS[k].e : '✊'}</i>${who === 'me' ? 'You' : esc(pn)}${/win/.test(cls) ? '<em>🏆 WINS</em>' : /tie/.test(cls) ? '<em>🤝 TIE</em>' : ''}</div>`;   // the round's winner is boxed in green
+  if (L) { const sp = $('rpsScore').querySelectorAll('span'); if (L.res === 'win') sp[0].classList.add('up'); else if (L.res === 'lose') sp[1].classList.add('up'); }
+  $('rpsArena').innerHTML = L ? hand('me', L.a, 'me' + (L.res === 'win' ? ' win' : L.res === 'lose' ? ' lose' : ' tie')) + '<span class="vs">VS</span>' + hand('them', L.b, L.res === 'lose' ? 'win' : L.res === 'win' ? 'lose' : 'tie')
     : `<div class="rh me"><i class="flip">${rp.mine ? '✅' : '🤔'}</i>You</div><span class="vs">VS</span><div class="rh"><i>${rp.theirLock ? '✅' : '🤔'}</i>${esc(pn)}</div>`;
   if (reveal && L) { try { playSound(L.res === 'win' ? 'stars' : 'tap'); } catch (e) {} }
   const can = rp.partner && !rp.win && !rp.mine && !L;
