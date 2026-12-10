@@ -1047,6 +1047,17 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 .ckagainbox{margin:10px 0 0;background:#fff6cc;border:3px solid #f4b400;border-radius:16px;padding:10px 12px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}.ckagainbox[hidden]{display:none}
 .ckagainbox b{font:700 22px Fredoka,system-ui,sans-serif;color:#3d2a00}.ckagainbox span{font-weight:800;color:#5a4400}.ckagainbox div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .ckagainbox button{border:0;border-radius:12px;padding:10px 16px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}.ckagainbox .y{background:#1f9a5a;color:#fff}.ckagainbox .n{background:#eef3f8;color:#1f3550}
+.rpsscore{display:flex;justify-content:center;gap:14px;align-items:center;font:800 18px Fredoka,Nunito,sans-serif;color:#1f3550;margin:2px 0 8px}.rpsscore span{background:#eef3f8;border-radius:14px;padding:6px 12px}.rpsscore b{font-size:24px}
+.rpsarena{display:flex;justify-content:space-around;align-items:center;background:linear-gradient(#f3ecff,#e6dcff);border-radius:18px;padding:14px 8px;min-height:120px;margin-bottom:10px}
+.rpsarena .rh{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;color:#4a3a73;font-size:14px;min-width:90px}
+.rpsarena .rh i{font-style:normal;font-size:64px;line-height:1;display:block;filter:drop-shadow(0 3px 0 #0002)}
+.rpsarena .rh i.shake{animation:rpsShake .35s ease-in-out 3}.rpsarena .rh.me i.flip{transform:scaleX(-1)}
+.rpsarena .rh.win i{animation:rpsWin .6s ease-out}.rpsarena .rh.lose{opacity:.5}
+.rpsarena .vs{font:800 20px Fredoka,sans-serif;color:#8a4fd0}
+@keyframes rpsShake{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}@keyframes rpsWin{0%{transform:scale(1)}50%{transform:scale(1.3)}100%{transform:scale(1)}}
+.rpspicks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rpspicks button{border:0;border-radius:18px;padding:12px 6px;background:#8a4fd0;color:#fff;font:800 15px Nunito,system-ui,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 4px 0 #5e2fa0}
+.rpspicks button span{font-size:44px;line-height:1}.rpspicks button:disabled{opacity:.45;cursor:default;box-shadow:none}.rpspicks button.on{background:#f4b400;color:#3a2a00;box-shadow:0 4px 0 #b38200;opacity:1}
 .ttboard{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;aspect-ratio:1;width:100%;max-width:min(380px,calc(100vh - 240px));margin:0 auto;background:#2b3a55;border-radius:18px;padding:8px;box-sizing:border-box}
 .ttboard>button{border:0;border-radius:12px;background:#fff8e8;display:grid;place-items:center;aspect-ratio:1;font:900 clamp(40px,11vw,84px)/1 system-ui,sans-serif;cursor:default;padding:0;min-width:0;min-height:0}
 .ttboard>button.can{cursor:pointer;background:#fffbe0;box-shadow:inset 0 0 0 3px #ffd23f}.ttboard>button.won{background:#c9f2d8}.ttboard>button.last{box-shadow:inset 0 0 0 3px #7fb8ff}
@@ -2079,6 +2090,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <div id="evTip" class="evtip" hidden role="status"><span id="evTipText"></span><button type="button" id="evTipOk">Got it</button></div>
       <div id="ckDlg" class="ckdlg" hidden role="dialog" aria-label="Checkers"><div class="ckcard"><div class="ckhead"><b id="ckTitle">🔴 Checkers</b><button id="ckQuit" type="button">Leave game</button></div><p id="ckMsg" class="ckmsg"></p><div id="ckBoard" class="ckboard"></div><div id="ckAgainBox" class="ckagainbox" hidden></div><p id="ckCount" class="ckcount"></p><p id="ckChat" class="ckchat" aria-live="polite"></p><div id="ckSay" class="cksay"></div></div></div>
       <div id="ttDlg" class="ckdlg" hidden role="dialog" aria-label="Tic-Tac-Toe"><div class="ckcard ttcard"><div class="ckhead"><b id="ttTitle">❌ Tic-Tac-Toe</b><button id="ttQuit" type="button">Leave game</button></div><p id="ttMsg" class="ckmsg"></p><div id="ttBoard" class="ttboard"></div><div id="ttAgainBox" class="ckagainbox" hidden></div><p id="ttCount" class="ckcount"></p><p id="ttChat" class="ckchat" aria-live="polite"></p></div></div>
+      <div id="rpsDlg" class="ckdlg" hidden role="dialog" aria-label="Rock Paper Scissors"><div class="ckcard rpscard"><div class="ckhead"><b id="rpsTitle">✊ Rock Paper Scissors</b><button id="rpsQuit" type="button">Leave game</button></div><p id="rpsMsg" class="ckmsg"></p><div id="rpsScore" class="rpsscore"></div><div id="rpsArena" class="rpsarena"></div><div id="rpsPicks" class="rpspicks"></div><div id="rpsAgainBox" class="ckagainbox" hidden></div><p class="ckcount">First to 3 wins! ✊ beats ✌️ · ✌️ beats ✋ · ✋ beats ✊</p></div></div>
       <div id="chsDlg" class="ckdlg" hidden role="dialog" aria-label="Chess"><aside id="chsGuide" class="czside" hidden aria-label="How pieces move"></aside><div class="ckcard czcard"><div class="ckhead"><b id="chsTitle">♟️ Chess</b><button id="chsQuit" type="button">Leave game</button></div><p id="chsMsg" class="ckmsg"></p><div id="chsTop" class="cztray"></div><div class="czwrap"><div id="chsBoard" class="czboard"></div><div id="chsPromo" class="czpromobox" hidden><b>🎉 Your pawn made it across!</b><small>Pick what it turns into:</small><div class="czpromo"></div><button type="button" data-pr="" class="czpcancel">✖ Pick a different move</button></div></div><div id="chsBot" class="cztray"></div><div id="chsAgainBox" class="ckagainbox" hidden></div><p id="chsHint" class="czhint off"></p><div class="cztools"><button type="button" id="chsHelp" class="czhelp"><span>🔰 Show where I can move</span><i></i></button><button type="button" id="chsHow" class="czhelp czhow"><span>📖 How pieces move</span><i></i></button><button type="button" id="chsAgain" class="czagain" hidden>🔁 Play again</button></div><div id="chsGuideIn" class="czin" hidden></div><p id="chsChat" class="ckchat" aria-live="polite"></p><div id="chsSay" class="cksay"></div></div></div>
     </section>
 
@@ -11933,6 +11945,7 @@ window.__evDoing = () => {
   if (typeof ck !== 'undefined' && ck && open('ckDlg')) return ck.bot ? 'Checkers · vs computer' : 'Checkers · vs friend';
   if (typeof chess !== 'undefined' && chess && open('chsDlg')) return chess.bot ? 'Chess · vs computer' : 'Chess · vs friend';
   if (typeof tt !== 'undefined' && tt && open('ttDlg')) return tt.bot ? 'Tic-Tac-Toe · vs computer' : 'Tic-Tac-Toe · vs friend';
+  if (typeof rp !== 'undefined' && rp && open('rpsDlg')) return rp.bot ? 'Rock Paper Scissors · vs computer' : 'Rock Paper Scissors · vs friend';
   if (typeof liveRace !== 'undefined' && liveRace) return 'Yo-yo race · vs friend';
   if (job && job.o && open('evJobDlg')) return (jobById(job.id) ? 'Work · ' : 'Fun & games · ') + (job.o.name || job.id);
   if (typeof mowT !== 'undefined' && mowT) return 'Work · Mow My Town';
@@ -15143,7 +15156,7 @@ function liveSubscribe(fam, town){
         if (!liveFresh(d)) return;
         if (!was || !liveFresh(was)) { if (d.role === 'watch') toast(`👀 ${d.name} is watching!`, 'good'); else if (!hsVisit || hsVisit.live) { toast(`👫 ${d.name} is here!`, 'good'); evNotify(`👫 ${d.name} is here!`, 'Come say hi in EarnVille.', 'evhere'); } try { playSound('stars'); } catch (e) {} }
         if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${d.msg}`); else if (typeof tt !== 'undefined' && tt && !$('ttDlg').hidden) ttChat(`💬 ${d.name}: ${d.msg}`); else if (chess && !$('chsDlg').hidden) chessChat(`💬 ${d.name}: ${d.msg}`); else sayHeard(d.name, d.msg, {id: doc.id, home: {fam: d.uid, uid: doc.id, name: d.name}}); } }
-        ckSeen(doc.id, d); chessSeen(doc.id, d); ttSeen(doc.id, d);
+        ckSeen(doc.id, d); chessSeen(doc.id, d); ttSeen(doc.id, d); rpsSeen(doc.id, d);
         if (liveGame(d) === 'yoyo' && liveForMe(d) && d.gameAt && d.gameAt !== liveSeen[doc.id + 'g'] && Date.now() - d.gameAt < 60000) { liveSeen[doc.id + 'g'] = d.gameAt; if (!liveRace || liveRace.at !== d.gameAt) liveRaceInvite(doc.id, d); }
         if (d.hide && d.hideAt !== liveSeen[doc.id + 'h'] && !hidesHere().some(h => h.fromUid === d.uid)) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); evStat('Hide & Seek · looked'); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running! If they leave the game, they stay hidden here for later.</p><div class="hsbtns"><button type="button" class="hslater">Not now</button><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; }); }
         if (d.found && d.found.id === me && d.found.at !== liveSeen[doc.id + 'f']) { liveSeen[doc.id + 'f'] = d.found.at; if (liveMine.hide) { liveMine.hide = false; liveMine.hidePos = null; liveSend(true); renderLiveBar(); } if (liveMine.hideDoc) { const hp = liveMine.hideDoc; liveMine.hideDoc = null; fdb().doc(hp).delete().catch(() => {}); if (Array.isArray(store.hidesOut)) { store.hidesOut = store.hidesOut.filter(x => x.path !== hp); _evSave(); } } hsPop(`<div class="hsbig">👀</div><h2>${esc(d.name)} found you!</h2>${seekClock(d.found.secs || 1)}${(d.found.secs || 0) >= 120 ? '<p>Great hiding spot!</p>' : ''}<div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); playSound('stars'); }
@@ -15561,6 +15574,7 @@ function liveWho(){
 }
 /* little pictures of each game for the Games screen (drawn here, nothing copied) */
 const LIVE_GAMES = [
+  {k: 'rps', n: 'Rock Paper Scissors', sub: 'First to 3', c: '#8a4fd0', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#efe6ff"/><text x="22" y="52" font-size="30" text-anchor="middle">✊</text><text x="60" y="52" font-size="30" text-anchor="middle">✋</text><text x="98" y="52" font-size="30" text-anchor="middle">✌️</text></svg>`},
   {k: 'hide', n: 'Hide &amp; Seek', sub: '2+ players', c: '#e5487f', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#bfe6ff"/><rect y="56" width="120" height="20" fill="#7cc66a"/><circle cx="98" cy="16" r="9" fill="#ffd34d"/>
     <circle cx="66" cy="44" r="10" fill="#f2c9a0"/><path d="M56 40q10-12 20 0" fill="#6b3f22"/><circle cx="62.5" cy="45" r="1.8" fill="#1f3550"/><circle cx="69.5" cy="45" r="1.8" fill="#1f3550"/><path d="M63 50q3 2 6 0" stroke="#1f3550" stroke-width="1.4" fill="none" stroke-linecap="round"/>
     <g fill="#2f9a4a"><circle cx="40" cy="54" r="15"/><circle cx="58" cy="58" r="13"/><circle cx="80" cy="56" r="15"/><circle cx="98" cy="60" r="11"/><circle cx="24" cy="60" r="10"/></g><circle cx="83" cy="46" r="4" fill="#f2c9a0"/>
@@ -15641,7 +15655,8 @@ function liveBtn(k, id){
     return;
   }
   if ((k === 'chess' || k === 'checkers' || k === 'tictac') && !liveOthersIds().length) { openBotPicker(k); return; }
-  if (k === 'tictac') { livePickPlayer('❌ Tic-Tac-Toe', to => ttInvite(to)); return; }   // nobody else here: play the computer
+  if (k === 'tictac') { livePickPlayer('❌ Tic-Tac-Toe', to => ttInvite(to)); return; }
+  if (k === 'rps') { if (!liveOthersIds().length) { rpsBot(); return; } livePickPlayer('✊ Rock Paper Scissors', to => rpsInvite(to)); return; }   // nobody else here: play the computer
   if (k === 'chess') { livePickPlayer('♟️ Chess', to => chessInvite(to)); return; }
   if (k === 'checkers' || k === 'race') { livePickPlayer(k === 'checkers' ? '🔴 Checkers' : '🏁 Yo-yo race', to => k === 'checkers' ? ckInvite(to) : liveRaceSend(to)); return; }
 }
@@ -16154,6 +16169,113 @@ $('ttBoard').addEventListener('click', e => {
   ttSend(); ttShow();
   if (tt.bot) { if (tt.win) botResult('tictac', tt.win === 'd' ? 'tie' : 'win', tt.bot); else ttBotSoon(); }
 });
+/* ✊✋✌️ Rock Paper Scissors with a friend in Play Together (or the computer). First to 3 wins.
+   Fair play: you first send only "I picked". Your pick is sent after you've BOTH picked, so nobody can wait and change theirs. */
+let rp = null, rpT = 0;
+const RPS = {r: {e: '✊', n: 'Rock'}, p: {e: '✋', n: 'Paper'}, s: {e: '✌️', n: 'Scissors'}}, RPS_BEATS = {r: 's', p: 'r', s: 'p'}, RPS_TO = 3;
+function rpsFresh(at, partner, inviteTo){ return {at, partner, inviteTo: inviteTo || null, n: 1, mine: '', sent: '', theirs: '', theirLock: false, me: 0, them: 0, last: null, win: '', pend: null, waitT: Date.now()}; }
+function rpsName(){ const id = rp && (rp.partner || rp.inviteTo); return rp && rp.bot ? '🤖 Robo' : id && livePl[id] && livePl[id].d ? livePl[id].d.name : 'your friend'; }
+function rpsSend(){ if (!rp || rp.bot) return; liveMine.score = {n: rp.n, k: rp.mine ? 1 : 0, p: rp.theirLock && rp.mine ? rp.mine : '', a: rp.me, b: rp.them}; liveSend(true); }
+function rpsOther(){ return (typeof ck !== 'undefined' && ck && !ck.win) || (typeof chess !== 'undefined' && chess && !chess.win) || (typeof tt !== 'undefined' && tt && !tt.win); }
+function rpsInvite(to){
+  if (rp && !rp.win) { rpsShow(); return; }
+  if (rpsOther()) { toast('Finish your other game first!', 'warn'); return; }
+  const at = Date.now(); rp = rpsFresh(at, null, to);
+  liveMine.game = 'rps' + (to ? '>' + to : ''); liveMine.gameAt = at; liveMine.done = false; rpsSend();
+  toast(`✊ Rock Paper Scissors invite sent${to && livePl[to] ? ' to ' + livePl[to].d.name : ''}! Waiting for them to say yes…`, 'good'); rpsShow();
+}
+function rpsAccept(id, d){
+  { const t = liveTaken(id, 'rps', d.gameAt); if (t) { toast(`${t} already said yes to ${d.name}'s game.`, 'warn'); return; } }
+  if (rpsOther()) { toast('Finish your other game first!', 'warn'); return; }
+  evStat('Rock Paper Scissors · vs friend');
+  rp = rpsFresh(d.gameAt, id); liveMine.game = 'rps>' + id; liveMine.gameAt = d.gameAt; liveMine.done = false; rpsSend();
+  toast(`✊ You're playing ${d.name}! Pick rock, paper or scissors.`, 'good'); rpsShow();
+}
+function rpsBot(){
+  if (rpsOther()) { toast('Finish your other game first!', 'warn'); return; }
+  evStat('Rock Paper Scissors · vs computer');
+  rp = rpsFresh(Date.now(), 'bot'); rp.bot = true; rpsShow();
+}
+function rpsPick(k){
+  if (!rp || rp.win || rp.mine || rp.last && rp.last.n === rp.n || !rp.partner) return;
+  rp.mine = k; try { playSound('tap'); } catch (e) {}
+  if (rp.bot) { rp.theirLock = true; rp.theirs = 'rps'[Math.floor(Math.random() * 3)]; rpsShow(); rpsResolve(); return; }
+  rpsSend(); rpsShow(); rpsResolve();
+}
+function rpsResolve(){   // both picked: show the hands, score it, then the next round
+  if (!rp || !rp.mine || !rp.theirs || rp.last && rp.last.n === rp.n) return;
+  const a = rp.mine, b = rp.theirs, res = a === b ? 'tie' : RPS_BEATS[a] === b ? 'win' : 'lose';
+  rp.last = {n: rp.n, a, b, res, at: Date.now()};   // set first: this round is only ever scored once
+  if (res === 'win') rp.me++; else if (res === 'lose') rp.them++;
+  if (rp.me >= RPS_TO || rp.them >= RPS_TO) rp.win = rp.me > rp.them ? 'me' : 'them';
+  if (!rp.bot && rp.sent !== rp.mine) { rp.sent = rp.mine; rpsSend(); }   // make sure they got yours too
+  rpsShow(true);
+  clearTimeout(rpT);
+  if (!rp.win) rpT = setTimeout(() => { if (!rp || rp.win || !rp.last || rp.last.n !== rp.n) return;
+    rp.n++; rp.mine = ''; rp.sent = ''; rp.theirs = ''; rp.theirLock = false;
+    const pd = rp.pend; rp.pend = null; if (pd && pd.n === rp.n) { rp.theirLock = !!pd.k; rp.theirs = pd.p || ''; }
+    rpsSend(); rpsShow(); }, 2600);
+  else { try { if (rp.win === 'me') { playSound('stars'); burst(); } } catch (e) {}
+    const pn = rpsName(), line = rp.win === 'me' ? {e: '🏆', t: `You beat ${pn} at Rock Paper Scissors, ${rp.me} to ${rp.them}`} : {e: '✊', t: `${pn} won at Rock Paper Scissors, ${rp.them} to ${rp.me}`};
+    try { const home = hsVisit && hsVisit.home; if (home) { home.feed = Array.isArray(home.feed) ? home.feed : []; home.feed.unshift({...line, at: Date.now()}); } else feedLog(line.e, line.t); } catch (e) {} }
+}
+function rpsSeen(id, d){
+  if (liveGame(d) === 'rps' && liveForMe(d) && d.gameAt && d.gameAt !== liveSeen[id + 'rps'] && Date.now() - d.gameAt < 90000 && (!rp || (rp.win && rp.at !== d.gameAt))) {   // a new invite (or a rematch)
+    liveSeen[id + 'rps'] = d.gameAt; if (d.score && (d.score.n > 1 || d.score.a || d.score.b)) return;
+    if (rp && rp.win && rp.partner === id) { rp.againFrom = {id, d, name: d.name}; try { playSound('tap'); } catch (e) {} rpsShow(); return; }
+    hsPop(`<div class="hsbig">✊✋✌️</div><h2>${esc(d.name)} wants to play Rock Paper Scissors!</h2><p>You both pick at the same time. First to 3 wins!</p><div class="hsbtns"><button type="button" class="hslater">No thanks</button><button type="button" class="hsgo">✊ Play!</button></div>`,
+      () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); rpsAccept(id, d); }; });
+    return;
+  }
+  if (!rp || rp.bot) return;
+  if (rp.partner && id !== rp.partner) return;
+  if (liveGame(d) === 'rps' && d.gameAt === rp.at) {
+    if (!rp.partner) { rp.partner = id; evStat('Rock Paper Scissors · vs friend'); toast(`✊ ${d.name} said yes! Pick rock, paper or scissors.`, 'good'); try { playSound('stars'); } catch (e) {} rpsSend(); rpsShow(); }
+    const sc = d.score; if (!sc || typeof sc !== 'object') return;
+    if (sc.n === rp.n && !(rp.last && rp.last.n === rp.n)) {
+      const was = rp.theirLock; rp.theirLock = !!sc.k; if (sc.p) rp.theirs = sc.p;
+      if (rp.theirLock && !was) { if (!rp.mine) { try { navigator.vibrate && navigator.vibrate(80); } catch (e) {} } if (rp.mine) rpsSend(); }   // they picked: now send yours
+      rpsShow(); rpsResolve();
+    } else if (sc.n > rp.n) rp.pend = sc;   // they're already on the next round
+  } else if (rp.partner && id === rp.partner && !rp.win) { toast(`👋 ${d.name} left the game.`, 'warn'); rpsEnd(); }
+}
+function rpsEnd(){ const bot = rp && rp.bot; rp = null; clearTimeout(rpT); if (!bot) { liveMine.game = ''; liveMine.score = 0; liveSend(true); } $('rpsDlg').hidden = true; }
+function rpsShow(reveal){
+  const dlg = $('rpsDlg'); if (!rp) { dlg.hidden = true; return; }
+  dlg.hidden = false;
+  const pn = rpsName(), L = rp.last && rp.last.n === rp.n ? rp.last : null;
+  $('rpsTitle').textContent = rp.bot ? '✊ Rock Paper Scissors vs 🤖 Robo' : '✊ Rock Paper Scissors';
+  $('rpsQuit').textContent = rp.win ? 'Done' : !rp.partner ? 'Cancel' : 'Leave game';
+  $('rpsScore').innerHTML = `<span>You <b>${rp.me}</b></span><span>${esc(pn)} <b>${rp.them}</b></span>`;
+  const msg = $('rpsMsg');
+  msg.textContent = !rp.partner ? `⏳ Waiting for ${pn} to say yes…` : rp.win ? (rp.win === 'me' ? `🏆 You win, ${rp.me} to ${rp.them}!` : `🎉 ${pn} wins, ${rp.them} to ${rp.me}. Good game!`)
+    : L ? (L.res === 'tie' ? `🤝 Both ${RPS[L.a].n}! It's a tie.` : L.res === 'win' ? `🎉 ${RPS[L.a].n} beats ${RPS[L.b].n}! You get a point.` : `😮 ${RPS[L.b].n} beats ${RPS[L.a].n}. ${pn} gets a point.`)
+    : rp.mine ? (rp.theirLock ? '✋ Shoot!' : `✅ You picked! Waiting for ${pn}…`) : rp.theirLock ? `👉 ${pn} picked! Your turn to pick.` : `👉 Round ${rp.n}: pick one!`;
+  msg.className = 'ckmsg' + (rp.partner && !rp.mine && !rp.win && !L ? ' my' : '');
+  const hand = (who, k, cls) => `<div class="rh ${cls}"><i class="${k ? '' : 'shake'}${who === 'me' ? ' flip' : ''}">${k ? RPS[k].e : '✊'}</i>${who === 'me' ? 'You' : esc(pn)}</div>`;
+  $('rpsArena').innerHTML = L ? hand('me', L.a, 'me' + (L.res === 'win' ? ' win' : L.res === 'lose' ? ' lose' : '')) + '<span class="vs">VS</span>' + hand('them', L.b, L.res === 'lose' ? 'win' : L.res === 'win' ? 'lose' : '')
+    : `<div class="rh me"><i class="flip">${rp.mine ? '✅' : '🤔'}</i>You</div><span class="vs">VS</span><div class="rh"><i>${rp.theirLock ? '✅' : '🤔'}</i>${esc(pn)}</div>`;
+  if (reveal && L) { try { playSound(L.res === 'win' ? 'stars' : 'tap'); } catch (e) {} }
+  const can = rp.partner && !rp.win && !rp.mine && !L;
+  $('rpsPicks').innerHTML = Object.entries(RPS).map(([k, v]) => `<button type="button" data-rp="${k}" class="${rp.mine === k ? 'on' : ''}"${can ? '' : ' disabled'}><span>${v.e}</span>${v.n}</button>`).join('');
+  $('rpsPicks').hidden = !!rp.win;
+  const box = $('rpsAgainBox');
+  if (!rp.win) { box.hidden = true; return; }
+  const there = rp.bot || (rp.partner && livePl[rp.partner] && liveFresh(livePl[rp.partner].d));
+  box.hidden = false;
+  box.innerHTML = rp.againFrom ? `<span>🔁 ${esc(rp.againFrom.name)} wants to play again!</span><div><button type="button" class="y" data-ag="yes">🔁 Yes, play again</button><button type="button" class="n" data-ag="done">No thanks</button></div>`
+    : `<span>${there ? 'Want to play again?' : `${esc(pn)} left the game.`}</span><div>${there ? '<button type="button" class="y" data-ag="again">🔁 Play again</button>' : ''}<button type="button" class="n" data-ag="done">Done</button></div>`;
+  box.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => {
+    const a = b.dataset.ag; if (!rp) return;
+    if (a === 'done') { rpsEnd(); return; }
+    if (a === 'yes' && rp.againFrom) { const f = rp.againFrom; rp = null; rpsAccept(f.id, f.d); return; }
+    if (rp.bot) { rpsBot(); return; }
+    const p = rp.partner, at = Date.now(); rp = rpsFresh(at, null, p);
+    liveMine.game = 'rps>' + p; liveMine.gameAt = at; liveMine.done = false; rpsSend(); rpsShow(); toast(`🔁 Asked ${pn} to play again!`, 'good');
+  });
+}
+$('rpsPicks').addEventListener('click', e => { const b = e.target.closest('button[data-rp]'); if (b && !b.disabled) rpsPick(b.dataset.rp); });
+$('rpsQuit').onclick = () => { if (rp && rp.partner && !rp.win && !rp.bot) toast('You left the game.', 'warn'); rpsEnd(); };
 $('ttQuit').onclick = () => { if (tt && tt.partner && !tt.win && !tt.bot) toast('You left the tic-tac-toe game.', 'warn'); ttEnd(); };
 const BOTS = [
   {id: 'rookie', name: 'Rookie Robo', face: '🐣', lvl: 0, prize: .10, d: 'Just learning', st: '★☆☆'},
