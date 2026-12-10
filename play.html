@@ -889,6 +889,14 @@ body.evvisit .hstab{display:none}
 .ptinv b{color:#c2182b;font-size:15px}.pthide{background:#fff7e0;border-color:#f0a020}.pthide b{color:#a35a00}.ptinv.pthide button{background:#f08a00}.ptinv span{font-size:13px;font-weight:700;color:#5a3a40}.ptinv button{align-self:flex-start;border:0;border-radius:12px;padding:8px 12px;background:#e5323f;color:#fff;font:inherit;font-weight:800;cursor:pointer}
 .lwgh{margin:4px 0 8px;font-family:var(--display);font-size:18px;color:#1f3550}
 .lwgames{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.pthud{position:absolute;top:66px;left:50%;transform:translateX(-50%);z-index:35;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;background:#fff;border-radius:18px;padding:7px 10px;box-shadow:0 6px 20px #0003;font-family:Fredoka,sans-serif;max-width:calc(100% - 20px)}
+.pthud[hidden]{display:none}
+.pthud .ptname{font-weight:700;color:#1f3550;font-size:16px}.pthud .ptline{font-size:15px;color:#2b3a55}.pthud .ptbig{font-size:20px;color:#e53030}.pthud .ptit{color:#e53030}
+.pthud .ptbtns{display:flex;gap:5px}.pthud button{border:0;border-radius:999px;padding:7px 12px;font:700 14px Fredoka,sans-serif;background:#eef3f8;color:#1f3550;cursor:pointer}
+.pthud button.go{background:#1f9a5a;color:#fff}
+.ptres{display:flex;flex-direction:column;gap:6px;margin:8px auto 4px;max-width:340px}
+.ptres div{display:flex;align-items:center;gap:8px;background:#f3f6fa;border-radius:12px;padding:8px 12px}.ptres div.me{background:#e3f6ea}
+.ptres span{font-size:20px}.ptres b{flex:1;text-align:left}.ptres small{color:#5a6670;font-weight:700}
 .lwgames button{border:0;border-radius:16px;padding:6px 6px 8px;background:var(--gc);color:#fff;font-weight:800;font-size:15px;font-family:inherit;cursor:pointer;box-shadow:inset 0 -4px 0 #0003;display:flex;flex-direction:column;align-items:center;gap:3px}
 .lwgames button b{font-size:15px}.lwgames button small{display:block;font-weight:700;font-size:11.5px;opacity:.9}
 .lwart{display:block;width:100%;border-radius:11px;overflow:hidden;line-height:0}.lwart svg{width:100%;height:auto;display:block}
@@ -15670,7 +15678,7 @@ function liveSubscribe(fam, town){
         if (!liveFresh(d)) return;
         if (!was || !liveFresh(was)) { if (d.role === 'watch') toast(`👀 ${d.name} is watching!`, 'good'); else if (!hsVisit || hsVisit.live) { toast(`👫 ${d.name} is here!`, 'good'); evNotify(`👫 ${d.name} is here!`, 'Come say hi in EarnVille.', 'evhere'); } try { playSound('stars'); } catch (e) {} }
         if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${d.msg}`); else if (typeof tt !== 'undefined' && tt && !$('ttDlg').hidden) ttChat(`💬 ${d.name}: ${d.msg}`); else if (chess && !$('chsDlg').hidden) chessChat(`💬 ${d.name}: ${d.msg}`); else sayHeard(d.name, d.msg, {id: doc.id, home: {fam: d.uid, uid: doc.id, name: d.name}}); } }
-        ckSeen(doc.id, d); chessSeen(doc.id, d); ttSeen(doc.id, d); rpsSeen(doc.id, d);
+        ckSeen(doc.id, d); chessSeen(doc.id, d); ttSeen(doc.id, d); rpsSeen(doc.id, d); partySeen(doc.id, d);
         if (liveGame(d) === 'yoyo' && liveForMe(d) && d.gameAt && d.gameAt !== liveSeen[doc.id + 'g'] && Date.now() - d.gameAt < 60000) { liveSeen[doc.id + 'g'] = d.gameAt; if (!liveRace || liveRace.at !== d.gameAt) liveRaceInvite(doc.id, d); }
         if (d.hide && d.hideAt !== liveSeen[doc.id + 'h'] && !hidesHere().some(h => h.fromUid === d.uid)) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); evStat('Hide & Seek · looked'); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running! If they leave the game, they stay hidden here for later.</p><div class="hsbtns"><button type="button" class="hslater">Not now</button><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; }); }
         if (d.found && d.found.id === me && d.found.at !== liveSeen[doc.id + 'f']) { liveSeen[doc.id + 'f'] = d.found.at; if (liveMine.hide) { liveMine.hide = false; liveMine.hidePos = null; liveSend(true); renderLiveBar(); } if (liveMine.hideDoc) { const hp = liveMine.hideDoc; liveMine.hideDoc = null; fdb().doc(hp).delete().catch(() => {}); if (Array.isArray(store.hidesOut)) { store.hidesOut = store.hidesOut.filter(x => x.path !== hp); _evSave(); } } hsPop(`<div class="hsbig">👀</div><h2>${esc(d.name)} found you!</h2>${seekClock(d.found.secs || 1)}${(d.found.secs || 0) >= 120 ? '<p>Great hiding spot!</p>' : ''}<div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); playSound('stars'); }
@@ -15992,6 +16000,7 @@ function liveFollow(){
   cam.px += (cw / 2 - s0[0]) * k; cam.py += (ch / 2 - s0[1]) * k;
 }
 function liveOthers(objs, now){
+  ptDraw(objs, now);
   for (const p of Object.values(livePl)) {
     const d = p.d; if (!liveFresh(d) || d.role === 'watch') continue;
     const tNow = performance.now(), fdt = Math.min(.1, ((tNow - (p.lt || tNow)) / 1000) || 0); p.lt = tNow;
@@ -16089,8 +16098,274 @@ function liveWho(){
 }
 /* little pictures of each game for the Games screen: the same cards as the Dolci Hall (hall/gameart.js), plus Rock Paper Scissors */
 const LIVE_GAMES = [
-  ...window.EVGames.filter(g => g.town),
-  {k: 'rps', n: 'Rock Paper Scissors', sub: 'First to 3', c: '#8a4fd0', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#efe6ff"/><text x="22" y="52" font-size="30" text-anchor="middle">✊</text><text x="60" y="52" font-size="30" text-anchor="middle">✋</text><text x="98" y="52" font-size="30" text-anchor="middle">✌️</text></svg>`}];
+  ...window.EVGames.filter(g => g.town && !['chess', 'checkers', 'tictac'].includes(g.k)),   // the board games are played in the Dolci Hall now
+  {k: 'rps', n: 'Rock Paper Scissors', sub: 'First to 3', c: '#8a4fd0', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#efe6ff"/><text x="22" y="52" font-size="30" text-anchor="middle">✊</text><text x="60" y="52" font-size="30" text-anchor="middle">✋</text><text x="98" y="52" font-size="30" text-anchor="middle">✌️</text></svg>`},
+  {k: 'p_tag', n: 'Tag', sub: '2+ players · run!', c: '#e53030', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#ffe1dc"/><rect y="54" width="120" height="22" fill="#9fd37f"/><g stroke="#e53030" stroke-width="2.5" stroke-linecap="round"><path d="M14 30h12M10 38h14M16 46h10"/></g>
+    <circle cx="44" cy="30" r="8" fill="#f2c9a0"/><rect x="38" y="38" width="12" height="16" rx="4" fill="#2f6fd0"/><circle cx="84" cy="30" r="8" fill="#e0b48a"/><rect x="78" y="38" width="12" height="16" rx="4" fill="#e53030"/><ellipse cx="84" cy="58" rx="11" ry="4" fill="none" stroke="#e53030" stroke-width="2"/><text x="84" y="17" font-size="11" text-anchor="middle" fill="#e53030" font-weight="900">IT!</text></svg>`},
+  {k: 'p_coins', n: 'Coin Dash', sub: 'Grab the most coins', c: '#d99a00', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#fff4cf"/><rect y="50" width="120" height="26" fill="#bfc6cf"/><g fill="#f4c430" stroke="#b8860b" stroke-width="2"><ellipse cx="26" cy="40" rx="9" ry="10"/><ellipse cx="58" cy="28" rx="9" ry="10"/><ellipse cx="92" cy="44" rx="9" ry="10"/><ellipse cx="74" cy="60" rx="6" ry="7"/></g><g fill="#b8860b" font-size="10" font-weight="900" text-anchor="middle"><text x="26" y="44">$</text><text x="58" y="32">$</text><text x="92" y="48">$</text></g></svg>`},
+  {k: 'p_hunt', n: 'Scavenger Hunt', sub: 'Find hidden presents', c: '#1f9a5a', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#dff3e4"/><g fill="#2f9a4a"><circle cx="30" cy="52" r="16"/><circle cx="52" cy="58" r="12"/><circle cx="96" cy="54" r="15"/></g><rect x="64" y="40" width="16" height="14" fill="#e5487f"/><rect x="71" y="40" width="2.5" height="14" fill="#ffd34d"/><rect x="64" y="45" width="16" height="2.5" fill="#ffd34d"/>
+    <circle cx="94" cy="20" r="10" fill="none" stroke="#2b3a55" stroke-width="3"/><path d="M101 27l8 8" stroke="#2b3a55" stroke-width="4" stroke-linecap="round"/></svg>`},
+  {k: 'p_deliver', n: 'Delivery Race', sub: 'Race packages to houses', c: '#8a5a2b', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#f3e6d4"/><path d="M8 64h104" stroke="#bfc6cf" stroke-width="8"/><rect x="14" y="30" width="24" height="20" fill="#c98a4a" stroke="#8a5a2b" stroke-width="2"/><path d="M14 38h24M26 30v20" stroke="#8a5a2b" stroke-width="2"/>
+    <path d="M78 36l16-14 16 14v22H78z" fill="#fff" stroke="#8a5a2b" stroke-width="2"/><rect x="90" y="44" width="8" height="14" fill="#e5487f"/><path d="M44 40h22m-6-6 6 6-6 6" stroke="#ef6c2f" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`},
+  {k: 'p_snow', n: 'Snowball Fight', sub: '2+ players · most hits', c: '#2f8fd0', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#e3f2fd"/><rect y="52" width="120" height="24" fill="#fff"/><g fill="#fff" stroke="#9fb3c6" stroke-width="1.5"><circle cx="42" cy="26" r="6"/><circle cx="64" cy="18" r="5"/></g><path d="M28 34q20-22 44-14" stroke="#9fb3c6" stroke-width="1.5" stroke-dasharray="3 3" fill="none"/>
+    <circle cx="20" cy="40" r="7" fill="#f2c9a0"/><rect x="14" y="47" width="12" height="12" rx="4" fill="#2f6fd0"/><circle cx="98" cy="38" r="7" fill="#e0b48a"/><rect x="92" y="45" width="12" height="12" rx="4" fill="#e53030"/><text x="98" y="26" font-size="9" text-anchor="middle" fill="#2f6fd0" font-weight="900">SPLAT!</text></svg>`},
+  {k: 'gohall', n: 'Dolci Hall games', sub: 'Chess, checkers, bingo + more inside', c: '#c4622d', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#fde8d8"/><path d="M28 30l32-18 32 18z" fill="#c4622d"/><rect x="32" y="30" width="56" height="34" fill="#e8c48a"/><rect x="54" y="44" width="12" height="20" fill="#7a4a24"/><g fill="#9fd3ff"><rect x="38" y="36" width="10" height="9"/><rect x="72" y="36" width="10" height="9"/></g><rect x="40" y="48" width="8" height="8" fill="#2b2f36"/><rect x="72" y="48" width="8" height="8" fill="#d9381e"/><text x="60" y="27" font-size="6" text-anchor="middle" fill="#fff" font-weight="900">DOLCI HALL</text></svg>`},
+];
+/* 🏃 Party games outside in town: Tag, Coin Dash, Scavenger Hunt, Delivery Race and Snowball Fight.
+   The kid who starts one runs it: their 'score' holds the shared game (who's IT, where the coins are, the results).
+   Everyone who joins writes their own small 'score' (coins they grabbed, tags, throws) and the starter adds it all up.
+   Only the fields Play Together already sends are used (game, gameAt, score), so no Firebase rule changes are needed. */
+const PARTY = {
+  tag: {n: 'Tag', e: '🏃', dur: 90000, need: 2, how: 'One player is IT. If you\'re IT, walk into someone to tag them, then they\'re IT! No tag-backs. Whoever is IT for the shortest time wins.'},
+  coins: {n: 'Coin Dash', e: '🪙', dur: 60000, need: 1, how: 'Coins pop up all over town. Walk over them to grab them. Whoever grabs the most coins wins!'},
+  hunt: {n: 'Scavenger Hunt', e: '🎁', dur: 150000, need: 1, how: '6 presents are hidden around town. You only see one when you get close, so explore! Whoever finds the most wins.'},
+  deliver: {n: 'Delivery Race', e: '📦', dur: 120000, need: 1, how: 'Grab a package at the 📦 pickup, then race it to the 🏠 house. Do it 3 times. First one done wins!'},
+  snow: {n: 'Snowball Fight', e: '❄️', dur: 60000, need: 2, how: 'Tap ❄️ Throw to toss a snowball at the closest friend. Keep moving so you don\'t get hit! Most hits wins.'}
+};
+const PT_DELIVERIES = 3, PT_HUNT = 6;
+var pt = null, ptHudStr = '', ptLandKeys = null, ptLandFor = null;   // var: the town can draw before this part of the game has loaded
+const ptMe = () => String(liveMyId());
+const ptLead = () => pt && pt.lead === ptMe();
+const ptSpots = s => (s || '').split(';').filter(Boolean).map(t => { const [x, y, o] = t.split(','); return {x: +x, y: +y, o: o || ''}; });
+const ptSpotsStr = a => a.map(c => `${c.x},${c.y},${c.o || ''}`).join(';');
+const ptPos = id => { if (id === ptMe()) return typeof evMe !== 'undefined' && evMe ? [evMe.x, evMe.y] : null; const p = livePl[id]; return p && p.rx != null && p.d && liveFresh(p.d) ? [p.rx, p.ry] : null; };
+const ptDist = (a, b) => a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 99;
+const ptName = id => id === ptMe() ? 'You' : (pt && pt.L && pt.L.nm && pt.L.nm[id]) || (livePl[id] && livePl[id].d && livePl[id].d.name) || 'A friend';
+/* everyone in this party game, me included: {id, name, M (their part)} */
+function ptPeople(){
+  if (!pt) return [];
+  const me = ptMe(), out = [{id: me, name: liveMyName(), M: pt.M}];
+  for (const [id, p] of Object.entries(livePl)) { const d = p.d; if (!d || !liveFresh(d) || d.role === 'watch' || d.gameAt !== pt.at) continue;
+    const g = String(d.game || ''); if (id === pt.lead && g === 'party') out.push({id, name: d.name, M: {}}); else if (g === 'party>' + pt.lead) out.push({id, name: d.name, M: d.score && typeof d.score === 'object' ? d.score : {}}); }
+  return out;
+}
+function ptSpot(avoid, minD){   // a random spot in town that you can walk to
+  if (ptLandFor !== S) { ptLandFor = S; ptLandKeys = Object.keys(S.map.land); }
+  const from = ptPos(ptMe()) || [0, 0];
+  for (let k = 0; k < 80; k++) {
+    const [x, y] = unK(ptLandKeys[Math.floor(Math.random() * ptLandKeys.length)]), c = [x + .5, y + .5];
+    if (walkBlocked(x, y) || ptDist(c, from) < 2 || (avoid || []).some(a => ptDist(c, [a.x, a.y]) < (minD || 1.5))) continue;
+    try { if (walkPath(from[0], from[1], c[0], c[1]) === null) continue; } catch (e) { continue; }
+    return {x: c[0], y: c[1], o: ''};
+  }
+  return null;
+}
+function ptPlaces(){   // where packages get picked up (post box, bank or shop) and the houses they go to
+  const M = S.map, b = M.bld || {}, door = n => b[n] ? [b[n][0] + 1, b[n][1] + 2.2] : null;
+  let pick = null; const post = (S.biz || []).find(z => z && z.x != null && /post/i.test(z.name || '')); if (post) pick = [post.x + .5, post.y + .9];
+  pick = pick || door('bank') || door('shop') || door('myhouse');
+  const homes = (S.homes || []).filter(h => h && h.x != null).map(h => [h.x + .5, h.y + .9]);
+  const more = ['church', 'school', 'irs', 'myhouse', 'shop', 'hall'].map(door).filter(Boolean);
+  const pool = shuffleArr([...homes, ...more]).filter(p => !pick || ptDist(p, pick) > 3);
+  return {pick, dests: pool.slice(0, PT_DELIVERIES)};
+}
+function shuffleArr(a){ for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function ptScore(id, M){
+  const L = pt.L, k = L.k;
+  if (k === 'tag') { const ms = (L.itMs && L.itMs[id]) || 0; return {v: -ms, t: `${Math.round(ms / 1000)}s as IT`}; }
+  if (k === 'coins' || k === 'hunt') { const n = ptSpots(k === 'coins' ? L.coins : L.hunt).filter(c => c.o === id).length; return {v: n, t: `${n} ${k === 'coins' ? (n === 1 ? 'coin' : 'coins') : (n === 1 ? 'present' : 'presents')}`}; }
+  if (k === 'deliver') { const n = (M && M.n) || 0, f = M && M.fin; return {v: n * 1e7 - (f || 9e6), t: f ? `done in ${Math.round(f / 1000)}s` : `${n} of ${PT_DELIVERIES} delivered`}; }
+  if (k === 'snow') { const n = (M && M.hits) || 0; return {v: n, t: `${n} ${n === 1 ? 'hit' : 'hits'}`}; }
+  return {v: 0, t: ''};
+}
+/* start a party game (you run it) */
+function partyStart(k){
+  const g = PARTY[k]; if (!g) return;
+  if (!S || !S.map || !S.map.land) return;
+  const others = liveOthersIds().filter(({p}) => p.d.role !== 'watch').length;
+  if (others + 1 < g.need) { toast(`${g.e} ${g.n} needs a friend. Tap Play Together to visit a friend's town, or invite one over!`, 'warn'); return; }
+  try { evMeInit(); } catch (e) {}
+  const at = Date.now();
+  pt = {k, lead: ptMe(), at, M: {k}, L: {k, ph: 'join', nm: {}}, fx: [], seen: {}, shown: false};
+  liveMine.game = 'party'; liveMine.gameAt = at; liveMine.done = false; ptSend();
+  evStat && evStat(`${g.n} · started`);
+  if (!others) { pt.go = true; toast(`${g.e} ${g.n}! ${g.how}`, 'good'); }
+  else toast(`${g.e} You started ${g.n}! Your friends got an invite. Tap ▶️ Start when everyone's in.`, 'good');
+  ptHud();
+}
+function partyJoin(id, d){
+  if (pt && pt.L && pt.L.ph !== 'over') { toast('Finish your other game first!', 'warn'); return; }
+  try { evMeInit(); } catch (e) {}
+  const k = d.score.k, g = PARTY[k];
+  pt = {k, lead: id, at: d.gameAt, M: {k}, L: d.score, fx: [], seen: {}, shown: false};
+  liveMine.game = 'party>' + id; liveMine.gameAt = d.gameAt; liveMine.done = false; ptSend();
+  evStat && evStat(`${g.n} · joined`);
+  toast(`${g.e} You joined ${g.n}! ${g.how}`, 'good'); ptHud();
+}
+function partyLeave(msg){
+  if (!pt) return;
+  const was = pt; pt = null; ptHudStr = ''; const hud = $('ptHud'); if (hud) hud.hidden = true;
+  if (String(liveMine.game || '').startsWith('party')) { liveMine.game = ''; liveMine.score = 0; liveSend(true); }
+  if (msg) toast(msg, 'warn');
+  return was;
+}
+function ptSend(){ if (!pt) return; liveMine.score = ptLead() ? JSON.parse(JSON.stringify(Object.assign({}, pt.L, {k: pt.k}))) : Object.assign({}, pt.M, {k: pt.k}); liveSend(true); }
+/* someone's Play Together doc changed */
+function partySeen(id, d){
+  const g = String((d && d.game) || '');
+  if (pt && id === pt.lead && !ptLead()) {   // the game I'm in: the starter's copy is the real one
+    if (g !== 'party' || d.gameAt !== pt.at || !d.score || typeof d.score !== 'object') { if (!pt.L || pt.L.ph !== 'over') partyLeave(`👋 ${d.name || 'Your friend'} stopped the game.`); return; }
+    pt.L = d.score;
+  }
+  if (g === 'party' && d.score && typeof d.score === 'object' && PARTY[d.score.k] && d.score.ph !== 'over' && d.gameAt && d.gameAt !== liveSeen[id + 'pty'] && Date.now() - d.gameAt < 180000 && !(pt && pt.lead === id && pt.at === d.gameAt)) {
+    liveSeen[id + 'pty'] = d.gameAt; if (pt && pt.L && pt.L.ph !== 'over') return;
+    const pg = PARTY[d.score.k];
+    hsPop(`<div class="hsbig">${pg.e}</div><h2>${esc(d.name)} started ${pg.n}!</h2><p>${esc(pg.how)}</p><div class="hsbtns"><button type="button" class="hslater">No thanks</button><button type="button" class="hsgo">${pg.e} Join in!</button></div>`,
+      () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); const p = livePl[id]; if (p && p.d && String(p.d.game) === 'party' && p.d.gameAt === d.gameAt) partyJoin(id, p.d); else toast('That game already ended.', 'warn'); }; });
+  }
+  // a snowball someone threw (everyone sees it fly)
+  if (pt && pt.k === 'snow' && d.gameAt === pt.at && d.score && d.score.thrAt && d.score.thrAt !== pt.seen[id]) { pt.seen[id] = d.score.thrAt; const a = ptPos(id), b = ptPos(String(d.score.tgt)); if (a && b) pt.fx.push({a, b, t0: performance.now(), hit: !!d.score.hit, tgt: String(d.score.tgt)}); }
+}
+/* the starter's side: start, run and finish the game */
+function ptLeadTick(now){
+  const L = pt.L, g = PARTY[pt.k], ppl = ptPeople();
+  L.nm = Object.fromEntries(ppl.map(p => [p.id, p.id === ptMe() ? liveMyName() : p.name]));
+  if (L.ph === 'join') {
+    if (!pt.go && now - pt.at < 20000) return;
+    L.ph = 'play'; L.t0 = now + 3000; L.end = L.t0 + g.dur;
+    if (pt.k === 'tag') { const ids = ppl.map(p => p.id); L.it = ids[Math.floor(Math.random() * ids.length)]; L.itAt = L.t0; L.prev = ''; L.itMs = {}; }
+    if (pt.k === 'coins') { const a = []; for (let i = 0; i < 10; i++) { const s = ptSpot(a, 1.5); if (s) a.push(s); } L.coins = ptSpotsStr(a); L.spawn = now; }
+    if (pt.k === 'hunt') { const a = []; for (let i = 0; i < PT_HUNT; i++) { const s = ptSpot(a, 5) || ptSpot(a, 2); if (s) a.push(s); } L.hunt = ptSpotsStr(a); }
+    if (pt.k === 'deliver') { const pl = ptPlaces(); if (!pl.pick || !pl.dests.length) { partyLeave('📦 This town needs a bank or post box and some houses for the Delivery Race.'); return; } L.pick = pl.pick.map(v => v.toFixed(2)).join(','); L.dests = pl.dests.map(p => p.map(v => v.toFixed(2)).join(',')).join(';'); }
+    ptSend(); return;
+  }
+  if (L.ph !== 'play' || now < L.t0) return;
+  let changed = false;
+  if (pt.k === 'tag') for (const p of ppl) { const M = p.id === ptMe() ? pt.M : p.M;
+    if (M.tag && M.tagAt > (L.itAt || 0) && p.id === L.it && String(M.tag) !== L.prev && ppl.some(q => q.id === String(M.tag))) { ptTagApply(String(M.tag), M.tagAt); changed = true; } }
+  if (pt.k === 'coins' || pt.k === 'hunt') {
+    const key = pt.k === 'coins' ? 'coins' : 'hunt', a = ptSpots(L[key]);
+    for (const p of ppl) { const M = p.id === ptMe() ? pt.M : p.M; for (const i of String(M.got || '').split(',').filter(Boolean).map(Number)) if (a[i] && !a[i].o) { a[i].o = p.id; changed = true; } }
+    if (pt.k === 'coins' && now - (L.spawn || 0) > 2500 && a.filter(c => !c.o).length < 12) { const s = ptSpot(a.filter(c => !c.o), 1.5); if (s) { a.push(s); changed = true; } L.spawn = now; }
+    if (changed) L[key] = ptSpotsStr(a);
+    if (pt.k === 'hunt' && a.length && a.every(c => c.o)) L.end = Math.min(L.end, now);
+  }
+  if (pt.k === 'deliver' && ppl.length && ppl.every(p => (p.id === ptMe() ? pt.M : p.M).fin)) L.end = Math.min(L.end, now);
+  if (now >= L.end) {
+    if (pt.k === 'tag' && L.it) { L.itMs[L.it] = (L.itMs[L.it] || 0) + Math.max(0, L.end - (L.itAt || L.t0)); }
+    L.res = Object.fromEntries(ppl.map(p => { const sc = ptScore(p.id, p.id === ptMe() ? pt.M : p.M); return [p.id, sc.v + '|' + sc.t]; }));
+    L.ph = 'over'; changed = true;
+  }
+  if (changed) ptSend();
+}
+function ptTagApply(target, at){
+  const L = pt.L; L.itMs = L.itMs || {}; L.itMs[L.it] = (L.itMs[L.it] || 0) + Math.max(0, at - (L.itAt || L.t0)); L.prev = L.it; L.it = target; L.itAt = at;
+}
+/* everyone's side: grab coins, tag, deliver */
+function ptPlayTick(now){
+  const L = pt.L, me = ptMe(), mp = ptPos(me); if (!mp || L.ph !== 'play' || now < L.t0) return;
+  let send = false;
+  if (pt.k === 'tag' && L.it === me && now - (L.itAt || 0) > 1500 && now - (pt.M.tagAt || 0) > 1500) {
+    const t = ptPeople().find(p => p.id !== me && p.id !== L.prev && ptDist(ptPos(p.id), mp) < .8);
+    if (t) { if (ptLead()) { ptTagApply(t.id, now); ptSend(); } else { pt.M.tag = t.id; pt.M.tagAt = now; send = true; }
+      toast(`🏃 You tagged ${t.name}! Now RUN!`, 'good'); try { playSound('tap'); } catch (e) {} }
+  }
+  if (pt.k === 'coins' || pt.k === 'hunt') {
+    const a = ptSpots(L[pt.k === 'coins' ? 'coins' : 'hunt']), got = String(pt.M.got || '').split(',').filter(Boolean);
+    a.forEach((c, i) => { if (!c.o && !got.includes(String(i)) && ptDist([c.x, c.y], mp) < .7) { got.push(String(i)); send = true;
+      try { playSound(pt.k === 'coins' ? 'cash' : 'stars'); } catch (e) {} if (pt.k === 'hunt') toast('🎁 You found a present!', 'good'); } });
+    if (send) pt.M.got = got.join(',');
+  }
+  if (pt.k === 'deliver' && !pt.M.fin && L.pick) {
+    const pick = L.pick.split(',').map(Number), dests = L.dests.split(';').map(s => s.split(',').map(Number)), n = pt.M.n || 0;
+    if (!pt.M.pk && ptDist(pick, mp) < 1.6) { pt.M.pk = 1; send = true; toast(`📦 Got the package! Take it to the 🏠 house with the arrow.`, 'good'); try { playSound('tap'); } catch (e) {} }
+    else if (pt.M.pk && dests[n] && ptDist(dests[n], mp) < 1.6) { pt.M.pk = 0; pt.M.n = n + 1; send = true; try { playSound('cash'); } catch (e) {}
+      if (pt.M.n >= Math.min(PT_DELIVERIES, dests.length)) { pt.M.fin = now - L.t0; toast(`🏁 All ${pt.M.n} delivered in ${Math.round(pt.M.fin / 1000)} seconds!`, 'good'); }
+      else toast(`✅ Delivered! ${pt.M.n} of ${Math.min(PT_DELIVERIES, dests.length)}. Back to the 📦 pickup!`, 'good'); }
+  }
+  if (send) { if (ptLead()) ptLeadTick(now); else ptSend(); }
+}
+function ptThrow(){
+  if (!pt || pt.k !== 'snow' || !pt.L || pt.L.ph !== 'play' || Date.now() < pt.L.t0) return;
+  const now = Date.now(); if (now - (pt.M.thrAt || 0) < 1200) { toast('❄️ Making a new snowball…', 'warn'); return; }
+  const me = ptMe(), mp = ptPos(me), tgts = ptPeople().filter(p => p.id !== me).map(p => ({p, d: ptDist(ptPos(p.id), mp)})).sort((a, b) => a.d - b.d);
+  const t = tgts[0]; if (!t || t.d > 6) { toast('❄️ Nobody is close enough. Get within 6 steps of a friend!', 'warn'); return; }
+  const lp = livePl[t.p.id], moving = !!(lp && lp.d && lp.d.moving);
+  const hit = Math.random() < Math.max(.15, Math.min(.9, 1 - t.d / 7) - (moving ? .25 : 0));
+  pt.M.thr = (pt.M.thr || 0) + 1; pt.M.tgt = t.p.id; pt.M.thrAt = now; pt.M.hit = hit; if (hit) pt.M.hits = (pt.M.hits || 0) + 1;
+  if (ptLead()) Object.assign(pt.L, {thrAt: now, tgt: t.p.id, hit});   // the starter's throws ride along in the shared game so friends see them fly
+  pt.fx.push({a: mp, b: ptPos(t.p.id), t0: performance.now(), hit, tgt: t.p.id});
+  ptSend(); try { playSound('tap'); } catch (e) {}
+  if (hit) setTimeout(() => toast(`❄️ SPLAT! You hit ${t.p.name}!`, 'good'), 600);
+}
+/* results for everyone */
+function ptResults(){
+  const L = pt.L, g = PARTY[pt.k], res = Object.entries(L.res || {}).map(([id, s]) => { const [v, t] = String(s).split('|'); return {id, v: +v, t}; }).sort((a, b) => b.v - a.v);
+  const top = res.length ? res[0].v : 0, me = ptMe(), won = res.length > 1 && res.filter(r => r.v === top).some(r => r.id === me), tie = res.filter(r => r.v === top).length > 1;
+  const medal = ['🥇', '🥈', '🥉'], lead = ptLead(), k = pt.k;
+  try { if (won) { playSound('stars'); burst(); } } catch (e) {}
+  hsPop(`<div class="hsbig">${won ? '🏆' : g.e}</div><h2>${g.n}: ${tie ? (won ? 'You tied for the win!' : 'It\'s a tie!') : won ? 'You win!' : res.length && res[0].id !== me ? `${esc(ptName(res[0].id))} wins!` : 'Game over!'}</h2>
+    <div class="ptres">${res.map((r, i) => `<div class="${r.id === me ? 'me' : ''}"><span>${medal[i] || '🎉'}</span><b>${esc(ptName(r.id))}</b><small>${esc(r.t)}</small></div>`).join('')}</div>
+    <p class="hssub">Keep playing? Head to the Dolci Hall for board and card games, or go again!</p>
+    <div class="hsbtns"><button type="button" class="hslater">Close</button>${typeof goHall === 'function' ? '<button type="button" class="hsgo pthall">🏛️ Rematch in the hall</button>' : ''}${lead ? `<button type="button" class="hsgo ptagain">🔁 Play again</button>` : ''}</div>`,
+    () => { const b = $('hsPopBody'); b.querySelector('.hslater').onclick = hsPopClose;
+      const h = b.querySelector('.pthall'); if (h) h.onclick = () => { hsPopClose(); goHall(); };
+      const a = b.querySelector('.ptagain'); if (a) a.onclick = () => { hsPopClose(); partyStart(k); }; });
+}
+/* the little game bar at the top of the town */
+function ptHud(){
+  let hud = $('ptHud');
+  if (!pt) { if (hud) hud.hidden = true; return; }
+  if (!hud) { hud = document.createElement('div'); hud.id = 'ptHud'; hud.className = 'pthud'; ($('stage') || document.body).appendChild(hud);
+    hud.addEventListener('click', e => { const b = e.target.closest('[data-pt]'); if (!b || !pt) return; const a = b.dataset.pt;
+      if (a === 'go' && ptLead()) { pt.go = true; ptLeadTick(Date.now()); } else if (a === 'throw') ptThrow(); else if (a === 'leave') partyLeave(); else if (a === 'how') toast(`${PARTY[pt.k].e} ${PARTY[pt.k].how}`, 'good'); }); }
+  const L = pt.L || {}, g = PARTY[pt.k], now = Date.now(), me = ptMe(), ppl = ptPeople();
+  let line = '', btns = '';
+  if (L.ph === 'join' || !L.ph) { line = ptLead() ? `👫 ${ppl.length} ${ppl.length === 1 ? 'player' : 'players'} ready` : `⏳ Waiting for ${esc(ptName(pt.lead))} to start…`; if (ptLead()) btns += '<button type="button" class="go" data-pt="go">▶️ Start</button>'; }
+  else if (L.ph === 'play' && now < L.t0) line = `<b class="ptbig">${Math.ceil((L.t0 - now) / 1000)}…</b> Get ready!`;
+  else if (L.ph === 'play') {
+    const left = Math.max(0, Math.ceil((L.end - now) / 1000)), clock = `⏱️ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    if (pt.k === 'tag') line = `${clock} · ${L.it === me ? '<b class="ptit">You\'re IT! Catch someone!</b>' : `🏃 Run! <b>${esc(ptName(L.it))}</b> is IT`}`;
+    if (pt.k === 'coins') line = `${clock} · 🪙 You: <b>${ptSpots(L.coins).filter(c => c.o === me).length}</b>`;
+    if (pt.k === 'hunt') { const a = ptSpots(L.hunt), left2 = a.filter(c => !c.o), mp = ptPos(me), near = left2.length && mp ? Math.min(...left2.map(c => ptDist([c.x, c.y], mp))) : 0;
+      line = `${clock} · 🎁 You: <b>${a.filter(c => c.o === me).length}</b> · ${left2.length} hidden · ${near < 4 ? '🔥 Hot!' : near < 8 ? '🙂 Warm' : '🧊 Cold'}`; }
+    if (pt.k === 'deliver') line = `${clock} · 📦 ${pt.M.fin ? '🏁 Done!' : `${pt.M.n || 0} of ${PT_DELIVERIES} · ${pt.M.pk ? 'Take it to the 🏠 house!' : 'Go to the 📦 pickup!'}`}`;
+    if (pt.k === 'snow') { line = `${clock} · ❄️ Hits: <b>${pt.M.hits || 0}</b>`; btns += '<button type="button" class="go" data-pt="throw">❄️ Throw!</button>'; }
+  } else if (L.ph === 'over') line = '🏁 Game over!';
+  btns += '<button type="button" data-pt="how" aria-label="How to play">❓</button><button type="button" data-pt="leave">✖ Leave</button>';
+  const s = `<span class="ptname">${g.e} ${g.n}</span><span class="ptline">${line}</span><span class="ptbtns">${btns}</span>`;
+  if (s !== ptHudStr) { ptHudStr = s; hud.innerHTML = s; }
+  hud.hidden = false;
+}
+setInterval(() => {
+  if (!pt) return;
+  try {
+    if (!liveAt && !ptLead()) { partyLeave(); return; }
+    if (!ptLead() && !(livePl[pt.lead] && liveFresh(livePl[pt.lead].d))) { if (!pt.L || pt.L.ph !== 'over') { partyLeave(`👋 ${ptName(pt.lead)} left, so the game ended.`); return; } }
+    const now = Date.now();
+    if (ptLead()) ptLeadTick(now);
+    if (pt) ptPlayTick(now);
+    if (pt && pt.L && pt.L.ph === 'over' && !pt.shown) { pt.shown = true; ptHud(); ptResults(); const k = pt.k; setTimeout(() => { if (pt && pt.k === k && pt.shown) partyLeave(); }, ptLead() ? 8000 : 1500); return; }   // the starter keeps the results up a bit so everyone sees them
+    ptHud();
+  } catch (e) { console.warn('party', e); }
+}, 250);
+/* draw coins, presents, the delivery arrow, IT and flying snowballs */
+function ptDraw(objs, now){
+  if (!pt || !pt.L || pt.L.ph !== 'play') return;
+  const L = pt.L, me = ptMe(), mp = ptPos(me), t = performance.now();
+  const got = String(pt.M.got || '').split(',').filter(Boolean);
+  if (pt.k === 'coins') ptSpots(L.coins).forEach((c, i) => { if (c.o || got.includes(String(i))) return;
+    objs.push([c.x + c.y, () => { const g = P(c.x, c.y, 5 + Math.sin(t / 250 + i) * 1.5), w = Math.abs(Math.cos(t / 300 + i)) * 4 + 1;
+      ctx.fillStyle = '#b8860b'; ctx.beginPath(); ctx.ellipse(g[0], g[1] + 1, w + .6, 5.6, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#f4c430'; ctx.beginPath(); ctx.ellipse(g[0], g[1], w, 5, 0, 0, 7); ctx.fill(); }]); });
+  if (pt.k === 'hunt' && mp) ptSpots(L.hunt).forEach((c, i) => { if (c.o || got.includes(String(i)) || ptDist([c.x, c.y], mp) > 3) return;
+    objs.push([c.x + c.y, () => { const g = P(c.x, c.y, 2 + Math.abs(Math.sin(t / 300)) * 2); ctx.fillStyle = ['#e5487f', '#2f6fd0', '#1f9a5a', '#7b4bd0', '#ef6c2f', '#d9381e'][i % 6]; ctx.fillRect(g[0] - 5, g[1] - 8, 10, 8);
+      ctx.fillStyle = '#ffd34d'; ctx.fillRect(g[0] - 1, g[1] - 8, 2, 8); ctx.fillRect(g[0] - 5, g[1] - 5, 10, 2); ctx.beginPath(); ctx.arc(g[0] - 2, g[1] - 9, 2, 0, 7); ctx.arc(g[0] + 2, g[1] - 9, 2, 0, 7); ctx.fill(); }]); });
+  if (pt.k === 'deliver' && L.pick && !pt.M.fin) {
+    const dests = L.dests.split(';').map(s => s.split(',').map(Number)), tg = pt.M.pk ? dests[pt.M.n || 0] : L.pick.split(',').map(Number);
+    if (tg) objs.push([tg[0] + tg[1] + 2, () => { const g = P(tg[0], tg[1], 30 + Math.sin(t / 200) * 4); ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(pt.M.pk ? '🏠' : '📦', g[0], g[1] - 8);
+      ctx.fillStyle = '#ff6a00'; ctx.beginPath(); ctx.moveTo(g[0] - 7, g[1]); ctx.lineTo(g[0] + 7, g[1]); ctx.lineTo(g[0], g[1] + 10); ctx.fill(); }]);
+    if (pt.M.pk && mp) objs.push([mp[0] + mp[1] + .05, () => { const g = P(mp[0], mp[1], 26); ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('📦', g[0], g[1]); }]);
+  }
+  if (pt.k === 'tag' && L.it) { const p = ptPos(L.it); if (p) objs.push([p[0] + p[1] + .03, () => { const g = P(p[0], p[1], 0), h = P(p[0], p[1], 34);
+    ctx.strokeStyle = '#e53030'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(g[0], g[1], 9, 4.5, 0, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#e53030'; ctx.font = 'bold 9px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('IT!', h[0], h[1]); }]); }
+  if (pt.fx.length) { pt.fx = pt.fx.filter(f => t - f.t0 < 1300); for (const f of pt.fx) { const k = Math.min(1, (t - f.t0) / 600), b = ptPos(f.tgt) || f.b;
+    const x = f.a[0] + (b[0] - f.a[0]) * k, y = f.a[1] + (b[1] - f.a[1]) * k, z = 14 + Math.sin(k * Math.PI) * 20;
+    objs.push([x + y + .1, () => { const g = P(x, y, z); if (k < 1) { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#9fb3c6'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(g[0], g[1], 3, 0, 7); ctx.fill(); ctx.stroke(); }
+      else if (f.hit) { ctx.fillStyle = '#ffffffdd'; for (let i = 0; i < 7; i++) { const a = i * .9, r = 3 + (t - f.t0 - 600) / 60; ctx.beginPath(); ctx.arc(g[0] + Math.cos(a) * r, g[1] + Math.sin(a) * r * .6, 2, 0, 7); ctx.fill(); }
+        ctx.font = 'bold 9px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#2f6fd0'; ctx.fillText('SPLAT!', g[0], g[1] - 10); } }]); } }
+}
+
 /* How to play Hide & Seek */
 /* Tapping Hide & Seek: the directions show the first 2 times. After that a pop-up says you're hiding; OK starts it
    (unless a friend is already hiding, then it's your turn to look). */
@@ -16126,6 +16401,8 @@ function liveBtn(k, id){
       () => { const b = $('hsPopBody'); b.querySelector('.hsgo').onclick = hsPopClose; b.querySelectorAll('[data-out]').forEach(x => x.onclick = () => { hsPopClose(); liveBtn('giveup', x.dataset.out); }); });
     return; }
   if (k === 'hshow') { liveHsHow(); return; }
+  if (String(k).startsWith('p_')) { partyStart(k.slice(2)); return; }   // the outside party games
+  if (k === 'gohall') { goHall(); return; }
   if (k === 'giveup') { const p = livePl[id]; if (p && p.d) { liveSeen[id + 'give'] = p.d.hideAt; liveMine.msg = '🙋 Come out! You win this round!'; liveMine.msgAt = Date.now(); liveSend(true); liveHideDone(p.d.uid); toast(`🙋 You asked ${p.d.name} to come out. Great hiding spot! They win this round.`, 'good'); } renderLiveBar(); return; }
   if (k === 'wave') { liveMine.msg = '👋 Hi!'; liveMine.msgAt = Date.now(); liveSend(true); toast('👋 You waved!', 'good'); return; }
   if (k === 'msg') { openSay(); return; }
