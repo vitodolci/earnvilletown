@@ -15477,8 +15477,14 @@ async function frChooseTowns(f, fresh){   // the parent picks towns, both ways
   $('frTownsSave').onclick = async () => {
     const ids = side => { const a = body.querySelector(`input[data-all=${side}]`); if (!a || a.checked) return null; return [...body.querySelectorAll(`input[data-side=${side}]:checked`)].map(i => i.value); };
     const b = $('frTownsSave'); b.disabled = true; b.textContent = 'Saving…';
-    try { await frSaveChoice(f, ids('mine'), ids('theirs')); toast('Saved! Only the towns you checked play together.', 'good'); renderFriends(); }
-    catch (e) { console.warn(e); b.disabled = false; b.textContent = 'Save'; toast('That did not save' + frWhy(e) + '. Try again.', 'warn'); }
+    let slow;
+    try {   // the cloud didn't answer in 15 seconds: say so instead of spinning forever
+      await Promise.race([frSaveChoice(f, ids('mine'), ids('theirs')), new Promise((_, no) => { slow = setTimeout(() => no({code: 'slow'}), 15000); })]);
+      clearTimeout(slow); toast('Saved! Only the towns you checked play together.', 'good'); renderFriends();
+    } catch (e) {
+      clearTimeout(slow); console.warn(e); b.disabled = false; b.textContent = 'Save';
+      toast(e && e.code === 'slow' ? 'The cloud isn\'t saving right now, so this didn\'t save yet. Try again later.' : 'That did not save' + frWhy(e) + '. Try again.', 'warn');
+    }
   };
 }
 function renderHS(){
