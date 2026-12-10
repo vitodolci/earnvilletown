@@ -3019,16 +3019,20 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       what = String(what).slice(0, 80); pendingBy[what] = (pendingBy[what] || 0) + 15; } }, 15000);
     const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     const flush = () => {
-      if (!pending) return;
+      if (!pending && !Object.keys(pendingStats).length) return;
       const secs = pending; pending = 0;
       const tm = {}; for (const k of Object.keys(pendingBy)) { tm[k] = FV.increment(pendingBy[k]); delete pendingBy[k]; }
-      acctRef(uid).set({playSeconds: FV.increment(secs), lastSeen: FV.serverTimestamp(), ...(Object.keys(tm).length ? {time: tm} : {})}, {merge: true}).catch(() => {});
-      acctRef(uid).collection('days').doc(day()).set({seconds: FV.increment(secs)}, {merge: true}).catch(() => {});
+      const st = {}; for (const k of Object.keys(pendingStats)) { st[k] = FV.increment(pendingStats[k]); delete pendingStats[k]; }
+      let town = ''; try { const t = window.__evS && window.__evS(); town = (t && t.name) || ''; } catch (e) {}
+      acctRef(uid).set({playSeconds: FV.increment(secs), lastSeen: FV.serverTimestamp(), liveAt: FV.serverTimestamp(), liveTown: String(town).slice(0, 60), device: dev, ...(Object.keys(tm).length ? {time: tm} : {}), ...(Object.keys(st).length ? {stats: st, statsAt: FV.serverTimestamp()} : {})}, {merge: true}).catch(() => {});
+      if (secs) acctRef(uid).collection('days').doc(day()).set({seconds: FV.increment(secs)}, {merge: true}).catch(() => {});
     };
-    setInterval(flush, 60000);
+    setInterval(flush, 180000);   // one save every 3 minutes (Firebase has a daily limit on saves)
+    addEventListener('pagehide', () => { try { flush(); } catch (e) {} });
     // 📊 for the admin page: how often each game, job, hide & seek and visit is played (one count per start)
     window.__evAcct = o => { try { acctRef(uid).set(o, {merge: true}).catch(() => {}); } catch (e) {} };   // small facts for the admin page (how many friends)
-    window.__evStat = k => { try { if (!k) return; acctRef(uid).set({stats: {[String(k).slice(0, 80)]: FV.increment(1)}, statsAt: FV.serverTimestamp()}, {merge: true}).catch(() => {}); } catch (e) {} };
+    const pendingStats = {};   // counted here and sent with the 3-minute save
+    window.__evStat = k => { try { if (!k) return; k = String(k).slice(0, 80); pendingStats[k] = (pendingStats[k] || 0) + 1; } catch (e) {} };
     // "Playing now" on the admin page: a heartbeat every 45 seconds while the game is on screen and being used
     const dev = (() => { const u = navigator.userAgent || ''; return /iPad|Macintosh.*Mobile/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'iPad' : /iPhone/.test(u) ? 'iPhone' : /Android/.test(u) ? (/Mobile/.test(u) ? 'Android phone' : 'Android tablet') : /CrOS/.test(u) ? 'Chromebook' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'Computer'; })();
     const beat = () => {
@@ -3036,7 +3040,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       let town = ''; try { const t = window.__evS && window.__evS(); town = (t && t.name) || ''; } catch (e) {}
       acctRef(uid).set({liveAt: FV.serverTimestamp(), liveTown: String(town).slice(0, 60), device: dev}, {merge: true}).catch(() => {});
     };
-    setTimeout(beat, 5000); setInterval(beat, 45000);
+    setTimeout(beat, 5000);   // once when the game opens; after that "playing now" rides along with the 3-minute save
     // City and state for the admin page, looked up from the internet connection (not GPS), at most every 6 hours
     (async () => {
       try {
@@ -11978,12 +11982,16 @@ function syncFailed(e){
 function queuePush(uid){
   if (!syncReady) return;   // the first check with the account sends anything still waiting
   if (openLock.paused && uid === openLock.uid) return;   // paused because this town is open on another device: don't overwrite it
-  clearTimeout(pushTimers[uid]);
   syncState = 'saving'; showSync();
-  pushTimers[uid] = setTimeout(() => { delete pushTimers[uid]; runSync(() => pushTown(uid)); }, 2500);
+  if (pushTimers[uid]) return;   // a save is already coming: it will take this change too
+  // Firebase has a daily limit on saves, so a busy town is sent at most every 30 seconds (every 8 while friends are here). Leaving or closing the game sends right away.
+  let gap = 30000; try { if (typeof liveOthersList === 'function' && liveOthersList().length) gap = 8000; } catch (e) {}
+  const wait = Math.max(2500, gap - (Date.now() - (pushLast[uid] || 0)));
+  pushTimers[uid] = setTimeout(() => { delete pushTimers[uid]; pushLast[uid] = Date.now(); runSync(() => pushTown(uid)); }, wait);
 }
+const pushLast = {};
 function flushPushes(){
-  for (const uid of Object.keys(pushTimers)) { clearTimeout(pushTimers[uid]); delete pushTimers[uid]; runSync(() => pushTown(uid)); }
+  for (const uid of Object.keys(pushTimers)) { clearTimeout(pushTimers[uid]); delete pushTimers[uid]; pushLast[uid] = Date.now(); runSync(() => pushTown(uid)); }
 }
 async function pushTown(uid){
   const key = keyOfUid(uid); if (!key) return;
@@ -12185,7 +12193,7 @@ function closeDlg(){ if ($('townDlg').classList.contains('first')) return; $('to
    Each device marks the town it's playing in the account (data/users/<uid>/open/towns/<town>), every 30 seconds while the game is on screen.
    If the same town is open on another device too, a small note says so. Both keep playing and update each other.
    A mark older than 75 seconds is left over from a device that closed or went to sleep, so it doesn't count. */
-const OL_BEAT = 30000, OL_FRESH = 75000;
+const OL_BEAT = 60000, OL_FRESH = 150000;   // once a minute (Firebase has a daily limit on saves)
 const openLock = {uid: null, paused: false, unsub: null, beat: 0, checking: false};
 const olDev = (() => { try { let d = localStorage.getItem('ev-device'); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem('ev-device', d); } return d; } catch (e) { return 'd' + Date.now(); } })();
 const olLabel = (() => { const u = navigator.userAgent || ''; return /iPad|Macintosh/.test(u) && navigator.maxTouchPoints > 1 ? 'iPad' : /iPhone/.test(u) ? 'iPhone' : /Android/.test(u) ? (/Mobile/.test(u) ? 'phone' : 'tablet') : 'computer'; })();
@@ -12279,16 +12287,20 @@ window.__evDoing = () => {
   if (open('evJobDlg')) return 'Work · picking a job';
   return 'Town · walking around';
 };
+let ptBeatLast = 0, ptBeatKey = '';
 function ptBeatNow(){
   try {
     if (!(typeof syncOn !== 'undefined' && syncOn && syncReady) || !cloudDb || document.visibilityState !== 'visible' || DEMO) return;
     const home = hsVisit ? hsVisit.home : S; if (!home || !home.uid) return;
     const where = hsVisit ? ((hsVisit.info && hsVisit.info.townName) || S.name || 'a town') : (home.name || 'their town'), whereUid = hsVisit ? ((hsVisit.info && hsVisit.info.townUid) || S.uid || '') : home.uid;
     const whereFam = hsVisit ? ((hsVisit.info && hsVisit.info.familyUid) || '') : (meUser() ? meUser().uid : '');
+    const key = [home.uid, where, whereUid, myDoing()].join('|');
+    if (key === ptBeatKey && Date.now() - ptBeatLast < 50000) return;   // nothing new: at most once a minute
+    ptBeatKey = key; ptBeatLast = Date.now();
     onlineDoc(home.uid).set({at: Date.now(), where: String(where).slice(0, 60), whereUid: String(whereUid || ''), whereFam: String(whereFam || ''), doing: myDoing().slice(0, 60)}, {merge: true}).catch(() => {});
   } catch (e) {}
 }
-setInterval(ptBeatNow, 30000);
+setInterval(ptBeatNow, 60000);
 const olFresh = d => d && d.dev && d.dev !== olDev && Date.now() - (d.at || 0) < OL_FRESH;
 function olClaim(){
   if (!openLock.uid || openLock.paused || document.visibilityState === 'hidden') return;
@@ -15695,9 +15707,9 @@ function liveSend(force){
   if (tKey !== liveLastTgt) { liveLastTgt = tKey; force = true; }   // a new place to go: send it right now
   const str = JSON.stringify({...d, at: 0, moving: !!d.moving, view: d.moving && d.moving.v ? d.moving.v.join(',') : '', ...(me.moving ? {x: 0, y: 0} : {})});   // while walking the route says where you're going; standing still, your spot counts
   const now = Date.now();
-  if (!force && str === liveLastStr && now - liveLastSend < (me.moving ? 1200 : 10000)) return;
-  if (!force && d.moving && d.moving.v && !me.moving && now - liveLastSend < 600) return;   // a moving screen: about twice a second is plenty   // while walking, a quick position check now and then keeps everyone lined up
-  if (!force && now - liveLastSend < 300) return;
+  if (!force && str === liveLastStr && now - liveLastSend < (me.moving ? 2500 : 20000)) return;   // fewer saves: Firebase has a daily limit
+  if (!force && d.moving && d.moving.v && !me.moving && now - liveLastSend < 1500) return;   // a moving screen: about twice a second is plenty   // while walking, a quick position check now and then keeps everyone lined up
+  if (!force && now - liveLastSend < 700) return;
   liveLastStr = str; liveLastSend = now; d.at = now;
   liveCol(liveAt.fam, liveAt.town).doc(liveMyId()).set(d).catch(e => liveErr(e));
 }
@@ -15752,7 +15764,7 @@ async function livePick(){
    The Play Together button fades when nobody is on and turns a little green when someone is. When someone starts playing, a note pops out of the button with a door-opening sound. */
 let ptOnline = new Set(), ptWhere = {}, ptSaySeen = {}, ptTowns = null, ptTownsKey = '', ptTownsAt = 0, ptFirst = true, ptBusy = false;
 async function ptIsOnline(t){   // the new online mark, or (for your own family's towns) the device mark that older versions of the game already send
-  const fresh = d => d && Date.now() - (d.at || 0) < 75000;
+  const fresh = d => d && Date.now() - (d.at || 0) < 150000;
   const reads = [fdb().doc(`data/users/${t.fam}/sync/towns/${t.uid}/online/now`).get()];
   const u = meUser(); if (u && t.fam === u.uid) reads.push(fdb().doc(`data/users/${t.fam}/open/towns/${t.uid}`).get());
   const got = await Promise.all(reads.map(r => r.then(g => g.exists ? g.data() : null).catch(() => null)));
