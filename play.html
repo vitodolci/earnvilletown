@@ -14936,7 +14936,7 @@ async function frSaveChoice(f, mineIds, theirIds){   // null = all towns, and to
   await fdb().doc('data/users/' + u.uid + '/prefs/friends/all').set({pick: frPicks, at: Date.now()});
   ptTownsAt = 0; ptTowns = null;
 }
-const frMyTownIds = () => Object.keys(store.list).map(k => store.list[k].uid).filter(Boolean);
+const frMyTownIds = () => Object.keys(store.list).filter(k => !store.list[k].archived).map(k => store.list[k].uid).filter(Boolean);   // archived towns are never shared
 /* A new town, and some friends get only certain towns: ask the parent if this one should play with them too. Asked once per town per friend. */
 let frNewAsked = 0;
 async function frNewTownCheck(){
@@ -15344,6 +15344,7 @@ window.__evPt = {poll: () => { ptTownsAt = 0; return ptPoll(); }, set: s => { pt
 async function liveLoadTown(t){
   if (t.own) return {town: townCopy(store.list[t.own]), ver: store.list[t.own].savedAt || 0};
   const meta = (await fdb().collection('data/users/' + t.fam + '/sync/towns').doc(t.uid).get()).data();
+  if (!meta || meta.archived || meta.deleted) throw new Error('This town was put away, so it can\'t be played right now.');   // archived towns are never shared
   let text = '';
   for (let i = 0; i < meta.parts; i++) { const p = await fdb().collection('data/users/' + t.fam + '/sync/towns/' + t.uid + '/parts').doc(meta.updatedAt + '_' + i).get(); if (!p.exists) throw new Error('changed'); text += p.data().d; }
   return {town: townCopy(JSON.parse(text)), ver: meta.updatedAt};
@@ -15351,7 +15352,7 @@ async function liveLoadTown(t){
 async function liveJoin(t, mode){
   if (hsVisit) return;
   let got;
-  try { got = await liveLoadTown(t); } catch (e) { console.warn(e); toast('That town could not be opened. Try again in a moment.', 'warn'); hsPopClose(); return; }
+  try { got = await liveLoadTown(t); } catch (e) { console.warn(e); toast(/put away/.test(e && e.message || '') ? '📦 ' + e.message : 'That town could not be opened. Try again in a moment.', 'warn'); hsPopClose(); return; }
   hsPopClose();
   const fullLook = myLook(), ride = curRide();
   startVisit(got.town, {familyUid: t.fam, townUid: t.uid, townName: t.name, who: t.who || '', live: mode});
@@ -16514,7 +16515,7 @@ async function renderFriends(){
     <section class="evsec2"><h4>✉️ Invite a friend's family</h4>
       <p class="evnote">Type their parent's email. When they sign in to EarnVille, they'll see your invite and can say yes. Until then it says Waiting. EarnVille never shows whether an email has an account.</p>
       <form id="evInvForm" class="evinv"><input id="evInvEmail" type="email" placeholder="parent@email.com" autocomplete="off" required><button class="evgo" type="submit">Send invite</button></form>
-      ${(() => { const mine = Object.values(store.list || {}).filter(t => t && t.uid); return mine.length ? `<div class="evinvtowns"><b>Choose which town your friend can play in</b>
+      ${(() => { const mine = Object.values(store.list || {}).filter(t => t && t.uid && !t.archived); return mine.length ? `<div class="evinvtowns"><b>Choose which town your friend can play in</b>
         <label class="frtown frall"><input type="checkbox" id="evInvAll" checked><span>Share all my towns<small>New towns you make later are shared too.</small></span></label>
         <details class="frsome"><summary>Only pick certain towns</summary>${mine.map(t => `<label class="frtown"><input type="checkbox" data-invt value="${esc(t.uid)}" checked><span>🏘️ ${esc(t.name || 'Town')}</span></label>`).join('')}</details></div>` : ''; })()}</section>
     <section class="evsec2"><h4>🫂 Friends</h4>${hsFriends.length ? hsFriends.map(f => `<div class="evrow"><span>${esc(f.email || 'Friend')}${frNoTowns(f) ? '<small class="frneed">⚠️ Pick which towns play together</small>' : ''}</span><span class="evrb"><button class="evgo${frNoTowns(f) ? ' glow' : ''}" type="button" data-frt="${esc(f.uid)}">🏘️ Towns</button><button class="evsec" type="button" data-unf="${esc(f.uid)}">Remove</button></span></div>`).join('') : '<p class="evnote">No friends yet.</p>'}</section>
