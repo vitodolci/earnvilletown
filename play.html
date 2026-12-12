@@ -419,6 +419,9 @@ body:not(.evvisit) .evhsbar{top:64px}
 .mallwalk{animation:mallWalk 26s linear infinite;transform:translateX(1300px)}.mallwalk.w2{animation-duration:34s;animation-delay:-14s}
 @keyframes mallWalk{from{transform:translateX(1300px)}to{transform:translateX(-80px)}}
 .mefirst{margin:0 0 10px;padding:10px 14px;border-radius:14px;background:#fff3c9;color:#6b4b00;font-weight:700;font-size:15px}
+.shopdone .sdundo{display:block;margin:10px auto 0;border:0;background:none;color:#8a6500;font:800 14px Nunito,system-ui,sans-serif;text-decoration:underline;cursor:pointer}
+.mreturn{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;background:#fff8e1;border:2px solid #f4b400;border-radius:14px;padding:9px 12px;margin:8px 0;font:700 14px Nunito,system-ui,sans-serif;color:#5a4300}
+.mreturn button{border:0;border-radius:12px;padding:9px 14px;background:#f4b400;color:#3a2a00;font:800 15px Nunito,system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 0 #c79300}
 .mtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .mtab{border:0;border-radius:14px;padding:10px 6px;font:inherit;font-weight:800;font-size:15px;background:#fff;color:#1f3550;box-shadow:0 2px 0 #0001;cursor:pointer;border-bottom:4px solid var(--c)}
 .mtab.on{background:var(--c);color:#fff}
@@ -14524,7 +14527,7 @@ function closeInside(){
     const n = inside, b = n && S.map.bld[n];
     if (b) { const dg = doorGeom(n); doorAnim = {name: n, from: dg.from, to: dg.to, side: dg.side, t0: performance.now(), dur: 750, out: true, open: () => {}}; }
   }
-  hMoving = false; inside = null; if (typeof stickerMode === 'string') stickerMode = 0; $('evInDlg').hidden = true; ui(); }
+  hMoving = false; if (inside === 'shop') shopBought = []; inside = null; if (typeof stickerMode === 'string') stickerMode = 0; $('evInDlg').hidden = true; ui(); }   // walking out of the Shopping Center: what you bought is yours
 /* 🏦 the bank: the same account cards as the top of the screen, and Move money in 3 easy steps */
 const BANK_ACCTS = {spending: {n: 'Checking', c: '#e5487f', e: '🛍️', what: 'Money to spend'}, savings: {n: 'Savings', c: '#2f6fd0', e: '🐷', what: 'Grows 2% every Sunday'}, cash: {n: 'Investments', c: '#1f9a8a', e: '📈', what: 'For building'}};
 let bankMv = {from: 'savings', to: 'spending', amt: 1};
@@ -14582,6 +14585,7 @@ function renderInside(){
       funReturn = inside; hMoving = false; inside = null; $('evInDlg').hidden = true; $('evJobDlg').hidden = false; runJob('coins'); return; }
     closeInside(); openJobs(); startJob(b.dataset.jobgo); });
   $('evInBody').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => shopBuy(b.dataset.buy));
+  if ($('shopUndo')) $('shopUndo').onclick = shopReturn;
   $('evInBody').querySelectorAll('[data-store]').forEach(b => { b.onclick = () => mallGo(b.dataset.store); b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') mallGo(b.dataset.store); }; });
   $('evInBody').querySelectorAll('[data-bigbuy]').forEach(b => b.onclick = e => { e.stopPropagation(); bigBuy(b.dataset.bigbuy); });
   $('evInBody').querySelectorAll('[data-mine]').forEach(b => b.onclick = () => itemAct(b.dataset.mine));
@@ -14628,6 +14632,25 @@ function renderInside(){
     afterChange(); renderInside();
   };
 }
+/* ↩️ Oops, didn't mean to buy that: while you're still inside the Shopping Center, take it back for all your money.
+   Once you walk out, it's yours to keep. */
+let shopBought = [];
+function shopReturn(){
+  const b = shopBought.pop(); if (!b) return;
+  const i = (S.owned || []).lastIndexOf(b.id); if (i < 0) { renderInside(); return; }
+  checkpoint('returning a ' + b.n);
+  S.owned.splice(i, 1);
+  S[b.acct] = r2((S[b.acct] || 0) + b.p); S.spentTotal = r2(Math.max(0, (S.spentTotal || 0) - b.p));
+  if (!S.owned.includes(b.id)) {
+    if (BILLS[b.id] && S.bills && S.bills.at) delete S.bills.at[b.id];
+    if (S.ride && RIDE_ITEM[S.ride] === b.id) S.ride = 'walk';
+  }
+  if (Array.isArray(S.log)) for (let k = S.log.length - 1; k >= 0; k--) { const e = S.log[k]; if (e.t === 'spent' && e.name === b.ln && Math.abs(e.amt - b.p) < .001) { S.log.splice(k, 1); break; } }   // it never happened in the spending list
+  act('edit', `Returned a ${b.n} (money went back)`, b.p);
+  playSound('register');
+  toast(`↩️ You returned the ${b.n} ${b.e}. ${fmt(b.p, true)} went back to your ${b.acct === 'savings' ? 'Savings' : 'Checking'} Account.`, 'good');
+  afterChange(); renderInside();
+}
 function shopBuy(id){
   const it = SHOP.find(x => x.id === id); if (!it) return;
   if (PUZZLES[id] && owns(id)) { toast('You already have that puzzle! Try a bigger one.', 'warn'); return; }
@@ -14636,6 +14659,7 @@ function shopBuy(id){
   S.spending = r2(S.spending - it.p); S.spentTotal = r2(S.spentTotal + it.p);
   if (!Array.isArray(S.owned)) S.owned = [];
   S.owned.push(it.id);
+  shopBought.push({id: it.id, p: it.p, acct: 'spending', n: it.n, e: it.e, ln: it.n});
   logEvent({w: S.week, t: 'spent', amt: it.p, name: it.n});
   act('spent', `Bought a ${it.n}`, it.p);
   playSound('register');
@@ -14647,9 +14671,11 @@ function shopDonePop(it){
   const old = $('shopDone'); if (old) old.remove();
   const ov = document.createElement('div'); ov.id = 'shopDone'; ov.className = 'shopdone'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
   ov.innerHTML = `<div class="sdcard"><div class="sdbig">${it.e}</div><h2>You bought a ${esc(it.n)}!</h2><p>It's waiting for you at home. Checking now has <b>${fmt(S.spending, true)}</b>.</p>
-    <button type="button" class="sdhome">🏠 Go home to play</button><button type="button" class="sdmore">🛍️ Keep shopping</button></div>`;
+    <button type="button" class="sdhome">🏠 Go home to play</button><button type="button" class="sdmore">🛍️ Keep shopping</button>
+    <button type="button" class="sdundo">↩️ Oops! Return it</button></div>`;
   document.body.appendChild(ov); try { burst(); } catch (e) {}
   ov.querySelector('.sdmore').onclick = () => ov.remove();
+  ov.querySelector('.sdundo').onclick = () => { ov.remove(); shopReturn(); };
   ov.querySelector('.sdhome').onclick = () => { ov.remove(); closeInside(); setTimeout(() => walkInto('myhouse', () => { const h = $('evPlayH'); if (h) h.scrollIntoView({block: 'start', behavior: 'smooth'}); }), 150); };
 }
 
@@ -17611,6 +17637,7 @@ function shopAppHTML(){
     <div class="mtabs">${tabs}</div>
     <div class="mstore" style="--c:${m.col};--d:${m.dark};--g:${m.glass}">
       <div class="mhead"><b>${m.e} ${m.n}</b></div>
+      ${shopBought.length ? (b => `<div class="mreturn"><span>${b.e} Bought by mistake? You can return the <b>${esc(b.n.replace(/ · .*/, ''))}</b> while you're still in the Shopping Center.</span><button type="button" id="shopUndo">↩️ Return it · get ${fmt(b.p, true)} back</button></div>`)(shopBought[shopBought.length - 1]) : ''}
       ${goalLine}
       <div class="shop2">
       <section><h4 class="shrow"><span>🛒 Buy now</span><span class="acard" style="--ac:#e5487f"><small>Checking</small><b>${fmt(ck, true)}</b></span></h4>${small.length ? `<div class="sgrid">${smallCards}</div>` : '<p class="mempty">Nothing to buy now here. Everything in this store is a Save Up item!</p>'}</section>
@@ -17644,6 +17671,7 @@ function bigBuy(id){
   S.savings = r2(S.savings - it.p); S.spentTotal = r2(S.spentTotal + it.p);
   if (!Array.isArray(S.owned)) S.owned = [];
   S.owned.push(it.id); if (S.goal === it.id) S.goal = null;
+  if (it.id !== 'treehouse') shopBought.push({id: it.id, p: it.p, acct: 'savings', n: it.n, e: it.e, ln: it.n + ' (from Savings)'});   // the treehouse gets built right away, so it can't go back
   if (BILLS[it.id]) { billsSync(); S.bills.at[it.id] = Date.now(); }   // the first 7 days are free
   logEvent({w: S.week, t: 'spent', amt: it.p, name: it.n + ' (from Savings)'});
   act('spent', `Bought a ${it.n} with Savings`, it.p);
